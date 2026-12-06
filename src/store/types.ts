@@ -1,0 +1,29 @@
+import type { FileRecord } from '../model/types';
+
+export type MetaKey = 'deltaLink' | 'deviceTag';
+
+export interface Store {
+  getAll(): Promise<FileRecord[]>; // includes deleted
+  get(localId: string): Promise<FileRecord | null>;
+  getByDriveId(id: string): Promise<FileRecord | null>;
+  put(r: FileRecord): Promise<void>;
+  remove(localId: string): Promise<void>;
+  getMeta(key: MetaKey): Promise<string | null>;
+  setMeta(key: MetaKey, value: string | null): Promise<void>;
+  subscribe(listener: () => void): () => void; // fires after put/remove
+}
+
+export function createEmitter() {
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(l: () => void) {
+      listeners.add(l);
+      return () => {
+        listeners.delete(l);
+      };
+    },
+    emit() {
+      [...listeners].forEach((l) => l());
+    },
+  };
+}

@@ -10,3 +10,16 @@ export interface ParsedNote {
   body: string;
   hadFrontmatter: boolean;
 }
+
+export interface FileRecord {
+  localId: string; // ulid, local only
+  driveItemId: string | null;
+  path: string; // 'notes/shopping-list.md'
+  content: string; // full file text
+  baseContent: string | null; // last synced text
+  remoteETag: string | null;
+  remoteCTag: string | null;
+  dirty: boolean;
+  pendingRename: string | null;
+  deleted: boolean;
+}
