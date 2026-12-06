@@ -7,6 +7,7 @@ export type NotesService = ReturnType<typeof createNotesService>;
 export interface NotesContextValue {
   store: Store;
   service: NotesService;
+  deviceTag?: string;
 }
 
 const NotesContext = createContext<NotesContextValue | null>(null);
@@ -22,7 +23,7 @@ export function NotesProvider({ value, children }: { value?: NotesContextValue; 
     (async () => {
       const store = await getStore();
       const tag = await getDeviceTag(store, Platform.OS === 'web' ? 'web' : 'ios');
-      if (!cancelled) setState({ store, service: createNotesService(store, tag) });
+      if (!cancelled) setState({ store, service: createNotesService(store, tag), deviceTag: tag });
     })().catch((e) => {
       if (!cancelled) setError(String(e?.message ?? e));
     });
@@ -50,3 +51,4 @@ function useCtx(): NotesContextValue {
 
 export const useNotesService = () => useCtx().service;
 export const useNotesStore = () => useCtx().store;
+export const useNotesDeviceTag = () => useCtx().deviceTag ?? 'unknown';

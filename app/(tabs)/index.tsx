@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import type React from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { parseNote } from '@/src/model/note';
 import { confirmDelete } from '@/src/ui/confirm';
 import { timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
+import { ConflictBanner } from '@/src/ui/ConflictBanner';
+import { useRefresh } from '@/src/ui/useRefresh';
 
 export default function InboxScreen() {
   const t = useTheme();
@@ -14,6 +17,16 @@ export default function InboxScreen() {
   const service = useNotesService();
   const ideas = useNotes('inbox');
   const [text, setText] = useState('');
+  const refresh = useRefresh();
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  // Capture stays <= 2 taps: focus the box whenever the Inbox tab gains focus.
+  useFocusEffect(
+    useCallback(() => {
+      const id = setTimeout(() => inputRef.current?.focus(), 0);
+      return () => clearTimeout(id);
+    }, []),
+  );
 
   const submit = async () => {
     const value = text;
@@ -30,6 +43,7 @@ export default function InboxScreen() {
   return (
     <SafeAreaView edges={['left', 'right']} style={[styles.screen, { backgroundColor: t.bg }]}>
       <TextInput
+        ref={inputRef}
         autoFocus
         value={text}
         onChangeText={setText}
@@ -40,7 +54,10 @@ export default function InboxScreen() {
         blurOnSubmit={false}
         style={[styles.input, { color: t.text, borderColor: t.border, backgroundColor: t.card }]}
       />
+      <ConflictBanner />
       <FlatList
+        refreshing={refresh.refreshing}
+        onRefresh={refresh.onRefresh}
         data={ideas}
         keyExtractor={(r) => r.localId}
         renderItem={({ item }) => {

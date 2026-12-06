@@ -6,6 +6,8 @@ import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
 import { NotesProvider } from '@/src/notes/NotesContext';
+import { initAuth } from '@/src/auth';
+import { useSyncScheduler } from '@/src/sync/syncStatus';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -16,6 +18,9 @@ export const unstable_settings = {
   // Ensure that reloading on `/note/<id>` keeps a back button present.
   anchor: '(tabs)',
 };
+
+// Web: finish a pending sign-in redirect before the router rewrites the URL hash.
+initAuth();
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -43,15 +48,23 @@ export default function RootLayout() {
   return <RootLayoutNav />;
 }
 
+// Mounted inside NotesProvider: needs the same store object the notes service uses.
+function SyncScheduler() {
+  useSyncScheduler();
+  return null;
+}
+
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <NotesProvider>
+        <SyncScheduler />
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
+          <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
         </Stack>
       </NotesProvider>
     </ThemeProvider>

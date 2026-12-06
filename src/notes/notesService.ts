@@ -64,6 +64,55 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   // sync engine, so concurrent writers cannot overwrite each other or pick the same path.
   const locked = <T>(fn: () => Promise<T>): Promise<T> => withStoreLock(store, fn);
 
+  async function saveBodyUnlocked(localId: string, body: string, baseBody?: string): Promise<SaveResult> {
+    const r = await store.get(localId);
+
+    const at = now();
+    const iso = at.toISOString();
+    if (!r || r.deleted) {
+      const prev = r ? parseNote(r.content) : null;
+      const path = uniqueName('notes', slugify(extractTitle(body)), await takenPaths());
+      const content = serializeNote({
+        id: null, type: 'note', created: prev?.created ?? iso, updated: iso,
+        tags: prev?.tags ?? [], extra: prev?.extra ?? {}, body, hadFrontmatter: true,
+      });
+      return { kind: 'recreated', localId: (await create(path, content)).localId };
+    }
+    const p = parseNote(r.content);
+    if (p.body === body) return { kind: 'saved' };
+    if (baseBody !== undefined && p.body !== baseBody) {
+      const mine = serializeNote({ ...p, body, updated: iso });
+      const c = makeConflictCopy(mine, r.path, deviceTag, at);
+      const slash = c.path.lastIndexOf('/');
+      const path = uniqueName(c.path.slice(0, slash), c.path.slice(slash + 1).replace(/\.md$/i, ''), await takenPaths());
+      return { kind: 'conflict', copyLocalId: (await create(path, c.content)).localId };
+    }
+    p.body = body;
+    p.updated = iso;
+    await store.put({ ...r, content: serializeNote(p), dirty: true });
+    return { kind: 'saved' };
+  }
+
+  async function deleteUnlocked(localId: string): Promise<void> {
+    const r = await mustGet(localId);
+    if (r.driveItemId === null) await store.remove(localId);
+    else await store.put({ ...r, deleted: true });
+  }
+
+  // The live record whose frontmatter id is the copy's conflictOf, or null when it is gone.
+  async function originalOf(copy: FileRecord): Promise<FileRecord | null> {
+    const of = parseNote(copy.content).extra.conflictOf;
+    if (of == null) return null;
+    const all = await store.getAll();
+    return all.find((r) => !r.deleted && r.localId !== copy.localId && parseNote(r.content).id === String(of)) ?? null;
+  }
+
+  async function dropConflictOf(copy: FileRecord): Promise<void> {
+    const p = parseNote(copy.content);
+    delete p.extra.conflictOf;
+    await store.put({ ...copy, content: serializeNote(p), dirty: true });
+  }
+
   return {
     createIdea: (text: string): Promise<FileRecord> => locked(async () => {
       const at = now();
@@ -92,33 +141,8 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
      * left alone and the editor's text is saved as a conflict copy. A missing or deleted record is
      * re-created as a new note (edit beats delete). Without `baseBody` there is no staleness check.
      */
-    saveBody: (localId: string, body: string, baseBody?: string): Promise<SaveResult> => locked(async () => {
-      const r = await store.get(localId);
-      const at = now();
-      const iso = at.toISOString();
-      if (!r || r.deleted) {
-        const prev = r ? parseNote(r.content) : null;
-        const path = uniqueName('notes', slugify(extractTitle(body)), await takenPaths());
-        const content = serializeNote({
-          id: null, type: 'note', created: prev?.created ?? iso, updated: iso,
-          tags: prev?.tags ?? [], extra: prev?.extra ?? {}, body, hadFrontmatter: true,
-        });
-        return { kind: 'recreated', localId: (await create(path, content)).localId };
-      }
-      const p = parseNote(r.content);
-      if (p.body === body) return { kind: 'saved' };
-      if (baseBody !== undefined && p.body !== baseBody) {
-        const mine = serializeNote({ ...p, body, updated: iso });
-        const c = makeConflictCopy(mine, r.path, deviceTag, at);
-        const slash = c.path.lastIndexOf('/');
-        const path = uniqueName(c.path.slice(0, slash), c.path.slice(slash + 1).replace(/\.md$/i, ''), await takenPaths());
-        return { kind: 'conflict', copyLocalId: (await create(path, c.content)).localId };
-      }
-      p.body = body;
-      p.updated = iso;
-      await store.put({ ...r, content: serializeNote(p), dirty: true });
-      return { kind: 'saved' };
-    }),
+    saveBody: (localId: string, body: string, baseBody?: string): Promise<SaveResult> =>
+      locked(() => saveBodyUnlocked(localId, body, baseBody)),
 
     applyTitleRename: (localId: string): Promise<void> => locked(async () => {
       const r = await mustGet(localId);
@@ -139,10 +163,39 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       await store.put(withPath({ ...r, content: serializeNote(p), dirty: true }, target));
     }),
 
-    deleteFile: (localId: string): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
-      if (r.driveItemId === null) await store.remove(localId);
-      else await store.put({ ...r, deleted: true });
+    deleteFile: (localId: string): Promise<void> => locked(() => deleteUnlocked(localId)),
+
+    /** Conflict copies (live records with conflictOf), each with its original or null if gone. */
+    async listConflicts(): Promise<{ copy: FileRecord; original: FileRecord | null }[]> {
+      const all = (await store.getAll()).filter((r) => !r.deleted);
+      const copies = all.filter((r) => parseNote(r.content).extra.conflictOf != null);
+      return copies.map((copy) => {
+        const of = String(parseNote(copy.content).extra.conflictOf);
+        const original = all.find((r) => r.localId !== copy.localId && parseNote(r.content).id === of) ?? null;
+        return { copy, original };
+      });
+    },
+
+    /** The copy's text becomes the original's body (normal save path), then the copy is deleted. */
+    resolveConflictKeepMine: (copyId: string): Promise<void> => locked(async () => {
+      const copy = await store.get(copyId);
+      if (!copy || copy.deleted) return;
+      const original = await originalOf(copy);
+      if (!original) return dropConflictOf(copy); // nothing to merge into: keep the text as a note
+      await saveBodyUnlocked(original.localId, parseNote(copy.content).body);
+      await deleteUnlocked(copyId);
+    }),
+
+    resolveConflictKeepTheirs: (copyId: string): Promise<void> => locked(async () => {
+      const copy = await store.get(copyId);
+      if (!copy || copy.deleted) return;
+      await deleteUnlocked(copyId);
+    }),
+
+    resolveConflictKeepBoth: (copyId: string): Promise<void> => locked(async () => {
+      const copy = await store.get(copyId);
+      if (!copy || copy.deleted) return;
+      await dropConflictOf(copy);
     }),
 
     async list(folder: Folder): Promise<FileRecord[]> {

@@ -4,6 +4,8 @@ import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import InboxScreen from '../../app/(tabs)/index';
 
+jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined }) }));
+
 describe('inbox', () => {
   async function setup() {
     const store = createMemoryStore();

@@ -290,3 +290,80 @@ describe('notesService', () => {
     expect(await getDeviceTag(createMemoryStore(), 'ios')).toMatch(/^iphone[a-z0-9]{4}$/);
   });
 });
+
+describe('conflict resolution', () => {
+  async function withConflict() {
+    const { store, svc } = setup();
+    const orig = await svc.createNote();
+    await svc.saveBody(orig.localId, 'theirs text');
+    const origId = parseNote((await store.get(orig.localId))!.content).id!;
+    // saveBody against a stale base makes a conflict copy holding "my text"
+    const res = await svc.saveBody(orig.localId, 'my text', 'stale base');
+    if (res.kind !== 'conflict') throw new Error('expected conflict');
+    return { store, svc, orig, origId, copyId: res.copyLocalId };
+  }
+
+  it('listConflicts pairs each copy with its original', async () => {
+    const { svc, orig, copyId } = await withConflict();
+    const list = await svc.listConflicts();
+    expect(list).toHaveLength(1);
+    expect(list[0].copy.localId).toBe(copyId);
+    expect(list[0].original?.localId).toBe(orig.localId);
+  });
+
+  it('keep mine: original gets the copy body, copy is deleted', async () => {
+    const { store, svc, orig, copyId } = await withConflict();
+    await svc.resolveConflictKeepMine(copyId);
+    expect(parseNote((await store.get(orig.localId))!.content).body).toBe('my text');
+    expect(await store.get(copyId)).toBeNull(); // never uploaded: removed outright
+    expect(await svc.listConflicts()).toHaveLength(0);
+  });
+
+  it('keep mine on an uploaded copy marks it deleted and dirties the original', async () => {
+    const { store, svc, orig, copyId } = await withConflict();
+    await store.put({ ...uploaded((await store.get(orig.localId))!), driveItemId: 'O' });
+    await store.put({ ...uploaded((await store.get(copyId))!), driveItemId: 'C' });
+    await svc.resolveConflictKeepMine(copyId);
+    expect((await store.get(copyId))!.deleted).toBe(true);
+    const o = (await store.get(orig.localId))!;
+    expect(o.dirty).toBe(true);
+    expect(parseNote(o.content).body).toBe('my text');
+  });
+
+  it('keep mine with the original gone only removes conflictOf (text kept)', async () => {
+    const { store, svc, orig, copyId } = await withConflict();
+    await svc.deleteFile(orig.localId);
+    await svc.resolveConflictKeepMine(copyId);
+    const c = (await store.get(copyId))!;
+    expect(c.deleted).toBe(false);
+    const p = parseNote(c.content);
+    expect(p.body).toBe('my text');
+    expect(p.extra.conflictOf).toBeUndefined();
+  });
+
+  it('keep theirs deletes the copy and leaves the original alone', async () => {
+    const { store, svc, orig, copyId } = await withConflict();
+    await svc.resolveConflictKeepTheirs(copyId);
+    expect(await store.get(copyId)).toBeNull();
+    expect(parseNote((await store.get(orig.localId))!.content).body).toBe('theirs text');
+  });
+
+  it('keep both removes conflictOf from the copy and keeps its body', async () => {
+    const { store, svc, orig, copyId } = await withConflict();
+    await svc.resolveConflictKeepBoth(copyId);
+    const c = (await store.get(copyId))!;
+    const p = parseNote(c.content);
+    expect(p.extra.conflictOf).toBeUndefined();
+    expect(p.body).toBe('my text');
+    expect(c.dirty).toBe(true);
+    expect(parseNote((await store.get(orig.localId))!.content).body).toBe('theirs text');
+    expect(await svc.listConflicts()).toHaveLength(0);
+  });
+
+  it('resolving a copy that no longer exists is a no-op', async () => {
+    const { svc } = setup();
+    await expect(svc.resolveConflictKeepMine('nope')).resolves.toBeUndefined();
+    await expect(svc.resolveConflictKeepTheirs('nope')).resolves.toBeUndefined();
+    await expect(svc.resolveConflictKeepBoth('nope')).resolves.toBeUndefined();
+  });
+});

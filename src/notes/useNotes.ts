@@ -47,3 +47,26 @@ export function useNoteRecord(localId: string): FileRecord | null | undefined {
   }, [store, localId]);
   return state && state.id === localId ? state.rec : undefined;
 }
+
+// Live list of conflict copies with their originals.
+export function useConflicts(): { copy: FileRecord; original: FileRecord | null }[] {
+  const store = useNotesStore();
+  const service = useNotesService();
+  const [items, setItems] = useState<{ copy: FileRecord; original: FileRecord | null }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    let seq = 0;
+    const load = async () => {
+      const mine = ++seq;
+      const list = await service.listConflicts();
+      if (alive && mine === seq) setItems(list);
+    };
+    load();
+    const unsub = store.subscribe(load);
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [store, service]);
+  return items;
+}

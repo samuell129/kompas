@@ -117,3 +117,6 @@ export const auth: Auth = {
     return s.accessToken;
   },
 };
+
+// Web only needs an early init (handleRedirectPromise); nothing to do on native.
+export function initAuth(): void {}

@@ -65,3 +65,8 @@ export const auth: Auth = {
     }
   },
 };
+
+// Call once at app start, before the router can rewrite the URL hash holding the sign-in response.
+export function initAuth(): void {
+  init().catch(() => undefined);
+}

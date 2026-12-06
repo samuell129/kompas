@@ -20,8 +20,19 @@ export function NoteEditor({ localId: propId, onLocalIdChange }: { localId: stri
   const localId = moved && moved.from === propId ? moved.to : propId;
   const rec = useNoteRecord(localId);
   const t = useTheme();
+  const propIdRef = useRef(propId);
+  propIdRef.current = propId;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const onRecreated = useCallback(
     (to: string) => {
+      // A late callback (after unmount or after the editor moved to another note) is ignored.
+      if (!mounted.current || propIdRef.current !== propId) return;
       setMoved({ from: propId, to });
       onLocalIdChange?.(to);
     },

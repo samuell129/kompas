@@ -6,6 +6,8 @@ import { NoteEditor } from '@/src/notes/NoteEditor';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { noteTitle } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
+import { ConflictBanner } from '@/src/ui/ConflictBanner';
+import { useRefresh } from '@/src/ui/useRefresh';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -15,6 +17,7 @@ export default function NotesScreen() {
   const { width } = useWindowDimensions();
   const wide = width >= 768;
   const [filter, setFilter] = useState('');
+  const refresh = useRefresh();
   const [selected, setSelected] = useState<string | null>(null);
 
   const q = filter.trim().toLowerCase();
@@ -40,7 +43,10 @@ export default function NotesScreen() {
           <Text style={styles.plusText}>+</Text>
         </Pressable>
       </View>
+      <ConflictBanner />
       <FlatList
+        refreshing={refresh.refreshing}
+        onRefresh={refresh.onRefresh}
         data={shown}
         keyExtractor={(r) => r.localId}
         renderItem={({ item }) => (
