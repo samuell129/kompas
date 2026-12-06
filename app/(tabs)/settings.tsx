@@ -54,6 +54,7 @@ export default function SettingsScreen() {
   const signOut = async () => {
     await getAuth().signOut();
     setSignedIn(false);
+    syncNow().catch(() => undefined); // status shows 'signed-out' right away
   };
 
   const copy = async () => {

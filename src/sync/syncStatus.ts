@@ -49,7 +49,19 @@ export const INTERVAL_MS = 60_000;
  * Framework-free scheduler: one sync at a time; a request during a sync runs exactly once more
  * afterwards. Syncs on start, 3 s after the last store change, and every 60 s.
  */
-export function createSyncScheduler(deps: { store: Store; sync: () => Promise<SyncResult> }) {
+/** True when some record still has local work for the sync engine to push. */
+export async function hasLocalWork(store: Store): Promise<boolean> {
+  const all = await store.getAll();
+  return all.some((r) => r.dirty || r.deleted || r.pendingRename !== null);
+}
+
+export function createSyncScheduler(deps: {
+  store: Store;
+  sync: () => Promise<SyncResult>;
+  isActive?: () => boolean; // automatic triggers (debounce, interval) are skipped while false
+}) {
+  const active = () => deps.isActive?.() ?? true;
+  let current: Promise<void> | null = null;
   let running = false;
   let pending = false;
   let started = false;
@@ -86,17 +98,22 @@ export function createSyncScheduler(deps: { store: Store; sync: () => Promise<Sy
     }
   }
 
+  // Resolves when the whole run has finished, including the one follow-up a request made during
+  // a running sync causes (so a pull-to-refresh spinner stays up until the data is fresh).
   function request(): Promise<void> {
-    if (running) {
+    if (running && current) {
       pending = true;
-      return Promise.resolve();
+      return current;
     }
-    return loop();
+    current = loop().finally(() => {
+      current = null;
+    });
+    return current;
   }
 
   return {
     request,
-    // Resolves when the sync that was running or started by this call has finished.
+    // Resolves when the sync that was running or started by this call (and its follow-up) is done.
     async syncNow(): Promise<void> {
       await request();
     },
@@ -106,14 +123,18 @@ export function createSyncScheduler(deps: { store: Store; sync: () => Promise<Sy
       setState({ syncNow: () => request() });
       unsub = deps.store.subscribe(() => {
         refreshConflicts();
-        if (debounce) clearTimeout(debounce);
-        debounce = setTimeout(() => {
-          debounce = null;
-          request();
-        }, DEBOUNCE_MS);
+        // Sync's own writes leave records clean; only real local work starts the debounce.
+        hasLocalWork(deps.store).then((work) => {
+          if (!work || !started || !active()) return;
+          if (debounce) clearTimeout(debounce);
+          debounce = setTimeout(() => {
+            debounce = null;
+            if (active()) request();
+          }, DEBOUNCE_MS);
+        }, () => undefined);
       });
       interval = setInterval(() => {
-        request();
+        if (active()) request();
       }, INTERVAL_MS);
       refreshConflicts();
       request();
@@ -141,22 +162,27 @@ export function useSyncScheduler(): void {
     const graph = createHttpGraphClient((force) => auth.getAccessToken(force));
     const scheduler = createSyncScheduler({
       store,
+      isActive: () => AppState.currentState === 'active',
       sync: async () => {
         if (!(await auth.isSignedIn())) return { status: 'signed-out', conflicts: 0 };
         return runSync({ store, graph, deviceTag });
       },
     });
     scheduler.start();
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'active') scheduler.request();
-    });
+    // One focus trigger per platform (react-native-web's AppState also listens to visibilitychange,
+    // so using both would run two syncs on tab focus).
+    const web = Platform.OS === 'web' && typeof document !== 'undefined';
+    const sub = web
+      ? null
+      : AppState.addEventListener('change', (st) => {
+          if (st === 'active') scheduler.request();
+        });
     const onVis = () => {
       if (document.visibilityState === 'visible') scheduler.request();
     };
-    const web = Platform.OS === 'web' && typeof document !== 'undefined';
     if (web) document.addEventListener('visibilitychange', onVis);
     return () => {
-      sub.remove();
+      sub?.remove();
       if (web) document.removeEventListener('visibilitychange', onVis);
       scheduler.stop();
     };

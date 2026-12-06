@@ -19,8 +19,10 @@ const msal = new PublicClientApplication({
 
 let ready: Promise<AccountInfo | null> | null = null;
 function init() {
+  // Snapshot the sign-in response synchronously: the router may rewrite the URL hash during any await.
+  const hash = typeof window !== 'undefined' ? window.location.hash : '';
   ready ??= msal.initialize().then(async () => {
-    const result = await msal.handleRedirectPromise();
+    const result = await msal.handleRedirectPromise(hash ? { hash } : undefined);
     if (result?.account) msal.setActiveAccount(result.account);
     return msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
   });

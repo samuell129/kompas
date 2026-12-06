@@ -18,7 +18,7 @@ function setup(sync: () => Promise<SyncResult> = async () => OK) {
 }
 
 const flush = async () => {
-  for (let i = 0; i < 10; i++) await Promise.resolve();
+  for (let i = 0; i < 40; i++) await Promise.resolve();
 };
 
 beforeEach(() => {
@@ -44,8 +44,10 @@ describe('sync scheduler', () => {
     await flush();
     run.mockClear();
     await store.put(rec('a'));
+    await flush();
     jest.advanceTimersByTime(2000);
     await store.put(rec('b')); // restarts the 3s wait
+    await flush();
     jest.advanceTimersByTime(2000);
     await flush();
     expect(run).not.toHaveBeenCalled();
@@ -100,6 +102,7 @@ describe('sync scheduler', () => {
     await flush();
     run.mockClear();
     await store.put(rec('a'));
+    await flush();
     s.stop();
     jest.advanceTimersByTime(120_000);
     await flush();
@@ -130,6 +133,67 @@ describe('sync scheduler', () => {
     await flush();
     expect(run).toHaveBeenCalledTimes(2);
     expect(useSyncStatus.getState().status).toBe('ok');
+    s.stop();
+  });
+});
+
+describe('sync scheduler (calm)', () => {
+  it('a store change that leaves everything clean starts no sync', async () => {
+    const { store, run, s } = setup();
+    s.start();
+    await flush();
+    run.mockClear();
+    await store.put({ ...rec('a'), dirty: false });
+    await flush();
+    jest.advanceTimersByTime(5000);
+    await flush();
+    expect(run).not.toHaveBeenCalled();
+    s.stop();
+  });
+
+  it('syncNow during a running sync resolves only after the follow-up sync', async () => {
+    let release!: () => void;
+    let first = true;
+    const { run, s } = setup(() => {
+      if (!first) return Promise.resolve(OK);
+      first = false;
+      return new Promise<SyncResult>((r) => {
+        release = () => r(OK);
+      });
+    });
+    s.start();
+    await flush();
+    let done = false;
+    s.syncNow().then(() => {
+      done = true;
+    });
+    await flush();
+    expect(done).toBe(false);
+    release();
+    await flush();
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(done).toBe(true);
+    s.stop();
+  });
+
+  it('interval and debounce are skipped while the app is not active', async () => {
+    const store = createMemoryStore();
+    const run = jest.fn(async () => OK);
+    let active = true;
+    const s = createSyncScheduler({ store, sync: run, isActive: () => active });
+    s.start();
+    await flush();
+    run.mockClear();
+    active = false;
+    await store.put(rec('a'));
+    await flush();
+    jest.advanceTimersByTime(120_000);
+    await flush();
+    expect(run).not.toHaveBeenCalled();
+    active = true;
+    jest.advanceTimersByTime(60_000);
+    await flush();
+    expect(run).toHaveBeenCalledTimes(1);
     s.stop();
   });
 });
