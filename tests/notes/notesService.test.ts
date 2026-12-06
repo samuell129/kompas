@@ -196,6 +196,92 @@ describe('notesService', () => {
     expect(await store.get(n.localId)).toEqual(n);
   });
 
+  describe('saveBody vs changes made by sync', () => {
+    it('saves normally when baseBody matches the stored body', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      await store.put(uploaded(r));
+      expect(await svc.saveBody(r.localId, '# A\nmine', '')).toEqual({ kind: 'saved' });
+      const got = (await store.get(r.localId))!;
+      expect(parseNote(got.content).body).toBe('# A\nmine');
+      expect(got.dirty).toBe(true);
+      expect((await store.getAll()).length).toBe(1);
+    });
+
+    it('stale baseBody: keeps the newer stored text and saves the editor text as a conflict copy', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      const origId = parseNote(r.content).id;
+      const p = parseNote(r.content);
+      p.body = '# Plan\nfrom remote';
+      // sync downloaded newer text while the editor still had ''
+      await store.put(uploaded({ ...r, path: 'notes/plan.md', content: serializeNote(p) }));
+      const res = await svc.saveBody(r.localId, '# Plan\ntyped here', '');
+      expect(res.kind).toBe('conflict');
+      if (res.kind !== 'conflict') return;
+      const orig = (await store.get(r.localId))!;
+      expect(parseNote(orig.content).body).toBe('# Plan\nfrom remote');
+      expect(orig.dirty).toBe(false);
+      const copy = (await store.get(res.copyLocalId))!;
+      expect(copy.path).toBe('notes/plan (conflict pc 2026-12-06 1432).md');
+      const cp = parseNote(copy.content);
+      expect(cp.body).toBe('# Plan\ntyped here');
+      expect(cp.extra.conflictOf).toBe(origId);
+      expect(cp.id).not.toBe(origId);
+      expect(copy).toMatchObject({ driveItemId: null, dirty: true, deleted: false, baseContent: null, pendingRename: null });
+    });
+
+    it('conflict copy path is made unique', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      const p = parseNote(r.content);
+      p.body = 'remote';
+      await store.put(uploaded({ ...r, path: 'notes/plan.md', content: serializeNote(p) }));
+      const a = await svc.saveBody(r.localId, 'one', '');
+      const b = await svc.saveBody(r.localId, 'two', '');
+      if (a.kind !== 'conflict' || b.kind !== 'conflict') throw new Error('expected conflicts');
+      expect((await store.get(a.copyLocalId))!.path).toBe('notes/plan (conflict pc 2026-12-06 1432).md');
+      expect((await store.get(b.copyLocalId))!.path).toBe('notes/plan (conflict pc 2026-12-06 1432)-2.md');
+    });
+
+    it('stale baseBody but same text as stored: no copy', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      await svc.saveBody(r.localId, 'same');
+      expect(await svc.saveBody(r.localId, 'same', 'old')).toEqual({ kind: 'saved' });
+      expect((await store.getAll()).length).toBe(1);
+    });
+
+    it('re-creates a removed record as a new dirty note with the editor body', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      await store.put(uploaded({ ...r, path: 'notes/groceries.md' }));
+      await svc.createNote(); // notes/untitled.md is taken
+      await store.remove(r.localId); // remote deletion applied by sync
+      const res = await svc.saveBody(r.localId, '# Groceries\nmilk', '');
+      expect(res.kind).toBe('recreated');
+      if (res.kind !== 'recreated') return;
+      expect(res.localId).not.toBe(r.localId);
+      const n = (await store.get(res.localId))!;
+      expect(n.path).toBe('notes/groceries.md');
+      expect(parseNote(n.content).body).toBe('# Groceries\nmilk');
+      expect(n).toMatchObject({ driveItemId: null, dirty: true, deleted: false, baseContent: null });
+    });
+
+    it('re-creates a locally deleted record under a unique name', async () => {
+      const { store, svc } = setup();
+      const r = await svc.createNote();
+      await store.put(uploaded({ ...r, path: 'notes/untitled.md', deleted: true }));
+      await svc.createNote(); // takes notes/untitled.md (deleted record does not count)
+      const res = await svc.saveBody(r.localId, '# Untitled\nkept text', '');
+      if (res.kind !== 'recreated') throw new Error('expected recreated');
+      const n = (await store.get(res.localId))!;
+      expect(n.path).toBe('notes/untitled-2.md');
+      expect(parseNote(n.content).body).toBe('# Untitled\nkept text');
+      expect((await store.get(r.localId))!.deleted).toBe(true); // the deletion still syncs
+    });
+  });
+
   it('getDeviceTag generates once and persists', async () => {
     const store = createMemoryStore();
     const t = await getDeviceTag(store, 'web');

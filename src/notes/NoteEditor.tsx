@@ -5,13 +5,28 @@ import { useFocusEffect } from 'expo-router';
 import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
 import { useNoteRecord, useNotesService } from './useNotes';
+import { useNotesStore } from './NotesContext';
 
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
 
-export function NoteEditor({ localId }: { localId: string }) {
+/**
+ * `onLocalIdChange` is called when the open note was removed by sync while being edited and the
+ * editor's text was re-created as a new note: the parent should point its route param /
+ * selection at the new id. The editor switches to the new id by itself either way.
+ */
+export function NoteEditor({ localId: propId, onLocalIdChange }: { localId: string; onLocalIdChange?: (id: string) => void }) {
+  const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
+  const localId = moved && moved.from === propId ? moved.to : propId;
   const rec = useNoteRecord(localId);
   const t = useTheme();
+  const onRecreated = useCallback(
+    (to: string) => {
+      setMoved({ from: propId, to });
+      onLocalIdChange?.(to);
+    },
+    [propId, onLocalIdChange],
+  );
   if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (rec === null) {
     return (
@@ -21,44 +36,136 @@ export function NoteEditor({ localId }: { localId: string }) {
     );
   }
   // key: remount (fresh local state) when a different note is selected
-  return <Editor key={localId} localId={localId} initialBody={parseNote(rec.content).body} />;
+  return (
+    <Editor key={localId} localId={localId} initialBody={parseNote(rec.content).body} content={rec.content} onRecreated={onRecreated} />
+  );
 }
 
-function Editor({ localId, initialBody }: { localId: string; initialBody: string }) {
+const CONFLICT_NOTICE = 'Changed on another device — your version was saved as a copy';
+
+function Editor({
+  localId,
+  initialBody,
+  content,
+  onRecreated,
+}: {
+  localId: string;
+  initialBody: string;
+  content: string; // the record's current stored content; changes when sync rewrites it
+  onRecreated: (id: string) => void;
+}) {
   const service = useNotesService();
+  const store = useNotesStore();
   const t = useTheme();
   const [body, setBody] = useState(initialBody);
   const [preview, setPreview] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
+  const idRef = useRef(localId); // moves to the re-created note's id after 'recreated'
   const bodyRef = useRef(initialBody);
+  const baseBodyRef = useRef(initialBody); // body last loaded from / saved to the store
   const pendingSave = useRef(false);
+  const saving = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onRecreatedRef = useRef(onRecreated); // a ref so flush/rename identities stay stable
+  onRecreatedRef.current = onRecreated;
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
-  const flush = useCallback(async () => {
+  const show = useCallback((next: string) => {
+    bodyRef.current = next;
+    baseBodyRef.current = next;
+    if (alive.current) setBody(next);
+  }, []);
+
+  // Adopt the stored body when nothing typed is pending (so the cursor never jumps while typing).
+  const refresh = useCallback(async () => {
+    if (pendingSave.current || saving.current) return;
+    const r = await store.get(idRef.current);
+    if (!r || r.deleted || pendingSave.current || saving.current) return;
+    const stored = parseNote(r.content).body;
+    if (stored !== bodyRef.current) show(stored);
+    else baseBodyRef.current = stored;
+  }, [store, show]);
+
+  const flushChain = useRef<Promise<void>>(Promise.resolve());
+  // Flushes run one after another, so a flush requested during a save waits for it.
+  const flush = useCallback((): Promise<void> => {
+    const run = flushChain.current.catch(() => undefined).then(() => flushOnceRef.current());
+    flushChain.current = run;
+    return run;
+  }, []);
+
+  const flushOnce = async (): Promise<void> => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
-    if (pendingSave.current) {
-      pendingSave.current = false;
-      try {
-        await service.saveBody(localId, bodyRef.current);
-        setSaveFailed(false);
-      } catch (e) {
-        pendingSave.current = true; // keep it pending so a later flush retries
-        setSaveFailed(true);
-        console.warn('Saving note failed', e);
-        throw e;
+    if (!pendingSave.current) return;
+    pendingSave.current = false;
+    saving.current = true;
+    const sent = bodyRef.current;
+    try {
+      const res = await service.saveBody(idRef.current, sent, baseBodyRef.current);
+      if (alive.current) setSaveFailed(false);
+      if (res.kind === 'saved') {
+        baseBodyRef.current = sent;
+      } else if (res.kind === 'recreated') {
+        idRef.current = res.localId;
+        baseBodyRef.current = sent;
+        onRecreatedRef.current(res.localId);
+      } else {
+        const r = await store.get(idRef.current);
+        // Keystrokes typed while saving also belong to the copy, never to the original.
+        let copied = sent;
+        while (bodyRef.current !== copied) {
+          const next = bodyRef.current;
+          await service.saveBody(res.copyLocalId, next, copied);
+          copied = next;
+        }
+        pendingSave.current = false;
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+        if (r && !r.deleted) show(parseNote(r.content).body);
+        if (alive.current) setNotice(CONFLICT_NOTICE);
       }
+    } catch (e) {
+      pendingSave.current = true; // keep it pending so a later flush retries
+      if (alive.current) setSaveFailed(true);
+      console.warn('Saving note failed', e);
+      throw e;
+    } finally {
+      saving.current = false;
     }
-  }, [service, localId]);
+    if (pendingSave.current) {
+      // typed while saving: save again soon
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => {
+        flush().catch(() => undefined);
+      }, SAVE_DELAY);
+    } else {
+      await refresh(); // a sync write may have landed while we were saving
+    }
+  };
+  const flushOnceRef = useRef(flushOnce);
+  flushOnceRef.current = flushOnce;
+
+  // The stored record changed (sync download / conflict resolution, or our own save).
+  useEffect(() => {
+    refresh().catch(() => undefined);
+  }, [content, refresh]);
 
   const rename = useCallback(async () => {
     if (renameTimer.current) clearTimeout(renameTimer.current);
     renameTimer.current = null;
     await flush(); // save before renaming
-    await service.applyTitleRename(localId);
-  }, [service, localId, flush]);
+    await service.applyTitleRename(idRef.current);
+  }, [service, flush]);
 
   // Flush pending keystrokes when the app is backgrounded or the page is hidden/unloaded.
   useEffect(() => {
@@ -141,6 +248,11 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
         })}
         {saveFailed && <Text style={[styles.toggleText, { color: t.danger, marginLeft: 'auto' }]}>Not saved</Text>}
       </View>
+      {notice && (
+        <Pressable accessibilityRole="button" accessibilityHint="Dismiss" onPress={() => setNotice(null)} style={[styles.notice, { backgroundColor: t.card, borderColor: t.border }]}>
+          <Text style={{ color: t.text }}>{notice}</Text>
+        </Pressable>
+      )}
       {preview ? (
         <ScrollView contentContainerStyle={styles.pad}>
           <Markdown style={mdStyle}>{body}</Markdown>
@@ -167,4 +279,5 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: 15, paddingVertical: 4 },
   input: { flex: 1, padding: 16, fontSize: 16 },
   pad: { padding: 16 },
+  notice: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

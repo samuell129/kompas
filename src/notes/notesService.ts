@@ -4,6 +4,14 @@ import { withStoreLock } from '../store/lock';
 import type { FileRecord } from '../model/types';
 import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
 import { inboxFileName, slugify, uniqueName } from '../model/naming';
+import { makeConflictCopy } from '../sync/decide';
+
+export type SaveResult =
+  | { kind: 'saved' }
+  // The stored body changed under the editor (sync): the editor's text went to a conflict copy.
+  | { kind: 'conflict'; copyLocalId: string }
+  // The record was removed/deleted under the editor: its text now lives in a new record.
+  | { kind: 'recreated'; localId: string };
 
 type Folder = 'inbox' | 'notes';
 
@@ -78,13 +86,38 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       return create(path, content);
     }),
 
-    saveBody: (localId: string, body: string): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
+    /**
+     * Saves the editor's body. `baseBody` is the body the editor last loaded or saved; when given
+     * and the stored body no longer matches it (sync replaced the content), the stored text is
+     * left alone and the editor's text is saved as a conflict copy. A missing or deleted record is
+     * re-created as a new note (edit beats delete). Without `baseBody` there is no staleness check.
+     */
+    saveBody: (localId: string, body: string, baseBody?: string): Promise<SaveResult> => locked(async () => {
+      const r = await store.get(localId);
+      const at = now();
+      const iso = at.toISOString();
+      if (!r || r.deleted) {
+        const prev = r ? parseNote(r.content) : null;
+        const path = uniqueName('notes', slugify(extractTitle(body)), await takenPaths());
+        const content = serializeNote({
+          id: null, type: 'note', created: prev?.created ?? iso, updated: iso,
+          tags: prev?.tags ?? [], extra: prev?.extra ?? {}, body, hadFrontmatter: true,
+        });
+        return { kind: 'recreated', localId: (await create(path, content)).localId };
+      }
       const p = parseNote(r.content);
-      if (p.body === body) return;
+      if (p.body === body) return { kind: 'saved' };
+      if (baseBody !== undefined && p.body !== baseBody) {
+        const mine = serializeNote({ ...p, body, updated: iso });
+        const c = makeConflictCopy(mine, r.path, deviceTag, at);
+        const slash = c.path.lastIndexOf('/');
+        const path = uniqueName(c.path.slice(0, slash), c.path.slice(slash + 1).replace(/\.md$/i, ''), await takenPaths());
+        return { kind: 'conflict', copyLocalId: (await create(path, c.content)).localId };
+      }
       p.body = body;
-      p.updated = now().toISOString();
+      p.updated = iso;
       await store.put({ ...r, content: serializeNote(p), dirty: true });
+      return { kind: 'saved' };
     }),
 
     applyTitleRename: (localId: string): Promise<void> => locked(async () => {

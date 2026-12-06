@@ -508,7 +508,7 @@ describe('runSync (engine obligations)', () => {
 describe('runSync (fix round 1: shared lock, NotFound, per-record errors)', () => {
   // Simulates the gap between the engine's re-read and its write: the next store.get after
   // arm() fires a UI save (not awaited), lets it run if it can, then returns what it read first.
-  function raceOnNextGet(store: Store, uiSave: () => Promise<void>) {
+  function raceOnNextGet(store: Store, uiSave: () => Promise<unknown>) {
     const orig = store.get.bind(store);
     let armed = false;
     const outcome: { saved?: boolean; error?: unknown } = {};
