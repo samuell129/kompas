@@ -9,6 +9,13 @@ describe('naming', () => {
     expect(slugify('   ')).toBe('untitled');
     expect(slugify('x'.repeat(100)).length).toBe(60);
   });
+  it('slugify avoids reserved names', () => {
+    expect(slugify('Con')).toBe('con-note');
+    expect(slugify('NUL')).toBe('nul-note');
+    expect(slugify('lpt1')).toBe('lpt1-note');
+    expect(slugify('COM1')).toBe('com1-note');
+    expect(slugify('console')).toBe('console');
+  });
   it('uniqueName', () => {
     expect(uniqueName('notes', 'a', new Set())).toBe('notes/a.md');
     expect(uniqueName('notes', 'a', new Set(['notes/a.md', 'notes/a-2.md']))).toBe('notes/a-3.md');

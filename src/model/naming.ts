@@ -7,7 +7,8 @@ export function slugify(title: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/, '');
-  return s || 'untitled';
+  const out = s || 'untitled';
+  return /^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/.test(out) ? `${out}-note` : out;
 }
 
 export function uniqueName(folder: string, base: string, taken: Set<string>): string {
