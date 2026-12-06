@@ -256,5 +256,41 @@ describe('httpGraphClient', () => {
       expect(r.path).toBe('notes/a.md');
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
+
+    it('invalidates cached folder paths when a folder is renamed in a later delta', async () => {
+      const dl = { '@odata.deltaLink': 'https://graph.microsoft.com/d' };
+      fetchMock
+        .mockResolvedValueOnce(res(200, { value: [file(), folder], ...dl }))
+        .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(
+          res(200, { value: [file(), { ...folder, name: 'docs' }], ...dl }),
+        );
+      const g = createHttpGraphClient(async () => 't');
+      expect((await g.delta(null)).items[0].path).toBe('notes/a.md');
+      expect((await g.delta('https://graph.microsoft.com/d')).items[0].path).toBe('docs/a.md');
+    });
+
+    it('approot item in a page is not a folder prefix; file directly in approot is x.md', async () => {
+      fetchMock.mockResolvedValueOnce(
+        res(200, {
+          value: [
+            { id: 'AR', name: 'Kompas', folder: {}, root: {}, parentReference: { id: 'R' } },
+            file({ id: 'x', name: 'x.md', parentReference: { id: 'AR' } }),
+          ],
+          '@odata.deltaLink': 'https://graph.microsoft.com/d',
+        }),
+      );
+      const g = createHttpGraphClient(async () => 't');
+      expect((await g.delta(null)).items.map((i) => i.path)).toEqual(['x.md']);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('decodes URL-encoded parentReference.path', async () => {
+      fetchMock.mockResolvedValueOnce(
+        res(200, item({ parentReference: { path: '/drive/special/approot:/my%20notes' } })),
+      );
+      const g = createHttpGraphClient(async () => 't');
+      expect((await g.getItem('i1')).path).toBe('my notes/a.md');
+    });
   });
 });

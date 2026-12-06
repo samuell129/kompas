@@ -12,6 +12,20 @@ const ROOT = 'https://graph.microsoft.com/v1.0/me/drive';
 const APPROOT = `${ROOT}/special/approot`;
 const MD_TYPE = 'text/markdown; charset=utf-8';
 
+// Graph may return parentReference.path URL-encoded.
+function decodePath(path: string): string {
+  return path
+    .split('/')
+    .map((seg) => {
+      try {
+        return decodeURIComponent(seg);
+      } catch {
+        return seg;
+      }
+    })
+    .join('/');
+}
+
 function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
@@ -71,11 +85,12 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
     approotId = a.id;
     folderCache.set(a.id, '');
     const pp: string | undefined = a.parentReference?.path;
-    if (pp) approotFullPath = `${pp}/${a.name}`;
+    if (pp) approotFullPath = decodePath(`${pp}/${a.name}`);
   }
 
   // Approot-relative folder path from an absolute Graph parent path, or null if not parseable.
-  async function relFromPath(p: string): Promise<string | null> {
+  async function relFromPath(rawPath: string): Promise<string | null> {
+    const p = decodePath(rawPath);
     const m = /^\/drive\/special\/approot:(.*)$/.exec(p);
     if (m) return m[1].replace(/^\//, '');
     if (p.startsWith('/drive/root:')) {
@@ -147,6 +162,11 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
       while (url) {
         const page: any = await json(url);
         const values: any[] = page.value ?? [];
+        // A changed folder (rename/move/delete) invalidates cached paths of it and its
+        // descendants. Drop every non-approot entry (approot is the only '' path).
+        if (values.some((r) => r.deleted || (r.folder && !r.root))) {
+          for (const [k, v] of [...folderCache]) if (v !== '') folderCache.delete(k);
+        }
         for (const raw of values) {
           if (raw.folder && !raw.deleted) {
             if (raw.root) folderCache.set(raw.id, '');
