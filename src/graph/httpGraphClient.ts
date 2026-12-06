@@ -16,31 +16,6 @@ function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
 
-function toItem(raw: any): RemoteItem | null {
-  if (raw.deleted) {
-    return { id: raw.id, path: '', eTag: raw.eTag ?? '', cTag: raw.cTag ?? '', deleted: true };
-  }
-  if (raw.folder || typeof raw.name !== 'string' || !raw.name.toLowerCase().endsWith('.md')) {
-    return null;
-  }
-  const parent: string = raw.parentReference?.path ?? '';
-  const idx = parent.indexOf('approot:');
-  const rel = idx >= 0 ? parent.slice(idx + 'approot:'.length).replace(/^\//, '') : '';
-  return {
-    id: raw.id,
-    path: rel ? `${rel}/${raw.name}` : raw.name,
-    eTag: raw.eTag,
-    cTag: raw.cTag,
-    deleted: false,
-  };
-}
-
-function mustItem(raw: any): RemoteItem {
-  const item = toItem(raw);
-  if (!item) throw new Error('Graph returned an unexpected non-.md item');
-  return item;
-}
-
 export function createHttpGraphClient(getToken: (force?: boolean) => Promise<string>): GraphClient {
   async function request(
     url: string,
@@ -85,14 +60,101 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
 
   const itemUrl = (id: string) => `${ROOT}/items/${encodeURIComponent(id)}`;
 
+  // Folder id -> approot-relative folder path ('' for approot itself).
+  const folderCache = new Map<string, string>();
+  let approotFullPath: string | null = null; // e.g. '/drive/root:/Apps/Kompas'
+  let approotId: string | null = null;
+
+  async function ensureApproot(): Promise<void> {
+    if (approotId) return;
+    const a = await json(`${APPROOT}?$select=id,name,parentReference`);
+    approotId = a.id;
+    folderCache.set(a.id, '');
+    const pp: string | undefined = a.parentReference?.path;
+    if (pp) approotFullPath = `${pp}/${a.name}`;
+  }
+
+  // Approot-relative folder path from an absolute Graph parent path, or null if not parseable.
+  async function relFromPath(p: string): Promise<string | null> {
+    const m = /^\/drive\/special\/approot:(.*)$/.exec(p);
+    if (m) return m[1].replace(/^\//, '');
+    if (p.startsWith('/drive/root:')) {
+      await ensureApproot();
+      if (approotFullPath) {
+        if (p === approotFullPath) return '';
+        if (p.startsWith(approotFullPath + '/')) return p.slice(approotFullPath.length + 1);
+      }
+    }
+    return null;
+  }
+
+  // Folder path that contains `raw`. Throws if it cannot be resolved (never guesses root).
+  async function parentFolderPath(raw: any, pending: Map<string, any>): Promise<string> {
+    const ref = raw.parentReference;
+    if (ref?.path) {
+      const rel = await relFromPath(ref.path);
+      if (rel !== null) return rel;
+    }
+    const pid: string | undefined = ref?.id;
+    if (!pid) throw new Error(`Cannot resolve parent folder of item ${raw.id}`);
+    return folderPath(pid, pending);
+  }
+
+  async function folderPath(id: string, pending: Map<string, any>): Promise<string> {
+    const cached = folderCache.get(id);
+    if (cached !== undefined) return cached;
+    await ensureApproot();
+    const again = folderCache.get(id);
+    if (again !== undefined) return again;
+    let raw = pending.get(id);
+    if (!raw) raw = await json(`${itemUrl(id)}?$select=id,name,parentReference`);
+    const parent = await parentFolderPath(raw, pending);
+    const full = parent ? `${parent}/${raw.name}` : raw.name;
+    folderCache.set(id, full);
+    return full;
+  }
+
+  // Returns null for folders and non-.md files. Deleted items (files or folders) are always
+  // returned with path ''; the sync engine ignores deletions for ids it never recorded.
+  async function toItem(raw: any, pending: Map<string, any> = new Map()): Promise<RemoteItem | null> {
+    if (raw.deleted) {
+      return { id: raw.id, path: '', eTag: raw.eTag ?? '', cTag: raw.cTag ?? '', deleted: true };
+    }
+    if (raw.folder || typeof raw.name !== 'string' || !raw.name.toLowerCase().endsWith('.md')) {
+      return null;
+    }
+    const folder = await parentFolderPath(raw, pending);
+    return {
+      id: raw.id,
+      path: folder ? `${folder}/${raw.name}` : raw.name,
+      eTag: raw.eTag,
+      cTag: raw.cTag,
+      deleted: false,
+    };
+  }
+
+  async function mustItem(raw: any): Promise<RemoteItem> {
+    const item = await toItem(raw);
+    if (!item) throw new Error('Graph returned an unexpected non-.md item');
+    return item;
+  }
+
   const client: GraphClient = {
     async delta(deltaLink) {
       let url: string | null = deltaLink ?? `${APPROOT}/delta`;
       const items: RemoteItem[] = [];
+      const pending = new Map<string, any>(); // folders seen in this delta, built before filtering
       while (url) {
         const page: any = await json(url);
-        for (const raw of page.value ?? []) {
-          const item = toItem(raw);
+        const values: any[] = page.value ?? [];
+        for (const raw of values) {
+          if (raw.folder && !raw.deleted) {
+            if (raw.root) folderCache.set(raw.id, '');
+            else pending.set(raw.id, raw);
+          }
+        }
+        for (const raw of values) {
+          const item = await toItem(raw, pending);
           if (item) items.push(item);
         }
         if (page['@odata.nextLink']) {
@@ -113,18 +175,18 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
     },
 
     async getItem(id) {
-      return mustItem(await json(itemUrl(id)));
+      return await mustItem(await json(itemUrl(id)));
     },
 
     async getByPath(path) {
       const res = await request(`${APPROOT}:/${encodePath(path)}`);
       if (res.status === 404) return null;
       if (!res.ok) await fail(res);
-      return mustItem(await res.json());
+      return await mustItem(await res.json());
     },
 
     async uploadNew(path, content) {
-      return mustItem(
+      return await mustItem(
         await json(
           `${APPROOT}:/${encodePath(path)}:/content?@microsoft.graph.conflictBehavior=fail`,
           { method: 'PUT', headers: { 'Content-Type': MD_TYPE }, body: content },
@@ -133,7 +195,7 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
     },
 
     async uploadExisting(id, content, eTag) {
-      return mustItem(
+      return await mustItem(
         await json(`${itemUrl(id)}/content`, {
           method: 'PUT',
           headers: { 'Content-Type': MD_TYPE, 'If-Match': eTag },
@@ -150,7 +212,7 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
       const slash = newPath.lastIndexOf('/');
       const folder = slash >= 0 ? newPath.slice(0, slash) : '';
       const name = newPath.slice(slash + 1);
-      return mustItem(
+      return await mustItem(
         await json(itemUrl(id), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },

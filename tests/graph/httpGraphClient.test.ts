@@ -181,4 +181,80 @@ describe('httpGraphClient', () => {
     await g.remove('i1');
     expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
   });
+
+  describe('delta paths without parentReference.path', () => {
+    const approot = { id: 'AR', name: 'Kompas', parentReference: { path: '/drive/root:/Apps' } };
+    const file = (over: object = {}) => ({
+      id: 'f1',
+      name: 'a.md',
+      eTag: 'e',
+      cTag: 'c',
+      file: {},
+      parentReference: { id: 'D1' },
+      ...over,
+    });
+    const folder = { id: 'D1', name: 'notes', folder: {}, parentReference: { id: 'AR' } };
+
+    it('resolves via folder items in the same page', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          res(200, { value: [file(), folder], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
+        )
+        .mockResolvedValueOnce(res(200, approot));
+      const g = createHttpGraphClient(async () => 't');
+      const r = await g.delta(null);
+      expect(r.items.map((i) => i.path)).toEqual(['notes/a.md']);
+    });
+
+    it('looks up the parent when it is not in the page', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          res(200, { value: [file()], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
+        )
+        .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(res(200, folder));
+      const g = createHttpGraphClient(async () => 't');
+      const r = await g.delta(null);
+      expect(r.items.map((i) => i.path)).toEqual(['notes/a.md']);
+      expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}?$select=id,name,parentReference`);
+      expect(fetchMock.mock.calls[2][0]).toBe(
+        'https://graph.microsoft.com/v1.0/me/drive/items/D1?$select=id,name,parentReference',
+      );
+    });
+
+    it('accepts the /drive/root:/Apps/<name> path form', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          res(200, {
+            value: [file({ parentReference: { id: 'D1', path: '/drive/root:/Apps/Kompas/notes' } })],
+            '@odata.deltaLink': 'https://graph.microsoft.com/d',
+          }),
+        )
+        .mockResolvedValueOnce(res(200, approot));
+      const g = createHttpGraphClient(async () => 't');
+      expect((await g.delta(null)).items.map((i) => i.path)).toEqual(['notes/a.md']);
+    });
+
+    it('throws instead of guessing a root path when the parent is outside approot', async () => {
+      fetchMock
+        .mockResolvedValueOnce(
+          res(200, { value: [file()], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
+        )
+        .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(res(200, { id: 'D1', name: 'x', parentReference: {} }));
+      const g = createHttpGraphClient(async () => 't');
+      await expect(g.delta(null)).rejects.toThrow(/Cannot resolve/);
+    });
+
+    it('rename same-path check uses the resolved path', async () => {
+      fetchMock
+        .mockResolvedValueOnce(res(200, file()))
+        .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(res(200, folder));
+      const g = createHttpGraphClient(async () => 't');
+      const r = await g.rename('f1', 'notes/a.md');
+      expect(r.path).toBe('notes/a.md');
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    });
+  });
 });
