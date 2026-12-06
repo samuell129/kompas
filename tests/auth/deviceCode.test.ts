@@ -71,3 +71,75 @@ test('getAccessToken throws Unauthorized when refresh returns invalid_grant', as
   fetchMock.mockResolvedValueOnce(json({ error: 'invalid_grant' }, false));
   await expect(auth.getAccessToken()).rejects.toBeInstanceOf(Unauthorized);
 });
+
+const seed = (expiresInMs: number) => {
+  store['kompas.auth'] = JSON.stringify({ accessToken: 'OLD', refreshToken: 'RT', expiresAt: Date.now() + expiresInMs });
+};
+const refreshed = () => json({ access_token: 'NEW', refresh_token: 'RT2', expires_in: 3600 });
+
+test('slow_down grows the poll interval by 5 s', async () => {
+  fetchMock
+    .mockResolvedValueOnce(json(deviceCode))
+    .mockResolvedValueOnce(json({ error: 'slow_down' }, false))
+    .mockResolvedValueOnce(json(tokens));
+  const p = auth.signIn();
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await jest.advanceTimersByTimeAsync(5999);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  await jest.advanceTimersByTimeAsync(1);
+  await p;
+  expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+test('expired_token rejects signIn', async () => {
+  fetchMock.mockResolvedValueOnce(json(deviceCode)).mockResolvedValueOnce(json({ error: 'expired_token' }, false));
+  const p = auth.signIn();
+  const assertion = expect(p).rejects.toThrow(/expired_token/);
+  await jest.advanceTimersByTimeAsync(1000);
+  await assertion;
+});
+
+test('signIn rejects when the deadline passes', async () => {
+  fetchMock.mockResolvedValueOnce(json({ ...deviceCode, expires_in: 2 }));
+  fetchMock.mockResolvedValue(json({ error: 'authorization_pending' }, false));
+  const p = auth.signIn();
+  const assertion = expect(p).rejects.toThrow(/timed out/);
+  await jest.advanceTimersByTimeAsync(5000);
+  await assertion;
+});
+
+test('token expiring in 30 s is refreshed (60 s skew)', async () => {
+  seed(30_000);
+  fetchMock.mockResolvedValueOnce(refreshed());
+  expect(await auth.getAccessToken()).toBe('NEW');
+});
+
+test('token expiring in 120 s is not refreshed', async () => {
+  seed(120_000);
+  expect(await auth.getAccessToken()).toBe('OLD');
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test('forceRefresh refreshes a valid token', async () => {
+  seed(3_600_000);
+  fetchMock.mockResolvedValueOnce(refreshed());
+  expect(await auth.getAccessToken(true)).toBe('NEW');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('invalid_grant clears the secure store', async () => {
+  seed(-1000);
+  fetchMock.mockResolvedValueOnce(json({ error: 'invalid_grant' }, false));
+  await expect(auth.getAccessToken()).rejects.toBeInstanceOf(Unauthorized);
+  expect(store['kompas.auth']).toBeUndefined();
+  expect(await auth.isSignedIn()).toBe(false);
+});
+
+test('concurrent getAccessToken calls share one refresh', async () => {
+  seed(-1000);
+  fetchMock.mockResolvedValueOnce(refreshed());
+  const [a, b] = await Promise.all([auth.getAccessToken(), auth.getAccessToken()]);
+  expect([a, b]).toEqual(['NEW', 'NEW']);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

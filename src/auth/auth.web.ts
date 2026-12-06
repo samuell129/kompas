@@ -24,6 +24,10 @@ function init() {
     if (result?.account) msal.setActiveAccount(result.account);
     return msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
   });
+  // Don't cache a failed init (e.g. cancelled redirect); allow retry.
+  ready.catch(() => {
+    ready = null;
+  });
   return ready;
 }
 

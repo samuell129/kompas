@@ -32,7 +32,16 @@ async function save(t: any, fallbackRefresh?: string): Promise<Stored> {
   return s;
 }
 
-async function refresh(s: Stored): Promise<Stored> {
+let refreshing: Promise<Stored> | null = null;
+
+function refresh(s: Stored): Promise<Stored> {
+  refreshing ??= doRefresh(s).finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+async function doRefresh(s: Stored): Promise<Stored> {
   const res = await fetch(TOKEN_URL, {
     method: 'POST',
     headers,
