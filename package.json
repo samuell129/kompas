@@ -35,7 +35,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
-    "deploy:web": "expo export -p web && copy distindex.html dist 4.html && gh-pages -d dist --dotfiles",
+    "deploy:web": "expo export -p web && copy dist\\index.html dist\\404.html && gh-pages -d dist --dotfiles",
     "publish:phone": "eas update --branch main --auto"
   },
   "private": true,
