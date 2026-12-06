@@ -35,6 +35,18 @@ export class ResyncRequired extends Error { // HTTP 410 on delta
   }
 }
 
+/**
+ * HTTP 404, or an item that is no longer a .md file inside the app folder (renamed to another
+ * extension, moved out). For a known record the sync engine treats it as a remote deletion.
+ */
+export class NotFound extends Error {
+  constructor(message = 'Not found') {
+    super(message);
+    this.name = 'NotFound';
+    Object.setPrototypeOf(this, NotFound.prototype);
+  }
+}
+
 export class Offline extends Error { // fetch threw
   constructor(message = 'Offline') {
     super(message);

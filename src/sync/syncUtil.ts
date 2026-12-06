@@ -1,6 +1,6 @@
 import type { FileRecord } from '../model/types';
 import type { Store } from '../store/types';
-import { NameConflict, Offline, PreconditionFailed, ResyncRequired } from '../graph/GraphClient';
+import { Offline } from '../graph/GraphClient';
 import type { GraphClient, RemoteItem } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
 import { newUlid } from '../model/note';
@@ -49,23 +49,17 @@ export function changedSince(a: FileRecord | null, b: FileRecord | null): boolea
   );
 }
 
-/**
- * GraphClient has no NotFound error: httpGraphClient throws `Graph request failed: 404 ...`
- * and the fake throws `404 item not found: ...`.
- */
-export function isNotFound(e: unknown): boolean {
-  return (
-    e instanceof Error &&
-    !(
-      e instanceof NameConflict ||
-      e instanceof PreconditionFailed ||
-      e instanceof ResyncRequired ||
-      e instanceof Offline ||
-      e instanceof Unauthorized
-    ) &&
-    /\b404\b/.test(e.message)
-  );
+/** Errors that stop the whole run (no point trying the next record). */
+export const isFatal = (e: unknown) => e instanceof Offline || e instanceof Unauthorized;
+
+/** Per-record error: rethrow fatal ones, otherwise remember the first message and go on. */
+export function noteError(ctx: Ctx, e: unknown) {
+  if (isFatal(e)) throw e;
+  ctx.firstError ??= e instanceof Error ? e.message : String(e);
 }
+
+/** What a vanished item (deleted, no longer .md, moved out of the app folder) looks like. */
+export const goneItem = (id: string): RemoteItem => ({ id, path: '', eTag: '', cTag: '', deleted: true });
 
 // ---------- engine context and shared writes ----------
 
@@ -76,9 +70,11 @@ export interface Ctx {
   now: () => Date;
   conflicts: number;
   queue: string[]; // push work list (localIds); conflict copies made during push join it
+  requeued: Set<string>; // records re-queued after their remote item vanished (once each)
+  firstError: string | null; // first per-record error; the run then reports status 'error'
 }
 
-/** Remote text to the original record, local text to a new dirty conflict copy. */
+/** Remote text to the original record, local text to a new dirty conflict copy. Call inside the store lock. */
 export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteItem, remoteText: string) {
   const { store } = ctx;
   const path = item.path || cur.path;

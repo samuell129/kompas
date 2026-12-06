@@ -2,11 +2,15 @@ import { Unauthorized } from '../auth/types';
 import {
   GraphClient,
   NameConflict,
+  NotFound,
   Offline,
   PreconditionFailed,
   RemoteItem,
   ResyncRequired,
 } from './GraphClient';
+
+// Parent chain does not lead to the app folder (item moved out). delta() lets it propagate.
+class OutsideAppFolder extends Error {}
 
 const ROOT = 'https://graph.microsoft.com/v1.0/me/drive';
 const APPROOT = `${ROOT}/special/approot`;
@@ -60,6 +64,7 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
 
   async function fail(res: Response): Promise<never> {
     const text = await res.text().catch(() => '');
+    if (res.status === 404) throw new NotFound(`Graph request failed: 404 ${text}`);
     if (res.status === 409) throw new NameConflict(text || undefined);
     if (res.status === 412) throw new PreconditionFailed(text || undefined);
     if (res.status === 410 || /resyncRequired/i.test(text)) throw new ResyncRequired(text || undefined);
@@ -111,7 +116,7 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
       if (rel !== null) return rel;
     }
     const pid: string | undefined = ref?.id;
-    if (!pid) throw new Error(`Cannot resolve parent folder of item ${raw.id}`);
+    if (!pid) throw new OutsideAppFolder(`Cannot resolve parent folder of item ${raw.id}`);
     return folderPath(pid, pending);
   }
 
@@ -148,9 +153,16 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
     };
   }
 
+  // Single-item calls: an item that is not a .md file inside the app folder is NotFound for us.
   async function mustItem(raw: any): Promise<RemoteItem> {
-    const item = await toItem(raw);
-    if (!item) throw new Error('Graph returned an unexpected non-.md item');
+    let item: RemoteItem | null;
+    try {
+      item = await toItem(raw);
+    } catch (e) {
+      if (e instanceof OutsideAppFolder) throw new NotFound(e.message);
+      throw e;
+    }
+    if (!item) throw new NotFound(`Item ${raw.id} is not a .md file`);
     return item;
   }
 

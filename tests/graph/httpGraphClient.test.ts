@@ -1,6 +1,7 @@
 import { createHttpGraphClient } from '../../src/graph/httpGraphClient';
 import {
   NameConflict,
+  NotFound,
   Offline,
   PreconditionFailed,
   ResyncRequired,
@@ -83,6 +84,18 @@ describe('httpGraphClient', () => {
     fetchMock.mockResolvedValueOnce(res(500, {}, 'boom'));
     const g = createHttpGraphClient(async () => 't');
     await expect(g.getItem('i1')).rejects.toThrow(/500.*boom/);
+  });
+
+  it('getItem: 404 throws NotFound', async () => {
+    fetchMock.mockResolvedValueOnce(res(404, {}, 'itemNotFound'));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.getItem('i1')).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it('getItem: an item that is no longer .md throws NotFound', async () => {
+    fetchMock.mockResolvedValueOnce(res(200, item({ name: 'a.txt' })));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.getItem('i1')).rejects.toBeInstanceOf(NotFound);
   });
 
   it('getByPath returns null on 404', async () => {
@@ -244,6 +257,15 @@ describe('httpGraphClient', () => {
         .mockResolvedValueOnce(res(200, { id: 'D1', name: 'x', parentReference: {} }));
       const g = createHttpGraphClient(async () => 't');
       await expect(g.delta(null)).rejects.toThrow(/Cannot resolve/);
+    });
+
+    it('getItem of an item moved out of approot throws NotFound', async () => {
+      fetchMock
+        .mockResolvedValueOnce(res(200, file()))
+        .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(res(200, { id: 'D1', name: 'x', parentReference: {} }));
+      const g = createHttpGraphClient(async () => 't');
+      await expect(g.getItem('i1')).rejects.toBeInstanceOf(NotFound);
     });
 
     it('rename same-path check uses the resolved path', async () => {

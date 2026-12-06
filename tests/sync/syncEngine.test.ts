@@ -1,6 +1,6 @@
 import { createMemoryStore, type Store } from '../../src/store';
 import { createFakeGraph, type FakeGraph } from '../../src/graph/fakeGraph';
-import { Offline, type GraphClient, type RemoteItem } from '../../src/graph/GraphClient';
+import { NotFound, Offline, type GraphClient, type RemoteItem } from '../../src/graph/GraphClient';
 import { Unauthorized } from '../../src/auth/types';
 import { createNotesService } from '../../src/notes/notesService';
 import { makeConflictCopy } from '../../src/sync/decide';
@@ -502,5 +502,157 @@ describe('runSync (engine obligations)', () => {
     expect((await A.store.get(idea.localId))!.dirty).toBe(true);
     expect(await A.sync()).toEqual({ status: 'ok', conflicts: 0 });
     expect((await A.store.get(idea.localId))!.dirty).toBe(false);
+  });
+});
+
+describe('runSync (fix round 1: shared lock, NotFound, per-record errors)', () => {
+  // Simulates the gap between the engine's re-read and its write: the next store.get after
+  // arm() fires a UI save (not awaited), lets it run if it can, then returns what it read first.
+  function raceOnNextGet(store: Store, uiSave: () => Promise<void>) {
+    const orig = store.get.bind(store);
+    let armed = false;
+    const outcome: { saved?: boolean; error?: unknown } = {};
+    store.get = async (id: string) => {
+      const r = await orig(id);
+      if (armed) {
+        armed = false;
+        uiSave().then(() => (outcome.saved = true), (e) => (outcome.error = e));
+        await new Promise((res) => setTimeout(res, 5));
+      }
+      return r;
+    };
+    return { arm: () => (armed = true), outcome };
+  }
+  const settle = () => new Promise((res) => setTimeout(res, 20));
+
+  it('lock: a UI save racing a remote deletion is never silently lost', async () => {
+    const { graph, A, B, aId, bId } = await shared();
+    await A.svc.deleteFile(aId);
+    await A.sync();
+    const race = raceOnNextGet(B.store, () => B.svc.saveBody(bId, '# Groceries\ntyped'));
+    await B.sync(wrap(graph, { delta: () => { race.arm(); } }));
+    await settle();
+    const kept = (await live(B.store)).some((r) => body(r) === '# Groceries\ntyped');
+    // Either the text is in the store, or the save failed loudly (the editor still has it).
+    expect(kept || race.outcome.error !== undefined).toBe(true);
+    expect(race.outcome.saved === true && !kept).toBe(false);
+  });
+
+  it('lock: a UI save racing a pull conflict ends up in a file', async () => {
+    const { graph, A, B, aId, bId } = await shared();
+    await A.svc.saveBody(aId, '# Groceries\nA');
+    await A.sync();
+    await B.svc.saveBody(bId, '# Groceries\nB');
+    const race = raceOnNextGet(B.store, () => B.svc.saveBody(bId, '# Groceries\nB typed more'));
+    const res = await B.sync(wrap(graph, { download: () => { race.arm(); } }));
+    await settle();
+    expect(race.outcome.saved).toBe(true);
+    expect(res.status).toBe('ok');
+    await B.sync();
+    const texts = (await live(B.store)).map(body);
+    expect(texts).toContain('# Groceries\nB typed more');
+    expect(texts).toContain('# Groceries\nB');
+  });
+
+  it('lock: a UI save racing the post-upload write stays dirty', async () => {
+    const { graph, A, aId } = await shared();
+    await A.svc.saveBody(aId, '# Groceries\nv1');
+    const race = raceOnNextGet(A.store, () => A.svc.saveBody(aId, '# Groceries\nv2'));
+    await A.sync(wrap(graph, { uploadExisting: () => { race.arm(); } }));
+    await settle();
+    expect(race.outcome.saved).toBe(true);
+    const a = (await A.store.get(aId))!;
+    expect(body(a)).toBe('# Groceries\nv2');
+    expect(a.dirty).toBe(true);
+  });
+
+  // The item behaves as http does for a file renamed to .txt: gone from delta, NotFound elsewhere.
+  function hide(g: GraphClient, id: string): GraphClient {
+    const nf = () => { throw new NotFound(`Item ${id} is not a .md file`); };
+    const out: any = { ...g };
+    out.delta = async (l: string | null) => {
+      const r = await g.delta(l);
+      return { ...r, items: r.items.filter((i) => i.id !== id) };
+    };
+    for (const m of ['download', 'getItem', 'uploadExisting', 'rename', 'remove'] as const) {
+      out[m] = async (x: string, ...rest: any[]) => (x === id ? nf() : (g[m] as any)(x, ...rest));
+    }
+    return out as GraphClient;
+  }
+
+  it('NotFound: a clean note that became non-.md does not stop the full scan', async () => {
+    const { graph, A, aId } = await shared();
+    const other = await A.svc.createIdea('other');
+    await A.sync();
+    const g = hide(graph, (await A.store.get(aId))!.driveItemId!);
+    await A.svc.saveBody(other.localId, 'other edited');
+    graph.expireDelta();
+    expect(await A.sync(g)).toEqual({ status: 'ok', conflicts: 0 });
+    expect(await A.store.get(aId)).toBeNull();
+    expect((await A.store.get(other.localId))!.dirty).toBe(false);
+    expect(await A.sync(g)).toEqual({ status: 'ok', conflicts: 0 });
+  });
+
+  it('NotFound: a dirty note whose remote went away is re-uploaded as new', async () => {
+    const { graph, A, aId } = await shared();
+    const oldId = (await A.store.get(aId))!.driveItemId!;
+    await A.svc.saveBody(aId, '# Groceries\nmine');
+    const g = hide(graph, oldId);
+    expect(await A.sync(g)).toEqual({ status: 'ok', conflicts: 0 });
+    const a = (await A.store.get(aId))!;
+    expect(a.driveItemId).not.toBe(oldId);
+    expect(a.dirty).toBe(false);
+    expect(body({ content: await graph.download(a.driveItemId!) } as FileRecord)).toBe('# Groceries\nmine');
+  });
+
+  it('NotFound in the 412 path counts as a remote deletion', async () => {
+    const { graph, A, aId } = await shared();
+    const oldId = (await A.store.get(aId))!.driveItemId!;
+    await A.svc.saveBody(aId, '# Groceries\nmine');
+    const g = wrap(graph, { delta: async () => { await graph.rename(oldId, 'notes/x.md'); } });
+    const g2 = { ...g, getItem: async () => { throw new NotFound(); } } as GraphClient;
+    expect((await A.sync(g2)).status).toBe('ok');
+    const a = (await A.store.get(aId))!;
+    expect(a.driveItemId).not.toBe(oldId);
+    expect(body(a)).toBe('# Groceries\nmine');
+    expect(a.dirty).toBe(false);
+  });
+
+  it('errors are isolated per record in push: others still upload', async () => {
+    const { graph, A, aId } = await shared();
+    const id = (await A.store.get(aId))!.driveItemId!;
+    await A.svc.saveBody(aId, '# Groceries\nmine');
+    const idea = await A.svc.createIdea('fresh');
+    const g = {
+      ...graph,
+      uploadExisting: async (x: string, c: string, e: string) => {
+        if (x === id) throw new Error('weird');
+        return graph.uploadExisting(x, c, e);
+      },
+    } as GraphClient;
+    expect(await A.sync(g)).toEqual({ status: 'error', conflicts: 0, message: 'weird' });
+    expect((await A.store.get(idea.localId))!.dirty).toBe(false);
+    expect((await A.store.get(aId))!.dirty).toBe(true);
+    expect(await A.sync()).toEqual({ status: 'ok', conflicts: 0 });
+  });
+
+  it('errors are isolated per record in a full scan; deltaLink still saved', async () => {
+    const { graph, A, aId } = await shared();
+    const other = await A.svc.createIdea('other');
+    await A.sync();
+    const id = (await A.store.get(aId))!.driveItemId!;
+    const hidden = hide(graph, id);
+    const g = {
+      ...hidden,
+      getItem: async (x: string) => {
+        if (x === id) throw new Error('weird');
+        return graph.getItem(x);
+      },
+    } as GraphClient;
+    await A.svc.saveBody(other.localId, 'other edited');
+    await A.store.setMeta('deltaLink', null);
+    expect(await A.sync(g)).toEqual({ status: 'error', conflicts: 0, message: 'weird' });
+    expect(await A.store.getMeta('deltaLink')).toBeTruthy();
+    expect((await A.store.get(other.localId))!.dirty).toBe(false);
   });
 });

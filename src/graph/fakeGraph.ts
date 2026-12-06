@@ -1,6 +1,7 @@
 import {
   GraphClient,
   NameConflict,
+  NotFound,
   PreconditionFailed,
   RemoteItem,
   ResyncRequired,
@@ -43,7 +44,7 @@ export function createFakeGraph(): FakeGraph {
   });
   const get = (id: string): Entry => {
     const e = entries.get(id);
-    if (!e || e.deleted) throw new Error(`404 item not found: ${id}`);
+    if (!e || e.deleted) throw new NotFound(`404 item not found: ${id}`);
     return e;
   };
   const touch = (e: Entry, contentChanged: boolean) => {

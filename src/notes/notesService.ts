@@ -1,5 +1,6 @@
 import { getRandomValues } from 'expo-crypto';
 import type { Store } from '../store/types';
+import { withStoreLock } from '../store/lock';
 import type { FileRecord } from '../model/types';
 import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
 import { inboxFileName, slugify, uniqueName } from '../model/naming';
@@ -51,14 +52,9 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     };
   }
 
-  // Service-wide mutex: every mutating method runs read-modify-write inside this lock,
-  // so concurrent calls cannot overwrite each other or pick the same path.
-  let chain: Promise<unknown> = Promise.resolve();
-  function locked<T>(fn: () => Promise<T>): Promise<T> {
-    const run = chain.then(fn, fn);
-    chain = run.catch(() => undefined);
-    return run;
-  }
+  // Every mutating method runs read-modify-write inside the store-wide lock, shared with the
+  // sync engine, so concurrent writers cannot overwrite each other or pick the same path.
+  const locked = <T>(fn: () => Promise<T>): Promise<T> => withStoreLock(store, fn);
 
   return {
     createIdea: (text: string): Promise<FileRecord> => locked(async () => {
