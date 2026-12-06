@@ -1,0 +1,63 @@
+import {
+  InteractionRequiredAuthError,
+  PublicClientApplication,
+  type AccountInfo,
+} from '@azure/msal-browser';
+import { AUTHORITY, CLIENT_ID, DEV_REDIRECT, SCOPES, WEB_REDIRECT } from '../config';
+import { Auth, Unauthorized } from './types';
+
+const isLocal = typeof window !== 'undefined' && window.location.hostname === 'localhost';
+
+const msal = new PublicClientApplication({
+  auth: {
+    clientId: CLIENT_ID,
+    authority: AUTHORITY,
+    redirectUri: isLocal ? DEV_REDIRECT : WEB_REDIRECT,
+  },
+  cache: { cacheLocation: 'localStorage' },
+});
+
+let ready: Promise<AccountInfo | null> | null = null;
+function init() {
+  ready ??= msal.initialize().then(async () => {
+    const result = await msal.handleRedirectPromise();
+    if (result?.account) msal.setActiveAccount(result.account);
+    return msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
+  });
+  return ready;
+}
+
+async function account() {
+  const a = await init();
+  if (a && !msal.getActiveAccount()) msal.setActiveAccount(a);
+  return a;
+}
+
+export const auth: Auth = {
+  async isSignedIn() {
+    return (await account()) !== null;
+  },
+
+  async signIn() {
+    await init();
+    await msal.loginRedirect({ scopes: SCOPES });
+  },
+
+  async signOut() {
+    const a = await account();
+    if (a) await msal.clearCache({ account: a });
+    ready = null;
+  },
+
+  async getAccessToken(forceRefresh = false) {
+    const a = await account();
+    if (!a) throw new Unauthorized('Not signed in');
+    try {
+      const r = await msal.acquireTokenSilent({ scopes: SCOPES, account: a, forceRefresh });
+      return r.accessToken;
+    } catch (e) {
+      if (e instanceof InteractionRequiredAuthError) throw new Unauthorized(e.message);
+      throw e;
+    }
+  },
+};
