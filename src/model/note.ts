@@ -1,5 +1,5 @@
 import { parse, stringify } from 'yaml';
-import { ulid } from 'ulid';
+import { monotonicFactory } from 'ulid';
 import { getRandomValues } from 'expo-crypto';
 import type { NoteType, ParsedNote } from './types';
 
@@ -11,7 +11,8 @@ const prng = () => {
   getRandomValues(buf);
   return buf[0] / 0x100000000;
 };
-const newUlid = () => ulid(undefined, prng);
+// Monotonic: ids stay unique even within one millisecond (or with a constant test PRNG).
+export const newUlid = monotonicFactory(prng);
 
 const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const KNOWN = ['id', 'type', 'created', 'updated', 'tags'];
