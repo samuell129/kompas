@@ -1,5 +1,6 @@
 import type { FileRecord } from '../model/types';
 import type { RemoteItem } from '../graph/GraphClient';
+import { parse as parseYaml } from 'yaml';
 import { newUlid, parseNote, serializeNote } from '../model/note';
 
 export type PullAction =
@@ -23,7 +24,8 @@ export function decidePull(local: FileRecord | null, remote: RemoteItem): PullAc
   const contentChanged = remote.cTag !== local.remoteCTag;
   if (local.deleted) return { kind: contentChanged ? 'restoreLocal' : 'noop' };
   if (contentChanged) return { kind: local.dirty ? 'conflict' : 'download' };
-  if (remote.path !== local.path || remote.eTag !== local.remoteETag) return { kind: 'updateMeta' };
+  // Same cTag and same eTag: nothing changed remotely, whatever local.path says (a pending local rename must survive).
+  if (remote.eTag !== local.remoteETag) return { kind: 'updateMeta' };
   return { kind: 'noop' };
 }
 
@@ -34,6 +36,20 @@ export function decidePush(local: FileRecord): PushAction[] {
   if (local.pendingRename) out.push('rename');
   if (local.dirty) out.push('uploadExisting');
   return out;
+}
+
+// parseNote only keeps string ids; a hand-edited numeric id still needs to be recorded in conflictOf.
+function rawId(text: string, parsedId: string | null): string | null {
+  if (parsedId) return parsedId;
+  const m = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
+  if (!m) return null;
+  try {
+    const d = parseYaml(m[1]) as { id?: unknown } | null;
+    const v = d && typeof d === 'object' ? d.id : null;
+    return v === null || v === undefined || v === '' ? null : String(v);
+  } catch {
+    return null;
+  }
 }
 
 const p2 = (n: number) => String(n).padStart(2, '0');
@@ -51,10 +67,11 @@ export function makeConflictCopy(
   const stamp = `${date.getFullYear()}-${p2(date.getMonth() + 1)}-${p2(date.getDate())} ${p2(date.getHours())}${p2(date.getMinutes())}`;
   const parsed = parseNote(localText);
   const extra = { ...parsed.extra };
-  if (parsed.id) extra.conflictOf = parsed.id;
+  const origId = rawId(localText, parsed.id);
+  if (origId) extra.conflictOf = origId;
   const content = serializeNote({
     ...parsed,
-    id: newUlid(),
+    id: newUlid(date.getTime()),
     created: parsed.created ?? date.toISOString(),
     extra,
   });

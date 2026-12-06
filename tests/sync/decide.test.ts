@@ -17,13 +17,28 @@ describe('decidePull', () => {
   it('null + deleted remote -> noop', () => expect(kind(null, rem({ deleted: true, path: '' }))).toBe('noop'));
   it('clean same cTag same path -> noop', () => expect(kind(rec(), rem())).toBe('noop'));
   it('clean, same cTag, other path -> updateMeta', () =>
-    expect(kind(rec(), rem({ path: 'notes/b.md' }))).toBe('updateMeta'));
+    expect(kind(rec(), rem({ path: 'notes/b.md', eTag: 'e2' }))).toBe('updateMeta'));
   it('dirty, same cTag, other path -> updateMeta', () =>
-    expect(kind(rec({ dirty: true, pendingRename: 'notes/c.md' }), rem({ path: 'notes/b.md' }))).toBe('updateMeta'));
-  it('paths compare case-sensitively', () =>
-    expect(kind(rec(), rem({ path: 'notes/A.md' }))).toBe('updateMeta'));
+    expect(kind(rec({ dirty: true, pendingRename: 'notes/c.md' }), rem({ path: 'notes/b.md', eTag: 'e2' }))).toBe('updateMeta'));
+  it('remote rename (new eTag) is taken even for a case-only path change', () =>
+    expect(kind(rec(), rem({ path: 'notes/A.md', eTag: 'e2' }))).toBe('updateMeta'));
   it('same cTag, same path, other eTag -> updateMeta', () =>
     expect(kind(rec(), rem({ eTag: 'e2' }))).toBe('updateMeta'));
+  const renamed = () => rec({ path: 'notes/b.md', pendingRename: 'notes/b.md' });
+  it('pending local rename vs untouched remote -> noop', () =>
+    expect(kind(renamed(), rem({ path: 'notes/a.md' }))).toBe('noop'));
+  it('pending local rename vs remote with new eTag -> updateMeta', () =>
+    expect(kind(renamed(), rem({ path: 'notes/c.md', eTag: 'e2' }))).toBe('updateMeta'));
+  it('dirty, other cTag, other path -> conflict', () =>
+    expect(kind(rec({ dirty: true }), rem({ cTag: 'c2', path: 'notes/z.md' }))).toBe('conflict'));
+  it('remoteCTag null: clean -> download, dirty -> conflict', () => {
+    expect(kind(rec({ remoteCTag: null }), rem())).toBe('download');
+    expect(kind(rec({ remoteCTag: null, dirty: true }), rem())).toBe('conflict');
+  });
+  it('deleted+dirty, remote changed -> restoreLocal', () =>
+    expect(kind(rec({ deleted: true, dirty: true }), rem({ cTag: 'c2' }))).toBe('restoreLocal'));
+  it('deleted+dirty, remote deleted -> deleteLocal', () =>
+    expect(kind(rec({ deleted: true, dirty: true }), rem({ deleted: true, path: '' }))).toBe('deleteLocal'));
   it('clean, other cTag -> download', () => expect(kind(rec(), rem({ cTag: 'c2' }))).toBe('download'));
   it('dirty, other cTag -> conflict', () =>
     expect(kind(rec({ dirty: true }), rem({ cTag: 'c2' }))).toBe('conflict'));
@@ -39,8 +54,8 @@ describe('decidePull', () => {
     expect(kind(rec({ deleted: true }), rem({ cTag: 'c2' }))).toBe('restoreLocal'));
   it('deleted + remote deleted -> deleteLocal', () =>
     expect(kind(rec({ deleted: true }), rem({ deleted: true, path: '' }))).toBe('deleteLocal'));
-  it('after full re-scan: clean, same cTag -> noop', () =>
-    expect(kind(rec(), rem({ eTag: 'e1', cTag: 'c1' }))).toBe('noop'));
+  it('after full re-scan: pending-rename record, same cTag/eTag -> noop', () =>
+    expect(kind(rec({ path: 'notes/b.md', pendingRename: 'notes/b.md' }), rem({ path: 'notes/a.md' }))).toBe('noop'));
 });
 
 describe('decidePush', () => {
@@ -77,6 +92,10 @@ describe('makeConflictCopy', () => {
   it('pads single digits', () => {
     const c = makeConflictCopy(text, 'inbox/x.md', 'pc', new Date(2026, 0, 2, 3, 4));
     expect(c.path).toBe('inbox/x (conflict pc 2026-01-02 0304).md');
+  });
+  it('numeric frontmatter id still gives conflictOf', () => {
+    const c = makeConflictCopy('---\nid: 123\ntype: note\n---\nhi', 'notes/a.md', 'pc', date);
+    expect(parseNote(c.content).extra.conflictOf).toBe('123');
   });
   it('text without id omits conflictOf', () => {
     const c = makeConflictCopy('plain', 'notes/a.md', 'pc', date);
