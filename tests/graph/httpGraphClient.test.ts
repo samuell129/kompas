@@ -1,0 +1,184 @@
+import { createHttpGraphClient } from '../../src/graph/httpGraphClient';
+import {
+  NameConflict,
+  Offline,
+  PreconditionFailed,
+  ResyncRequired,
+} from '../../src/graph/GraphClient';
+import { Unauthorized } from '../../src/auth/types';
+
+const BASE = 'https://graph.microsoft.com/v1.0/me/drive/special/approot';
+
+function res(status: number, body: unknown = {}, text?: string) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+    text: async () => text ?? JSON.stringify(body),
+  } as unknown as Response;
+}
+const item = (over: object = {}) => ({
+  id: 'i1',
+  name: 'a.md',
+  eTag: 'e1',
+  cTag: 'c1',
+  file: {},
+  parentReference: { path: '/drive/special/approot:/notes' },
+  ...over,
+});
+
+let fetchMock: jest.Mock;
+beforeEach(() => {
+  fetchMock = jest.fn();
+  globalThis.fetch = fetchMock as unknown as typeof fetch;
+});
+
+describe('httpGraphClient', () => {
+  it('401 refreshes token once then succeeds', async () => {
+    const getToken = jest.fn(async (force?: boolean) => (force ? 'new' : 'old'));
+    fetchMock.mockResolvedValueOnce(res(401)).mockResolvedValueOnce(res(200, item()));
+    const g = createHttpGraphClient(getToken);
+    const r = await g.getItem('i1');
+    expect(r).toEqual({ id: 'i1', path: 'notes/a.md', eTag: 'e1', cTag: 'c1', deleted: false });
+    expect(getToken).toHaveBeenCalledWith(true);
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer old');
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer new');
+  });
+
+  it('two 401s throw Unauthorized', async () => {
+    fetchMock.mockResolvedValue(res(401));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.getItem('i1')).rejects.toBeInstanceOf(Unauthorized);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('412 maps to PreconditionFailed and sends If-Match', async () => {
+    fetchMock.mockResolvedValueOnce(res(412));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.uploadExisting('i1', 'x', 'etag1')).rejects.toBeInstanceOf(PreconditionFailed);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://graph.microsoft.com/v1.0/me/drive/items/i1/content');
+    expect(init.method).toBe('PUT');
+    expect(init.headers['If-Match']).toBe('etag1');
+    expect(init.headers['Content-Type']).toBe('text/markdown; charset=utf-8');
+    expect(init.body).toBe('x');
+  });
+
+  it('409 maps to NameConflict; uploadNew uses path addressing with conflictBehavior=fail', async () => {
+    fetchMock.mockResolvedValueOnce(res(409));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.uploadNew('inbox/my note.md', 'x')).rejects.toBeInstanceOf(NameConflict);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `${BASE}:/inbox/my%20note.md:/content?@microsoft.graph.conflictBehavior=fail`,
+    );
+  });
+
+  it('fetch TypeError maps to Offline', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.getItem('i1')).rejects.toBeInstanceOf(Offline);
+  });
+
+  it('other non-2xx throws Error with status and body', async () => {
+    fetchMock.mockResolvedValueOnce(res(500, {}, 'boom'));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.getItem('i1')).rejects.toThrow(/500.*boom/);
+  });
+
+  it('getByPath returns null on 404', async () => {
+    fetchMock.mockResolvedValueOnce(res(404));
+    const g = createHttpGraphClient(async () => 't');
+    expect(await g.getByPath('notes/a.md')).toBeNull();
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}:/notes/a.md`);
+  });
+
+  it('download returns text', async () => {
+    fetchMock.mockResolvedValueOnce(res(200, {}, 'héllo'));
+    const g = createHttpGraphClient(async () => 't');
+    expect(await g.download('i1')).toBe('héllo');
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      'https://graph.microsoft.com/v1.0/me/drive/items/i1/content',
+    );
+  });
+
+  it('delta follows @odata.nextLink and returns @odata.deltaLink, filtering folders and non-md', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        res(200, {
+          value: [
+            item({ id: 'a', name: 'a.md' }),
+            {
+              id: 'f',
+              name: 'notes',
+              folder: {},
+              eTag: 'x',
+              cTag: 'y',
+              parentReference: { path: '/drive/special/approot:' },
+            },
+          ],
+          '@odata.nextLink': 'https://graph.microsoft.com/next1',
+        }),
+      )
+      .mockResolvedValueOnce(
+        res(200, {
+          value: [
+            item({ id: 'b', name: 'b.txt' }),
+            item({ id: 'c', name: 'c.md', parentReference: { path: '/drive/special/approot:' } }),
+            { id: 'd', deleted: { state: 'deleted' }, eTag: 'e', cTag: 'c' },
+          ],
+          '@odata.deltaLink': 'https://graph.microsoft.com/delta2',
+        }),
+      );
+    const g = createHttpGraphClient(async () => 't');
+    const r = await g.delta(null);
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/delta`);
+    expect(fetchMock.mock.calls[1][0]).toBe('https://graph.microsoft.com/next1');
+    expect(r.deltaLink).toBe('https://graph.microsoft.com/delta2');
+    expect(r.items.map((i) => [i.id, i.path, i.deleted])).toEqual([
+      ['a', 'notes/a.md', false],
+      ['c', 'c.md', false],
+      ['d', '', true],
+    ]);
+  });
+
+  it('delta with a link uses it; 410 and resyncRequired map to ResyncRequired', async () => {
+    fetchMock.mockResolvedValueOnce(res(410));
+    const g = createHttpGraphClient(async () => 't');
+    await expect(g.delta('https://graph.microsoft.com/old')).rejects.toBeInstanceOf(ResyncRequired);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://graph.microsoft.com/old');
+    fetchMock.mockResolvedValueOnce(res(400, { error: { code: 'resyncRequired' } }));
+    await expect(g.delta('https://graph.microsoft.com/old')).rejects.toBeInstanceOf(ResyncRequired);
+  });
+
+  it('rename PATCHes name and parentReference with conflictBehavior=fail; same path is a no-op', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(
+        res(200, item({ name: 'g.md', parentReference: { path: '/drive/special/approot:/inbox' } })),
+      );
+    const g = createHttpGraphClient(async () => 't');
+    const r = await g.rename('i1', 'inbox/g.md');
+    expect(r.path).toBe('inbox/g.md');
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe('https://graph.microsoft.com/v1.0/me/drive/items/i1');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'g.md',
+      parentReference: { path: '/drive/special/approot:/inbox' },
+      '@microsoft.graph.conflictBehavior': 'fail',
+    });
+
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValueOnce(res(200, item()));
+    const same = await g.rename('i1', 'notes/a.md');
+    expect(same.path).toBe('notes/a.md');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('remove DELETEs and accepts 204', async () => {
+    fetchMock.mockResolvedValueOnce(res(204));
+    const g = createHttpGraphClient(async () => 't');
+    await g.remove('i1');
+    expect(fetchMock.mock.calls[0][1].method).toBe('DELETE');
+  });
+});
