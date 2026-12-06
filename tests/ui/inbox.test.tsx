@@ -22,7 +22,7 @@ describe('inbox', () => {
     await fireEvent.changeText(input, 'buy milk');
     await fireEvent(input, 'submitEditing');
     await waitFor(() => expect(screen.getByText('buy milk')).toBeTruthy());
-    expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe('');
+    await waitFor(() => expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe(''));
   });
 
   test('whitespace-only text is ignored', async () => {
@@ -32,5 +32,16 @@ describe('inbox', () => {
     await fireEvent(input, 'submitEditing');
     await new Promise((r) => setTimeout(r, 20));
     expect(await store.getAll()).toHaveLength(0);
+  });
+
+  test('text is kept when saving fails', async () => {
+    const { service } = await setup();
+    jest.spyOn(service, 'createIdea').mockRejectedValue(new Error('boom'));
+    jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const input = screen.getByPlaceholderText('Capture an idea…');
+    await fireEvent.changeText(input, 'keep me');
+    await fireEvent(input, 'submitEditing');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe('keep me');
   });
 });

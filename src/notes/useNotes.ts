@@ -27,15 +27,16 @@ export function useNotes(folder: 'inbox' | 'notes'): FileRecord[] {
   return items;
 }
 
-// Live single record (null when missing or deleted).
+// Live single record (null when missing or deleted). Returns undefined until the record for
+// THIS localId has loaded, so a stale record from a previous id is never exposed.
 export function useNoteRecord(localId: string): FileRecord | null | undefined {
   const store = useNotesStore();
-  const [rec, setRec] = useState<FileRecord | null | undefined>(undefined);
+  const [state, setState] = useState<{ id: string; rec: FileRecord | null } | null>(null);
   useEffect(() => {
     let alive = true;
     const load = async () => {
       const r = await store.get(localId);
-      if (alive) setRec(r && !r.deleted ? r : null);
+      if (alive) setState({ id: localId, rec: r && !r.deleted ? r : null });
     };
     load();
     const unsub = store.subscribe(load);
@@ -44,5 +45,5 @@ export function useNoteRecord(localId: string): FileRecord | null | undefined {
       unsub();
     };
   }, [store, localId]);
-  return rec;
+  return state && state.id === localId ? state.rec : undefined;
 }

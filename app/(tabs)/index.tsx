@@ -18,8 +18,13 @@ export default function InboxScreen() {
   const submit = async () => {
     const value = text;
     if (!value.trim()) return;
-    setText('');
-    await service.createIdea(value);
+    try {
+      await service.createIdea(value);
+    } catch (e) {
+      console.warn('Saving idea failed', e); // keep the text so nothing is lost
+      return;
+    }
+    setText((cur) => (cur === value ? '' : cur));
   };
 
   return (

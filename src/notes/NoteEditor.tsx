@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { useFocusEffect } from 'expo-router';
 import { extractTitle, parseNote } from '../model/note';
@@ -12,7 +12,7 @@ const RENAME_DELAY = 5000;
 export function NoteEditor({ localId }: { localId: string }) {
   const rec = useNoteRecord(localId);
   const t = useTheme();
-  if (rec === undefined) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
   if (rec === null) {
     return (
       <View style={[styles.center, { backgroundColor: t.bg }]}>
@@ -29,6 +29,7 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
   const t = useTheme();
   const [body, setBody] = useState(initialBody);
   const [preview, setPreview] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const bodyRef = useRef(initialBody);
   const pendingSave = useRef(false);
@@ -40,7 +41,15 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
     saveTimer.current = null;
     if (pendingSave.current) {
       pendingSave.current = false;
-      await service.saveBody(localId, bodyRef.current);
+      try {
+        await service.saveBody(localId, bodyRef.current);
+        setSaveFailed(false);
+      } catch (e) {
+        pendingSave.current = true; // keep it pending so a later flush retries
+        setSaveFailed(true);
+        console.warn('Saving note failed', e);
+        throw e;
+      }
     }
   }, [service, localId]);
 
@@ -51,6 +60,30 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
     await service.applyTitleRename(localId);
   }, [service, localId, flush]);
 
+  // Flush pending keystrokes when the app is backgrounded or the page is hidden/unloaded.
+  useEffect(() => {
+    const go = () => {
+      flush().catch(() => undefined);
+    };
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'inactive' || st === 'background') go();
+    });
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') go();
+    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      window.addEventListener('pagehide', go);
+      document.addEventListener('visibilitychange', onVis);
+    }
+    return () => {
+      sub.remove();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.removeEventListener('pagehide', go);
+        document.removeEventListener('visibilitychange', onVis);
+      }
+    };
+  }, [flush]);
+
   const onChange = (next: string) => {
     const titleChanged = extractTitle(next) !== extractTitle(bodyRef.current);
     bodyRef.current = next;
@@ -58,7 +91,7 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
     pendingSave.current = true;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      flush().catch(() => undefined);
+      flush().catch(() => undefined); // failure is surfaced via saveFailed
     }, SAVE_DELAY);
     if (titleChanged) {
       if (renameTimer.current) clearTimeout(renameTimer.current);
@@ -106,6 +139,7 @@ function Editor({ localId, initialBody }: { localId: string; initialBody: string
             </Pressable>
           );
         })}
+        {saveFailed && <Text style={[styles.toggleText, { color: t.danger, marginLeft: 'auto' }]}>Not saved</Text>}
       </View>
       {preview ? (
         <ScrollView contentContainerStyle={styles.pad}>
