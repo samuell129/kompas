@@ -51,58 +51,70 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     };
   }
 
+  // Service-wide mutex: every mutating method runs read-modify-write inside this lock,
+  // so concurrent calls cannot overwrite each other or pick the same path.
+  let chain: Promise<unknown> = Promise.resolve();
+  function locked<T>(fn: () => Promise<T>): Promise<T> {
+    const run = chain.then(fn, fn);
+    chain = run.catch(() => undefined);
+    return run;
+  }
+
   return {
-    async createIdea(text: string): Promise<FileRecord> {
-      const iso = now().toISOString();
-      const full = inboxFileName(now(), deviceTag);
+    createIdea: (text: string): Promise<FileRecord> => locked(async () => {
+      const at = now();
+      const iso = at.toISOString();
+      const full = inboxFileName(at, deviceTag);
       const base = fileNameOf(full).replace(/\.md$/, '');
       const path = uniqueName('inbox', base, await takenPaths());
       const content = serializeNote({
         id: null, type: 'idea', created: iso, updated: iso, tags: [], extra: {}, body: text, hadFrontmatter: true,
       });
       return create(path, content);
-    },
+    }),
 
-    async createNote(): Promise<FileRecord> {
+    createNote: (): Promise<FileRecord> => locked(async () => {
       const iso = now().toISOString();
       const path = uniqueName('notes', 'untitled', await takenPaths());
       const content = serializeNote({
         id: null, type: 'note', created: iso, updated: iso, tags: [], extra: {}, body: '', hadFrontmatter: true,
       });
       return create(path, content);
-    },
+    }),
 
-    async saveBody(localId: string, body: string): Promise<void> {
+    saveBody: (localId: string, body: string): Promise<void> => locked(async () => {
       const r = await mustGet(localId);
       const p = parseNote(r.content);
+      if (p.body === body) return;
       p.body = body;
       p.updated = now().toISOString();
       await store.put({ ...r, content: serializeNote(p), dirty: true });
-    },
+    }),
 
-    async applyTitleRename(localId: string): Promise<void> {
+    applyTitleRename: (localId: string): Promise<void> => locked(async () => {
       const r = await mustGet(localId);
       if (r.deleted || folderOf(r.path) !== 'notes') return;
       const slug = slugify(extractTitle(parseNote(r.content).body));
       const target = uniqueName('notes', slug, await takenPaths(localId));
       if (target.toLowerCase() === r.path.toLowerCase()) return;
       await store.put(withPath(r, target));
-    },
+    }),
 
-    async makeNote(localId: string): Promise<void> {
+    makeNote: (localId: string): Promise<void> => locked(async () => {
       const r = await mustGet(localId);
+      if (r.deleted || folderOf(r.path) !== 'inbox') return;
       const p = parseNote(r.content);
       p.type = 'note';
       p.updated = now().toISOString();
       const target = uniqueName('notes', slugify(extractTitle(p.body)), await takenPaths(localId));
       await store.put(withPath({ ...r, content: serializeNote(p), dirty: true }, target));
-    },
+    }),
 
-    async deleteFile(localId: string): Promise<void> {
+    deleteFile: (localId: string): Promise<void> => locked(async () => {
       const r = await mustGet(localId);
       if (r.driveItemId === null) await store.remove(localId);
       else await store.put({ ...r, deleted: true });
-    },
+    }),
 
     async list(folder: Folder): Promise<FileRecord[]> {
       const all = await store.getAll();

@@ -169,6 +169,33 @@ describe('notesService', () => {
     expect((await svc.list('inbox')).length).toBe(1);
   });
 
+  it('concurrent saveBody and applyTitleRename keep both body and new path', async () => {
+    const { store, svc } = setup();
+    const r = await svc.createNote();
+    await store.put(uploaded(r));
+    await svc.saveBody(r.localId, '# Old');
+    await Promise.all([svc.saveBody(r.localId, '# Groceries\nmilk'), svc.applyTitleRename(r.localId)]);
+    await svc.applyTitleRename(r.localId);
+    const got = (await store.get(r.localId))!;
+    expect(parseNote(got.content).body).toBe('# Groceries\nmilk');
+    expect(got.path).toBe('notes/groceries.md');
+  });
+
+  it('concurrent createIdea calls get distinct paths', async () => {
+    const { svc } = setup();
+    const [a, b] = await Promise.all([svc.createIdea('a'), svc.createIdea('b')]);
+    expect(a.path).not.toBe(b.path);
+  });
+
+  it('makeNote ignores notes and deleted records; saveBody ignores unchanged body', async () => {
+    const { store, svc } = setup();
+    const n = await svc.createNote();
+    await svc.makeNote(n.localId);
+    expect(await store.get(n.localId)).toEqual(n);
+    await svc.saveBody(n.localId, '');
+    expect(await store.get(n.localId)).toEqual(n);
+  });
+
   it('getDeviceTag generates once and persists', async () => {
     const store = createMemoryStore();
     const t = await getDeviceTag(store, 'web');
