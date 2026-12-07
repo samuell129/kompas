@@ -83,7 +83,7 @@ was in the list with the full text. The test note was then deleted. PASS.
 
 - Unit tests: cards go solid with Reduce Transparency and with Increase Contrast; Increase Contrast swaps in
   the stronger grey and lines; Reduce Motion turns the press scale into a fade; the Edit / Preview and theme
-  switches stack their options above 135 % text size (new tests). 248 tests pass.
+  switches stack their options above 135 % text size (new tests for motion and text size). 250 tests pass.
 - The PC browser here cannot fake the system switches, so the live check is on the iPhone.
 
 ## On the iPhone (Expo Go, test channel)
