@@ -1,6 +1,7 @@
-// The chosen background, drawn once behind the whole navigator. Built-ins use the pre-rendered WebP
+// The chosen background, drawn behind each screen (see WallpaperScene). Built-ins use the pre-rendered WebP
 // (phone size on narrow or tall windows, PC size on wide ones); a custom photo uses its own file.
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion, useTheme } from './appearance';
 import type { BuiltInWallId } from './theme';
@@ -33,6 +34,21 @@ export function Wallpaper() {
         />
       )}
       {source && w.scrim && <View style={[StyleSheet.absoluteFill, { backgroundColor: w.scrim }]} />}
+    </View>
+  );
+}
+
+/**
+ * One screen on its own wallpaper. Navigators keep other screens mounted behind the visible one
+ * (inactive tabs, the screen under a pushed one), so each screen must cover them with its own copy.
+ * expo-image caches the decoded picture, so the copies share it.
+ */
+export function WallpaperScene({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={{ flex: 1, backgroundColor: t.wall.color }}>
+      <Wallpaper />
+      {children}
     </View>
   );
 }
