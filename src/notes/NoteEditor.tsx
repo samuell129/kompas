@@ -321,7 +321,8 @@ function Editor({
   };
 
   const toolbar = (
-    <View style={styles.tools}>
+    // PC header: react-navigation's web header puts headerRight flush with the window edge.
+    <View style={[styles.tools, toolbarInHeader && Platform.OS === 'web' && styles.toolsWebHeader]}>
       <Segmented
         size="small"
         accessibilityLabel="Editor mode"
@@ -390,6 +391,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  toolsWebHeader: { marginRight: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   trash: { padding: 6 },
   banner: {

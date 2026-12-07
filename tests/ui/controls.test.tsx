@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
-import { Button, Chip, ListRow, Segmented, TextField, withAlpha } from '../../src/ui/controls';
+import { AccessibilityInfo, PixelRatio, StyleSheet, Text } from 'react-native';
+import { Button, Chip, ListRow, PressScale, Segmented, TextField, withAlpha } from '../../src/ui/controls';
 import { GlassCard, Paper, Surface } from '../../src/ui/glass';
 
 afterEach(() => jest.restoreAllMocks());
@@ -87,6 +87,44 @@ describe('Segmented', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Preview' }));
     expect(onChange).toHaveBeenCalledWith('preview');
   });
+
+  test('stacks the options at the largest text sizes so labels are not cut off', async () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+    await render(<Segmented accessibilityLabel="Mode" options={options} value="edit" onChange={() => {}} />);
+    expect(StyleSheet.flatten(screen.getByLabelText('Mode').props.style).flexDirection).toBe('column');
+  });
+
+  test('stays one row at normal text size', async () => {
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
+    await render(<Segmented accessibilityLabel="Mode" options={options} value="edit" onChange={() => {}} />);
+    expect(StyleSheet.flatten(screen.getByLabelText('Mode').props.style).flexDirection).not.toBe('column');
+  });
+});
+
+describe('PressScale', () => {
+  // The animated wrapper is the host parent of the child text.
+  const wrapperStyle = () => StyleSheet.flatten(screen.getByText('tap').parent!.props.style);
+
+  test('shrinks on press by default', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(
+      <PressScale accessibilityRole="button">
+        <Text>tap</Text>
+      </PressScale>,
+    );
+    expect(wrapperStyle().transform).toBeDefined();
+  });
+
+  test('fades instead of moving with Reduce Motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(
+      <PressScale accessibilityRole="button">
+        <Text>tap</Text>
+      </PressScale>,
+    );
+    await waitFor(() => expect(wrapperStyle().transform).toBeUndefined());
+    expect(wrapperStyle().opacity).toBeDefined();
+  });
 });
 
 describe('Chip', () => {
@@ -99,12 +137,13 @@ describe('Chip', () => {
 describe('TextField', () => {
   test('shows the focus ring while focused', async () => {
     await render(<TextField placeholder="Search" />);
-    const ringColor = () =>
-      StyleSheet.flatten(screen.getByPlaceholderText('Search').parent?.props.style).borderColor;
+    const ringColor = () => StyleSheet.flatten(screen.getByPlaceholderText('Search').parent?.props.style).borderColor;
     expect(ringColor()).toBe('transparent');
     await fireEvent(screen.getByPlaceholderText('Search'), 'focus');
     expect(ringColor()).toMatch(/^rgba\(0,(102,204|113,227),0\.25\)$/);
-    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(/#0066cc|#0071e3/);
+    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(
+      /#0066cc|#0071e3/,
+    );
     await fireEvent(screen.getByPlaceholderText('Search'), 'blur');
     expect(ringColor()).toBe('transparent');
   });

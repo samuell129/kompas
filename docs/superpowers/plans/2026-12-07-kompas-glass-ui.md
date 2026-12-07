@@ -311,7 +311,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
 4. **Screens:** (done 2026-12-07: Inbox, Notes, editor toolbar in the header, Settings in grouped cards, Conflicts as cards) Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
    (incl. Appearance with theme mode and the two wallpaper pickers), Conflicts.
 5. **App icon, favicon, PWA icons, splash, manifest colours** (done 2026-12-07: icons on main; manifest, theme-color, page background and splash use the Studio / Graphite wall colours; the PC browser bar follows the chosen theme via src/ui/browserChrome.ts) from `kompas.svg`.
-6. **Verification** (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
+6. **Verification** (done 2026-12-07 on PC; iPhone list and post-deploy offline check open in the check doc) (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
    - every screen on iPhone and PC, in light and dark;
    - Reduce Transparency, Increase Contrast and Reduce Motion;
    - the largest text size;

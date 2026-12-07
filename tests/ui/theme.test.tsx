@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('expo-image-picker', () => ({
-  launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///picked.jpg', width: 1, height: 1 }] })),
+  launchImageLibraryAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///picked.jpg', width: 1, height: 1 }],
+  })),
 }));
 jest.mock('../../src/ui/customWall', () => ({
   saveCustomWall: jest.fn(async (scheme: string) => `file:///doc/walls/custom-${scheme}.jpg`),
@@ -74,7 +77,12 @@ describe('your own photo', () => {
   });
 
   test('Reduce Transparency hides the photo too', () => {
-    const t = buildTheme({ scheme: 'light', wallLight: 'custom-light', customLight: 'file:///me.jpg', reduceTransparency: true });
+    const t = buildTheme({
+      scheme: 'light',
+      wallLight: 'custom-light',
+      customLight: 'file:///me.jpg',
+      reduceTransparency: true,
+    });
     expect(t.wall.image).toBe(false);
     expect(t.wall.uri).toBeUndefined();
   });
@@ -104,6 +112,14 @@ describe('accessibility fallbacks', () => {
     expect(t.glass).toBe('rgba(255,255,255,0.62)');
     expect(t.wall.image).toBe(true);
     expect(t.mute).toBe('#6e6e73');
+  });
+
+  test('busy wallpapers get more solid cards so small text keeps 4.5:1', () => {
+    expect(buildTheme({ scheme: 'light', wallLight: 'dawn' }).glass).toBe('rgba(255,255,255,0.92)');
+    expect(buildTheme({ scheme: 'dark', wallDark: 'night' }).glass).toBe('rgba(18,24,38,0.84)');
+    expect(buildTheme({ scheme: 'dark', wallDark: 'graphite' }).glass).toBe('rgba(18,24,38,0.5)');
+    // Reduce Transparency still wins.
+    expect(buildTheme({ scheme: 'light', wallLight: 'dawn', reduceTransparency: true }).glass).toBe('#ffffff');
   });
 });
 

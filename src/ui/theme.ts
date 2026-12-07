@@ -27,15 +27,67 @@ export interface Wallpaper {
   uri?: string;
   /** custom photos only: a wash over the photo so titles stay readable on any picture */
   scrim?: string;
+  /** card fill for busy wallpapers: more solid than the default so grey text, links and red keep 4.5:1 */
+  glass?: string;
 }
 
 export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
-  { id: 'dawn', label: 'Dawn', scheme: 'light', image: true, color: '#f0eeea', onWall: '#10223d', onWall2: '#2c4563' },
-  { id: 'studio', label: 'Studio', scheme: 'light', image: true, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#4a4a4f' },
-  { id: 'plain-light', label: 'Plain', scheme: 'light', image: false, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#6e6e73' },
-  { id: 'night', label: 'Night', scheme: 'dark', image: true, color: '#18191b', onWall: '#ffffff', onWall2: '#d5deec' },
-  { id: 'graphite', label: 'Graphite', scheme: 'dark', image: true, color: '#18191b', onWall: '#ffffff', onWall2: '#c9ced8' },
-  { id: 'plain-dark', label: 'Plain', scheme: 'dark', image: false, color: '#18191b', onWall: '#f5f5f7', onWall2: '#a9afbb' },
+  {
+    id: 'dawn',
+    label: 'Dawn',
+    scheme: 'light',
+    image: true,
+    color: '#f0eeea',
+    onWall: '#10223d',
+    onWall2: '#2c4563',
+    glass: 'rgba(255,255,255,0.92)',
+  },
+  {
+    id: 'studio',
+    label: 'Studio',
+    scheme: 'light',
+    image: true,
+    color: '#f0eeea',
+    onWall: '#1d1d1f',
+    onWall2: '#4a4a4f',
+  },
+  {
+    id: 'plain-light',
+    label: 'Plain',
+    scheme: 'light',
+    image: false,
+    color: '#f0eeea',
+    onWall: '#1d1d1f',
+    onWall2: '#6e6e73',
+  },
+  {
+    id: 'night',
+    label: 'Night',
+    scheme: 'dark',
+    image: true,
+    color: '#18191b',
+    onWall: '#ffffff',
+    onWall2: '#d5deec',
+    glass: 'rgba(18,24,38,0.84)',
+  },
+  {
+    id: 'graphite',
+    label: 'Graphite',
+    scheme: 'dark',
+    image: true,
+    color: '#18191b',
+    onWall: '#ffffff',
+    onWall2: '#c9ced8',
+  },
+  {
+    id: 'plain-dark',
+    label: 'Plain',
+    scheme: 'dark',
+    image: false,
+    color: '#18191b',
+    onWall: '#f5f5f7',
+    onWall2: '#a9afbb',
+  },
 ];
 
 export const DEFAULT_WALL: Record<Scheme, WallId> = { light: 'studio', dark: 'graphite' };
@@ -155,9 +207,13 @@ export function buildTheme({
   // Reduce Transparency or Increase Contrast: no image behind, solid cards.
   const solid = reduceTransparency || highContrast;
   const plain = WALLPAPERS.find((w) => w.scheme === scheme && !w.image)!;
-  const wall: Wallpaper = solid && chosen.image ? { ...chosen, image: false, color: plain.color, uri: undefined, scrim: undefined } : chosen;
-  const titles = solid ? { onWall: plain.onWall, onWall2: plain.onWall2 } : { onWall: wall.onWall, onWall2: wall.onWall2 };
-  const glass = solid ? c.solidCard : c.glass;
+  const wall: Wallpaper =
+    solid && chosen.image ? { ...chosen, image: false, color: plain.color, uri: undefined, scrim: undefined } : chosen;
+  const titles = solid
+    ? { onWall: plain.onWall, onWall2: plain.onWall2 }
+    : { onWall: wall.onWall, onWall2: wall.onWall2 };
+  // Opacity per wallpaper from the contrast check (docs/superpowers/2026-12-07-glass-ui-check.md).
+  const glass = solid ? c.solidCard : (wall.glass ?? c.glass);
 
   return {
     dark,

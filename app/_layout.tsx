@@ -27,10 +27,13 @@ export const unstable_settings = {
 initAuth();
 
 // Web only, never in the dev server: register the offline service worker once the page has loaded.
+// This module can run after 'load' has already fired (the bundle loads late), so check readyState too.
 if (Platform.OS === 'web' && !__DEV__ && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register('/kompas/sw.js', { scope: '/kompas/' }).catch(() => undefined);
-  });
+  };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
