@@ -5,8 +5,8 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
-import { NotesProvider } from '@/src/notes/NotesContext';
+import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
+import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
 
@@ -63,21 +63,36 @@ function SyncScheduler() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <NotesProvider>
-        <SyncScheduler />
-        {/* iOS 26 draws a see-through header by default and lays the screen under it;
-            a solid header keeps the editor toolbar below the status bar and header. */}
-        <Stack screenOptions={{ headerTransparent: false }}>
-          {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
-          <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
-          <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
-        </Stack>
-      </NotesProvider>
+    <NotesProvider>
+      <SyncScheduler />
+      <WithAppearance />
+    </NotesProvider>
+  );
+}
+
+// Appearance is saved in the notes store's meta, so it mounts inside NotesProvider.
+function WithAppearance() {
+  const store = useNotesStore();
+  return (
+    <AppearanceProvider store={store}>
+      <ThemedStack />
+    </AppearanceProvider>
+  );
+}
+
+function ThemedStack() {
+  const t = useTheme();
+  return (
+    <ThemeProvider value={t.dark ? DarkTheme : DefaultTheme}>
+      {/* iOS 26 draws a see-through header by default and lays the screen under it;
+          a solid header keeps the editor toolbar below the status bar and header. */}
+      <Stack screenOptions={{ headerTransparent: false }}>
+        {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
+        <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
+        <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
+      </Stack>
     </ThemeProvider>
   );
 }

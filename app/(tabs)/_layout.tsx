@@ -2,8 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { Tabs } from 'expo-router';
 import type { ColorValue } from 'react-native';
 
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
+import { useTheme } from '@/src/ui/useTheme';
 
 const icon = (ios: string, android: string) =>
   function TabIcon({ color }: { color: ColorValue }) {
@@ -11,10 +10,10 @@ const icon = (ios: string, android: string) =>
   };
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const t = useTheme();
 
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: Colors[colorScheme].tint }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: t.fill }}>
       <Tabs.Screen name="index" options={{ title: 'Inbox', tabBarIcon: icon('tray', 'inbox') }} />
       <Tabs.Screen name="notes" options={{ title: 'Notes', tabBarIcon: icon('doc.text', 'description') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gearshape', 'settings') }} />

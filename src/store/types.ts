@@ -1,6 +1,7 @@
 import type { FileRecord } from '../model/types';
 
-export type MetaKey = 'deltaLink' | 'deviceTag' | 'accountId';
+// themeMode, wallLight, wallDark: appearance, per device (never synced).
+export type MetaKey = 'deltaLink' | 'deviceTag' | 'accountId' | 'themeMode' | 'wallLight' | 'wallDark';
 
 export interface Store {
   getAll(): Promise<FileRecord[]>; // includes deleted

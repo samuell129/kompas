@@ -1,0 +1,144 @@
+// Kompas glass UI tokens (docs/superpowers/plans/2026-12-07-kompas-glass-ui.md, section 3).
+// Pure functions only: the hook and the saved choices live in appearance.tsx.
+
+export type Scheme = 'light' | 'dark';
+export type ThemeMode = 'auto' | Scheme;
+export const THEME_MODES: readonly ThemeMode[] = ['auto', 'light', 'dark'];
+
+export type WallId = 'dawn' | 'studio' | 'plain-light' | 'night' | 'graphite' | 'plain-dark';
+
+export interface Wallpaper {
+  id: WallId;
+  label: string;
+  scheme: Scheme;
+  /** false for the plain choices: no image, only `color`. */
+  image: boolean;
+  /** solid colour behind (or instead of) the image. */
+  color: string;
+  /** title colours on this wallpaper */
+  onWall: string;
+  onWall2: string;
+}
+
+export const WALLPAPERS: readonly Wallpaper[] = [
+  { id: 'dawn', label: 'Dawn', scheme: 'light', image: true, color: '#f0eeea', onWall: '#10223d', onWall2: '#2c4563' },
+  { id: 'studio', label: 'Studio', scheme: 'light', image: true, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#4a4a4f' },
+  { id: 'plain-light', label: 'Plain', scheme: 'light', image: false, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#6e6e73' },
+  { id: 'night', label: 'Night', scheme: 'dark', image: true, color: '#18191b', onWall: '#ffffff', onWall2: '#d5deec' },
+  { id: 'graphite', label: 'Graphite', scheme: 'dark', image: true, color: '#18191b', onWall: '#ffffff', onWall2: '#c9ced8' },
+  { id: 'plain-dark', label: 'Plain', scheme: 'dark', image: false, color: '#18191b', onWall: '#f5f5f7', onWall2: '#a9afbb' },
+];
+
+export const DEFAULT_WALL: Record<Scheme, WallId> = { light: 'studio', dark: 'graphite' };
+
+export function wallpapersFor(scheme: Scheme): Wallpaper[] {
+  return WALLPAPERS.filter((w) => w.scheme === scheme);
+}
+
+/** A saved id that is unknown, missing or of the other scheme falls back to that scheme's default. */
+export function resolveWall(id: string | null | undefined, scheme: Scheme): Wallpaper {
+  const w = WALLPAPERS.find((x) => x.id === id && x.scheme === scheme);
+  return w ?? WALLPAPERS.find((x) => x.id === DEFAULT_WALL[scheme])!;
+}
+
+export function parseMode(v: string | null | undefined): ThemeMode {
+  return v === 'light' || v === 'dark' ? v : 'auto';
+}
+
+export function resolveScheme(mode: ThemeMode, system: Scheme | null | undefined): Scheme {
+  if (mode !== 'auto') return mode;
+  return system === 'dark' ? 'dark' : 'light';
+}
+
+const COLORS = {
+  light: {
+    wallColor: '#f0eeea',
+    glass: 'rgba(255,255,255,0.62)',
+    glass2: 'rgba(255,255,255,0.5)',
+    edge: 'rgba(255,255,255,0.7)',
+    paper: 'rgba(250,250,252,0.96)',
+    solidCard: '#ffffff',
+    ink: '#1d1d1f',
+    mute: '#6e6e73',
+    fill: '#0066cc',
+    link: '#0066cc',
+    danger: '#d70015',
+    field: 'rgba(255,255,255,0.55)',
+    line: 'rgba(0,0,0,0.08)',
+  },
+  dark: {
+    wallColor: '#18191b',
+    glass: 'rgba(18,24,38,0.5)',
+    glass2: 'rgba(255,255,255,0.07)',
+    edge: 'rgba(255,255,255,0.14)',
+    paper: 'rgba(28,28,30,0.96)',
+    solidCard: '#1c1c1e',
+    ink: '#f5f5f7',
+    mute: '#a9afbb',
+    fill: '#0071e3',
+    link: '#2997ff',
+    danger: '#ff6961',
+    field: 'rgba(255,255,255,0.08)',
+    line: 'rgba(255,255,255,0.09)',
+  },
+} as const;
+
+// Increase Contrast (obsidian_glass app.css, prefers-contrast: more): stronger secondary text and separators.
+const CONTRAST = {
+  light: { mute: '#48484a', line: '#aeaeb2' },
+  dark: { mute: '#d1d1d6', line: '#636366' },
+} as const;
+
+export const radii = { card: 22, inner: 14, field: 11, pill: 999 } as const;
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22 } as const;
+export const type = {
+  largeTitle: { fontSize: 34, fontWeight: '700', letterSpacing: -1.02 },
+  section: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
+  body: { fontSize: 16, lineHeight: 23 },
+  small: { fontSize: 13 },
+} as const;
+export const motion = { press: 120, sheet: 240, pressScale: 0.97, wallFade: 200 } as const;
+
+export interface ThemeInput {
+  scheme: Scheme;
+  wallLight?: string | null;
+  wallDark?: string | null;
+  reduceTransparency?: boolean;
+  highContrast?: boolean;
+}
+
+export type Theme = ReturnType<typeof buildTheme>;
+
+export function buildTheme({ scheme, wallLight, wallDark, reduceTransparency = false, highContrast = false }: ThemeInput) {
+  const dark = scheme === 'dark';
+  const base = COLORS[scheme];
+  const c = highContrast ? { ...base, ...CONTRAST[scheme] } : { ...base };
+  const chosen = resolveWall(dark ? wallDark : wallLight, scheme);
+  // Reduce Transparency or Increase Contrast: no image behind, solid cards.
+  const solid = reduceTransparency || highContrast;
+  const plain = WALLPAPERS.find((w) => w.scheme === scheme && !w.image)!;
+  const wall = solid && chosen.image ? { ...chosen, image: false, color: plain.color } : chosen;
+  const titles = solid ? { onWall: plain.onWall, onWall2: plain.onWall2 } : { onWall: wall.onWall, onWall2: wall.onWall2 };
+  const glass = solid ? c.solidCard : c.glass;
+
+  return {
+    dark,
+    scheme,
+    solid,
+    wall,
+    ...c,
+    glass,
+    ...titles,
+    radii,
+    space,
+    type,
+    motion,
+    // Names the screens used before the glass redesign; they map onto the new tokens until Task 4 restyles them.
+    bg: wall.color,
+    text: c.ink,
+    muted: c.mute,
+    border: c.line,
+    card: c.solidCard,
+    tint: c.link,
+  };
+}
