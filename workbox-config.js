@@ -1,0 +1,14 @@
+// Precache the static export so the app opens offline. Graph/login traffic is cross-origin and
+// intentionally has NO runtimeCaching rule, so it always goes straight to the network.
+module.exports = {
+  globDirectory: 'dist',
+  globPatterns: ['**/*.{html,js,css,png,ttf,json}'],
+  globIgnores: ['sw.js', 'workbox-*.js'],
+  swDest: 'dist/sw.js',
+  modifyURLPrefix: { '': '/kompas/' },
+  navigateFallback: '/kompas/index.html',
+  maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+  cleanupOutdatedCaches: true,
+  clientsClaim: true,
+  skipWaiting: true,
+};

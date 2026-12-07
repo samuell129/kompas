@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
@@ -21,6 +22,13 @@ export const unstable_settings = {
 
 // Web: finish a pending sign-in redirect before the router rewrites the URL hash.
 initAuth();
+
+// Web only, never in the dev server: register the offline service worker once the page has loaded.
+if (Platform.OS === 'web' && !__DEV__ && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/kompas/sw.js', { scope: '/kompas/' }).catch(() => undefined);
+  });
+}
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();

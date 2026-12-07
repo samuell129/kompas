@@ -105,10 +105,11 @@ export function createSyncScheduler(deps: {
       pending = true;
       return current;
     }
-    current = loop().finally(() => {
-      current = null;
+    const p: Promise<void> = loop().finally(() => {
+      if (current === p) current = null;
     });
-    return current;
+    current = p;
+    return p;
   }
 
   return {

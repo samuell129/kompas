@@ -1,0 +1,14 @@
+{
+  "name": "Kompas",
+  "short_name": "Kompas",
+  "description": "Personal Markdown notes",
+  "start_url": "/kompas/",
+  "scope": "/kompas/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "/kompas/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/kompas/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
