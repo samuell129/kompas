@@ -26,3 +26,22 @@ function walk(dir) {
   }
 }
 walk(dist);
+
+// Browsers keep favicons in their own cache that a page refresh does not clear. Tag each icon
+// reference with a hash of the file, so a new icon gets a new URL and is fetched again.
+const crypto = require('crypto');
+const icons = ['favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const tag = {};
+for (const f of icons) {
+  const p = path.join(dist, f);
+  if (fs.existsSync(p)) tag[f] = crypto.createHash('sha1').update(fs.readFileSync(p)).digest('hex').slice(0, 8);
+}
+for (const f of ['index.html', '404.html', 'manifest.json']) {
+  const p = path.join(dist, f);
+  if (!fs.existsSync(p)) continue;
+  let s = fs.readFileSync(p, 'utf8');
+  for (const [icon, h] of Object.entries(tag)) {
+    s = s.split(`/kompas/${icon}"`).join(`/kompas/${icon}?v=${h}"`);
+  }
+  fs.writeFileSync(p, s);
+}
