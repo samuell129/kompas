@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Kompas: a porcelain tile, a thin graphite ring with a north mark, and a slim needle with a coral tip (the earlier navy compass: tools/kompas-compass-old.svg). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ebe7e1"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#3a3632" flood-opacity=".22"/></filter>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="316" fill="none" stroke="#2f3236" stroke-width="40"/>
+  <rect x="496" y="150" width="32" height="92" rx="16" fill="#2f3236"/>
+  <g transform="rotate(35 512 512)" filter="url(#sh)">
+    <path d="M512 238 L556 512 L468 512 Z" fill="#ef5a45"/>
+    <path d="M468 512 L556 512 L512 786 Z" fill="#2f3236"/>
+    <circle cx="512" cy="512" r="22" fill="#fff"/>
+  </g>
+</svg>
