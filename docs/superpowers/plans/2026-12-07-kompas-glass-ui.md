@@ -10,7 +10,7 @@ accent, big tight headings, quiet everything else.
 - `obsidian_glass/public/css/app.css` and `glass.css`: the tokens and rules;
 - `craft-anything/02 DESIGN.md`: a summary of those rules;
 - `craft-anything/screenshots/`: 60 screenshots (iPhone and PC, light and dark);
-- `public/wall/`: the wallpapers;
+- `public/wall/`: the wallpapers (only the plain `dawn`, `studio` and `night` are used);
 - `public/icons/kompas.svg`: the compass app icon.
 
 **Not in scope:** the old app's features (habits, calendar, tasks, projects, money and the rest). This plan
@@ -46,12 +46,11 @@ changes how the existing Kompas screens look and feel, not what the app does:
    - The old app already learned this: its file viewer is "nearly solid, the glass only at the edges"
      (`glass.css` line 229).
    - The editor gets a near-opaque "paper" surface.
-5. **The wallpaper's origin must be checked before it goes on the public site.** [Probable risk]
-   - `waves-light.svg` and `waves-dark.svg` wrap embedded raster images of unknown origin.
-   - The GitHub repo and the Pages site are public.
-   - If the images come from a stock site or an OS wallpaper, ship something you made or that is free to
-     publish instead: one of the plain `dawn`, `studio` or `night` SVGs, or a generated gradient.
-   - **Your decision, before Task 0.**
+5. **Decided 2026-12-07: no wave wallpapers.**
+   - `waves-light.svg` and `waves-dark.svg` wrap embedded photos of unknown origin, and the repo and site are
+     public.
+   - Kompas ships only plain, hand-written vector wallpapers (section 3, Wallpapers), and the user picks one
+     for light and one for dark in Settings.
 6. **We just hit the iOS 26 transparent-header problem.**
    - In SDK 58 the header is see-through by default on iOS 26; the note screen's toolbar slid under it until
      `headerTransparent: false`.
@@ -128,11 +127,51 @@ The Increase Contrast values come from `app.css` lines 17–22.
 - Auto / Light / Dark in Settings, saved on the device.
 - Auto follows the system.
 
+### Wallpapers: a light one and a dark one, chosen in Settings
+
+**The choices:**
+
+| Id | Mode | Source | Title colours on it (`onWall` / `onWall2`) |
+| --- | --- | --- | --- |
+| `dawn` | light | `obsidian_glass/public/wall/dawn.svg` (sky gradient, soft hills) | `#10223d` / `#2c4563` |
+| `studio` | light | `obsidian_glass/public/wall/studio.svg` (soft top light, fine grain) | `#1d1d1f` / `#4a4a4f` |
+| `plain-light` | light | none: solid `#f0eeea` | `#1d1d1f` / `#6e6e73` |
+| `night` | dark | `obsidian_glass/public/wall/night.svg` (navy to warm horizon) | `#ffffff` / `#d5deec` |
+| `graphite` | dark | new in Task 0: a quiet charcoal gradient written as plain SVG | `#ffffff` / `#c9ced8` |
+| `plain-dark` | dark | none: solid `#18191b` | `#f5f5f7` / `#a9afbb` |
+
+The title colours in this table are starting values. The contrast check in Task 6 may change them, and
+each wallpaper keeps its own pair.
+
+**Defaults:** `dawn` for light, `night` for dark.
+
+**Settings → Appearance:**
+- Theme: Auto / Light / Dark.
+- **Light background:** a row of 3 thumbnails (rounded 14, 64×96, the selected one ringed in `fill`).
+- **Dark background:** a row of 3 thumbnails.
+- Tapping a thumbnail applies it at once. On the PC a light thumbnail can be picked while the PC shows dark;
+  each mode keeps its own choice.
+- Each thumbnail has an accessibility label ("Dawn, light background, selected").
+
+**Storage:**
+- The choice is saved **per device**, in the local store's meta, next to the theme mode. It is not synced:
+  the PC and the iPhone can differ, and nothing about looks goes into the notes or OneDrive.
+- An unknown saved id falls back to the default (a later version may remove a wallpaper).
+
+**Rendering:**
+- The SVGs use SVG filters (blur, grain). iOS image views don't render SVG filters reliably. [Probable]
+- So `scripts/render-walls.mjs` renders each SVG once to WebP in two sizes, phone (1290×2796) and PC
+  (2560×1600), and commits the images to `assets/walls/`.
+- The phone uses the WebP. The PC web uses the WebP as a CSS background (`fixed`, `cover`).
+- The plain choices draw no image at all.
+- With Reduce Transparency or Increase Contrast on, any wallpaper is replaced by its plain colour, and cards
+  are solid.
+
 ### Building blocks: `src/ui/`
 
 | Component | What it is |
 | --- | --- |
-| `Wallpaper` | Full-screen background image behind tabs and stack. Phone: `expo-image` with a WebP export, not the SVG (expo-image has an iOS arc-flag SVG caveat). Web: CSS background, `fixed`, `cover`. |
+| `Wallpaper` | Full-screen background behind tabs and stack, showing the chosen light or dark wallpaper (see Wallpapers). Phone: `expo-image` with the pre-rendered WebP. Web: CSS background, `fixed`, `cover`. A short cross-fade (200 ms; none with Reduce Motion) when the wallpaper or the theme changes. |
 | `GlassCard` | `expo-blur` `BlurView` (in Expo Go [Certain]) plus a `glass` tint, `edge` inner line, radius 22. Falls back to `solidCard` when Reduce Transparency is on (`AccessibilityInfo.isReduceTransparencyEnabled`, iOS) or when the Task 0 spike says blur is too slow for that place. |
 | `Surface` | Same look without blur (`glass2` fill + edge). Used for rows and chips *inside* a GlassCard. |
 | `Paper` | The editor's near-opaque surface. |
@@ -191,7 +230,10 @@ The Increase Contrast values come from `app.css` lines 17–22.
 **Settings:** grouped GlassCards:
 - Account: Sign in / Sign out, as now;
 - Sync: status, last sync, Sync now;
-- Appearance: Auto / Light / Dark;
+- Appearance:
+  - Theme: Auto / Light / Dark;
+  - Light background: 3 thumbnails;
+  - Dark background: 3 thumbnails (see Wallpapers);
 - About: version.
 
 **Conflicts:** a GlassCard per conflict, with "Keep this" / "Keep other" as Segmented-style buttons.
@@ -216,7 +258,10 @@ The manifest's `theme_color` / `background_color` become the wall colours.
 | Liquid Glass tab bar plus our glass cards look like "glass on glass" mud | Possible | Cards sit lower in contrast than the bar; spike screenshot decides the card opacity |
 | Native tabs behave differently from today's JS tabs (focus events used by `useFocusOnActive`, editor flush on blur) | Possible | Keep the existing tests; manual check that leaving the editor via a tab still saves |
 | Web build: `BlurView` on web is listed as supported but its method is undocumented | Possible | Spike checks it in Edge; else use a web-only `backdropFilter` style |
-| Wallpaper licence (public repo and site) | Unknown | Your decision before Task 0 (section 1, point 5) |
+| Wallpaper licence (public repo and site) | Resolved | Only plain, hand-written vector wallpapers ship; the wave photos are dropped |
+| SVG blur and grain filters don't render on the iPhone | Probable | Pre-render every wallpaper to WebP (`scripts/render-walls.mjs`); never load the SVG at runtime |
+| One wallpaper makes titles unreadable (e.g. Night's bright horizon behind a title) | Possible | Per-wallpaper title colours; contrast check of every wallpaper × screen in Task 6 |
+| App gets heavier with 4 images × 2 sizes | Certain, small | WebP at quality 80, expected under 150 KB each; only the chosen image loads at runtime; on the PC the service worker caches it after first use instead of precaching all |
 | Large text sizes break layouts (wrapping pills, clipped titles) | Probable | Test at the largest Dynamic Type size and 200 % browser zoom (Task 6) |
 | Old service worker serves old CSS/JS after the redesign deploy | Known | Deploys keep old chunks (`gh-pages --add`); hard refresh noted in release notes |
 | Scope creep into the old app's dashboards | Likely | Out of scope; new screens are a separate plan |
@@ -230,12 +275,19 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - On one temporary screen: wallpaper, one GlassCard, 100 glass rows, native tabs.
    - Check scroll smoothness on the iPhone in Expo Go.
    - Check web in Edge, and Reduce Transparency on.
-   - Take screenshots in light and dark for the contrast check.
-   - **Gate:** the user looks at the screenshots and confirms the direction and the wallpaper.
-1. **Tokens and theme mode.**
+   - Draw the `graphite` SVG.
+   - Write `scripts/render-walls.mjs` and render all four wallpapers.
+   - Take screenshots on each of the 4 wallpapers, in light and dark, for the contrast check.
+   - **Gate:** the user looks at the screenshots and confirms the direction and the six choices.
+1. **Tokens, theme mode and wallpaper choice.**
    - `src/ui/theme.ts` replaces `useTheme`.
-   - Auto / Light / Dark is saved on the device.
-   - Tests: mode resolution, contrast-mode values.
+   - Theme mode and the light and dark wallpaper ids are saved per device in the store's meta.
+   - Tests:
+     - mode resolution;
+     - an unknown wallpaper id falls back to the default;
+     - Reduce Transparency picks the plain colour;
+     - per-wallpaper title colours;
+     - contrast-mode values.
 2. **Building blocks:** Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
    the two accessibility hooks.
 3. **Navigation:**
@@ -243,7 +295,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - glass sidebar on wide web, bottom tabs on narrow web;
    - transparent header with the content-inset rule.
 4. **Screens:** Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
-   (incl. Appearance), Conflicts.
+   (incl. Appearance with theme mode and the two wallpaper pickers), Conflicts.
 5. **App icon, favicon, PWA icons, splash, manifest colours** from `kompas.svg`.
 6. **Verification** (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
    - every screen on iPhone and PC, in light and dark;
