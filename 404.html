@@ -12,6 +12,16 @@
       body {
         height: 100%;
       }
+      /* Wall colour before the app paints: no white flash on load in dark mode. */
+      html {
+        background-color: #f0eeea;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #18191b;
+        }
+      }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
         overflow: hidden;
@@ -24,15 +34,18 @@
       }
     </style>
     <link rel="manifest" href="/kompas/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
+    <!-- Wall colours (src/ui/theme.ts: Studio / Graphite); the app updates them to the chosen wallpaper. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0eeea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#18191b" />
     <link rel="apple-touch-icon" href="/kompas/apple-touch-icon.png?v=c246a208" />
-  <link rel="icon" href="/kompas/favicon.ico?v=344dd578"/></head>
+  <link rel="icon" href="/kompas/favicon.ico?v=344dd578"/><link rel="preload" href="/kompas/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css" as="style">
+<link rel="stylesheet" href="/kompas/_expo/static/css/native-tabs.module-78b0f59737571f455720970791a36bdd.css"></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-1c9175f3ee16cee288142b35365c5927.js" defer></script><script src="/kompas/_expo/static/js/web/entry-7e6abfcbfe9a2dc791406de2624bc223.js" defer></script>
+  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-03cc23a7a2f31b5f287fda5e84309c80.js" defer></script><script src="/kompas/_expo/static/js/web/entry-c7c30e568a075822509c9c7f107fcf81.js" defer></script>
 </body>
 </html>
