@@ -2,7 +2,7 @@
 // intentionally has NO runtimeCaching rule, so it always goes straight to the network.
 module.exports = {
   globDirectory: 'dist',
-  globPatterns: ['**/*.{html,js,css,png,ttf,json}'],
+  globPatterns: ['**/*.{html,js,css,png,webp,ttf,json}'],
   globIgnores: ['sw.js', 'workbox-*.js'],
   swDest: 'dist/sw.js',
   modifyURLPrefix: { '': '/kompas/' },

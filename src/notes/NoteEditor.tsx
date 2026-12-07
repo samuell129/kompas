@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
-import { useFocusEffect } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { Segmented } from '../ui/controls';
 import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
 import { useNoteRecord, useNotesService } from './useNotes';
@@ -17,15 +19,19 @@ const RENAME_DELAY = 5000;
  * selection at the new id. The editor switches to the new id by itself either way.
  * `onDeleted` (when given, a Delete button is shown) is called after the user deleted the note:
  * the parent should close the editor (clear the selection / go back).
+ * `toolbarInHeader`: on a pushed screen, Edit/Preview and Delete go into the navigation header (right side);
+ * otherwise (the PC's split view, tests) they are a row at the top of the editor.
  */
 export function NoteEditor({
   localId: propId,
   onLocalIdChange,
   onDeleted,
+  toolbarInHeader = false,
 }: {
   localId: string;
   onLocalIdChange?: (id: string) => void;
   onDeleted?: () => void;
+  toolbarInHeader?: boolean;
 }) {
   const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const localId = moved && moved.from === propId ? moved.to : propId;
@@ -51,11 +57,12 @@ export function NoteEditor({
     },
     [propId, onLocalIdChange],
   );
-  if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (rec === undefined || (rec && rec.localId !== localId))
+    return <View style={{ flex: 1, backgroundColor: t.paper }} />;
   if (rec === null) {
     return (
-      <View style={[styles.center, { backgroundColor: t.bg }]}>
-        <Text style={{ color: t.muted }}>Note not found</Text>
+      <View style={[styles.center, { backgroundColor: t.paper }]}>
+        <Text style={{ color: t.mute }}>Note not found</Text>
       </View>
     );
   }
@@ -68,9 +75,15 @@ export function NoteEditor({
       content={rec.content}
       onRecreated={onRecreated}
       onDeleted={onDeleted}
+      toolbarInHeader={toolbarInHeader}
     />
   );
 }
+
+const MODES = [
+  { value: 'edit', label: 'Edit' },
+  { value: 'preview', label: 'Preview' },
+] as const;
 
 const CONFLICT_NOTICE = 'Changed on another device — your version was saved as a copy';
 
@@ -80,12 +93,14 @@ function Editor({
   content,
   onRecreated,
   onDeleted,
+  toolbarInHeader,
 }: {
   localId: string;
   initialBody: string;
   content: string; // the record's current stored content; changes when sync rewrites it
   onRecreated: (id: string) => void;
   onDeleted?: () => void;
+  toolbarInHeader: boolean;
 }) {
   const service = useNotesService();
   const store = useNotesStore();
@@ -293,41 +308,64 @@ function Editor({
   );
 
   const mdStyle = {
-    body: { color: t.text, fontSize: 16 },
-    code_inline: { backgroundColor: t.card, color: t.text },
-    code_block: { backgroundColor: t.card, color: t.text, borderColor: t.border },
-    fence: { backgroundColor: t.card, color: t.text, borderColor: t.border },
-    blockquote: { backgroundColor: t.card },
-    hr: { backgroundColor: t.border },
+    body: { color: t.ink, fontSize: 16, lineHeight: 24 },
+    heading1: { ...t.type.largeTitle, fontSize: 28, color: t.ink, marginTop: 8, marginBottom: 6 },
+    heading2: { ...t.type.section, color: t.ink, marginTop: 14, marginBottom: 4 },
+    heading3: { fontSize: 17, fontWeight: '700' as const, color: t.ink, marginTop: 12, marginBottom: 2 },
+    link: { color: t.link },
+    code_inline: { backgroundColor: t.glass2, color: t.ink, borderRadius: 6 },
+    code_block: { backgroundColor: t.glass2, color: t.ink, borderColor: t.line, borderRadius: t.radii.field },
+    fence: { backgroundColor: t.glass2, color: t.ink, borderColor: t.line, borderRadius: t.radii.field },
+    blockquote: { backgroundColor: t.glass2, borderLeftColor: t.fill, borderLeftWidth: 3 },
+    hr: { backgroundColor: t.line },
   };
 
+  const toolbar = (
+    // PC header: react-navigation's web header puts headerRight flush with the window edge.
+    <View style={[styles.tools, toolbarInHeader && Platform.OS === 'web' && styles.toolsWebHeader]}>
+      <Segmented
+        size="small"
+        accessibilityLabel="Editor mode"
+        options={MODES}
+        value={preview ? 'preview' : 'edit'}
+        onChange={(v) => setPreview(v === 'preview')}
+      />
+      {onDeleted && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Delete note"
+          hitSlop={8}
+          onPress={onDelete}
+          style={({ pressed }) => [styles.trash, pressed && { opacity: 0.6 }]}>
+          <SymbolView
+            name={{ ios: 'trash', android: 'delete', web: 'delete' } as never}
+            tintColor={t.danger}
+            size={20}
+          />
+        </Pressable>
+      )}
+    </View>
+  );
+
   return (
-    <View style={[styles.flex, { backgroundColor: t.bg }]}>
-      <View style={[styles.toggle, { borderColor: t.border }]}>
-        {(['Edit', 'Preview'] as const).map((label) => {
-          const active = (label === 'Preview') === preview;
-          return (
-            <Pressable key={label} accessibilityRole="button" onPress={() => setPreview(label === 'Preview')}>
-              <Text style={[styles.toggleText, { color: active ? t.tint : t.muted, fontWeight: active ? '700' : '400' }]}>
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-        {saveFailed && <Text style={[styles.toggleText, { color: t.danger, marginLeft: 'auto' }]}>Not saved</Text>}
-        {onDeleted && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Delete note"
-            onPress={onDelete}
-            style={saveFailed ? undefined : { marginLeft: 'auto' }}>
-            <Text style={[styles.toggleText, { color: t.danger }]}>Delete</Text>
-          </Pressable>
-        )}
-      </View>
+    <View style={[styles.flex, { backgroundColor: t.solid ? t.solidCard : t.paper }]}>
+      {toolbarInHeader ? (
+        <Stack.Screen options={{ headerRight: () => toolbar }} />
+      ) : (
+        <View style={[styles.toolbarRow, { borderColor: t.line }]}>{toolbar}</View>
+      )}
+      {saveFailed && (
+        <View style={[styles.banner, { backgroundColor: t.glass2, borderColor: t.danger }]}>
+          <Text style={{ color: t.danger, fontWeight: '600' }}>Not saved</Text>
+        </View>
+      )}
       {notice && (
-        <Pressable accessibilityRole="button" accessibilityHint="Dismiss" onPress={() => setNotice(null)} style={[styles.notice, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={{ color: t.text }}>{notice}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint="Dismiss"
+          onPress={() => setNotice(null)}
+          style={[styles.banner, { backgroundColor: t.glass2, borderColor: t.line }]}>
+          <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
       {preview ? (
@@ -340,9 +378,9 @@ function Editor({
           value={body}
           onChangeText={onChange}
           placeholder="Write in Markdown…"
-          placeholderTextColor={t.muted}
+          placeholderTextColor={t.mute}
           textAlignVertical="top"
-          style={[styles.input, { color: t.text }]}
+          style={[styles.input, { color: t.ink }]}
         />
       )}
     </View>
@@ -352,9 +390,18 @@ function Editor({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  toggle: { flexDirection: 'row', gap: 16, paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
-  toggleText: { fontSize: 15, paddingVertical: 4 },
-  input: { flex: 1, padding: 16, fontSize: 16 },
+  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  toolsWebHeader: { marginRight: 12 },
+  toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  trash: { padding: 6 },
+  banner: {
+    marginHorizontal: 12,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  input: { flex: 1, padding: 16, fontSize: 16, lineHeight: 24 },
   pad: { padding: 16 },
-  notice: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
 });

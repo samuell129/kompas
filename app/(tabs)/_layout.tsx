@@ -1,23 +1,24 @@
-import { SymbolView } from 'expo-symbols';
-import { Tabs } from 'expo-router';
-import type { ColorValue } from 'react-native';
-
-import Colors from '@/constants/Colors';
-import { useColorScheme } from '@/components/useColorScheme';
-
-const icon = (ios: string, android: string) =>
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <SymbolView name={{ ios, android, web: android } as any} tintColor={color} size={26} />;
-  };
+// iPhone (and Android): the system's own tab bar. On iOS 26 that is the Liquid Glass bar, drawn by iOS.
+// The PC uses _layout.web.tsx.
+import { NativeTabs } from 'expo-router/native-tabs';
+import { useTheme } from '@/src/ui/useTheme';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
+  const t = useTheme();
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: Colors[colorScheme].tint }}>
-      <Tabs.Screen name="index" options={{ title: 'Inbox', tabBarIcon: icon('tray', 'inbox') }} />
-      <Tabs.Screen name="notes" options={{ title: 'Notes', tabBarIcon: icon('doc.text', 'description') }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gearshape', 'settings') }} />
-    </Tabs>
+    <NativeTabs tintColor={t.fill} minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Inbox</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'tray', selected: 'tray.fill' }} md="inbox" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="notes">
+        <NativeTabs.Trigger.Label>Notes</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'doc.text', selected: 'doc.text.fill' }} md="description" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="settings">
+        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} md="settings" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

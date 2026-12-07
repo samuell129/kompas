@@ -2,11 +2,14 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
-import { useColorScheme } from '@/components/useColorScheme';
-import { NotesProvider } from '@/src/notes/NotesContext';
+import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
+import { useBrowserChrome } from '@/src/ui/browserChrome';
+import { Wallpaper } from '@/src/ui/Wallpaper';
+import { WallpaperScene } from '@/src/ui/WallpaperScene';
+import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
 
@@ -24,10 +27,13 @@ export const unstable_settings = {
 initAuth();
 
 // Web only, never in the dev server: register the offline service worker once the page has loaded.
+// This module can run after 'load' has already fired (the bundle loads late), so check readyState too.
 if (Platform.OS === 'web' && !__DEV__ && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
+  const register = () => {
     navigator.serviceWorker.register('/kompas/sw.js', { scope: '/kompas/' }).catch(() => undefined);
-  });
+  };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -63,21 +69,59 @@ function SyncScheduler() {
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <NotesProvider>
-        <SyncScheduler />
-        {/* iOS 26 draws a see-through header by default and lays the screen under it;
-            a solid header keeps the editor toolbar below the status bar and header. */}
-        <Stack screenOptions={{ headerTransparent: false }}>
+    <NotesProvider>
+      <SyncScheduler />
+      <WithAppearance />
+    </NotesProvider>
+  );
+}
+
+// Appearance is saved in the notes store's meta, so it mounts inside NotesProvider.
+function WithAppearance() {
+  const store = useNotesStore();
+  return (
+    <AppearanceProvider store={store}>
+      <ThemedStack />
+    </AppearanceProvider>
+  );
+}
+
+function ThemedStack() {
+  const t = useTheme();
+  useBrowserChrome(t.wall.color, t.dark);
+  const base = t.dark ? DarkTheme : DefaultTheme;
+  // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
+  const nav = {
+    ...base,
+    colors: { ...base.colors, background: 'transparent', primary: t.fill },
+  };
+  return (
+    <View style={{ flex: 1, backgroundColor: t.wall.color }}>
+      {/* PC: the strip behind the sidebar shows the same (window-pinned) wallpaper. */}
+      {Platform.OS === 'web' && <Wallpaper />}
+      <ThemeProvider value={nav}>
+        {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
+            (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
+        <Stack
+          // The tabs draw their own (one per tab); pushed screens get theirs here.
+          screenLayout={({ route, children }) =>
+            route.name === '(tabs)' ? children : <WallpaperScene>{children}</WallpaperScene>
+          }
+          screenOptions={{
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
+            headerTintColor: t.link,
+            headerTitleStyle: { color: t.ink },
+            headerShadowVisible: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}>
           {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
           <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
           <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
         </Stack>
-      </NotesProvider>
-    </ThemeProvider>
+      </ThemeProvider>
+    </View>
   );
 }

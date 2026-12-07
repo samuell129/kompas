@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { getAuth } from '@/src/auth';
@@ -7,6 +7,11 @@ import { useSyncStatus } from '@/src/sync/syncStatus';
 import { rememberAccountId } from '@/src/sync/syncEngine';
 import { useNotesStore } from '@/src/notes/NotesContext';
 import { useTheme } from '@/src/ui/useTheme';
+import { AppearanceSettings } from '@/src/ui/AppearanceSettings';
+import { TabScreen } from '@/src/ui/TabScreen';
+import { GlassCard, Surface } from '@/src/ui/glass';
+import { Button } from '@/src/ui/controls';
+import Constants from 'expo-constants';
 
 const STATUS_TEXT: Record<string, string> = {
   idle: 'Not synced yet',
@@ -29,7 +34,9 @@ export default function SettingsScreen() {
   const [copied, setCopied] = useState(false);
 
   const check = useCallback(() => {
-    getAuth().isSignedIn().then(setSignedIn, () => setSignedIn(false));
+    getAuth()
+      .isSignedIn()
+      .then(setSignedIn, () => setSignedIn(false));
   }, []);
   useEffect(check, [check]);
   // A sync that reports 'signed-out' means the stored sign-in is gone. Adjusted during render
@@ -48,7 +55,12 @@ export default function SettingsScreen() {
       await getAuth().signIn((userCode, uri) => setCode({ userCode, uri }));
       setCode(null);
       // The first account signed in on this device owns its notes (sync refuses another one).
-      await rememberAccountId(store, await getAuth().getAccountId().catch(() => null)).catch(() => undefined);
+      await rememberAccountId(
+        store,
+        await getAuth()
+          .getAccountId()
+          .catch(() => null),
+      ).catch(() => undefined);
       setSignedIn(true);
       syncNow().catch(() => undefined);
     } catch (e) {
@@ -71,57 +83,86 @@ export default function SettingsScreen() {
     setCopied(true);
   };
 
-  const btn = (label: string, onPress: () => void, opts: { disabled?: boolean; danger?: boolean } = {}) => (
-    <Pressable
-      accessibilityRole="button"
-      disabled={opts.disabled}
+  const btn = (label: string, onPress: () => void, opts: { disabled?: boolean; danger?: boolean; secondary?: boolean } = {}) => (
+    <Button
+      label={label}
       onPress={onPress}
-      style={[styles.btn, { backgroundColor: opts.danger ? t.danger : t.tint, opacity: opts.disabled ? 0.5 : 1 }]}>
-      <Text style={styles.btnText}>{label}</Text>
-    </Pressable>
+      disabled={opts.disabled}
+      variant={opts.danger ? 'danger' : opts.secondary ? 'secondary' : 'primary'}
+    />
   );
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={styles.pad}>
-      <Text style={[styles.h, { color: t.text }]}>Account</Text>
-      {signedIn === null && <ActivityIndicator />}
-      {signedIn === false && !code && (
-        <>
-          <Text style={{ color: t.muted }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
-          {error && <Text style={{ color: t.danger }}>{error}</Text>}
-          {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
-        </>
-      )}
-      {code && Platform.OS !== 'web' && (
-        <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={{ color: t.muted }}>Enter this code on the Microsoft page:</Text>
-          <Text selectable style={[styles.code, { color: t.text }]}>{code.userCode}</Text>
-          {btn(copied ? 'Copied' : 'Copy code', copy)}
-          {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'))}
-          <Text style={{ color: t.muted }}>Waiting for you to finish signing in…</Text>
-        </View>
-      )}
-      {signedIn === true && btn('Sign out', signOut, { danger: true })}
+    <TabScreen title="Settings">
+      <ScrollView contentContainerStyle={styles.pad}>
+        <GlassCard style={styles.card}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            Account
+          </Text>
+          {signedIn === null && <ActivityIndicator />}
+          {signedIn === false && !code && (
+            <>
+              <Text style={{ color: t.mute }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
+              {error && <Text style={{ color: t.danger }}>{error}</Text>}
+              {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
+            </>
+          )}
+          {code && Platform.OS !== 'web' && (
+            <Surface style={styles.inner}>
+              <Text style={{ color: t.mute }}>Enter this code on the Microsoft page:</Text>
+              <Text selectable style={[styles.code, { color: t.ink }]}>
+                {code.userCode}
+              </Text>
+              {btn(copied ? 'Copied' : 'Copy code', copy)}
+              {btn(
+                'Open microsoft.com/devicelogin',
+                () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'),
+                { secondary: true },
+              )}
+              <Text style={{ color: t.mute }}>Waiting for you to finish signing in…</Text>
+            </Surface>
+          )}
+          {signedIn === true && btn('Sign out', signOut, { danger: true })}
+        </GlassCard>
 
-      <Text style={[styles.h, { color: t.text }]}>Sync</Text>
-      <Text style={{ color: t.text }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
-      {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
-      <Text style={{ color: t.muted }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
-      {btn('Sync now', () => syncNow().catch(() => undefined), { disabled: status === 'syncing' || signedIn === false })}
-      {conflicts > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
-          <Text style={{ color: t.danger, fontSize: 16 }}>{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
-        </Pressable>
-      )}
-    </ScrollView>
+        <GlassCard style={styles.card}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            Sync
+          </Text>
+          <Text style={{ color: t.ink }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
+          {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
+          <Text style={{ color: t.mute }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
+          {btn('Sync now', () => syncNow().catch(() => undefined), {
+            disabled: status === 'syncing' || signedIn === false,
+            secondary: true,
+          })}
+          {conflicts > 0 && (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
+              <Text style={{ color: t.danger, fontSize: 16, fontWeight: '600' }}>
+                {`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}
+              </Text>
+            </Pressable>
+          )}
+        </GlassCard>
+
+        <GlassCard style={styles.card}>
+          <AppearanceSettings />
+        </GlassCard>
+
+        <GlassCard style={styles.card}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            About
+          </Text>
+          <Text style={{ color: t.mute }}>{`Kompas ${Constants.expoConfig?.version ?? ''}`}</Text>
+        </GlassCard>
+      </ScrollView>
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  pad: { padding: 16, gap: 12 },
-  h: { fontSize: 20, fontWeight: '700', marginTop: 8 },
-  btn: { paddingVertical: 12, paddingHorizontal: 16, borderRadius: 10, alignItems: 'center' },
-  btnText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  card: { padding: 16, borderRadius: 12, borderWidth: 1, gap: 12 },
+  pad: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
+  card: { gap: 12 },
+  inner: { padding: 14, gap: 12 },
   code: { fontSize: 40, fontWeight: '700', letterSpacing: 4, textAlign: 'center' },
 });

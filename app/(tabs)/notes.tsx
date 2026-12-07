@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { NoteEditor } from '@/src/notes/NoteEditor';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
-import { noteTitle } from '@/src/ui/format';
+import { parseNote } from '@/src/model/note';
+import { noteTitle, timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
+import { TabScreen } from '@/src/ui/TabScreen';
+import { GlassCard } from '@/src/ui/glass';
+import { ListRow, PressScale, TextField } from '@/src/ui/controls';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -30,62 +33,84 @@ export default function NotesScreen() {
   };
 
   const list = (
-    <View style={[styles.list, wide && { width: 320, borderRightWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
+    <View style={[styles.list, wide ? styles.listWide : styles.listNarrow]}>
       <View style={styles.bar}>
-        <TextInput
+        <TextField
           value={filter}
           onChangeText={setFilter}
           placeholder="Filter titles…"
-          placeholderTextColor={t.muted}
-          style={[styles.filter, { color: t.text, borderColor: t.border, backgroundColor: t.card }]}
+          accessibilityLabel="Filter titles"
+          containerStyle={styles.filter}
+          style={{ backgroundColor: t.solid ? t.solidCard : t.glass2 }}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="New note" onPress={add} style={[styles.plus, { backgroundColor: t.tint }]}>
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel="New note"
+          onPress={add}
+          style={[styles.plus, { backgroundColor: t.fill }]}>
           <Text style={styles.plusText}>+</Text>
-        </Pressable>
+        </PressScale>
       </View>
       <ConflictBanner />
-      <FlatList
-        refreshing={refresh.refreshing}
-        onRefresh={refresh.onRefresh}
-        data={shown}
-        keyExtractor={(r) => r.localId}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => open(item.localId)}
-            style={[styles.row, { borderColor: t.border }, wide && item.localId === selected && { backgroundColor: t.card }]}>
-            <Text numberOfLines={1} style={{ color: t.text, fontSize: 16 }}>{noteTitle(item)}</Text>
-          </Pressable>
-        )}
-      />
+      <GlassCard style={styles.card}>
+        <FlatList
+          refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
+          data={shown}
+          keyExtractor={(r) => r.localId}
+          ListEmptyComponent={
+            <Text style={[styles.empty, { color: t.mute }]}>
+              {q ? 'No titles match.' : 'No notes yet. Tap + to write one.'}
+            </Text>
+          }
+          renderItem={({ item, index }) => {
+            const p = parseNote(item.content);
+            return (
+              <ListRow
+                title={noteTitle(item)}
+                subtitle={timeAgo(p.updated ?? p.created)}
+                selected={wide && item.localId === selected}
+                last={index === shown.length - 1}
+                onPress={() => open(item.localId)}
+              />
+            );
+          }}
+        />
+      </GlassCard>
     </View>
   );
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.screen, { backgroundColor: t.bg }]}>
-      {list}
-      {wide && (
-        <View style={styles.editor}>
-          {selected ? (
-            <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
-          ) : (
-            <View style={styles.empty}>
-              <Text style={{ color: t.muted }}>Select a note</Text>
-            </View>
-          )}
-        </View>
-      )}
-    </SafeAreaView>
+    <TabScreen title="Notes">
+      <View style={styles.screen}>
+        {list}
+        {wide && (
+          <View style={[styles.editor, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
+            {selected ? (
+              <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
+            ) : (
+              <View style={styles.center}>
+                <Text style={{ color: t.mute }}>Select a note</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, flexDirection: 'row' },
-  list: { flex: 1 },
-  editor: { flex: 1 },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12 },
-  filter: { flex: 1, padding: 10, borderWidth: 1, borderRadius: 10, fontSize: 16 },
-  plus: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  plusText: { color: '#fff', fontSize: 24, lineHeight: 28 },
-  row: { paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  screen: { flex: 1, flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingBottom: 16 },
+  list: { gap: 12 },
+  listNarrow: { flex: 1 },
+  // Fixed column: no flex here, or react-native-web sets flex-basis 0 and the column collapses.
+  listWide: { width: 340, flexShrink: 0 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  filter: { flex: 1 },
+  plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  plusText: { color: '#fff', fontSize: 26, lineHeight: 30, fontWeight: '300' },
+  card: { flex: 1, paddingVertical: 4 },
+  empty: { paddingVertical: 20, textAlign: 'center' },
+  editor: { flex: 1, borderRadius: 22, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

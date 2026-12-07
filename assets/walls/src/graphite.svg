@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<!-- Graphite (dark): charcoal with a soft cool light from the top left and two blurred bands. Made for Kompas. -->
+<defs>
+<radialGradient id="base" cx="300" cy="-100" r="1700" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3a3f48"/><stop offset=".45" stop-color="#23262c"/><stop offset="1" stop-color="#141518"/></radialGradient>
+<filter id="soft" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="40"/></filter>
+<filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#base)"/>
+<path d="M-100 620 C 300 520 700 700 1100 600 S 1600 560 1750 600 V 760 C 1300 700 900 820 500 740 S 0 720 -100 760 Z" fill="rgba(120,135,160,.22)" filter="url(#soft)"/>
+<path d="M-100 820 C 400 760 800 900 1200 820 S 1650 800 1750 830 V 1100 H -100 Z" fill="rgba(0,0,0,.35)" filter="url(#soft)"/>
+<rect width="1600" height="1000" filter="url(#g)"/>
+</svg>

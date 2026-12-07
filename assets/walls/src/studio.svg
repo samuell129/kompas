@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+<radialGradient id="light" cx="800" cy="-120" r="1150" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f4f2ef"/><stop offset="1" stop-color="#e7e3dd"/></radialGradient>
+<filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .38  0 0 0 .06 0"/></filter>
+</defs>
+<rect width="1600" height="1000" fill="url(#light)"/>
+<rect width="1600" height="1000" filter="url(#g)"/>
+</svg>

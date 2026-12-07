@@ -146,10 +146,21 @@ each wallpaper keeps its own pair.
 **Defaults:** `studio` for light, `graphite` for dark (the owner's choice after the Task 0 spike, 2026-12-07).
 The other four stay as choices in Settings.
 
+**Your own photos** (added 2026-12-07 at the owner's request):
+- Under "Choose backgrounds", each row ends with a "+ Photo" tile that opens the photo library
+  (`expo-image-picker`, in Expo Go). The picked photo becomes that mode's background (`custom-light` /
+  `custom-dark`); its thumbnail joins the row, with "Remove your … photo" below.
+- One photo per mode, kept **on this device only**: the iPhone copies it into the app's documents folder
+  (`expo-file-system`); the PC scales it to at most 2560 px, JPEG 0.85, and keeps it in IndexedDB. Never
+  uploaded, never in the repo.
+- Any photo gets a light or dark wash (`scrim`) and fixed title colours, because its brightness is unknown.
+- A missing photo falls back to the default wallpaper.
+
 **Settings → Appearance:**
 - Theme: Auto / Light / Dark.
-- **Light background:** a row of 3 thumbnails (rounded 14, 64×96, the selected one ringed in `fill`).
-- **Dark background:** a row of 3 thumbnails.
+- **Choose backgrounds → Light background:** a row of 3 thumbnails (rounded 14, 64×96, the selected one ringed
+  in `fill`), then your photo if set, then "+ Photo".
+- **Dark background:** the same for dark.
 - Tapping a thumbnail applies it at once. On the PC a light thumbnail can be picked while the PC shows dark;
   each mode keeps its own choice.
 - Each thumbnail has an accessibility label ("Dawn, light background, selected").
@@ -280,7 +291,9 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - Write `scripts/render-walls.mjs` and render all four wallpapers.
    - Take screenshots on each of the 4 wallpapers, in light and dark, for the contrast check.
    - **Gate:** the user looks at the screenshots and confirms the direction and the six choices. Done 2026-12-07: defaults Studio (light) and Graphite (dark); the owner reported the 100-row list scrolls smoothly on the iPhone. Task 0 passed.
-1. **Tokens, theme mode and wallpaper choice.**
+1. **Tokens, theme mode and wallpaper choice.** Done 2026-12-07 (branch `glass-ui`); pulled forward from
+   Tasks 2 and 4: the `Wallpaper` behind the navigator and Settings → Appearance with "Choose backgrounds" and
+   your own photos.
    - `src/ui/theme.ts` replaces `useTheme`.
    - Theme mode and the light and dark wallpaper ids are saved per device in the store's meta.
    - Tests:
@@ -289,16 +302,16 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
      - Reduce Transparency picks the plain colour;
      - per-wallpaper title colours;
      - contrast-mode values.
-2. **Building blocks:** Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
+2. **Building blocks:** (done 2026-12-07: `src/ui/glass.tsx`, `src/ui/controls.tsx`, Wallpaper in Task 1) Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
    the two accessibility hooks.
-3. **Navigation:**
+3. **Navigation:** (done 2026-12-07: native tabs `app/(tabs)/_layout.tsx`, web `_layout.web.tsx` + `src/ui/GlassTabBar.tsx`, large titles `src/ui/TabScreen.tsx`; PC wallpaper is a window-pinned CSS background)
    - native tabs on iOS;
    - glass sidebar on wide web, bottom tabs on narrow web;
    - transparent header with the content-inset rule.
-4. **Screens:** Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
+4. **Screens:** (done 2026-12-07: Inbox, Notes, editor toolbar in the header, Settings in grouped cards, Conflicts as cards) Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
    (incl. Appearance with theme mode and the two wallpaper pickers), Conflicts.
-5. **App icon, favicon, PWA icons, splash, manifest colours** from `kompas.svg`.
-6. **Verification** (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
+5. **App icon, favicon, PWA icons, splash, manifest colours** (done 2026-12-07: icons on main; manifest, theme-color, page background and splash use the Studio / Graphite wall colours; the PC browser bar follows the chosen theme via src/ui/browserChrome.ts) from `kompas.svg`.
+6. **Verification** (done 2026-12-07 on PC; iPhone list and post-deploy offline check open in the check doc) (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
    - every screen on iPhone and PC, in light and dark;
    - Reduce Transparency, Increase Contrast and Reduce Motion;
    - the largest text size;
