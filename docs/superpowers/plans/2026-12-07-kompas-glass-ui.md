@@ -279,7 +279,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - Draw the `graphite` SVG.
    - Write `scripts/render-walls.mjs` and render all four wallpapers.
    - Take screenshots on each of the 4 wallpapers, in light and dark, for the contrast check.
-   - **Gate:** the user looks at the screenshots and confirms the direction and the six choices. Done 2026-12-07: defaults Studio (light) and Graphite (dark); the iPhone scroll and tab bar check is still open.
+   - **Gate:** the user looks at the screenshots and confirms the direction and the six choices. Done 2026-12-07: defaults Studio (light) and Graphite (dark); the owner reported the 100-row list scrolls smoothly on the iPhone. Task 0 passed.
 1. **Tokens, theme mode and wallpaper choice.**
    - `src/ui/theme.ts` replaces `useTheme`.
    - Theme mode and the light and dark wallpaper ids are saved per device in the store's meta.
