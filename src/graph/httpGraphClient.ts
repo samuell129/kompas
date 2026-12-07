@@ -200,9 +200,25 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
       throw new Error('unreachable');
     },
 
+    // Not GET /content: Graph answers it with a 302, and browsers refuse to follow a redirect
+    // after a CORS preflight (needed because of the Authorization header). The pre-authenticated
+    // downloadUrl is fetched WITHOUT Authorization (it must not receive the token).
     async download(id) {
-      const res = await request(`${itemUrl(id)}/content`);
-      if (!res.ok) await fail(res);
+      const meta = await json(`${itemUrl(id)}?$select=id,@microsoft.graph.downloadUrl`);
+      const url: string | undefined = meta?.['@microsoft.graph.downloadUrl'];
+      if (!url) throw new NotFound(`Item ${id} has no download URL`);
+      let res: Response;
+      try {
+        res = await fetch(url);
+      } catch (e) {
+        if (e instanceof TypeError) throw new Offline(e.message);
+        throw e;
+      }
+      if (res.status === 404) throw new NotFound(`Download failed: 404`);
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new Error(`Download failed: ${res.status} ${text}`);
+      }
       return res.text();
     },
 

@@ -105,13 +105,46 @@ describe('httpGraphClient', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}:/notes/a.md`);
   });
 
-  it('download returns text', async () => {
-    fetchMock.mockResolvedValueOnce(res(200, {}, 'héllo'));
+  it('download GETs the downloadUrl (authorized) then fetches it without Authorization', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, { id: 'i1', '@microsoft.graph.downloadUrl': 'https://dl.example/x' }))
+      .mockResolvedValueOnce(res(200, {}, 'héllo'));
     const g = createHttpGraphClient(async () => 't');
     expect(await g.download('i1')).toBe('héllo');
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://graph.microsoft.com/v1.0/me/drive/items/i1/content',
+      'https://graph.microsoft.com/v1.0/me/drive/items/i1?$select=id,@microsoft.graph.downloadUrl',
     );
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer t');
+    expect(fetchMock.mock.calls[1][0]).toBe('https://dl.example/x');
+    const init = fetchMock.mock.calls[1][1] ?? {};
+    expect(init.headers?.Authorization).toBeUndefined();
+  });
+
+  it('download: item 404, missing downloadUrl, or content 404 throw NotFound', async () => {
+    const g = createHttpGraphClient(async () => 't');
+    fetchMock.mockResolvedValueOnce(res(404));
+    await expect(g.download('i1')).rejects.toBeInstanceOf(NotFound);
+    fetchMock.mockResolvedValueOnce(res(200, { id: 'i1' }));
+    await expect(g.download('i1')).rejects.toBeInstanceOf(NotFound);
+    fetchMock
+      .mockResolvedValueOnce(res(200, { id: 'i1', '@microsoft.graph.downloadUrl': 'https://dl.example/x' }))
+      .mockResolvedValueOnce(res(404));
+    await expect(g.download('i1')).rejects.toBeInstanceOf(NotFound);
+  });
+
+  it('download: TypeError on the content fetch maps to Offline; other failures are plain errors', async () => {
+    const g = createHttpGraphClient(async () => 't');
+    fetchMock
+      .mockResolvedValueOnce(res(200, { id: 'i1', '@microsoft.graph.downloadUrl': 'https://dl.example/x' }))
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await expect(g.download('i1')).rejects.toBeInstanceOf(Offline);
+    fetchMock
+      .mockResolvedValueOnce(res(200, { id: 'i1', '@microsoft.graph.downloadUrl': 'https://dl.example/x' }))
+      .mockResolvedValueOnce(res(500, {}, 'boom'));
+    const e = await g.download('i1').catch((x) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(NotFound);
+    expect(e.message).toMatch(/500/);
   });
 
   it('delta follows @odata.nextLink and returns @odata.deltaLink, filtering folders and non-md', async () => {
