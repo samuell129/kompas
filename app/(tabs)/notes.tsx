@@ -33,7 +33,7 @@ export default function NotesScreen() {
   };
 
   const list = (
-    <View style={[styles.list, wide && styles.listWide]}>
+    <View style={[styles.list, wide ? styles.listWide : styles.listNarrow]}>
       <View style={styles.bar}>
         <TextField
           value={filter}
@@ -101,8 +101,10 @@ export default function NotesScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingBottom: 16 },
-  list: { flex: 1, gap: 12 },
-  listWide: { flex: 0, width: 340 },
+  list: { gap: 12 },
+  listNarrow: { flex: 1 },
+  // Fixed column: no flex here, or react-native-web sets flex-basis 0 and the column collapses.
+  listWide: { width: 340, flexShrink: 0 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   filter: { flex: 1 },
   plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
