@@ -143,7 +143,8 @@ The Increase Contrast values come from `app.css` lines 17–22.
 The title colours in this table are starting values. The contrast check in Task 6 may change them, and
 each wallpaper keeps its own pair.
 
-**Defaults:** `dawn` for light, `night` for dark.
+**Defaults:** `studio` for light, `graphite` for dark (the owner's choice after the Task 0 spike, 2026-12-07).
+The other four stay as choices in Settings.
 
 **Settings → Appearance:**
 - Theme: Auto / Light / Dark.
@@ -278,7 +279,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - Draw the `graphite` SVG.
    - Write `scripts/render-walls.mjs` and render all four wallpapers.
    - Take screenshots on each of the 4 wallpapers, in light and dark, for the contrast check.
-   - **Gate:** the user looks at the screenshots and confirms the direction and the six choices.
+   - **Gate:** the user looks at the screenshots and confirms the direction and the six choices. Done 2026-12-07: defaults Studio (light) and Graphite (dark); the iPhone scroll and tab bar check is still open.
 1. **Tokens, theme mode and wallpaper choice.**
    - `src/ui/theme.ts` replaces `useTheme`.
    - Theme mode and the light and dark wallpaper ids are saved per device in the store's meta.
