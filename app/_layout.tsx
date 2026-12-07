@@ -6,7 +6,8 @@ import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
-import { WallpaperScene } from '@/src/ui/Wallpaper';
+import { Wallpaper } from '@/src/ui/Wallpaper';
+import { WallpaperScene } from '@/src/ui/WallpaperScene';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
@@ -92,16 +93,22 @@ function ThemedStack() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: t.wall.color }}>
+      {/* PC: the strip behind the sidebar shows the same (window-pinned) wallpaper. */}
+      {Platform.OS === 'web' && <Wallpaper />}
       <ThemeProvider value={nav}>
-        {/* iOS 26 draws a see-through header by default and lays the screen under it;
-          a solid header keeps the editor toolbar below the status bar and header. */}
+        {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
+            (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
         <Stack
           // The tabs draw their own (one per tab); pushed screens get theirs here.
           screenLayout={({ route, children }) =>
             route.name === '(tabs)' ? children : <WallpaperScene>{children}</WallpaperScene>
           }
           screenOptions={{
-            headerTransparent: false,
+            headerTransparent: Platform.OS === 'ios',
+            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
+            headerTintColor: t.link,
+            headerTitleStyle: { color: t.ink },
+            headerShadowVisible: false,
             contentStyle: { backgroundColor: 'transparent' },
           }}>
           {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}

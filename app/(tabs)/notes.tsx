@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { NoteEditor } from '@/src/notes/NoteEditor';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
@@ -8,6 +7,7 @@ import { noteTitle } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
+import { TabScreen } from '@/src/ui/TabScreen';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -30,7 +30,8 @@ export default function NotesScreen() {
   };
 
   const list = (
-    <View style={[styles.list, wide && { width: 320, borderRightWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
+    <View
+      style={[styles.list, wide && { width: 320, borderRightWidth: StyleSheet.hairlineWidth, borderColor: t.border }]}>
       <View style={styles.bar}>
         <TextInput
           value={filter}
@@ -39,7 +40,11 @@ export default function NotesScreen() {
           placeholderTextColor={t.muted}
           style={[styles.filter, { color: t.text, borderColor: t.border, backgroundColor: t.card }]}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel="New note" onPress={add} style={[styles.plus, { backgroundColor: t.tint }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="New note"
+          onPress={add}
+          style={[styles.plus, { backgroundColor: t.tint }]}>
           <Text style={styles.plusText}>+</Text>
         </Pressable>
       </View>
@@ -52,8 +57,14 @@ export default function NotesScreen() {
         renderItem={({ item }) => (
           <Pressable
             onPress={() => open(item.localId)}
-            style={[styles.row, { borderColor: t.border }, wide && item.localId === selected && { backgroundColor: t.card }]}>
-            <Text numberOfLines={1} style={{ color: t.text, fontSize: 16 }}>{noteTitle(item)}</Text>
+            style={[
+              styles.row,
+              { borderColor: t.border },
+              wide && item.localId === selected && { backgroundColor: t.card },
+            ]}>
+            <Text numberOfLines={1} style={{ color: t.text, fontSize: 16 }}>
+              {noteTitle(item)}
+            </Text>
           </Pressable>
         )}
       />
@@ -61,20 +72,22 @@ export default function NotesScreen() {
   );
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.screen, { backgroundColor: t.bg }]}>
-      {list}
-      {wide && (
-        <View style={styles.editor}>
-          {selected ? (
-            <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
-          ) : (
-            <View style={styles.empty}>
-              <Text style={{ color: t.muted }}>Select a note</Text>
-            </View>
-          )}
-        </View>
-      )}
-    </SafeAreaView>
+    <TabScreen title="Notes">
+      <View style={styles.screen}>
+        {list}
+        {wide && (
+          <View style={styles.editor}>
+            {selected ? (
+              <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
+            ) : (
+              <View style={styles.empty}>
+                <Text style={{ color: t.muted }}>Select a note</Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
+    </TabScreen>
   );
 }
 

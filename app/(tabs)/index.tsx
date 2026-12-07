@@ -1,7 +1,6 @@
 import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { parseNote } from '@/src/model/note';
@@ -11,6 +10,7 @@ import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
 import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
+import { TabScreen } from '@/src/ui/TabScreen';
 
 export default function InboxScreen() {
   const t = useTheme();
@@ -44,7 +44,9 @@ export default function InboxScreen() {
   };
 
   return (
-    <SafeAreaView edges={['left', 'right']} style={[styles.screen, { backgroundColor: t.bg }]}>
+    <TabScreen
+      title="Inbox"
+      kicker={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
       <TextInput
         ref={inputRef}
         autoFocus
@@ -68,7 +70,9 @@ export default function InboxScreen() {
           return (
             <View style={[styles.row, { borderColor: t.border }]}>
               <Pressable style={styles.rowMain} onPress={() => router.push(`/note/${item.localId}`)}>
-                <Text numberOfLines={2} style={{ color: t.text, fontSize: 16 }}>{p.body}</Text>
+                <Text numberOfLines={2} style={{ color: t.text, fontSize: 16 }}>
+                  {p.body}
+                </Text>
                 <Text style={{ color: t.muted, fontSize: 12 }}>{timeAgo(p.created)}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => service.makeNote(item.localId)}>
@@ -83,14 +87,19 @@ export default function InboxScreen() {
           );
         }}
       />
-    </SafeAreaView>
+    </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   input: { margin: 12, padding: 12, borderWidth: 1, borderRadius: 10, fontSize: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
   rowMain: { flex: 1, gap: 2 },
   action: { padding: 8, fontSize: 14 },
 });

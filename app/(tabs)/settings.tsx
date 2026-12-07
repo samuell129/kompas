@@ -8,6 +8,7 @@ import { rememberAccountId } from '@/src/sync/syncEngine';
 import { useNotesStore } from '@/src/notes/NotesContext';
 import { useTheme } from '@/src/ui/useTheme';
 import { AppearanceSettings } from '@/src/ui/AppearanceSettings';
+import { TabScreen } from '@/src/ui/TabScreen';
 
 const STATUS_TEXT: Record<string, string> = {
   idle: 'Not synced yet',
@@ -30,7 +31,9 @@ export default function SettingsScreen() {
   const [copied, setCopied] = useState(false);
 
   const check = useCallback(() => {
-    getAuth().isSignedIn().then(setSignedIn, () => setSignedIn(false));
+    getAuth()
+      .isSignedIn()
+      .then(setSignedIn, () => setSignedIn(false));
   }, []);
   useEffect(check, [check]);
   // A sync that reports 'signed-out' means the stored sign-in is gone. Adjusted during render
@@ -49,7 +52,12 @@ export default function SettingsScreen() {
       await getAuth().signIn((userCode, uri) => setCode({ userCode, uri }));
       setCode(null);
       // The first account signed in on this device owns its notes (sync refuses another one).
-      await rememberAccountId(store, await getAuth().getAccountId().catch(() => null)).catch(() => undefined);
+      await rememberAccountId(
+        store,
+        await getAuth()
+          .getAccountId()
+          .catch(() => null),
+      ).catch(() => undefined);
       setSignedIn(true);
       syncNow().catch(() => undefined);
     } catch (e) {
@@ -83,40 +91,53 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: t.bg }} contentContainerStyle={styles.pad}>
-      <Text style={[styles.h, { color: t.text }]}>Account</Text>
-      {signedIn === null && <ActivityIndicator />}
-      {signedIn === false && !code && (
-        <>
-          <Text style={{ color: t.muted }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
-          {error && <Text style={{ color: t.danger }}>{error}</Text>}
-          {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
-        </>
-      )}
-      {code && Platform.OS !== 'web' && (
-        <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={{ color: t.muted }}>Enter this code on the Microsoft page:</Text>
-          <Text selectable style={[styles.code, { color: t.text }]}>{code.userCode}</Text>
-          {btn(copied ? 'Copied' : 'Copy code', copy)}
-          {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'))}
-          <Text style={{ color: t.muted }}>Waiting for you to finish signing in…</Text>
-        </View>
-      )}
-      {signedIn === true && btn('Sign out', signOut, { danger: true })}
+    <TabScreen title="Settings">
+      <ScrollView contentContainerStyle={styles.pad}>
+        <Text style={[styles.h, { color: t.text }]}>Account</Text>
+        {signedIn === null && <ActivityIndicator />}
+        {signedIn === false && !code && (
+          <>
+            <Text style={{ color: t.muted }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
+            {error && <Text style={{ color: t.danger }}>{error}</Text>}
+            {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
+          </>
+        )}
+        {code && Platform.OS !== 'web' && (
+          <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
+            <Text style={{ color: t.muted }}>Enter this code on the Microsoft page:</Text>
+            <Text selectable style={[styles.code, { color: t.text }]}>
+              {code.userCode}
+            </Text>
+            {btn(copied ? 'Copied' : 'Copy code', copy)}
+            {btn('Open microsoft.com/devicelogin', () =>
+              Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'),
+            )}
+            <Text style={{ color: t.muted }}>Waiting for you to finish signing in…</Text>
+          </View>
+        )}
+        {signedIn === true && btn('Sign out', signOut, { danger: true })}
 
-      <Text style={[styles.h, { color: t.text }]}>Sync</Text>
-      <Text style={{ color: t.text }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
-      {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
-      <Text style={{ color: t.muted }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
-      {btn('Sync now', () => syncNow().catch(() => undefined), { disabled: status === 'syncing' || signedIn === false })}
-      {conflicts > 0 && (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
-          <Text style={{ color: t.danger, fontSize: 16 }}>{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
-        </Pressable>
-      )}
+        <Text style={[styles.h, { color: t.text }]}>Sync</Text>
+        <Text style={{ color: t.text }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
+        {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
+        <Text
+          style={{ color: t.muted }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
+        {btn('Sync now', () => syncNow().catch(() => undefined), {
+          disabled: status === 'syncing' || signedIn === false,
+        })}
+        {conflicts > 0 && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
+            <Text
+              style={{
+                color: t.danger,
+                fontSize: 16,
+              }}>{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
+          </Pressable>
+        )}
 
-      <AppearanceSettings />
-    </ScrollView>
+        <AppearanceSettings />
+      </ScrollView>
+    </TabScreen>
   );
 }
 

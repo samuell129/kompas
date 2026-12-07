@@ -28,6 +28,7 @@ export default function ConflictsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: t.bg }]}>
       <FlatList
+        contentInsetAdjustmentBehavior="automatic"
         data={items}
         keyExtractor={(i) => i.copy.localId}
         contentContainerStyle={styles.pad}
@@ -68,7 +69,9 @@ export default function ConflictsScreen() {
           return (
             <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
               <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>{noteTitle(original ?? copy)}</Text>
-              <Text style={[styles.label, { color: t.muted }]}>{original ? 'Current version' : 'Original is gone'}</Text>
+              <Text style={[styles.label, { color: t.muted }]}>
+                {original ? 'Current version' : 'Original is gone'}
+              </Text>
               {original && <Text style={{ color: t.text }}>{parseNote(original.content).body}</Text>}
               <Text style={[styles.label, { color: t.muted }]}>{copyLabel(copy.path)}</Text>
               <Text style={{ color: t.text }}>{parseNote(copy.content).body}</Text>
@@ -78,7 +81,10 @@ export default function ConflictsScreen() {
                     key={a.label}
                     accessibilityRole="button"
                     onPress={a.press}
-                    style={[styles.btn, a.destructive ? { borderWidth: 1, borderColor: t.danger } : { backgroundColor: t.tint }]}>
+                    style={[
+                      styles.btn,
+                      a.destructive ? { borderWidth: 1, borderColor: t.danger } : { backgroundColor: t.tint },
+                    ]}>
                     <Text style={[styles.btnText, a.destructive && { color: t.danger }]}>{a.label}</Text>
                   </Pressable>
                 ))}

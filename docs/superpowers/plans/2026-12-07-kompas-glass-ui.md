@@ -304,7 +304,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
      - contrast-mode values.
 2. **Building blocks:** (done 2026-12-07: `src/ui/glass.tsx`, `src/ui/controls.tsx`, Wallpaper in Task 1) Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
    the two accessibility hooks.
-3. **Navigation:**
+3. **Navigation:** (done 2026-12-07: native tabs `app/(tabs)/_layout.tsx`, web `_layout.web.tsx` + `src/ui/GlassTabBar.tsx`, large titles `src/ui/TabScreen.tsx`; PC wallpaper is a window-pinned CSS background)
    - native tabs on iOS;
    - glass sidebar on wide web, bottom tabs on narrow web;
    - transparent header with the content-inset rule.

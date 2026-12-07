@@ -1,0 +1,116 @@
+// PC (web) tab bar. Wide windows: a floating glass sidebar (232 px, 14 px from the window edges, radius 22,
+// the current page a blue pill). Narrow windows: a glass bar at the bottom.
+import { Image } from 'expo-image';
+import type { Tabs } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from './appearance';
+import { GlassCard } from './glass';
+
+export const SIDEBAR_MIN_WIDTH = 861;
+
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+const ICONS: Record<string, { ios: string; web: string }> = {
+  index: { ios: 'tray', web: 'inbox' },
+  notes: { ios: 'doc.text', web: 'description' },
+  settings: { ios: 'gearshape', web: 'settings' },
+};
+
+function Icon({ route, color, size }: { route: string; color: string; size: number }) {
+  const i = ICONS[route];
+  if (!i) return null;
+  return <SymbolView name={{ ios: i.ios, android: i.web, web: i.web } as never} tintColor={color} size={size} />;
+}
+
+export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }: TabBarProps & { wide: boolean }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const items = state.routes.map((route, index) => {
+    const focused = state.index === index;
+    const label = descriptors[route.key].options.title ?? route.name;
+    const onPress = () => {
+      const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!focused && !e.defaultPrevented) navigateToTab(route.key);
+    };
+    return { route, focused, label, onPress };
+  });
+
+  if (wide) {
+    return (
+      <View style={styles.sideWrap}>
+        <GlassCard style={styles.side}>
+          <View style={styles.brand}>
+            <Image
+              source={require('../../assets/images/icon.png')}
+              style={styles.logo}
+              contentFit="contain"
+              accessible={false}
+            />
+            <Text style={[styles.brandText, { color: t.ink }]}>Kompas</Text>
+          </View>
+          {items.map(({ route, focused, label, onPress }) => (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={label}
+              onPress={onPress}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.sideItem,
+                { borderRadius: t.radii.pill },
+                focused ? { backgroundColor: t.fill } : hovered && { backgroundColor: t.glass2 },
+              ]}>
+              <Icon route={route.name} color={focused ? '#ffffff' : t.ink} size={20} />
+              <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
+            </Pressable>
+          ))}
+        </GlassCard>
+      </View>
+    );
+  }
+
+  return (
+    <GlassCard
+      style={[styles.bottom, { borderRadius: 0, paddingBottom: Math.max(insets.bottom, 6), borderTopColor: t.line }]}>
+      <View style={styles.bottomRow}>
+        {items.map(({ route, focused, label, onPress }) => (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={styles.bottomItem}>
+            <Icon route={route.name} color={focused ? t.fill : t.mute} size={24} />
+            <Text style={[styles.bottomLabel, { color: focused ? t.fill : t.mute }]}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </GlassCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  sideWrap: { width: 232 + 28, padding: 14, height: '100%' },
+  side: { flex: 1, gap: 4, padding: 12 },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+    paddingBottom: 14,
+  },
+  logo: { width: 28, height: 28, borderRadius: 7 },
+  brandText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
+  sideItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14 },
+  sideLabel: { fontSize: 15, fontWeight: '600' },
+  bottom: { paddingTop: 6, paddingHorizontal: 0, borderWidth: 0, borderTopWidth: StyleSheet.hairlineWidth },
+  bottomRow: { flexDirection: 'row' },
+  bottomItem: { flex: 1, alignItems: 'center', gap: 2, minHeight: 44, justifyContent: 'center' },
+  bottomLabel: { fontSize: 11, fontWeight: '600' },
+});
