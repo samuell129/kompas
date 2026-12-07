@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { useFocusEffect } from 'expo-router';
@@ -32,7 +32,9 @@ export function NoteEditor({
   const rec = useNoteRecord(localId);
   const t = useTheme();
   const propIdRef = useRef(propId);
-  propIdRef.current = propId;
+  useLayoutEffect(() => {
+    propIdRef.current = propId;
+  });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -101,7 +103,9 @@ function Editor({
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onRecreatedRef = useRef(onRecreated); // a ref so flush/rename identities stay stable
-  onRecreatedRef.current = onRecreated;
+  useLayoutEffect(() => {
+    onRecreatedRef.current = onRecreated;
+  });
   // Set when the user deletes the note: from then on nothing is saved, renamed or re-created
   // (the 'recreated' path is only for deletions made by sync, never for this one).
   const deleted = useRef(false);
@@ -129,6 +133,8 @@ function Editor({
     else baseBodyRef.current = stored;
   }, [store, show]);
 
+  // Always the latest flushOnce (set after each render), so `flush` keeps a stable identity.
+  const flushOnceRef = useRef<() => Promise<void>>(async () => undefined);
   const flushChain = useRef<Promise<void>>(Promise.resolve());
   // Flushes run one after another, so a flush requested during a save waits for it.
   const flush = useCallback((): Promise<void> => {
@@ -187,8 +193,9 @@ function Editor({
       await refresh(); // a sync write may have landed while we were saving
     }
   };
-  const flushOnceRef = useRef(flushOnce);
-  flushOnceRef.current = flushOnce;
+  useLayoutEffect(() => {
+    flushOnceRef.current = flushOnce;
+  });
 
   // The stored record changed (sync download / conflict resolution, or our own save).
   useEffect(() => {

@@ -1,6 +1,6 @@
 import { openDB } from 'idb';
 import type { FileRecord } from '../model/types';
-import { createEmitter, type MetaKey, type Store } from './types';
+import { createEmitter, type Store } from './types';
 
 export function createWebStore(dbName = 'kompas'): Store {
   const dbp = openDB(dbName, 1, {

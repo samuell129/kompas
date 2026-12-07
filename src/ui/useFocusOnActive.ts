@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
@@ -8,7 +8,9 @@ import { useFocusEffect } from 'expo-router';
  */
 export function useFocusOnActive(focus: () => void): void {
   const focusRef = useRef(focus);
-  focusRef.current = focus;
+  useLayoutEffect(() => {
+    focusRef.current = focus;
+  });
   useFocusEffect(
     useCallback(() => {
       let timer: ReturnType<typeof setTimeout> | null = null;

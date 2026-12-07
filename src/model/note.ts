@@ -1,7 +1,7 @@
 import { parse, stringify } from 'yaml';
 import { monotonicFactory } from 'ulid';
 import { getRandomValues } from 'expo-crypto';
-import type { NoteType, ParsedNote } from './types';
+import type { ParsedNote } from './types';
 
 export type { NoteType, ParsedNote } from './types';
 

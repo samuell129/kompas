@@ -32,10 +32,13 @@ export default function SettingsScreen() {
     getAuth().isSignedIn().then(setSignedIn, () => setSignedIn(false));
   }, []);
   useEffect(check, [check]);
-  // A sync that reports 'signed-out' means the stored sign-in is gone.
-  useEffect(() => {
+  // A sync that reports 'signed-out' means the stored sign-in is gone. Adjusted during render
+  // when the status changes (React's pattern for state derived from a changing value).
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (status !== seenStatus) {
+    setSeenStatus(status);
     if (status === 'signed-out') setSignedIn(false);
-  }, [status]);
+  }
 
   const signIn = async () => {
     setError(null);
