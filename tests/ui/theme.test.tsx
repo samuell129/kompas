@@ -1,4 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: false, assets: [{ uri: 'file:///picked.jpg', width: 1, height: 1 }] })),
+}));
+jest.mock('../../src/ui/customWall', () => ({
+  saveCustomWall: jest.fn(async (scheme: string) => `file:///doc/walls/custom-${scheme}.jpg`),
+  removeCustomWall: jest.fn(),
+}));
 import { Pressable, Text } from 'react-native';
 import { createMemoryStore } from '../../src/store';
 import { AppearanceProvider, useAppearance, useTheme } from '../../src/ui/appearance';
@@ -49,6 +57,26 @@ describe('wallpaper choice', () => {
     const input = { wallLight: 'dawn', wallDark: 'night' };
     expect(buildTheme({ scheme: 'light', ...input }).wall.id).toBe('dawn');
     expect(buildTheme({ scheme: 'dark', ...input }).wall.id).toBe('night');
+  });
+});
+
+describe('your own photo', () => {
+  test('the custom choice is used when its photo exists', () => {
+    const w = resolveWall('custom-dark', 'dark', 'file:///me.jpg');
+    expect(w.id).toBe('custom-dark');
+    expect(w.uri).toBe('file:///me.jpg');
+    expect(w.scrim).toBeTruthy();
+  });
+
+  test('the custom choice without a photo falls back to the default', () => {
+    expect(resolveWall('custom-light', 'light', null).id).toBe('studio');
+    expect(resolveWall('custom-dark', 'light', 'file:///me.jpg').id).toBe('studio');
+  });
+
+  test('Reduce Transparency hides the photo too', () => {
+    const t = buildTheme({ scheme: 'light', wallLight: 'custom-light', customLight: 'file:///me.jpg', reduceTransparency: true });
+    expect(t.wall.image).toBe(false);
+    expect(t.wall.uri).toBeUndefined();
   });
 });
 
@@ -113,6 +141,41 @@ describe('AppearanceProvider', () => {
     expect(await store.getMeta('themeMode')).toBe('dark');
     expect(await store.getMeta('wallDark')).toBe('night');
     expect(await store.getMeta('wallLight')).toBe('dawn');
+  });
+
+  test('picking a photo makes it the background; removing it goes back to the default', async () => {
+    const store = createMemoryStore();
+    function PhotoProbe() {
+      const t = useTheme();
+      const a = useAppearance();
+      return (
+        <>
+          <Text>{`wall:${t.wall.id} photo:${a.photoLight ?? 'none'}`}</Text>
+          <Pressable onPress={() => a.pickPhoto('light')}>
+            <Text>pick</Text>
+          </Pressable>
+          <Pressable onPress={() => a.removePhoto('light')}>
+            <Text>remove</Text>
+          </Pressable>
+        </>
+      );
+    }
+    await render(
+      <AppearanceProvider store={store}>
+        <PhotoProbe />
+      </AppearanceProvider>,
+    );
+    await fireEvent.press(screen.getByText('pick'));
+    await waitFor(() =>
+      expect(screen.getByText('wall:custom-light photo:file:///doc/walls/custom-light.jpg')).toBeTruthy(),
+    );
+    expect(await store.getMeta('wallLight')).toBe('custom-light');
+    expect(await store.getMeta('wallLightPhoto')).toBe('file:///doc/walls/custom-light.jpg');
+
+    await fireEvent.press(screen.getByText('remove'));
+    await waitFor(() => expect(screen.getByText('wall:studio photo:none')).toBeTruthy());
+    expect(await store.getMeta('wallLightPhoto')).toBeNull();
+    expect(await store.getMeta('wallLight')).toBe('studio');
   });
 
   test('outside a provider useTheme gives the defaults', async () => {

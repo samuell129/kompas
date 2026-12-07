@@ -51,10 +51,10 @@ export function NoteEditor({
     },
     [propId, onLocalIdChange],
   );
-  if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.bg }} />;
+  if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.paper }} />;
   if (rec === null) {
     return (
-      <View style={[styles.center, { backgroundColor: t.bg }]}>
+      <View style={[styles.center, { backgroundColor: t.paper }]}>
         <Text style={{ color: t.muted }}>Note not found</Text>
       </View>
     );
@@ -302,7 +302,7 @@ function Editor({
   };
 
   return (
-    <View style={[styles.flex, { backgroundColor: t.bg }]}>
+    <View style={[styles.flex, { backgroundColor: t.paper }]}>
       <View style={[styles.toggle, { borderColor: t.border }]}>
         {(['Edit', 'Preview'] as const).map((label) => {
           const active = (label === 'Preview') === preview;

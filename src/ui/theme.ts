@@ -5,7 +5,12 @@ export type Scheme = 'light' | 'dark';
 export type ThemeMode = 'auto' | Scheme;
 export const THEME_MODES: readonly ThemeMode[] = ['auto', 'light', 'dark'];
 
-export type WallId = 'dawn' | 'studio' | 'plain-light' | 'night' | 'graphite' | 'plain-dark';
+export type BuiltInWallId = 'dawn' | 'studio' | 'plain-light' | 'night' | 'graphite' | 'plain-dark';
+/** The owner's own photo, one per scheme, saved on this device only. */
+export type CustomWallId = 'custom-light' | 'custom-dark';
+export type WallId = BuiltInWallId | CustomWallId;
+
+export const CUSTOM_WALL: Record<Scheme, CustomWallId> = { light: 'custom-light', dark: 'custom-dark' };
 
 export interface Wallpaper {
   id: WallId;
@@ -18,9 +23,13 @@ export interface Wallpaper {
   /** title colours on this wallpaper */
   onWall: string;
   onWall2: string;
+  /** custom photos only: where the image is (file or data URI) */
+  uri?: string;
+  /** custom photos only: a wash over the photo so titles stay readable on any picture */
+  scrim?: string;
 }
 
-export const WALLPAPERS: readonly Wallpaper[] = [
+export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
   { id: 'dawn', label: 'Dawn', scheme: 'light', image: true, color: '#f0eeea', onWall: '#10223d', onWall2: '#2c4563' },
   { id: 'studio', label: 'Studio', scheme: 'light', image: true, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#4a4a4f' },
   { id: 'plain-light', label: 'Plain', scheme: 'light', image: false, color: '#f0eeea', onWall: '#1d1d1f', onWall2: '#6e6e73' },
@@ -35,8 +44,27 @@ export function wallpapersFor(scheme: Scheme): Wallpaper[] {
   return WALLPAPERS.filter((w) => w.scheme === scheme);
 }
 
-/** A saved id that is unknown, missing or of the other scheme falls back to that scheme's default. */
-export function resolveWall(id: string | null | undefined, scheme: Scheme): Wallpaper {
+function customWall(scheme: Scheme, uri: string): Wallpaper {
+  const dark = scheme === 'dark';
+  return {
+    id: CUSTOM_WALL[scheme],
+    label: 'Your photo',
+    scheme,
+    image: true,
+    uri,
+    color: dark ? '#18191b' : '#f0eeea',
+    onWall: dark ? '#ffffff' : '#1d1d1f',
+    onWall2: dark ? '#e3e7ee' : '#3a3a3e',
+    scrim: dark ? 'rgba(0,0,0,0.38)' : 'rgba(240,238,234,0.42)',
+  };
+}
+
+/**
+ * A saved id that is unknown, missing or of the other scheme falls back to that scheme's default.
+ * The custom choice needs its photo: without one it also falls back.
+ */
+export function resolveWall(id: string | null | undefined, scheme: Scheme, customUri?: string | null): Wallpaper {
+  if (id === CUSTOM_WALL[scheme] && customUri) return customWall(scheme, customUri);
   const w = WALLPAPERS.find((x) => x.id === id && x.scheme === scheme);
   return w ?? WALLPAPERS.find((x) => x.id === DEFAULT_WALL[scheme])!;
 }
@@ -103,21 +131,31 @@ export interface ThemeInput {
   scheme: Scheme;
   wallLight?: string | null;
   wallDark?: string | null;
+  customLight?: string | null;
+  customDark?: string | null;
   reduceTransparency?: boolean;
   highContrast?: boolean;
 }
 
 export type Theme = ReturnType<typeof buildTheme>;
 
-export function buildTheme({ scheme, wallLight, wallDark, reduceTransparency = false, highContrast = false }: ThemeInput) {
+export function buildTheme({
+  scheme,
+  wallLight,
+  wallDark,
+  customLight,
+  customDark,
+  reduceTransparency = false,
+  highContrast = false,
+}: ThemeInput) {
   const dark = scheme === 'dark';
   const base = COLORS[scheme];
   const c = highContrast ? { ...base, ...CONTRAST[scheme] } : { ...base };
-  const chosen = resolveWall(dark ? wallDark : wallLight, scheme);
+  const chosen = dark ? resolveWall(wallDark, scheme, customDark) : resolveWall(wallLight, scheme, customLight);
   // Reduce Transparency or Increase Contrast: no image behind, solid cards.
   const solid = reduceTransparency || highContrast;
   const plain = WALLPAPERS.find((w) => w.scheme === scheme && !w.image)!;
-  const wall = solid && chosen.image ? { ...chosen, image: false, color: plain.color } : chosen;
+  const wall: Wallpaper = solid && chosen.image ? { ...chosen, image: false, color: plain.color, uri: undefined, scrim: undefined } : chosen;
   const titles = solid ? { onWall: plain.onWall, onWall2: plain.onWall2 } : { onWall: wall.onWall, onWall2: wall.onWall2 };
   const glass = solid ? c.solidCard : c.glass;
 
@@ -133,8 +171,9 @@ export function buildTheme({ scheme, wallLight, wallDark, reduceTransparency = f
     space,
     type,
     motion,
+    // The wallpaper is drawn once behind the navigator, so screens themselves are see-through.
     // Names the screens used before the glass redesign; they map onto the new tokens until Task 4 restyles them.
-    bg: wall.color,
+    bg: 'transparent',
     text: c.ink,
     muted: c.mute,
     border: c.line,

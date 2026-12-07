@@ -7,6 +7,7 @@ import { useSyncStatus } from '@/src/sync/syncStatus';
 import { rememberAccountId } from '@/src/sync/syncEngine';
 import { useNotesStore } from '@/src/notes/NotesContext';
 import { useTheme } from '@/src/ui/useTheme';
+import { AppearanceSettings } from '@/src/ui/AppearanceSettings';
 
 const STATUS_TEXT: Record<string, string> = {
   idle: 'Not synced yet',
@@ -113,6 +114,8 @@ export default function SettingsScreen() {
           <Text style={{ color: t.danger, fontSize: 16 }}>{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
         </Pressable>
       )}
+
+      <AppearanceSettings />
     </ScrollView>
   );
 }

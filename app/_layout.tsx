@@ -2,10 +2,11 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
+import { Wallpaper } from '@/src/ui/Wallpaper';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
@@ -83,16 +84,30 @@ function WithAppearance() {
 
 function ThemedStack() {
   const t = useTheme();
+  const base = t.dark ? DarkTheme : DefaultTheme;
+  // Screens are see-through: the wallpaper behind the navigator shows through them.
+  const nav = {
+    ...base,
+    colors: { ...base.colors, background: 'transparent', primary: t.fill },
+  };
   return (
-    <ThemeProvider value={t.dark ? DarkTheme : DefaultTheme}>
-      {/* iOS 26 draws a see-through header by default and lays the screen under it;
+    <View style={{ flex: 1, backgroundColor: t.wall.color }}>
+      <Wallpaper />
+      <ThemeProvider value={nav}>
+        {/* iOS 26 draws a see-through header by default and lays the screen under it;
           a solid header keeps the editor toolbar below the status bar and header. */}
-      <Stack screenOptions={{ headerTransparent: false }}>
-        {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
-        <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
-        <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
-      </Stack>
-    </ThemeProvider>
+        <Stack
+          screenOptions={{
+            headerTransparent: false,
+            contentStyle: { backgroundColor: 'transparent' },
+          }}
+        >
+          {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
+          <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
+          <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
+        </Stack>
+      </ThemeProvider>
+    </View>
   );
 }

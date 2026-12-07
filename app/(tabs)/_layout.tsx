@@ -13,7 +13,7 @@ export default function TabLayout() {
   const t = useTheme();
 
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: t.fill }}>
+    <Tabs screenOptions={{ tabBarActiveTintColor: t.fill, sceneStyle: { backgroundColor: 'transparent' } }}>
       <Tabs.Screen name="index" options={{ title: 'Inbox', tabBarIcon: icon('tray', 'inbox') }} />
       <Tabs.Screen name="notes" options={{ title: 'Notes', tabBarIcon: icon('doc.text', 'description') }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings', tabBarIcon: icon('gearshape', 'settings') }} />

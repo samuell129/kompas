@@ -146,10 +146,21 @@ each wallpaper keeps its own pair.
 **Defaults:** `studio` for light, `graphite` for dark (the owner's choice after the Task 0 spike, 2026-12-07).
 The other four stay as choices in Settings.
 
+**Your own photos** (added 2026-12-07 at the owner's request):
+- Under "Choose backgrounds", each row ends with a "+ Photo" tile that opens the photo library
+  (`expo-image-picker`, in Expo Go). The picked photo becomes that mode's background (`custom-light` /
+  `custom-dark`); its thumbnail joins the row, with "Remove your … photo" below.
+- One photo per mode, kept **on this device only**: the iPhone copies it into the app's documents folder
+  (`expo-file-system`); the PC scales it to at most 2560 px, JPEG 0.85, and keeps it in IndexedDB. Never
+  uploaded, never in the repo.
+- Any photo gets a light or dark wash (`scrim`) and fixed title colours, because its brightness is unknown.
+- A missing photo falls back to the default wallpaper.
+
 **Settings → Appearance:**
 - Theme: Auto / Light / Dark.
-- **Light background:** a row of 3 thumbnails (rounded 14, 64×96, the selected one ringed in `fill`).
-- **Dark background:** a row of 3 thumbnails.
+- **Choose backgrounds → Light background:** a row of 3 thumbnails (rounded 14, 64×96, the selected one ringed
+  in `fill`), then your photo if set, then "+ Photo".
+- **Dark background:** the same for dark.
 - Tapping a thumbnail applies it at once. On the PC a light thumbnail can be picked while the PC shows dark;
   each mode keeps its own choice.
 - Each thumbnail has an accessibility label ("Dawn, light background, selected").
@@ -280,7 +291,9 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - Write `scripts/render-walls.mjs` and render all four wallpapers.
    - Take screenshots on each of the 4 wallpapers, in light and dark, for the contrast check.
    - **Gate:** the user looks at the screenshots and confirms the direction and the six choices. Done 2026-12-07: defaults Studio (light) and Graphite (dark); the owner reported the 100-row list scrolls smoothly on the iPhone. Task 0 passed.
-1. **Tokens, theme mode and wallpaper choice.**
+1. **Tokens, theme mode and wallpaper choice.** Done 2026-12-07 (branch `glass-ui`); pulled forward from
+   Tasks 2 and 4: the `Wallpaper` behind the navigator and Settings → Appearance with "Choose backgrounds" and
+   your own photos.
    - `src/ui/theme.ts` replaces `useTheme`.
    - Theme mode and the light and dark wallpaper ids are saved per device in the store's meta.
    - Tests:
