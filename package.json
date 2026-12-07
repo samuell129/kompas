@@ -51,7 +51,7 @@
     "test": "jest",
     "build:web": "expo export -p web && copy dist\\index.html dist\\404.html && type nul > dist\\.nojekyll && workbox generateSW workbox-config.js",
     "deploy:web": "npm run build:web && gh-pages -d dist --dotfiles",
-    "publish:phone": "set EAS_NO_VCS=1&& npx eas-cli@latest update --branch main --platform ios --environment production --auto"
+    "publish:phone": "set EAS_NO_VCS=1&& npx eas-cli@latest update --branch main --platform ios --environment production --message update"
   },
   "private": true,
   "jest": {
