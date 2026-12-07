@@ -11,11 +11,13 @@ export interface SyncStatusState {
   status: SyncResult['status'] | 'syncing' | 'idle';
   lastSync: string | null;
   conflicts: number;
+  /** Detail of the last result (e.g. the wrong-account message); null when none. */
+  message: string | null;
   syncNow(): Promise<void>;
 }
 
 // Tiny zustand-style store (no dependency): hook + getState/setState/subscribe.
-let state: SyncStatusState = { status: 'idle', lastSync: null, conflicts: 0, syncNow: async () => undefined };
+let state: SyncStatusState = { status: 'idle', lastSync: null, conflicts: 0, message: null, syncNow: async () => undefined };
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -90,7 +92,11 @@ export function createSyncScheduler(deps: {
         } catch (e) {
           res = { status: 'error', conflicts: 0, message: e instanceof Error ? e.message : String(e) };
         }
-        setState({ status: res.status, ...(res.status === 'ok' ? { lastSync: new Date().toISOString() } : {}) });
+        setState({
+          status: res.status,
+          message: res.message ?? null,
+          ...(res.status === 'ok' ? { lastSync: new Date().toISOString() } : {}),
+        });
         await refreshConflicts();
       } while (pending && started);
     } finally {
@@ -166,7 +172,8 @@ export function useSyncScheduler(): void {
       isActive: () => AppState.currentState === 'active',
       sync: async () => {
         if (!(await auth.isSignedIn())) return { status: 'signed-out', conflicts: 0 };
-        return runSync({ store, graph, deviceTag });
+        const accountId = await auth.getAccountId().catch(() => null);
+        return runSync({ store, graph, deviceTag, accountId });
       },
     });
     scheduler.start();

@@ -20,12 +20,25 @@ export interface SyncResult {
 
 const running = new WeakMap<Store, Promise<SyncResult>>();
 
-export function runSync(deps: {
+export const WRONG_ACCOUNT_MESSAGE =
+  "Signed in with a different Microsoft account than this device's notes. Sign back in with the original account.";
+
+/** Remembers the account this device's notes belong to (only the first one; never overwritten). */
+export async function rememberAccountId(store: Store, accountId: string | null | undefined): Promise<void> {
+  if (!accountId) return;
+  if ((await store.getMeta('accountId')) === null) await store.setMeta('accountId', accountId);
+}
+
+interface SyncDeps {
   store: Store;
   graph: GraphClient;
   deviceTag: string;
   now?: () => Date;
-}): Promise<SyncResult> {
+  /** The signed-in account's id; null/undefined when unknown (the account check is skipped). */
+  accountId?: string | null;
+}
+
+export function runSync(deps: SyncDeps): Promise<SyncResult> {
   const inFlight = running.get(deps.store);
   if (inFlight) return inFlight; // one run per store at a time
   // On the web, other windows/tabs share the IndexedDB store: one sync at a time across all of
@@ -38,7 +51,7 @@ export function runSync(deps: {
   return p;
 }
 
-async function run(deps: { store: Store; graph: GraphClient; deviceTag: string; now?: () => Date }) {
+async function run(deps: SyncDeps): Promise<SyncResult> {
   const ctx: Ctx = {
     ...deps,
     now: deps.now ?? (() => new Date()),
@@ -48,6 +61,14 @@ async function run(deps: { store: Store; graph: GraphClient; deviceTag: string; 
     firstError: null,
   };
   try {
+    // Another account's drive must never be merged with (or delete) this device's notes.
+    if (deps.accountId) {
+      const known = await deps.store.getMeta('accountId');
+      if (known !== null && known !== deps.accountId) {
+        return { status: 'error', conflicts: 0, message: WRONG_ACCOUNT_MESSAGE };
+      }
+      await rememberAccountId(deps.store, deps.accountId);
+    }
     await pull(ctx);
     await push(ctx);
     if (ctx.firstError !== null) {

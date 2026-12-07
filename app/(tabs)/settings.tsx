@@ -4,6 +4,8 @@ import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { getAuth } from '@/src/auth';
 import { useSyncStatus } from '@/src/sync/syncStatus';
+import { rememberAccountId } from '@/src/sync/syncEngine';
+import { useNotesStore } from '@/src/notes/NotesContext';
 import { useTheme } from '@/src/ui/useTheme';
 
 const STATUS_TEXT: Record<string, string> = {
@@ -18,7 +20,8 @@ const STATUS_TEXT: Record<string, string> = {
 export default function SettingsScreen() {
   const t = useTheme();
   const router = useRouter();
-  const { status, lastSync, conflicts, syncNow } = useSyncStatus();
+  const { status, lastSync, conflicts, message, syncNow } = useSyncStatus();
+  const store = useNotesStore();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [code, setCode] = useState<{ userCode: string; uri: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,6 +44,8 @@ export default function SettingsScreen() {
     try {
       await getAuth().signIn((userCode, uri) => setCode({ userCode, uri }));
       setCode(null);
+      // The first account signed in on this device owns its notes (sync refuses another one).
+      await rememberAccountId(store, await getAuth().getAccountId().catch(() => null)).catch(() => undefined);
       setSignedIn(true);
       syncNow().catch(() => undefined);
     } catch (e) {
@@ -97,6 +102,7 @@ export default function SettingsScreen() {
 
       <Text style={[styles.h, { color: t.text }]}>Sync</Text>
       <Text style={{ color: t.text }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
+      {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
       <Text style={{ color: t.muted }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
       {btn('Sync now', () => syncNow().catch(() => undefined), { disabled: status === 'syncing' || signedIn === false })}
       {conflicts > 0 && (

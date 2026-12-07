@@ -1,6 +1,6 @@
 import type { FileRecord } from '../model/types';
 
-export type MetaKey = 'deltaLink' | 'deviceTag';
+export type MetaKey = 'deltaLink' | 'deviceTag' | 'accountId';
 
 export interface Store {
   getAll(): Promise<FileRecord[]>; // includes deleted

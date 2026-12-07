@@ -691,3 +691,41 @@ describe('runSync across tabs (web)', () => {
     expect(deltaInsideSyncLock).toBe(true);
   });
 });
+
+describe('runSync account guard', () => {
+  it('first sync with an account remembers its id', async () => {
+    const { graph, A } = setup();
+    await A.svc.createIdea('x');
+    const r = await runSync({ store: A.store, graph, deviceTag: 'pc', now: A.now, accountId: 'acc-A' });
+    expect(r.status).toBe('ok');
+    expect(await A.store.getMeta('accountId')).toBe('acc-A');
+  });
+
+  it('a different account does not sync, reports an error and keeps every local note', async () => {
+    const { graph, A } = setup();
+    await A.svc.createIdea('mine');
+    await A.store.setMeta('accountId', 'acc-A');
+    const before = JSON.stringify(await A.store.getAll());
+    const calls: string[] = [];
+    const g = wrap(graph, { delta: () => { calls.push('delta'); }, uploadNew: () => { calls.push('upload'); } });
+    const r = await runSync({ store: A.store, graph: g, deviceTag: 'pc', now: A.now, accountId: 'acc-B' });
+    expect(r).toEqual({
+      status: 'error',
+      conflicts: 0,
+      message:
+        "Signed in with a different Microsoft account than this device's notes. Sign back in with the original account.",
+    });
+    expect(calls).toEqual([]);
+    expect(JSON.stringify(await A.store.getAll())).toBe(before);
+    expect(await A.store.getMeta('accountId')).toBe('acc-A');
+  });
+
+  it('the same account syncs normally; an unknown account id (null) skips the check', async () => {
+    const { graph, A } = setup();
+    await A.svc.createIdea('x');
+    await A.store.setMeta('accountId', 'acc-A');
+    expect((await runSync({ store: A.store, graph, deviceTag: 'pc', accountId: 'acc-A' })).status).toBe('ok');
+    expect((await runSync({ store: A.store, graph, deviceTag: 'pc', accountId: null })).status).toBe('ok');
+    expect(await A.store.getMeta('accountId')).toBe('acc-A');
+  });
+});
