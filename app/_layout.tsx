@@ -69,8 +69,11 @@ function RootLayoutNav() {
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <NotesProvider>
         <SyncScheduler />
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        {/* iOS 26 draws a see-through header by default and lays the screen under it;
+            a solid header keeps the editor toolbar below the status bar and header. */}
+        <Stack screenOptions={{ headerTransparent: false }}>
+          {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
           <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
           <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
         </Stack>
