@@ -149,6 +149,7 @@ describe('httpGraphClient', () => {
 
   it('delta follows @odata.nextLink and returns @odata.deltaLink, filtering folders and non-md', async () => {
     fetchMock
+      .mockResolvedValueOnce(res(200, { id: 'AR', name: 'Kompas', parentReference: { path: '/drive/root:/Apps' } }))
       .mockResolvedValueOnce(
         res(200, {
           value: [
@@ -177,13 +178,34 @@ describe('httpGraphClient', () => {
       );
     const g = createHttpGraphClient(async () => 't');
     const r = await g.delta(null);
-    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}/delta`);
-    expect(fetchMock.mock.calls[1][0]).toBe('https://graph.microsoft.com/next1');
+    expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}?$select=id,name,parentReference`);
+    expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}/delta`);
+    expect(fetchMock.mock.calls[2][0]).toBe('https://graph.microsoft.com/next1');
     expect(r.deltaLink).toBe('https://graph.microsoft.com/delta2');
     expect(r.items.map((i) => [i.id, i.path, i.deleted])).toEqual([
       ['a', 'notes/a.md', false],
       ['c', 'c.md', false],
       ['d', '', true],
+    ]);
+  });
+
+  it('first delta (no link) GETs approot once beforehand so the app folder exists', async () => {
+    const ar = { id: 'AR', name: 'Kompas', parentReference: { path: '/drive/root:/Apps' } };
+    const page = { value: [], '@odata.deltaLink': 'https://graph.microsoft.com/d' };
+    fetchMock
+      .mockResolvedValueOnce(res(200, ar))
+      .mockResolvedValueOnce(res(200, page))
+      .mockResolvedValueOnce(res(200, page))
+      .mockResolvedValueOnce(res(200, page));
+    const g = createHttpGraphClient(async () => 't');
+    await g.delta(null);
+    await g.delta(null);
+    await g.delta('https://graph.microsoft.com/d');
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
+      `${BASE}?$select=id,name,parentReference`,
+      `${BASE}/delta`,
+      `${BASE}/delta`,
+      'https://graph.microsoft.com/d',
     ]);
   });
 
@@ -333,10 +355,10 @@ describe('httpGraphClient', () => {
 
     it('resolves via folder items in the same page', async () => {
       fetchMock
+        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(
           res(200, { value: [file(), folder], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
-        )
-        .mockResolvedValueOnce(res(200, approot));
+        );
       const g = createHttpGraphClient(async () => 't');
       const r = await g.delta(null);
       expect(r.items.map((i) => i.path)).toEqual(['notes/a.md']);
@@ -344,15 +366,16 @@ describe('httpGraphClient', () => {
 
     it('looks up the parent when it is not in the page', async () => {
       fetchMock
+        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(
           res(200, { value: [file()], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
         )
-        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(res(200, folder));
       const g = createHttpGraphClient(async () => 't');
       const r = await g.delta(null);
       expect(r.items.map((i) => i.path)).toEqual(['notes/a.md']);
-      expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}?$select=id,name,parentReference`);
+      expect(fetchMock.mock.calls[0][0]).toBe(`${BASE}?$select=id,name,parentReference`);
+      expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}/delta`);
       expect(fetchMock.mock.calls[2][0]).toBe(
         'https://graph.microsoft.com/v1.0/me/drive/items/D1?$select=id,name,parentReference',
       );
@@ -360,23 +383,23 @@ describe('httpGraphClient', () => {
 
     it('accepts the /drive/root:/Apps/<name> path form', async () => {
       fetchMock
+        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(
           res(200, {
             value: [file({ parentReference: { id: 'D1', path: '/drive/root:/Apps/Kompas/notes' } })],
             '@odata.deltaLink': 'https://graph.microsoft.com/d',
           }),
-        )
-        .mockResolvedValueOnce(res(200, approot));
+        );
       const g = createHttpGraphClient(async () => 't');
       expect((await g.delta(null)).items.map((i) => i.path)).toEqual(['notes/a.md']);
     });
 
     it('throws instead of guessing a root path when the parent is outside approot', async () => {
       fetchMock
+        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(
           res(200, { value: [file()], '@odata.deltaLink': 'https://graph.microsoft.com/d' }),
         )
-        .mockResolvedValueOnce(res(200, approot))
         .mockResolvedValueOnce(res(200, { id: 'D1', name: 'x', parentReference: {} }));
       const g = createHttpGraphClient(async () => 't');
       await expect(g.delta(null)).rejects.toThrow(/Cannot resolve/);
@@ -405,8 +428,8 @@ describe('httpGraphClient', () => {
     it('invalidates cached folder paths when a folder is renamed in a later delta', async () => {
       const dl = { '@odata.deltaLink': 'https://graph.microsoft.com/d' };
       fetchMock
-        .mockResolvedValueOnce(res(200, { value: [file(), folder], ...dl }))
         .mockResolvedValueOnce(res(200, approot))
+        .mockResolvedValueOnce(res(200, { value: [file(), folder], ...dl }))
         .mockResolvedValueOnce(
           res(200, { value: [file(), { ...folder, name: 'docs' }], ...dl }),
         );
@@ -416,7 +439,7 @@ describe('httpGraphClient', () => {
     });
 
     it('approot item in a page is not a folder prefix; file directly in approot is x.md', async () => {
-      fetchMock.mockResolvedValueOnce(
+      fetchMock.mockResolvedValueOnce(res(200, approot)).mockResolvedValueOnce(
         res(200, {
           value: [
             { id: 'AR', name: 'Kompas', folder: {}, root: {}, parentReference: { id: 'R' } },
@@ -427,7 +450,7 @@ describe('httpGraphClient', () => {
       );
       const g = createHttpGraphClient(async () => 't');
       expect((await g.delta(null)).items.map((i) => i.path)).toEqual(['x.md']);
-      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('decodes URL-encoded parentReference.path', async () => {

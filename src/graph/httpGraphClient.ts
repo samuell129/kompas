@@ -206,6 +206,9 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
 
   const client: GraphClient = {
     async delta(deltaLink) {
+      // A full listing starts a new sync relationship: GET approot first, which makes sure the
+      // app folder exists on a fresh account (delta on a missing approot would fail).
+      if (deltaLink === null) await ensureApproot();
       let url: string | null = deltaLink ?? `${APPROOT}/delta`;
       const items: RemoteItem[] = [];
       const pending = new Map<string, any>(); // folders seen in this delta, built before filtering
