@@ -12,6 +12,16 @@
       body {
         height: 100%;
       }
+      /* Wall colour before the app paints: no white flash on load in dark mode. */
+      html {
+        background-color: #f0eeea;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark) {
+        html {
+          background-color: #18191b;
+        }
+      }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
         overflow: hidden;
@@ -24,7 +34,9 @@
       }
     </style>
     <link rel="manifest" href="/kompas/manifest.json" />
-    <meta name="theme-color" content="#ffffff" />
+    <!-- Wall colours (src/ui/theme.ts: Studio / Graphite); the app updates them to the chosen wallpaper. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0eeea" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#18191b" />
     <link rel="apple-touch-icon" href="/kompas/apple-touch-icon.png" />
   </head>
 

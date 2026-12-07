@@ -31,7 +31,11 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#f0eeea",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#18191b"
+          }
         }
       ],
       "expo-secure-store",

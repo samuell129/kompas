@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
+import { useBrowserChrome } from '@/src/ui/browserChrome';
 import { Wallpaper } from '@/src/ui/Wallpaper';
 import { WallpaperScene } from '@/src/ui/WallpaperScene';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
@@ -85,6 +86,7 @@ function WithAppearance() {
 
 function ThemedStack() {
   const t = useTheme();
+  useBrowserChrome(t.wall.color, t.dark);
   const base = t.dark ? DarkTheme : DefaultTheme;
   // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
   const nav = {
