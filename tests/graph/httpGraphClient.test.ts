@@ -120,7 +120,7 @@ describe('httpGraphClient', () => {
     const g = createHttpGraphClient(async () => 't');
     expect(await g.download('i1')).toBe('héllo');
     expect(fetchMock.mock.calls[0][0]).toBe(
-      'https://graph.microsoft.com/v1.0/me/drive/items/i1?$select=id,@microsoft.graph.downloadUrl',
+      'https://graph.microsoft.com/v1.0/me/drive/items/i1',
     );
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe('Bearer t');
     expect(fetchMock.mock.calls[1][0]).toBe('https://dl.example/x');
@@ -128,12 +128,14 @@ describe('httpGraphClient', () => {
     expect(init.headers?.Authorization).toBeUndefined();
   });
 
-  it('download: item 404, missing downloadUrl, or content 404 throw NotFound', async () => {
+  it('download: item 404 or content 404 throw NotFound; missing downloadUrl is a plain error', async () => {
     const g = createHttpGraphClient(async () => 't');
     fetchMock.mockResolvedValueOnce(res(404));
     await expect(g.download('i1')).rejects.toBeInstanceOf(NotFound);
     fetchMock.mockResolvedValueOnce(res(200, { id: 'i1' }));
-    await expect(g.download('i1')).rejects.toBeInstanceOf(NotFound);
+    const missing = await g.download('i1').catch((x) => x);
+    expect(missing).toBeInstanceOf(Error);
+    expect(missing).not.toBeInstanceOf(NotFound);
     fetchMock
       .mockResolvedValueOnce(res(200, { id: 'i1', '@microsoft.graph.downloadUrl': 'https://dl.example/x' }))
       .mockResolvedValueOnce(res(404));

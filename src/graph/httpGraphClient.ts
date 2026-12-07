@@ -256,9 +256,11 @@ export function createHttpGraphClient(getTokenRaw: (force?: boolean) => Promise<
     // after a CORS preflight (needed because of the Authorization header). The pre-authenticated
     // downloadUrl is fetched WITHOUT Authorization (it must not receive the token).
     async download(id) {
-      const meta = await json(`${itemUrl(id)}?$select=id,@microsoft.graph.downloadUrl`);
+      // No $select: personal OneDrive drops @microsoft.graph.downloadUrl from a $select response.
+      const meta = await json(itemUrl(id));
       const url: string | undefined = meta?.['@microsoft.graph.downloadUrl'];
-      if (!url) throw new NotFound(`Item ${id} has no download URL`);
+      // The item exists, so this is not a deletion: a plain error, retried on the next sync.
+      if (!url) throw new Error(`Item ${id} has no download URL`);
       let res: Response;
       try {
         res = await fetch(url);
