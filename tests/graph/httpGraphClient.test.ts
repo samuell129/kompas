@@ -196,21 +196,23 @@ describe('httpGraphClient', () => {
     await expect(g.delta('https://graph.microsoft.com/old')).rejects.toBeInstanceOf(ResyncRequired);
   });
 
-  it('rename PATCHes name and parentReference with conflictBehavior=fail; same path is a no-op', async () => {
+  it('rename into an existing folder resolves its id and PATCHes parentReference.id; same path is a no-op', async () => {
     fetchMock
       .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(200, { id: 'INBOX' }))
       .mockResolvedValueOnce(
         res(200, item({ name: 'g.md', parentReference: { path: '/drive/special/approot:/inbox' } })),
       );
     const g = createHttpGraphClient(async () => 't');
     const r = await g.rename('i1', 'inbox/g.md');
     expect(r.path).toBe('inbox/g.md');
-    const [url, init] = fetchMock.mock.calls[1];
+    expect(fetchMock.mock.calls[1][0]).toBe(`${BASE}:/inbox?$select=id`);
+    const [url, init] = fetchMock.mock.calls[2];
     expect(url).toBe('https://graph.microsoft.com/v1.0/me/drive/items/i1');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(init.body)).toEqual({
       name: 'g.md',
-      parentReference: { path: '/drive/special/approot:/inbox' },
+      parentReference: { id: 'INBOX' },
       '@microsoft.graph.conflictBehavior': 'fail',
     });
 
@@ -219,6 +221,94 @@ describe('httpGraphClient', () => {
     const same = await g.rename('i1', 'notes/a.md');
     expect(same.path).toBe('notes/a.md');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    // folder id is cached
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(
+        res(200, item({ name: 'h.md', parentReference: { path: '/drive/special/approot:/inbox' } })),
+      );
+    expect((await g.rename('i1', 'inbox/h.md')).path).toBe('inbox/h.md');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).parentReference).toEqual({ id: 'INBOX' });
+  });
+
+  it('rename creates a missing target folder (POST approot/children, conflictBehavior=fail)', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(404))
+      .mockResolvedValueOnce(res(201, { id: 'NEWF', name: 'inbox', folder: {} }))
+      .mockResolvedValueOnce(
+        res(200, item({ name: 'g.md', parentReference: { path: '/drive/special/approot:/inbox' } })),
+      );
+    const g = createHttpGraphClient(async () => 't');
+    expect((await g.rename('i1', 'inbox/g.md')).path).toBe('inbox/g.md');
+    const [url, init] = fetchMock.mock.calls[2];
+    expect(url).toBe(`${BASE}/children`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({
+      name: 'inbox',
+      folder: {},
+      '@microsoft.graph.conflictBehavior': 'fail',
+    });
+    expect(JSON.parse(fetchMock.mock.calls[3][1].body).parentReference).toEqual({ id: 'NEWF' });
+  });
+
+  it('rename: folder created concurrently (409) is re-read', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(404))
+      .mockResolvedValueOnce(res(409))
+      .mockResolvedValueOnce(res(200, { id: 'RACE' }))
+      .mockResolvedValueOnce(
+        res(200, item({ name: 'g.md', parentReference: { path: '/drive/special/approot:/inbox' } })),
+      );
+    const g = createHttpGraphClient(async () => 't');
+    await g.rename('i1', 'inbox/g.md');
+    expect(JSON.parse(fetchMock.mock.calls[4][1].body).parentReference).toEqual({ id: 'RACE' });
+  });
+
+  it('rename within the same folder PATCHes the name only', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(200, item({ name: 'b.md' })));
+    const g = createHttpGraphClient(async () => 't');
+    expect((await g.rename('i1', 'notes/b.md')).path).toBe('notes/b.md');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+      name: 'b.md',
+      '@microsoft.graph.conflictBehavior': 'fail',
+    });
+  });
+
+  it('rename to approot level uses the approot id', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(200, { id: 'AR', name: 'Kompas', parentReference: { path: '/drive/root:/Apps' } }))
+      .mockResolvedValueOnce(res(200, item({ name: 'a.md', parentReference: { path: '/drive/special/approot:' } })));
+    const g = createHttpGraphClient(async () => 't');
+    expect((await g.rename('i1', 'a.md')).path).toBe('a.md');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body).parentReference).toEqual({ id: 'AR' });
+  });
+
+  it('rename: a 404 from the PATCH is a plain error, not NotFound (item was just confirmed)', async () => {
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(200, { id: 'INBOX' }))
+      .mockResolvedValueOnce(res(404, {}, 'itemNotFound'));
+    const g = createHttpGraphClient(async () => 't');
+    const e = await g.rename('i1', 'inbox/g.md').catch((x) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e).not.toBeInstanceOf(NotFound);
+    // the cached folder id is dropped so the next attempt re-resolves it
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(res(200, item()))
+      .mockResolvedValueOnce(res(200, { id: 'INBOX2' }))
+      .mockResolvedValueOnce(res(200, item({ name: 'g.md', parentReference: { path: '/drive/special/approot:/inbox' } })));
+    await g.rename('i1', 'inbox/g.md');
+    expect(JSON.parse(fetchMock.mock.calls[2][1].body).parentReference).toEqual({ id: 'INBOX2' });
   });
 
   it('remove DELETEs and accepts 204', async () => {

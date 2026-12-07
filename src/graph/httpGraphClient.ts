@@ -93,6 +93,44 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
     if (pp) approotFullPath = decodePath(`${pp}/${a.name}`);
   }
 
+  // Approot-relative folder path (lower-cased) -> folder item id, for moves.
+  const folderIds = new Map<string, string>();
+
+  // Id of the folder at an approot-relative path, creating it (and its parents) if missing.
+  async function folderId(folder: string): Promise<string> {
+    if (folder === '') {
+      await ensureApproot();
+      return approotId!;
+    }
+    const k = folder.toLowerCase();
+    const cached = folderIds.get(k);
+    if (cached) return cached;
+    const lookup = async (): Promise<string | null> => {
+      const res = await request(`${APPROOT}:/${encodePath(folder)}?$select=id`);
+      if (res.status === 404) return null;
+      if (!res.ok) await fail(res);
+      return (await res.json()).id;
+    };
+    let id = await lookup();
+    if (!id) {
+      const i = folder.lastIndexOf('/');
+      const parent = i >= 0 ? folder.slice(0, i) : '';
+      const name = folder.slice(i + 1);
+      const url = parent === '' ? `${APPROOT}/children` : `${itemUrl(await folderId(parent))}/children`;
+      const res = await request(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' }),
+      });
+      if (res.status === 409) id = await lookup(); // created concurrently
+      else if (!res.ok) await fail(res);
+      else id = (await res.json()).id;
+      if (!id) throw new Error(`Could not create folder ${folder}`);
+    }
+    folderIds.set(k, id);
+    return id;
+  }
+
   // Approot-relative folder path from an absolute Graph parent path, or null if not parseable.
   async function relFromPath(rawPath: string): Promise<string | null> {
     const p = decodePath(rawPath);
@@ -178,6 +216,7 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
         // descendants. Drop every non-approot entry (approot is the only '' path).
         if (values.some((r) => r.deleted || (r.folder && !r.root))) {
           for (const [k, v] of [...folderCache]) if (v !== '') folderCache.delete(k);
+          folderIds.clear();
         }
         for (const raw of values) {
           if (raw.folder && !raw.deleted) {
@@ -257,20 +296,29 @@ export function createHttpGraphClient(getToken: (force?: boolean) => Promise<str
       if (current.path === newPath) {
         return current;
       }
-      const slash = newPath.lastIndexOf('/');
-      const folder = slash >= 0 ? newPath.slice(0, slash) : '';
-      const name = newPath.slice(slash + 1);
-      return await mustItem(
-        await json(itemUrl(id), {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name,
-            parentReference: { path: `/drive/special/approot:${folder ? `/${folder}` : ''}` },
-            '@microsoft.graph.conflictBehavior': 'fail',
-          }),
-        }),
-      );
+      const split = (p: string) => {
+        const i = p.lastIndexOf('/');
+        return i >= 0 ? { folder: p.slice(0, i), name: p.slice(i + 1) } : { folder: '', name: p };
+      };
+      const { folder, name } = split(newPath);
+      const body: Record<string, unknown> = { name, '@microsoft.graph.conflictBehavior': 'fail' };
+      if (split(current.path).folder.toLowerCase() !== folder.toLowerCase()) {
+        body.parentReference = { id: await folderId(folder) };
+      }
+      const res = await request(itemUrl(id), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (res.status === 404) {
+        // getItem just confirmed the item exists, so a 404 here is about the target folder (or a
+        // race); it must never look like a remote deletion to the sync engine.
+        folderIds.clear();
+        const text = await res.text().catch(() => '');
+        throw new Error(`Rename failed: 404 ${text}`);
+      }
+      if (!res.ok) await fail(res);
+      return await mustItem(await res.json());
     },
 
     async remove(id) {
