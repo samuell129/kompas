@@ -8,7 +8,11 @@ export default function NoteScreen() {
   return (
     <SafeAreaView edges={['left', 'right', 'bottom']} style={{ flex: 1 }}>
       <Stack.Screen options={{ title: 'Note' }} />
-      <NoteEditor localId={localId} onLocalIdChange={(id) => router.setParams({ localId: id })} />
+      <NoteEditor
+        localId={localId}
+        onLocalIdChange={(id) => router.setParams({ localId: id })}
+        onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/notes'))}
+      />
     </SafeAreaView>
   );
 }

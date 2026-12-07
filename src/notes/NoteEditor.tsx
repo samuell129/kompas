@@ -6,6 +6,7 @@ import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
 import { useNoteRecord, useNotesService } from './useNotes';
 import { useNotesStore } from './NotesContext';
+import { confirmDelete } from '../ui/confirm';
 
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
@@ -14,8 +15,18 @@ const RENAME_DELAY = 5000;
  * `onLocalIdChange` is called when the open note was removed by sync while being edited and the
  * editor's text was re-created as a new note: the parent should point its route param /
  * selection at the new id. The editor switches to the new id by itself either way.
+ * `onDeleted` (when given, a Delete button is shown) is called after the user deleted the note:
+ * the parent should close the editor (clear the selection / go back).
  */
-export function NoteEditor({ localId: propId, onLocalIdChange }: { localId: string; onLocalIdChange?: (id: string) => void }) {
+export function NoteEditor({
+  localId: propId,
+  onLocalIdChange,
+  onDeleted,
+}: {
+  localId: string;
+  onLocalIdChange?: (id: string) => void;
+  onDeleted?: () => void;
+}) {
   const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const localId = moved && moved.from === propId ? moved.to : propId;
   const rec = useNoteRecord(localId);
@@ -48,7 +59,14 @@ export function NoteEditor({ localId: propId, onLocalIdChange }: { localId: stri
   }
   // key: remount (fresh local state) when a different note is selected
   return (
-    <Editor key={localId} localId={localId} initialBody={parseNote(rec.content).body} content={rec.content} onRecreated={onRecreated} />
+    <Editor
+      key={localId}
+      localId={localId}
+      initialBody={parseNote(rec.content).body}
+      content={rec.content}
+      onRecreated={onRecreated}
+      onDeleted={onDeleted}
+    />
   );
 }
 
@@ -59,11 +77,13 @@ function Editor({
   initialBody,
   content,
   onRecreated,
+  onDeleted,
 }: {
   localId: string;
   initialBody: string;
   content: string; // the record's current stored content; changes when sync rewrites it
   onRecreated: (id: string) => void;
+  onDeleted?: () => void;
 }) {
   const service = useNotesService();
   const store = useNotesStore();
@@ -82,6 +102,9 @@ function Editor({
   const renameTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onRecreatedRef = useRef(onRecreated); // a ref so flush/rename identities stay stable
   onRecreatedRef.current = onRecreated;
+  // Set when the user deletes the note: from then on nothing is saved, renamed or re-created
+  // (the 'recreated' path is only for deletions made by sync, never for this one).
+  const deleted = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -117,6 +140,7 @@ function Editor({
   const flushOnce = async (): Promise<void> => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = null;
+    if (deleted.current) pendingSave.current = false;
     if (!pendingSave.current) return;
     pendingSave.current = false;
     saving.current = true;
@@ -175,6 +199,7 @@ function Editor({
     if (renameTimer.current) clearTimeout(renameTimer.current);
     renameTimer.current = null;
     await flush(); // save before renaming
+    if (deleted.current) return;
     await service.applyTitleRename(idRef.current);
   }, [service, flush]);
 
@@ -202,7 +227,32 @@ function Editor({
     };
   }, [flush]);
 
+  const onDelete = () => {
+    confirmDelete('Delete this note?', () => {
+      (async () => {
+        if (renameTimer.current) clearTimeout(renameTimer.current);
+        renameTimer.current = null;
+        // Save what was typed first (a save already running finishes), so if the delete fails
+        // nothing typed is lost; then block every later save before deleting.
+        await flush();
+        deleted.current = true;
+        pendingSave.current = false;
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+        try {
+          await service.deleteFile(idRef.current);
+        } catch (e) {
+          deleted.current = false;
+          console.warn('Deleting note failed', e);
+          return;
+        }
+        onDeleted?.();
+      })().catch((e) => console.warn('Deleting note failed', e));
+    });
+  };
+
   const onChange = (next: string) => {
+    if (deleted.current) return;
     const titleChanged = extractTitle(next) !== extractTitle(bodyRef.current);
     bodyRef.current = next;
     setBody(next);
@@ -258,6 +308,15 @@ function Editor({
           );
         })}
         {saveFailed && <Text style={[styles.toggleText, { color: t.danger, marginLeft: 'auto' }]}>Not saved</Text>}
+        {onDeleted && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Delete note"
+            onPress={onDelete}
+            style={saveFailed ? undefined : { marginLeft: 'auto' }}>
+            <Text style={[styles.toggleText, { color: t.danger }]}>Delete</Text>
+          </Pressable>
+        )}
       </View>
       {notice && (
         <Pressable accessibilityRole="button" accessibilityHint="Dismiss" onPress={() => setNotice(null)} style={[styles.notice, { backgroundColor: t.card, borderColor: t.border }]}>

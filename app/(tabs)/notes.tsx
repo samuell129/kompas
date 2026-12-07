@@ -66,7 +66,7 @@ export default function NotesScreen() {
       {wide && (
         <View style={styles.editor}>
           {selected ? (
-            <NoteEditor localId={selected} onLocalIdChange={setSelected} />
+            <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
           ) : (
             <View style={styles.empty}>
               <Text style={{ color: t.muted }}>Select a note</Text>

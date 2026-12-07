@@ -6,6 +6,10 @@ import { NoteEditor } from '../../src/notes/NoteEditor';
 import { parseNote, serializeNote } from '../../src/model/note';
 
 jest.mock('expo-router', () => ({ useFocusEffect: () => undefined }));
+jest.mock('../../src/ui/confirm', () => ({
+  confirmDelete: (_m: string, ok: () => void) => ok(),
+  confirmAction: (_t: string, _m: string, _l: string, ok: () => void) => ok(),
+}));
 
 test('switching notes shows the new body and never saves old text into it', async () => {
   const store = createMemoryStore();
@@ -84,4 +88,46 @@ test('note removed by sync while typing: the text is re-created as a new note an
   expect(parseNote(rec.content).body).toBe('# Kept\nmy typed text');
   await waitFor(() => expect(screen.getByDisplayValue('# Kept\nmy typed text')).toBeTruthy());
   expect(screen.queryByText('Not saved')).toBeNull();
+});
+
+test('Delete in the editor deletes the note, calls onDeleted, and a pending save never re-creates it', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'to delete');
+  const onDeleted = jest.fn();
+  const onLocalIdChange = jest.fn();
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} onLocalIdChange={onLocalIdChange} onDeleted={onDeleted} />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('to delete')).toBeTruthy());
+  await fireEvent.changeText(screen.getByDisplayValue('to delete'), '# Typed\nunsaved'); // save still pending
+  await fireEvent.press(screen.getByLabelText('Delete note'));
+  await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+  await new Promise((r) => setTimeout(r, 800)); // past the save delay
+  expect(await store.getAll()).toEqual([]);
+  expect(onLocalIdChange).not.toHaveBeenCalled();
+});
+
+test('Delete of an uploaded note marks it deleted (sync removes it remotely) and nothing is re-created', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'synced');
+  await store.put({ ...(await store.get(x.localId))!, driveItemId: 'D1', dirty: false });
+  const onDeleted = jest.fn();
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} onDeleted={onDeleted} />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('synced')).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText('Delete note'));
+  await waitFor(() => expect(onDeleted).toHaveBeenCalled());
+  await new Promise((r) => setTimeout(r, 800));
+  const all = await store.getAll();
+  expect(all.length).toBe(1);
+  expect(all[0].deleted).toBe(true);
 });
