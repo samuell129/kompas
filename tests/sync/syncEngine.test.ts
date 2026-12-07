@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { createMemoryStore, type Store } from '../../src/store';
 import { createFakeGraph, type FakeGraph } from '../../src/graph/fakeGraph';
 import { NotFound, Offline, type GraphClient, type RemoteItem } from '../../src/graph/GraphClient';
@@ -654,5 +655,39 @@ describe('runSync (fix round 1: shared lock, NotFound, per-record errors)', () =
     expect(await A.sync(g)).toEqual({ status: 'error', conflicts: 0, message: 'weird' });
     expect(await A.store.getMeta('deltaLink')).toBeTruthy();
     expect((await A.store.get(other.localId))!.dirty).toBe(false);
+  });
+});
+
+describe('runSync across tabs (web)', () => {
+  const setLocks = (locks: unknown) => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    Object.defineProperty(globalThis.navigator, 'locks', { value: locks, configurable: true });
+  };
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (globalThis.navigator as any).locks; // back to Node's own (prototype) navigator.locks
+  });
+
+  it('runs inside the kompas-sync Web Lock when navigator.locks exists', async () => {
+    const names: string[] = [];
+    let inSync = false;
+    let deltaInsideSyncLock = false;
+    setLocks({
+      request: jest.fn(async (name: string, cb: () => Promise<unknown>) => {
+        names.push(name);
+        if (name === 'kompas-sync') inSync = true;
+        try {
+          return await cb();
+        } finally {
+          if (name === 'kompas-sync') inSync = false;
+        }
+      }),
+    });
+    const { graph, A } = setup();
+    await A.svc.createIdea('x');
+    const g = wrap(graph, { delta: () => { deltaInsideSyncLock = inSync; } });
+    expect((await A.sync(g)).status).toBe('ok');
+    expect(names.filter((n) => n === 'kompas-sync')).toHaveLength(1);
+    expect(deltaInsideSyncLock).toBe(true);
   });
 });

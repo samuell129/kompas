@@ -11,6 +11,21 @@ export function createWebStore(dbName = 'kompas'): Store {
     },
   });
   const ev = createEmitter();
+  // Other windows/tabs of this app share the database: tell them about our writes so their
+  // lists and open editors refresh, and fire our listeners for theirs.
+  const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`kompas:${dbName}`) : null;
+  if (channel) {
+    channel.onmessage = () => ev.emit();
+    (channel as unknown as { unref?: () => void }).unref?.(); // never keeps a Node test process alive
+  }
+  const changed = () => {
+    ev.emit();
+    try {
+      channel?.postMessage('changed');
+    } catch {
+      /* closed channel: other tabs refresh on their next own write/sync */
+    }
+  };
   return {
     async getAll() {
       return (await dbp).getAll('files');
@@ -23,11 +38,11 @@ export function createWebStore(dbName = 'kompas'): Store {
     },
     async put(r) {
       await (await dbp).put('files', r);
-      ev.emit();
+      changed();
     },
     async remove(id) {
       await (await dbp).delete('files', id);
-      ev.emit();
+      changed();
     },
     async getMeta(key) {
       return ((await (await dbp).get('meta', key)) as string | undefined) ?? null;

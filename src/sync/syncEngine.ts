@@ -3,6 +3,7 @@ import { Offline } from '../graph/GraphClient';
 import type { GraphClient } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
 import type { Ctx } from './syncUtil';
+import { webLocks } from '../store/lock';
 import { pull } from './syncPull';
 import { push } from './syncPush';
 
@@ -27,7 +28,12 @@ export function runSync(deps: {
 }): Promise<SyncResult> {
   const inFlight = running.get(deps.store);
   if (inFlight) return inFlight; // one run per store at a time
-  const p = run(deps).finally(() => running.delete(deps.store));
+  // On the web, other windows/tabs share the IndexedDB store: one sync at a time across all of
+  // them (a second one waits and then runs; its delta is cheap).
+  const locks = webLocks();
+  const p = (locks ? locks.request('kompas-sync', () => run(deps)) : run(deps)).finally(() =>
+    running.delete(deps.store),
+  );
   running.set(deps.store, p);
   return p;
 }
