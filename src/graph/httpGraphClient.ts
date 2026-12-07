@@ -34,7 +34,17 @@ function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
 
-export function createHttpGraphClient(getToken: (force?: boolean) => Promise<string>): GraphClient {
+export function createHttpGraphClient(getTokenRaw: (force?: boolean) => Promise<string>): GraphClient {
+  // A token refresh that fails for lack of network is Offline too (status 'offline', not 'error').
+  async function getToken(force?: boolean): Promise<string> {
+    try {
+      return await getTokenRaw(force);
+    } catch (e) {
+      if (e instanceof TypeError) throw new Offline(e.message);
+      throw e;
+    }
+  }
+
   async function request(
     url: string,
     init: { method?: string; headers?: Record<string, string>; body?: string } = {},

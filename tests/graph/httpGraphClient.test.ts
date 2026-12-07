@@ -80,6 +80,14 @@ describe('httpGraphClient', () => {
     await expect(g.getItem('i1')).rejects.toBeInstanceOf(Offline);
   });
 
+  it('a token refresh failing with TypeError (no network) maps to Offline', async () => {
+    const g = createHttpGraphClient(async () => {
+      throw new TypeError('Network request failed');
+    });
+    await expect(g.getItem('i1')).rejects.toBeInstanceOf(Offline);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('other non-2xx throws Error with status and body', async () => {
     fetchMock.mockResolvedValueOnce(res(500, {}, 'boom'));
     const g = createHttpGraphClient(async () => 't');

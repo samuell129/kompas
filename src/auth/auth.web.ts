@@ -1,9 +1,11 @@
 import {
+  BrowserAuthError,
   InteractionRequiredAuthError,
   PublicClientApplication,
   type AccountInfo,
 } from '@azure/msal-browser';
 import { AUTHORITY, CLIENT_ID, DEV_REDIRECT, SCOPES, WEB_REDIRECT } from '../config';
+import { Offline } from '../graph/GraphClient';
 import { Auth, Unauthorized } from './types';
 
 const isLocal = typeof window !== 'undefined' && window.location.hostname === 'localhost';
@@ -16,6 +18,8 @@ const msal = new PublicClientApplication({
   },
   cache: { cacheLocation: 'localStorage' },
 });
+
+const NETWORK_ERRORS = new Set(['no_network_connectivity', 'post_request_failed', 'get_request_failed']);
 
 let ready: Promise<AccountInfo | null> | null = null;
 function init() {
@@ -55,6 +59,10 @@ export const auth: Auth = {
     ready = null;
   },
 
+  async getAccountId() {
+    return (await account())?.homeAccountId ?? null;
+  },
+
   async getAccessToken(forceRefresh = false) {
     const a = await account();
     if (!a) throw new Unauthorized('Not signed in');
@@ -63,6 +71,9 @@ export const auth: Auth = {
       return r.accessToken;
     } catch (e) {
       if (e instanceof InteractionRequiredAuthError) throw new Unauthorized(e.message);
+      // No network while refreshing: sync status 'offline', not 'error'.
+      if (e instanceof BrowserAuthError && NETWORK_ERRORS.has(e.errorCode)) throw new Offline(e.message);
+      if (e instanceof TypeError) throw new Offline(e.message);
       throw e;
     }
   },
