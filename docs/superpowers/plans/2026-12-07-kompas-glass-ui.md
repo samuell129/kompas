@@ -302,7 +302,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
      - Reduce Transparency picks the plain colour;
      - per-wallpaper title colours;
      - contrast-mode values.
-2. **Building blocks:** Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
+2. **Building blocks:** (done 2026-12-07: `src/ui/glass.tsx`, `src/ui/controls.tsx`, Wallpaper in Task 1) Wallpaper, GlassCard, Surface, Paper, Button, Chip, Segmented, TextField, ListRow and
    the two accessibility hooks.
 3. **Navigation:**
    - native tabs on iOS;

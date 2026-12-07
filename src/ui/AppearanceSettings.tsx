@@ -35,8 +35,7 @@ function Thumb({
         styles.thumb,
         { backgroundColor: color, borderColor: selected ? t.fill : t.line, borderWidth: selected ? 3 : 1 },
         pressed && { transform: [{ scale: t.motion.pressScale }] },
-      ]}
-    >
+      ]}>
       {source && <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
       {children}
     </Pressable>
@@ -95,8 +94,7 @@ function BackgroundRow({ scheme }: { scheme: Scheme }) {
           }
           selected={false}
           color={t.card}
-          onPress={pick}
-        >
+          onPress={pick}>
           <Text style={[styles.plus, { color: t.fill }]}>+</Text>
           <Text style={[styles.small, { color: t.muted }]}>Photo</Text>
         </Thumb>
@@ -126,8 +124,7 @@ export function AppearanceSettings() {
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
               onPress={() => a.setMode(m)}
-              style={[styles.segItem, on && { backgroundColor: t.fill }]}
-            >
+              style={[styles.segItem, on && { backgroundColor: t.fill }]}>
               <Text style={[styles.segText, { color: on ? '#fff' : t.text }]}>{MODE_LABEL[m]}</Text>
             </Pressable>
           );

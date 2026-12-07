@@ -1,0 +1,125 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { Button, Chip, ListRow, Segmented, TextField, withAlpha } from '../../src/ui/controls';
+import { GlassCard, Paper, Surface } from '../../src/ui/glass';
+
+afterEach(() => jest.restoreAllMocks());
+
+describe('GlassCard', () => {
+  test('blurs by default', async () => {
+    await render(
+      <GlassCard>
+        <Text>inside</Text>
+      </GlassCard>,
+    );
+    expect(screen.getByText('inside')).toBeTruthy();
+    expect(screen.queryByTestId('glass-blur')).toBeTruthy();
+  });
+
+  test('goes solid with Reduce Transparency', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(true);
+    await render(
+      <GlassCard testID="card">
+        <Text>inside</Text>
+      </GlassCard>,
+    );
+    await waitFor(() => expect(screen.queryByTestId('glass-blur')).toBeNull());
+    const bg = StyleSheet.flatten(screen.getByTestId('card').props.style).backgroundColor;
+    expect(bg === '#ffffff' || bg === '#1c1c1e').toBe(true);
+  });
+
+  test('goes solid with Increase Contrast', async () => {
+    jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true);
+    await render(<GlassCard />);
+    await waitFor(() => expect(screen.queryByTestId('glass-blur')).toBeNull());
+  });
+
+  test('Surface and Paper render their children', async () => {
+    await render(
+      <Paper>
+        <Surface>
+          <Text>row</Text>
+        </Surface>
+      </Paper>,
+    );
+    expect(screen.getByText('row')).toBeTruthy();
+  });
+});
+
+describe('Button', () => {
+  test('calls onPress and is labelled', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Save" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  test('does nothing when disabled', async () => {
+    const onPress = jest.fn();
+    await render(<Button label="Save" onPress={onPress} disabled />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  test('primary has white text, danger red text', async () => {
+    await render(
+      <>
+        <Button label="Go" onPress={() => undefined} />
+        <Button label="Delete" variant="danger" onPress={() => undefined} />
+      </>,
+    );
+    expect(StyleSheet.flatten(screen.getByText('Go').props.style).color).toBe('#ffffff');
+    expect(['#d70015', '#ff6961']).toContain(StyleSheet.flatten(screen.getByText('Delete').props.style).color);
+  });
+});
+
+describe('Segmented', () => {
+  const options = [
+    { value: 'edit', label: 'Edit' },
+    { value: 'preview', label: 'Preview' },
+  ] as const;
+
+  test('marks the selected option and reports a change', async () => {
+    const onChange = jest.fn();
+    await render(<Segmented options={options} value="edit" onChange={onChange} />);
+    expect(screen.getByRole('radio', { name: 'Edit' }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByRole('radio', { name: 'Preview' }).props.accessibilityState.selected).toBe(false);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Preview' }));
+    expect(onChange).toHaveBeenCalledWith('preview');
+  });
+});
+
+describe('Chip', () => {
+  test('selected state is exposed', async () => {
+    await render(<Chip label="Today" selected />);
+    expect(screen.getByRole('button').props.accessibilityState.selected).toBe(true);
+  });
+});
+
+describe('TextField', () => {
+  test('shows the focus ring while focused', async () => {
+    await render(<TextField placeholder="Search" />);
+    const ringColor = () =>
+      StyleSheet.flatten(screen.getByPlaceholderText('Search').parent?.props.style).borderColor;
+    expect(ringColor()).toBe('transparent');
+    await fireEvent(screen.getByPlaceholderText('Search'), 'focus');
+    expect(ringColor()).toMatch(/^rgba\(0,(102,204|113,227),0\.25\)$/);
+    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(/#0066cc|#0071e3/);
+    await fireEvent(screen.getByPlaceholderText('Search'), 'blur');
+    expect(ringColor()).toBe('transparent');
+  });
+});
+
+describe('ListRow', () => {
+  test('shows title and subtitle and is pressable', async () => {
+    const onPress = jest.fn();
+    await render(<ListRow title="Groceries" subtitle="2 min ago" onPress={onPress} />);
+    expect(screen.getByText('2 min ago')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Groceries' }));
+    expect(onPress).toHaveBeenCalled();
+  });
+});
+
+test('withAlpha turns a hex colour into rgba', () => {
+  expect(withAlpha('#0066cc', 0.25)).toBe('rgba(0,102,204,0.25)');
+});
