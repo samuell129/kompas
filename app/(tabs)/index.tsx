@@ -10,6 +10,7 @@ import { timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
+import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 
 export default function InboxScreen() {
   const t = useTheme();
@@ -27,6 +28,8 @@ export default function InboxScreen() {
       return () => clearTimeout(id);
     }, []),
   );
+  // ...and again when the app returns to the foreground while the Inbox is the focused screen.
+  useFocusOnActive(() => inputRef.current?.focus());
 
   const submit = async () => {
     const value = text;
