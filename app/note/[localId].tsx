@@ -18,6 +18,7 @@ export default function NoteScreen() {
         localId={localId}
         onLocalIdChange={(id) => router.setParams({ localId: id })}
         onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/notes'))}
+        toolbarInHeader
       />
     </SafeAreaView>
   );

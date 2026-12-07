@@ -1,7 +1,9 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { parseNote } from '@/src/model/note';
 import { useConflicts, useNotesService } from '@/src/notes/useNotes';
 import { confirmAction } from '@/src/ui/confirm';
+import { Button } from '@/src/ui/controls';
+import { GlassCard, Surface } from '@/src/ui/glass';
 import { noteTitle } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 
@@ -26,23 +28,23 @@ export default function ConflictsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { backgroundColor: t.bg }]}>
+    <View style={styles.screen}>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         data={items}
         keyExtractor={(i) => i.copy.localId}
         contentContainerStyle={styles.pad}
-        ListEmptyComponent={<Text style={{ color: t.muted }}>No conflicts</Text>}
+        ListEmptyComponent={<Text style={[t.type.body, { color: t.onWall2 }]}>No conflicts</Text>}
         renderItem={({ item }) => {
           const { copy, original } = item;
           const id = copy.localId;
           const copyBody = parseNote(copy.content).body;
           const currentBody = original ? parseNote(original.content).body : '';
           // Both destructive choices discard one version: confirm and name it.
-          const actions: { label: string; destructive: boolean; press: () => void }[] = [
+          const actions: { label: string; variant: 'primary' | 'danger'; press: () => void }[] = [
             {
               label: 'Keep conflict copy',
-              destructive: true,
+              variant: 'danger',
               press: () =>
                 original
                   ? confirmAction(
@@ -55,7 +57,7 @@ export default function ConflictsScreen() {
             },
             {
               label: 'Keep current',
-              destructive: true,
+              variant: 'danger',
               press: () =>
                 confirmAction(
                   'Delete conflict copy?',
@@ -64,32 +66,27 @@ export default function ConflictsScreen() {
                   () => run(() => service.resolveConflictKeepTheirs(id)),
                 ),
             },
-            { label: 'Keep both', destructive: false, press: () => run(() => service.resolveConflictKeepBoth(id)) },
+            { label: 'Keep both', variant: 'primary', press: () => run(() => service.resolveConflictKeepBoth(id)) },
           ];
           return (
-            <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-              <Text style={{ color: t.text, fontWeight: '700', fontSize: 16 }}>{noteTitle(original ?? copy)}</Text>
-              <Text style={[styles.label, { color: t.muted }]}>
-                {original ? 'Current version' : 'Original is gone'}
-              </Text>
-              {original && <Text style={{ color: t.text }}>{parseNote(original.content).body}</Text>}
-              <Text style={[styles.label, { color: t.muted }]}>{copyLabel(copy.path)}</Text>
-              <Text style={{ color: t.text }}>{parseNote(copy.content).body}</Text>
+            <GlassCard style={styles.card}>
+              <Text style={[t.type.section, { color: t.ink }]}>{noteTitle(original ?? copy)}</Text>
+              <Text style={[styles.label, { color: t.mute }]}>{original ? 'Current version' : 'Original is gone'}</Text>
+              {original && (
+                <Surface style={styles.body}>
+                  <Text style={[t.type.body, { color: t.ink }]}>{currentBody}</Text>
+                </Surface>
+              )}
+              <Text style={[styles.label, { color: t.mute }]}>{copyLabel(copy.path)}</Text>
+              <Surface style={styles.body}>
+                <Text style={[t.type.body, { color: t.ink }]}>{copyBody}</Text>
+              </Surface>
               <View style={styles.actions}>
                 {actions.map((a) => (
-                  <Pressable
-                    key={a.label}
-                    accessibilityRole="button"
-                    onPress={a.press}
-                    style={[
-                      styles.btn,
-                      a.destructive ? { borderWidth: 1, borderColor: t.danger } : { backgroundColor: t.tint },
-                    ]}>
-                    <Text style={[styles.btnText, a.destructive && { color: t.danger }]}>{a.label}</Text>
-                  </Pressable>
+                  <Button key={a.label} label={a.label} variant={a.variant} onPress={a.press} />
                 ))}
               </View>
-            </View>
+            </GlassCard>
           );
         }}
       />
@@ -99,10 +96,9 @@ export default function ConflictsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  pad: { padding: 12, gap: 12 },
-  card: { padding: 12, borderRadius: 12, borderWidth: 1, gap: 6 },
-  label: { fontSize: 12, marginTop: 6 },
+  pad: { padding: 16, gap: 16 },
+  card: { padding: 16, gap: 8 },
+  label: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+  body: { padding: 12, borderRadius: 12 },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
-  btn: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8 },
-  btnText: { color: '#fff', fontWeight: '600' },
 });

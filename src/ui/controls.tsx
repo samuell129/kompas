@@ -1,6 +1,6 @@
 // Controls of the glass UI (plan section 3, Building blocks; values from obsidian_glass app.css).
 // Press feedback: scale 0.97 over 120 ms ease-out; with Reduce Motion a dim instead of a scale.
-import { useState, type ReactNode } from 'react';
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   Animated,
   Easing,
@@ -128,11 +128,14 @@ export function Segmented<T extends string>({
   value,
   onChange,
   accessibilityLabel,
+  size = 'regular',
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
   onChange: (v: T) => void;
   accessibilityLabel?: string;
+  /** small: for a header or a toolbar */
+  size?: 'regular' | 'small';
 }) {
   const t = useTheme();
   const stacked = PixelRatio.getFontScale() > 1.35;
@@ -156,14 +159,18 @@ export function Segmented<T extends string>({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected: on, checked: on }}
+            aria-checked={on}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
             style={[
               styles.segItem,
+              size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
               on && { backgroundColor: t.fill },
             ]}>
-            <Text numberOfLines={1} style={[styles.segText, { color: on ? '#ffffff' : t.ink }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? '#ffffff' : t.ink }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -174,7 +181,14 @@ export function Segmented<T extends string>({
 }
 
 /** Text input: glass fill, field radius, and a 3 px focus ring in the accent at 25 %. */
-export function TextField({ style, onFocus, onBlur, ...rest }: TextInputProps) {
+export function TextField({
+  style,
+  containerStyle,
+  onFocus,
+  onBlur,
+  ref,
+  ...rest
+}: TextInputProps & { containerStyle?: StyleProp<ViewStyle>; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -182,8 +196,10 @@ export function TextField({ style, onFocus, onBlur, ...rest }: TextInputProps) {
       style={[
         styles.fieldRing,
         { borderRadius: t.radii.field + 3, borderColor: focused ? withAlpha(t.fill, 0.25) : 'transparent' },
+        containerStyle,
       ]}>
       <TextInput
+        ref={ref}
         placeholderTextColor={t.mute}
         {...rest}
         onFocus={(e) => {
@@ -288,6 +304,8 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', padding: 3, borderWidth: StyleSheet.hairlineWidth, alignSelf: 'flex-start' },
   segmentStacked: { flexDirection: 'column', alignSelf: 'stretch' },
   segItem: { paddingVertical: 8, paddingHorizontal: 18, minHeight: 38, justifyContent: 'center', alignItems: 'center' },
+  segItemSmall: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 30 },
+  segTextSmall: { fontSize: 13 },
   segText: { fontSize: 15, fontWeight: '600' },
   fieldRing: { borderWidth: 3, margin: -3 },
   field: {

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAppearance, useTheme } from './appearance';
 import { CUSTOM_WALL, THEME_MODES, wallpapersFor, type BuiltInWallId, type Scheme, type WallId } from './theme';
 import { WALL_IMAGES } from './wallImages';
+import { Segmented } from './controls';
 
 const MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 
@@ -114,33 +115,25 @@ export function AppearanceSettings() {
   const a = useAppearance();
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.h, { color: t.text }]}>Appearance</Text>
-      <View accessibilityRole="radiogroup" style={[styles.segment, { backgroundColor: t.card, borderColor: t.line }]}>
-        {THEME_MODES.map((m) => {
-          const on = a.mode === m;
-          return (
-            <Pressable
-              key={m}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-              onPress={() => a.setMode(m)}
-              style={[styles.segItem, on && { backgroundColor: t.fill }]}>
-              <Text style={[styles.segText, { color: on ? '#fff' : t.text }]}>{MODE_LABEL[m]}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <Text style={[styles.h2, { color: t.text }]}>Choose backgrounds</Text>
+      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+        Appearance
+      </Text>
+      <Segmented
+        accessibilityLabel="Theme"
+        options={THEME_MODES.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
+        value={a.mode}
+        onChange={a.setMode}
+      />
+      <Text style={[styles.h2, { color: t.ink }]}>Choose backgrounds</Text>
       <BackgroundRow scheme="light" />
       <BackgroundRow scheme="dark" />
-      <Text style={{ color: t.muted }}>Saved on this device only. Your photos are not uploaded.</Text>
+      <Text style={{ color: t.mute }}>Saved on this device only. Your photos are not uploaded.</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  h: { fontSize: 20, fontWeight: '700', marginTop: 8 },
   h2: { fontSize: 16, fontWeight: '600', marginTop: 4 },
   group: { gap: 8 },
   label: { fontSize: 15 },
@@ -155,7 +148,4 @@ const styles = StyleSheet.create({
   },
   plus: { fontSize: 28, fontWeight: '300', lineHeight: 32 },
   small: { fontSize: 12 },
-  segment: { flexDirection: 'row', borderRadius: 999, borderWidth: 1, padding: 3, alignSelf: 'flex-start' },
-  segItem: { paddingVertical: 8, paddingHorizontal: 18, borderRadius: 999, minHeight: 38, justifyContent: 'center' },
-  segText: { fontSize: 15, fontWeight: '600' },
 });

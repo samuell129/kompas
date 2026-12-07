@@ -308,7 +308,7 @@ phone (`npm run publish:phone`) and web (`npm run deploy:web`) only after the us
    - native tabs on iOS;
    - glass sidebar on wide web, bottom tabs on narrow web;
    - transparent header with the content-inset rule.
-4. **Screens:** Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
+4. **Screens:** (done 2026-12-07: Inbox, Notes, editor toolbar in the header, Settings in grouped cards, Conflicts as cards) Inbox, Notes (incl. wide layout), Note editor (toolbar into the header), Settings
    (incl. Appearance with theme mode and the two wallpaper pickers), Conflicts.
 5. **App icon, favicon, PWA icons, splash, manifest colours** from `kompas.svg`.
 6. **Verification** (writes `docs/superpowers/2026-12-07-glass-ui-check.md` with the screenshots list):
