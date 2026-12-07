@@ -40,6 +40,21 @@
     "experiments": {
       "typedRoutes": true,
       "baseUrl": "/kompas"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "232f47fa-d7bc-4f98-82e9-a9cebb45e119"
+      }
+    },
+    "owner": "samuell129",
+    "runtimeVersion": "exposdk:58.0.0",
+    "updates": {
+      "url": "https://u.expo.dev/232f47fa-d7bc-4f98-82e9-a9cebb45e119"
     }
   }
 }
