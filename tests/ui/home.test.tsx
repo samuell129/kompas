@@ -1,11 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import HomeScreen from '../../app/(tabs)/index';
 
-jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined }) }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: mockPush }) }));
 
 describe('home', () => {
   beforeEach(() => {
@@ -15,10 +16,12 @@ describe('home', () => {
     jest.useRealTimers();
   });
 
-  async function setup(name?: string) {
+  async function setup(name?: string, ideas: string[] = []) {
+    mockPush.mockClear();
     const store = createMemoryStore();
     const service = createNotesService(store, 'pc');
     if (name) await createSettingsService(store).update({ name });
+    for (const idea of ideas) await service.createIdea(idea);
     await render(
       <NotesProvider value={{ store, service }}>
         <HomeScreen />
@@ -59,5 +62,36 @@ describe('home', () => {
     await fireEvent(input, 'submitEditing');
     await new Promise((r) => setTimeout(r, 20));
     expect(await store.getAll()).toHaveLength(0);
+  });
+
+  test('greeting and calendar move to the next day at midnight without a reload', async () => {
+    jest.setSystemTime(new Date(2026, 11, 8, 23, 59, 30));
+    await setup('Sam');
+    await waitFor(() => expect(screen.getByText('Tuesday 8 December · Week 50')).toBeTruthy());
+    expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
+    await jest.advanceTimersByTimeAsync(60_000);
+    await waitFor(() => expect(screen.getByText('Wednesday 9 December · Week 50')).toBeTruthy());
+    expect(screen.getByLabelText('Wednesday 9 December, today')).toBeTruthy();
+    expect(screen.getByText('Good night, Sam.')).toBeTruthy();
+  });
+
+  test('the Inbox button shows the count badge "2" with two ideas', async () => {
+    await setup(undefined, ['one', 'two']);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Inbox, 2' })).toBeTruthy());
+    expect(within(screen.getByRole('button', { name: 'Inbox, 2' })).getByText('2')).toBeTruthy();
+  });
+
+  test('the Collections card has the eight tiles in order and Money opens stage 8', async () => {
+    await setup();
+    const names = screen.getAllByTestId('collection-tile').map((n) => n.props.accessibilityLabel);
+    expect(names).toEqual(['Food', 'Travel', 'Entertainment', 'Health & Fitness', 'Books', 'Money', 'Tools', 'Interesting']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Money' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/later', params: { title: 'Money', stage: '8' } });
+  });
+
+  test('the Today button opens today in the day screen', async () => {
+    await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+    expect(mockPush).toHaveBeenCalledWith('/day/2026-12-08');
   });
 });

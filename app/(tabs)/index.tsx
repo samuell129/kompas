@@ -1,23 +1,19 @@
-// Home: the greeting, today's date and week, and the capture box. Stage 0 has nothing else.
-// On narrow windows (the phone) Inbox, Notes and Settings are reached from round buttons here,
-// because the bottom bar holds only Home, Ongoing, Areas, Collections and Calendar.
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+// Home (spec 8.2): the greeting and clock, the capture box, then the calendar, habits, ongoing,
+// God, areas and collections cards. PC: a three-column grid like docs/mockups/home2-pc.png;
+// phone: one column like home2-iphone.png.
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useNotes } from '@/src/notes/useNotes';
 import { useSharedSettings } from '@/src/settings/useSharedSettings';
-import { greeting, isoWeek } from '@/src/days/dates';
+import { dayKey } from '@/src/days/dates';
 import { useTheme } from '@/src/ui/useTheme';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { CaptureBox } from '@/src/ui/CaptureBox';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
-
-const SHORTCUTS = [
-  // Href casts: the typed-routes file only learns of new routes when the dev server next runs.
-  { href: '/inbox' as Href, label: 'Inbox', ios: 'tray', web: 'inbox' },
-  { href: '/notes' as Href, label: 'Notes', ios: 'doc.text', web: 'description' },
-  { href: '/settings' as Href, label: 'Settings', ios: 'gearshape', web: 'settings' },
-] as const;
+import { useNow } from '@/src/ui/useNow';
+import { HomeHeader } from '@/src/home/HomeHeader';
+import { CalendarCard } from '@/src/home/CalendarCard';
+import { AreasSection, CollectionsCard, GodCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
 
 export default function HomeScreen() {
   const t = useTheme();
@@ -25,51 +21,47 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { name } = useSharedSettings();
   const inboxCount = useNotes('inbox').length;
-  const now = new Date();
-  const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-  const kicker = `${date} · Week ${isoWeek(now)}`;
-  const title = name.trim() ? `${greeting(now)}, ${name.trim()}.` : `${greeting(now)}.`;
+  const now = useNow(1_000);
+  const todayKey = dayKey(now);
+  const wide = width >= SIDEBAR_MIN_WIDTH;
+  const open = (href: Href) => router.push(href);
+  const gap = { gap: t.space.md };
+
+  const calendar = <CalendarCard todayKey={todayKey} onOpen={open} />;
+  const habits = <HabitsHomeCard todayKey={todayKey} />;
+  const ongoing = <OngoingCard year={now.getFullYear()} onOpen={open} />;
+  const god = <GodCard todayKey={todayKey} wide={wide} onOpen={open} />;
 
   return (
-    <TabScreen title={title} kicker={kicker}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <TabScreen header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} />}>
+      <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
         <CaptureBox autoFocus />
-        {width < SIDEBAR_MIN_WIDTH ? (
-          <View style={styles.row}>
-            {SHORTCUTS.map((s) => {
-              const label = s.label === 'Inbox' && inboxCount > 0 ? `Inbox ${inboxCount}` : s.label;
-              return (
-                <Pressable
-                  key={s.label}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  onPress={() => router.push(s.href)}
-                  style={({ pressed }) => [styles.shortcut, pressed && { opacity: 0.6 }]}>
-                  <View style={[styles.round, { backgroundColor: t.glass2, borderColor: t.line }]}>
-                    <SymbolView name={{ ios: s.ios, android: s.web, web: s.web } as never} tintColor={t.ink} size={22} />
-                  </View>
-                  <Text style={[styles.label, { color: t.onWall }]}>{label}</Text>
-                </Pressable>
-              );
-            })}
+        {wide ? (
+          <View style={[styles.columns, gap]}>
+            <View style={styles.column}>{calendar}</View>
+            <View style={styles.column}>{habits}</View>
+            <View style={[styles.column, gap]}>
+              {ongoing}
+              {god}
+            </View>
           </View>
-        ) : null}
+        ) : (
+          <>
+            {calendar}
+            {habits}
+            {ongoing}
+            {god}
+          </>
+        )}
+        <AreasSection wide={wide} onOpen={open} />
+        <CollectionsCard wide={wide} onOpen={open} />
       </ScrollView>
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 18 },
-  row: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
-  shortcut: { alignItems: 'center', gap: 6, minWidth: 64 },
-  round: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  label: { fontSize: 13, fontWeight: '600' },
+  content: { paddingHorizontal: 16, paddingBottom: 120 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start' },
+  column: { flex: 1, minWidth: 0 },
 });

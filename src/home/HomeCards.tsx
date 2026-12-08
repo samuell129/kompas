@@ -1,0 +1,197 @@
+// Home's cards after the calendar (spec 8.2): Habits, Ongoing, God, Areas and Collections.
+// Links into later stages go to /later, which says which stage brings them.
+import { Image } from 'expo-image';
+import type { Href } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { dayScore } from '../days/dayFields';
+import { dayPath } from '../days/days';
+import type { IndexEntry } from '../data/fileIndex';
+import { useIndex } from '../data/useIndex';
+import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { useTheme } from '../ui/appearance';
+import { Card } from '../ui/Card';
+import { GlassCard, Surface } from '../ui/glass';
+import { HabitRing } from '../ui/HabitRing';
+import { HabitRows } from '../ui/HabitRows';
+
+type Open = (href: Href) => void;
+const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const CLOSED = new Set(['done', 'completed', 'cancelled', 'canceled', 'archived']);
+const isOpen = (e: IndexEntry) => !CLOSED.has(String(e.fields.status ?? '').toLowerCase());
+const inArea = (e: IndexEntry, area: string) => String(e.fields.area ?? '').toLowerCase() === area;
+
+function Chevron() {
+  const t = useTheme();
+  return <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as never} tintColor={t.mute} size={14} />;
+}
+
+function Tile({ picture, size = 44 }: { picture: string; size?: number }) {
+  return <Image source={homePicture(picture)} style={{ width: size, height: size, borderRadius: size * 0.24 }} contentFit="cover" />;
+}
+
+/** A row with a picture tile, a title and a line under it, and a chevron. */
+function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title: string; line: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, pressed && { opacity: 0.6 }]}>
+      {icon}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={[t.type.small, { color: t.mute }]} numberOfLines={1}>
+          {line}
+        </Text>
+      </View>
+      <Chevron />
+    </Pressable>
+  );
+}
+
+export function HabitsHomeCard({ todayKey }: { todayKey: string }) {
+  const t = useTheme();
+  const { habits } = useSharedSettings();
+  const fields = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields ?? null);
+  const s = dayScore(fields, habits);
+  return (
+    <Card title="Habits" foldKey="home.habits" right={<Text style={[t.type.small, { color: t.mute }]}>Today</Text>}>
+      <View style={[styles.center, { gap: 4, marginBottom: t.space.md }]}>
+        <HabitRing habits={habits} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
+        <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
+      </View>
+      <HabitRows dateKey={todayKey} />
+    </Card>
+  );
+}
+
+export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
+  const t = useTheme();
+  const tasks = useIndex((ix) => ix.inFolder('tasks')).filter(isOpen).length;
+  const projects = useIndex((ix) => ix.inFolder('projects')).filter(isOpen).length;
+  const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
+  const go = () => onOpen('/ongoing' as Href);
+  return (
+    <Card title="Ongoing" foldKey="home.ongoing">
+      <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={go} />
+      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={`${projects} active`} onPress={go} />
+      <LinkRow
+        icon={
+          <Surface style={styles.symbolTile}>
+            <SymbolView name={{ ios: 'scope', android: 'track_changes', web: 'track_changes' } as never} tintColor={t.ink} size={22} />
+          </Surface>
+        }
+        title="Goals"
+        line={`${goals} active in ${year}`}
+        onPress={go}
+      />
+    </Card>
+  );
+}
+
+const GOD_TILES = [
+  { name: 'Bible verses', picture: 'BIBLE VERSES.svg' },
+  { name: 'Sbor', picture: 'SBOR.svg' },
+  { name: 'Worship', picture: 'WORSHIP.svg' },
+  { name: 'Zamyšlení', picture: 'ZAMYSLENI.svg' },
+];
+
+export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: boolean; onOpen: Open }) {
+  const t = useTheme();
+  const verse = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields.verse);
+  const text = typeof verse === 'string' ? verse.trim() : '';
+  return (
+    <Card title="God" foldKey="home.god">
+      <View style={[styles.godGrid, { gap: t.space.sm }]}>
+        {GOD_TILES.map((g) => (
+          <Pressable
+            key={g.name}
+            accessibilityRole="button"
+            accessibilityLabel={g.name}
+            onPress={() => onOpen(later(g.name, 6))}
+            style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}>
+            <Surface style={[styles.godTile, { gap: t.space.sm }]}>
+              <Tile picture={g.picture} size={22} />
+              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{g.name}</Text>
+            </Surface>
+          </Pressable>
+        ))}
+      </View>
+      <View style={[styles.divider, { backgroundColor: t.line, marginVertical: t.space.md }]} />
+      <Text style={[t.type.small, { color: t.mute, marginBottom: 4 }]}>Verse of the day</Text>
+      <Text style={[t.type.body, { color: text ? t.ink : t.mute }]}>{text || 'Verse of the day arrives in stage 3.'}</Text>
+    </Card>
+  );
+}
+
+export function AreasSection({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
+  const t = useTheme();
+  const notes = useIndex((ix) => ix.inFolder('notes'));
+  const projects = useIndex((ix) => ix.inFolder('projects'));
+  const tasks = useIndex((ix) => ix.inFolder('tasks'));
+  const count = (list: IndexEntry[], area: string) => list.filter((e) => inArea(e, area)).length;
+  const lines: Record<string, string> = {
+    personal: `${plural(count(notes, 'personal'), 'note')} · ${plural(count(projects, 'personal'), 'project')}`,
+    work: `${plural(count(projects, 'work'), 'project')} · ${plural(count(tasks, 'work'), 'task')}`,
+    god: 'Verses · Sbor · Worship',
+  };
+  return (
+    <View style={{ gap: t.space.sm }}>
+      <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
+        Areas
+      </Text>
+      <View style={[wide && styles.rowWrap, { gap: t.space.md }]}>
+        {AREAS.map((a) => (
+          <GlassCard key={a.id} style={[wide && { flex: 1 }, { paddingVertical: t.space.md }]}>
+            <LinkRow icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen('/areas' as Href)} />
+          </GlassCard>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const COLLECTION_STAGE: Record<string, number> = { health: 5, money: 8 };
+
+export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
+  const t = useTheme();
+  return (
+    <Card title="Collections" foldKey="home.collections">
+      <View style={[styles.rowWrap, { rowGap: t.space.md }]}>
+        {COLLECTIONS.map((c) => (
+          <Pressable
+            key={c.id}
+            testID="collection-tile"
+            accessibilityRole="button"
+            accessibilityLabel={c.name}
+            onPress={() => onOpen(later(c.name, COLLECTION_STAGE[c.id] ?? 7))}
+            style={({ pressed }) => [styles.collection, { width: wide ? '12.5%' : '25%' }, pressed && { opacity: 0.6 }]}>
+            <Tile picture={c.picture} size={wide ? 64 : 56} />
+            <Text style={[styles.collectionName, { color: t.ink }]} numberOfLines={2}>
+              {c.name}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { alignItems: 'center' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  symbolTile: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  godGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, minHeight: 48 },
+  divider: { height: StyleSheet.hairlineWidth },
+  rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  collection: { alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  collectionName: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
+});
