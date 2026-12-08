@@ -61,3 +61,13 @@ test('‹ moves the week back a week', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Previous week' }));
   expect(screen.getByRole('checkbox', { name: 'Bible, Monday 30 November' })).toBeTruthy();
 });
+
+test('left open overnight Sunday → Monday, the Week card moves to the new week', async () => {
+  jest.setSystemTime(new Date(2026, 11, 13, 23, 59, 30)); // Sunday
+  await setup();
+  expect(screen.getByRole('checkbox', { name: 'Bible, Sunday 13 December' })).toBeTruthy();
+  await jest.advanceTimersByTimeAsync(60_000);
+  await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Bible, Monday 14 December' })).toBeTruthy());
+  expect(screen.getByText('This week')).toBeTruthy();
+  expect(screen.getByText('December 2026')).toBeTruthy();
+});

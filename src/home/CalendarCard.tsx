@@ -51,6 +51,9 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
   if (seenToday !== todayKey) {
     setSeenToday(todayKey);
     if (end === seenToday) setEnd(todayKey);
+    // ...and the month, when it was showing the month that held the old today.
+    const old = parseKey(seenToday);
+    if (ym.y === old.getFullYear() && ym.m === old.getMonth()) setYm({ y: today.getFullYear(), m: today.getMonth() });
   }
 
   const rows = monthGrid(ym.y, ym.m);

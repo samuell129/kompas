@@ -73,6 +73,12 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
   const days = useDays();
   const [anchor, setAnchor] = useState(todayKey);
+  // Left open overnight: a card showing the old today's week follows to the new one.
+  const [seen, setSeen] = useState(todayKey);
+  if (seen !== todayKey) {
+    setSeen(todayKey);
+    if (weekDays(anchor).includes(seen)) setAnchor(todayKey);
+  }
   const week = weekDays(anchor);
   const thisWeek = week.includes(todayKey);
   const active = activeHabits(habits);
@@ -161,6 +167,12 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
   const today = parseKey(todayKey);
   const [ym, setYm] = useState({ y: today.getFullYear(), m: today.getMonth() });
+  const [seen, setSeen] = useState(todayKey);
+  if (seen !== todayKey) {
+    setSeen(todayKey);
+    const old = parseKey(seen);
+    if (ym.y === old.getFullYear() && ym.m === old.getMonth()) setYm({ y: today.getFullYear(), m: today.getMonth() });
+  }
   const rows = monthGrid(ym.y, ym.m);
   const inMonth = (d: string) => parseKey(d).getMonth() === ym.m;
   const monthDays = rows.flatMap((r) => r.days).filter(inMonth);
@@ -212,6 +224,11 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
 function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
   const [year, setYear] = useState(parseKey(todayKey).getFullYear());
+  const [seen, setSeen] = useState(todayKey);
+  if (seen !== todayKey) {
+    setSeen(todayKey);
+    if (year === parseKey(seen).getFullYear()) setYear(parseKey(todayKey).getFullYear());
+  }
   const first = `${year}-01-01`;
   const lead = (parseKey(first).getDay() + 6) % 7; // Monday = 0
   const count = Math.round((new Date(year + 1, 0, 1).getTime() - new Date(year, 0, 1).getTime()) / 86_400_000);

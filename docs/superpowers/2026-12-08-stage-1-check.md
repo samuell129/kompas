@@ -6,7 +6,7 @@ Plan: `docs/superpowers/plans/2026-12-08-stage-1-base.md`. Branch `stage-1`, not
 
 The local web app holds the owner's real data and syncs it to OneDrive, so screens were **looked at,
 not clicked**: nothing was ticked, typed, archived or deleted there. Every write path below is covered
-by an automated test instead (`npx jest`: all suites pass; `npx tsc --noEmit` and `npx expo lint` clean).
+by an automated test instead (`npx jest`: 407/407, run twice with default parallelism after raising `testTimeout` to 15 s; `npx tsc --noEmit` and `npx expo lint` clean).
 
 | Screen | Seen in the browser | Writes covered by tests |
 |---|---|---|

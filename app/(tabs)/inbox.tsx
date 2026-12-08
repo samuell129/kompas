@@ -183,7 +183,8 @@ export default function InboxScreen() {
 
         <ConflictBanner />
 
-        {visible.length > 6 && (
+        {/* Kept while a search is typed, so a filter never outlives its box. */}
+        {(visible.length > 6 || query !== '') && (
           <TextField
             accessibilityLabel="Search the inbox"
             placeholder="Search the inbox"

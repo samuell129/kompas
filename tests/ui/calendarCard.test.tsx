@@ -53,3 +53,21 @@ test('Last 7 days shows "–" for a day without a file', async () => {
   expect(screen.getByLabelText('Wednesday 2 December: –')).toBeTruthy();
   expect(screen.queryByLabelText('Wednesday 9 December: –')).toBeNull(); // the strip ends today
 });
+
+test('left open across a month end, the calendar moves to the new month', async () => {
+  const onOpen = jest.fn();
+  const store = createMemoryStore();
+  const view = await render(
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
+      <CalendarCard todayKey="2026-12-31" onOpen={onOpen} />
+    </NotesProvider>,
+  );
+  expect(screen.getByText('December 2026')).toBeTruthy();
+  await view.rerender(
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
+      <CalendarCard todayKey="2027-01-01" onOpen={onOpen} />
+    </NotesProvider>,
+  );
+  expect(screen.getByText('January 2027')).toBeTruthy();
+  expect(screen.getByLabelText('Friday 1 January, today')).toBeTruthy();
+});

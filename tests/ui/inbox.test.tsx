@@ -134,3 +134,24 @@ describe('inbox, stage 1', () => {
     expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe('keep me');
   });
 });
+
+describe('inbox search', () => {
+  beforeEach(() => jest.useFakeTimers({ advanceTimers: true }));
+  afterEach(() => jest.useRealTimers());
+
+  test('a search stays clearable when the list drops to 6 items', async () => {
+    const store = createMemoryStore();
+    const service = createNotesService(store, 'pc');
+    for (const idea of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'zzz']) await service.createIdea(idea);
+    await render(
+      <NotesProvider value={{ store, service }}>
+        <InboxScreen />
+      </NotesProvider>,
+    );
+    await waitFor(() => expect(screen.getByLabelText('Search the inbox')).toBeTruthy());
+    await fireEvent.changeText(screen.getByLabelText('Search the inbox'), 'a1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Archive a1' }));
+    await waitFor(() => expect(screen.getByText('Nothing matches.')).toBeTruthy());
+    expect(screen.getByLabelText('Search the inbox')).toBeTruthy();
+  });
+});
