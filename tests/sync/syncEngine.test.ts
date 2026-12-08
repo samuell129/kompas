@@ -871,6 +871,43 @@ describe('fixed-path files', () => {
     expect(extra(bs.find((r) => r.path !== 'days/2026-12-08.md')!).weight).toBe(81);
   });
 
+  it('a clashing day file: the conflict copy points at the shared file (pull side)', async () => {
+    const { A, B } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await createFixed(B.store, 'days/2026-12-08.md', 'LB', { type: 'day', weight: 81 });
+    await A.sync();
+    await B.sync();
+    const bs = await live(B.store);
+    const orig = parseNote(bs.find((r) => r.path === 'days/2026-12-08.md')!.content);
+    const copy = parseNote(bs.find((r) => r.path !== 'days/2026-12-08.md')!.content);
+    expect(copy.extra.conflictOf).toBe(orig.id);
+  });
+
+  it('a clashing day file: the conflict copy points at the shared file (push side)', async () => {
+    const { graph, A, B } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await createFixed(B.store, 'days/2026-12-08.md', 'LB', { type: 'day', weight: 81 });
+    await A.sync();
+    const blind = wrap(graph, { delta: (_a, res) => ({ items: [], deltaLink: res.deltaLink }) });
+    await B.sync(blind);
+    await B.sync();
+    const bs = await live(B.store);
+    const orig = parseNote(bs.find((r) => r.path === 'days/2026-12-08.md')!.content);
+    const copy = parseNote(bs.find((r) => r.path !== 'days/2026-12-08.md')!.content);
+    expect(copy.extra.conflictOf).toBe(orig.id);
+  });
+
+  it('a clashing day file already owned locally: the copy points at the owner', async () => {
+    const { A } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await A.sync();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA2', { type: 'day', weight: 81 });
+    expect(await A.sync()).toEqual({ status: 'ok', conflicts: 1 });
+    const orig = parseNote((await A.store.get('LA'))!.content);
+    const copy = parseNote((await A.store.get('LA2'))!.content);
+    expect(copy.extra.conflictOf).toBe(orig.id);
+  });
+
   it('settings created on both devices merge too', async () => {
     const { graph, A, B } = setup();
     await createFixed(A.store, '.kompas/settings.md', 'SA', { type: 'settings', name: 'Sam' });

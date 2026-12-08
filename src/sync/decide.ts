@@ -59,6 +59,8 @@ export function makeConflictCopy(
   originalPath: string,
   deviceTag: string,
   date: Date,
+  /** The id of the file that keeps the other version, when it differs from localText's own id. */
+  originalId?: string | null,
 ): { path: string; content: string } {
   const slash = originalPath.lastIndexOf('/');
   const folder = slash >= 0 ? originalPath.slice(0, slash + 1) : '';
@@ -67,7 +69,7 @@ export function makeConflictCopy(
   const stamp = `${date.getFullYear()}-${p2(date.getMonth() + 1)}-${p2(date.getDate())} ${p2(date.getHours())}${p2(date.getMinutes())}`;
   const parsed = parseNote(localText);
   const extra = { ...parsed.extra };
-  const origId = rawId(localText, parsed.id);
+  const origId = originalId || rawId(localText, parsed.id);
   if (origId) extra.conflictOf = origId;
   const content = serializeNote({
     ...parsed,

@@ -176,13 +176,21 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       });
     },
 
-    /** The copy's text becomes the original's body (normal save path), then the copy is deleted. */
+    /**
+     * The copy's version replaces the original's: body, tags and every other field (a settings or
+     * day file's values live in fields, not the body). The original keeps its id and created date.
+     * Then the copy is deleted.
+     */
     resolveConflictKeepMine: (copyId: string): Promise<void> => locked(async () => {
       const copy = await store.get(copyId);
       if (!copy || copy.deleted) return;
       const original = await originalOf(copy);
       if (!original) return dropConflictOf(copy); // nothing to merge into: keep the text as a note
-      await saveBodyUnlocked(original.localId, parseNote(copy.content).body);
+      const o = parseNote(original.content);
+      const c = parseNote(copy.content);
+      const { conflictOf: _drop, ...extra } = c.extra;
+      const content = serializeNote({ ...o, type: c.type, tags: c.tags, extra, body: c.body, updated: now().toISOString() });
+      if (content !== original.content) await store.put({ ...original, content, dirty: true });
       await deleteUnlocked(copyId);
     }),
 

@@ -4,6 +4,7 @@ import type { RemoteItem } from '../graph/GraphClient';
 import { withStoreLock } from '../store/lock';
 import { isFixedPath } from '../model/paths';
 import { decidePush, makeConflictCopy } from './decide';
+import { parseNote } from '../model/note';
 import { mergeNote } from './merge';
 import { applyRemote } from './syncPull';
 import { type Ctx, adoptFixed, fileNameOf, freePath, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
@@ -169,7 +170,7 @@ async function mergeIntoExisting(ctx: Ctx, rec: FileRecord) {
       ctx.queue.push(other.localId);
       return;
     }
-    const c = makeConflictCopy(cur.content, cur.path, ctx.deviceTag, ctx.now());
+    const c = makeConflictCopy(cur.content, cur.path, ctx.deviceTag, ctx.now(), parseNote(other.content).id);
     await store.put({ ...cur, path: (await freePath(store, c.path, cur.localId)).path, content: c.content });
     ctx.conflicts++;
     ctx.queue.push(cur.localId);

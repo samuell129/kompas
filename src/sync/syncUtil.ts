@@ -3,7 +3,7 @@ import type { Store } from '../store/types';
 import { Offline } from '../graph/GraphClient';
 import type { GraphClient, RemoteItem } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
-import { newUlid } from '../model/note';
+import { newUlid, parseNote } from '../model/note';
 import { makeConflictCopy } from './decide';
 import { mergeNote } from './merge';
 
@@ -101,7 +101,9 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
     return;
   }
   if (cur.content !== remoteText) {
-    const c = makeConflictCopy(cur.content, path, ctx.deviceTag, ctx.now());
+    // The copy points at the record that keeps the remote text (its id, which differs when two
+    // devices made the same fixed-path file on their own).
+    const c = makeConflictCopy(cur.content, path, ctx.deviceTag, ctx.now(), parseNote(remoteText).id);
     const copy: FileRecord = {
       localId: newUlid(),
       driveItemId: null,

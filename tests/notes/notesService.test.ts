@@ -330,6 +330,26 @@ describe('conflict resolution', () => {
     expect(parseNote(o.content).body).toBe('my text');
   });
 
+  it('keep mine on a settings conflict keeps the copy fields, not only its body', async () => {
+    const store = createMemoryStore();
+    const svc = createNotesService(store, 'pc');
+    const rec = (localId: string, path: string, content: string): FileRecord => ({
+      localId, driveItemId: null, path, content, baseContent: null, remoteETag: null, remoteCTag: null,
+      dirty: true, pendingRename: null, deleted: false,
+    });
+    const orig = rec('S1', '.kompas/settings.md', '---\nid: 01SET\ntype: settings\nname: Sam\n---\n');
+    await store.put(orig);
+    await store.put(rec('S2', '.kompas/settings (conflict iphone 2026-12-08 0900).md',
+      '---\nid: 01COPY\ntype: settings\nname: Samuel\nconflictOf: 01SET\n---\n'));
+    const [{ copy }] = await svc.listConflicts();
+    await svc.resolveConflictKeepMine(copy.localId);
+    const p = parseNote((await store.get(orig.localId))!.content);
+    expect(p.extra.name).toBe('Samuel');
+    expect(p.id).toBe('01SET');
+    expect(p.type).toBe('settings');
+    expect(p.extra.conflictOf).toBeUndefined();
+  });
+
   it('keep mine with the original gone only removes conflictOf (text kept)', async () => {
     const { store, svc, orig, copyId } = await withConflict();
     await svc.deleteFile(orig.localId);
