@@ -18,14 +18,25 @@ export const habitKey = (habitId: string) => `habit-${habitId}`;
 export const howKey = (habitId: string) => `how-${habitId}`;
 export const journalKey = (questionId: string) => `journal-${questionId}`;
 
-export function vitaminKey(name: string): string {
-  const slug = name
+/** Lower-case letters and digits joined by "-", accents dropped: "Železo B12" → "zelezo-b12". */
+export function slug(name: string): string {
+  return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '') // drop the accents: Železo → Zelezo
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return `vitamin-${slug}`;
+}
+
+export const vitaminKey = (name: string) => `vitamin-${slug(name)}`;
+
+/** `base`, or `base-2`, `base-3`… — the first one not in `taken`. */
+export function uniqueId(base: string, taken: string[]): string {
+  const root = base || 'item';
+  if (!taken.includes(root)) return root;
+  let n = 2;
+  while (taken.includes(`${root}-${n}`)) n++;
+  return `${root}-${n}`;
 }
 
 const isEmpty = (v: unknown) => v === false || v === '' || v === null || v === undefined;

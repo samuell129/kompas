@@ -12,6 +12,8 @@ import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard, Surface } from '@/src/ui/glass';
 import { Button } from '@/src/ui/controls';
 import { NameCard } from '@/src/settings/NameCard';
+import { HabitsEditor } from '@/src/settings/HabitsEditor';
+import { JournalQuestionsEditor, VitaminsEditor } from '@/src/settings/ListEditor';
 import Constants from 'expo-constants';
 
 const STATUS_TEXT: Record<string, string> = {
@@ -97,6 +99,9 @@ export default function SettingsScreen() {
     <TabScreen title="Settings">
       <ScrollView contentContainerStyle={styles.pad}>
         <NameCard />
+        <HabitsEditor />
+        <JournalQuestionsEditor />
+        <VitaminsEditor />
         <GlassCard style={styles.card}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             Account
