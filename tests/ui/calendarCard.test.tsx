@@ -69,5 +69,5 @@ test('left open across a month end, the calendar moves to the new month', async 
     </NotesProvider>,
   );
   expect(screen.getByText('January 2027')).toBeTruthy();
-  expect(screen.getByLabelText('Friday 1 January, today')).toBeTruthy();
+  expect(screen.getByLabelText(/^Friday 1 January, today, /)).toBeTruthy(); // 1 January is a holiday: its name follows
 });

@@ -22,6 +22,8 @@ import { useNow } from '../ui/useNow';
 import { usePageHide } from '../ui/usePageHide';
 import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
+import { useEventsActions } from '../calendar/EventsProvider';
+import { MakeEvent } from './MakeEvent';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
 
 const STATUSES = [
@@ -42,6 +44,8 @@ type Nav = {
   onOpenTask: (id: string) => void;
   /** Opens any record (a note, an idea, a task, a project). */
   onOpenRecord: (e: IndexEntry) => void;
+  /** Opens a Google event (after Make event). */
+  onOpenEvent?: (calendarId: string, eventId: string) => void;
 };
 
 /**
@@ -84,7 +88,7 @@ export function TaskScreen({ id, ...nav }: { id: string } & Nav) {
   return <TaskForm key={id} task={toTask(entry)} {...nav} />;
 }
 
-function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & Nav) {
+function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { task: Task } & Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const today = dayKey(now);
@@ -95,6 +99,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
   const all = useMemo(() => allEntries.map(toTask), [allEntries]);
   const byId = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
   const linked = useRecordById(task.linked);
+  const helper = useEventsActions().client !== null;
 
   const [title, setTitle, titleGuard] = useTyped(task.title);
   const [description, setDescription, descriptionGuard] = useTyped(task.body);
@@ -132,7 +137,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
       return;
     }
     setLoopError(false);
-    if (!task.dependsOn.includes(depId)) void writer.change((f) => ({ ...f, dependsOn: [...dependsOnOf(f.dependsOn).filter((x) => x !== depId), depId] }));
+    if (!task.dependsOn.includes(depId))
+      void writer.change((f) => ({ ...f, dependsOn: [...dependsOnOf(f.dependsOn).filter((x) => x !== depId), depId] }));
   };
 
   const ticked = task.checklist.filter((c) => c.done).length;
@@ -148,7 +154,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
             accessibilityLabel={done ? 'Mark not done' : 'Mark done'}
             accessibilityState={{ checked: done }}
             onPress={() => void writer.change((f) => withStatus(f, done ? 'open' : 'done', today))}
-            hitSlop={6}>
+            hitSlop={6}
+          >
             <TickCircle color={t.fill} checked={done} size={34} />
           </Pressable>
           <TextField
@@ -168,12 +175,28 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
           />
         </View>
 
-        <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={(s) => void writer.change((f) => withStatus(f, s, today))} />
-        <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={task.priority} onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))} />
+        <Segmented
+          accessibilityLabel="Status"
+          options={STATUSES}
+          value={task.status}
+          onChange={(s) => void writer.change((f) => withStatus(f, s, today))}
+        />
+        <Segmented
+          size="small"
+          accessibilityLabel="Priority"
+          options={PRIORITIES}
+          value={task.priority}
+          onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))}
+        />
         {focus && (!done || task.focusMinutes > 0) ? (
           <View style={[styles.focusRow, { gap: t.space.sm }]}>
             {!done && focus.state?.taskId !== task.id ? (
-              <Button variant="secondary" label="▶ Focus 25 min" accessibilityLabel={`Focus on ${task.title}`} onPress={() => focus.start(task.id, task.title)} />
+              <Button
+                variant="secondary"
+                label="▶ Focus 25 min"
+                accessibilityLabel={`Focus on ${task.title}`}
+                onPress={() => focus.start(task.id, task.title)}
+              />
             ) : null}
             {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.mute }]}>Focused {task.focusMinutes} min</Text> : null}
           </View>
@@ -190,11 +213,26 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
         </View>
 
         <Section title="Project">
-          <RecordPicker label="Project" value={task.project} onChange={(p) => void writer.change((f) => ({ ...f, project: p }))} folders={['projects']} />
+          <RecordPicker
+            label="Project"
+            value={task.project}
+            onChange={(p) => void writer.change((f) => ({ ...f, project: p }))}
+            folders={['projects']}
+          />
         </Section>
         <Section
           title="Linked"
-          right={linked ? <Button label="Open" variant="secondary" accessibilityLabel={`Open ${recordTitle(linked)}`} onPress={() => onOpenRecord(linked)} /> : undefined}>
+          right={
+            linked ? (
+              <Button
+                label="Open"
+                variant="secondary"
+                accessibilityLabel={`Open ${recordTitle(linked)}`}
+                onPress={() => onOpenRecord(linked)}
+              />
+            ) : undefined
+          }
+        >
           <RecordPicker
             label="Linked"
             value={linked ? task.linked : undefined}
@@ -238,9 +276,24 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
           {end && <Text style={[t.type.small, { color: t.mute }]}>{`Ends at ${end}`}</Text>}
         </Section>
 
+        {(helper || task.eventId) && (
+          <Section title="Calendar">
+            <MakeEvent
+              task={task}
+              onOpenEvent={onOpenEvent}
+              onMade={(eventCalendar, eventId) => writer.change((f) => ({ ...f, eventId, eventCalendar }))}
+            />
+          </Section>
+        )}
+
         <Section
           title="Checklist"
-          right={task.checklist.length ? <Text style={[t.type.small, { color: t.mute }]}>{`${ticked} of ${task.checklist.length}`}</Text> : undefined}>
+          right={
+            task.checklist.length ? (
+              <Text style={[t.type.small, { color: t.mute }]}>{`${ticked} of ${task.checklist.length}`}</Text>
+            ) : undefined
+          }
+        >
           {task.checklist.map((item) =>
             removals.removing(item.key) ? (
               <RemovedRow key={item.key} label={item.text} onUndo={() => removals.undo(item.key)} />
@@ -251,7 +304,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
                   accessibilityLabel={item.text}
                   accessibilityState={{ checked: item.done }}
                   onPress={() => void writer.change((f) => tickItem(f, item.key, !item.done, CHECK_KEYS))}
-                  hitSlop={6}>
+                  hitSlop={6}
+                >
                   <TickCircle color={t.fill} checked={item.done} size={22} />
                 </Pressable>
                 <ChecklistText value={item.text} onSave={(text) => void writer.change((f) => renameItem(f, item.key, text, CHECK_KEYS))} />
@@ -259,7 +313,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${item.text}`}
                   hitSlop={8}
-                  onPress={() => removals.remove(item.key, () => void writer.change((f) => removeItem(f, item.key, CHECK_KEYS)))}>
+                  onPress={() => removals.remove(item.key, () => void writer.change((f) => removeItem(f, item.key, CHECK_KEYS)))}
+                >
                   <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
                 </Pressable>
               </View>
@@ -281,14 +336,20 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
             if (!dep) return null; // deleted: it no longer blocks anything
             return (
               <View key={depId} style={styles.item}>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${dep.title}`} onPress={() => onOpenTask(dep.id)} style={{ flex: 1 }}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open ${dep.title}`}
+                  onPress={() => onOpenTask(dep.id)}
+                  style={{ flex: 1 }}
+                >
                   <Text style={[t.type.body, { color: dep.status === 'done' ? t.mute : t.ink }]}>{dep.title}</Text>
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${dep.title}`}
                   hitSlop={8}
-                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: dependsOnOf(f.dependsOn).filter((x) => x !== depId) }))}>
+                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: dependsOnOf(f.dependsOn).filter((x) => x !== depId) }))}
+                >
                   <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
                 </Pressable>
               </View>

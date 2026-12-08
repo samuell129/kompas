@@ -13,6 +13,9 @@ import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
+import { eventDays } from '../calendar/event';
+import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
+import { holidayOn } from '../calendar/holidays';
 
 const TODAY_RED = '#E30000';
 const longDay = (key: string) =>
@@ -33,7 +36,8 @@ function Arrow({ label, glyph, onPress, disabled }: { label: string; glyph: stri
         styles.arrow,
         { backgroundColor: t.glass2, borderColor: t.edge },
         (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
-      ]}>
+      ]}
+    >
       <Text style={[styles.arrowGlyph, { color: t.ink }]}>{glyph}</Text>
     </Pressable>
   );
@@ -57,6 +61,8 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
   }
 
   const rows = monthGrid(ym.y, ym.m);
+  const { events } = useMonthEvents(monthsCovering(rows[0].days[0], rows[rows.length - 1].days[6]));
+  const eventDay = new Set(events.flatMap(eventDays));
   const monthName = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const move = (n: number) => {
     const d = new Date(ym.y, ym.m + n, 1);
@@ -88,32 +94,38 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
             accessibilityRole="button"
             accessibilityLabel={`Week ${r.week}`}
             onPress={() => onOpen(later('Week review', 4))}
-            style={styles.cell}>
+            style={styles.cell}
+          >
             <Text style={[styles.week, { color: r.days.includes(todayKey) ? t.link : t.mute }]}>{r.week}</Text>
           </Pressable>
           {r.days.map((d) => {
             const outside = parseKey(d).getMonth() !== ym.m;
             const isToday = d === todayKey;
             const started = dayStarted(byKey.get(d) ?? null);
-            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}`;
+            const holiday = holidayOn(d);
+            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}${holiday ? `, ${holiday}` : ''}`;
             return (
               <Pressable
                 key={d}
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 onPress={() => onOpen(`/day/${d}` as Href)}
-                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.6 }]}>
+                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.6 }]}
+              >
                 <View style={[styles.dayDot, isToday && { backgroundColor: TODAY_RED }]}>
                   <Text
+                    testID={holiday ? `home-day-${d}-holiday` : undefined}
                     style={[
                       styles.day,
-                      { color: isToday ? '#fff' : outside ? t.mute : started ? t.ink : t.mute },
+                      { color: isToday ? '#fff' : holiday ? t.danger : outside ? t.mute : started ? t.ink : t.mute },
                       (started || isToday) && { fontWeight: '700' },
                       outside && { opacity: 0.55 },
-                    ]}>
+                    ]}
+                  >
                     {Number(d.slice(8))}
                   </Text>
                 </View>
+                {eventDay.has(d) && <View testID={`home-day-${d}-events`} style={[styles.eventMark, { backgroundColor: t.fill }]} />}
               </Pressable>
             );
           })}
@@ -130,7 +142,12 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
         <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>Last 7 days</Text>
         <Text style={[t.type.small, { color: t.ink, fontWeight: '700', marginRight: 4 }]}>{pct === null ? '–' : `${pct}%`}</Text>
         <Arrow label="Previous week" glyph="‹" onPress={() => setEnd(addDays(end, -7))} />
-        <Arrow label="Next week" glyph="›" onPress={() => setEnd(addDays(end, 7) > todayKey ? todayKey : addDays(end, 7))} disabled={end >= todayKey} />
+        <Arrow
+          label="Next week"
+          glyph="›"
+          onPress={() => setEnd(addDays(end, 7) > todayKey ? todayKey : addDays(end, 7))}
+          disabled={end >= todayKey}
+        />
       </View>
       <View style={styles.row}>
         {strip.map((d) => {
@@ -143,7 +160,8 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
               accessibilityRole="button"
               accessibilityLabel={`${longDay(d)}: ${shown}`}
               onPress={() => onOpen(`/day/${d}` as Href)}
-              style={styles.stripDay}>
+              style={styles.stripDay}
+            >
               <Text style={[styles.head, { color: d === todayKey ? t.ink : t.mute }, d === todayKey && { fontWeight: '700' }]}>
                 {parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' })}
               </Text>
@@ -175,5 +193,6 @@ const styles = StyleSheet.create({
   },
   arrowGlyph: { fontSize: 20, lineHeight: 22, fontWeight: '500' },
   divider: { height: StyleSheet.hairlineWidth },
+  eventMark: { width: 4, height: 4, borderRadius: 2, marginTop: 1 },
   stripDay: { flex: 1, alignItems: 'center', gap: 3 },
 });

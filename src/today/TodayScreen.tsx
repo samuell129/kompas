@@ -39,7 +39,8 @@ function RoundButton({ label, dir, onPress }: { label: string; dir: 'left' | 'ri
         styles.round,
         { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.line },
         pressed && { opacity: 0.6 },
-      ]}>
+      ]}
+    >
       <Svg width={14} height={14} viewBox="0 0 14 14">
         <Path
           d={dir === 'left' ? 'M8.5 2.5 L4 7 L8.5 11.5' : 'M5.5 2.5 L10 7 L5.5 11.5'}
@@ -58,10 +59,12 @@ export function TodayScreen({
   dateKey,
   onGo,
   onOpenTask = () => undefined,
+  onOpenEvent,
 }: {
   dateKey: string;
   onGo: (key: string) => void;
   onOpenTask?: (id: string) => void;
+  onOpenEvent?: (calendarId: string, id: string) => void;
 }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
@@ -73,23 +76,17 @@ export function TodayScreen({
   const byId = (id: string) => activeHabits(habits).find((h) => h.id === id);
   const d = { dateKey, fields, writer };
 
-  const sub = [longDate(dateKey, todayKey), isToday && 'today', !dayStarted(fields) && 'not started yet']
-    .filter(Boolean)
-    .join(' · ');
+  const sub = [longDate(dateKey, todayKey), isToday && 'today', !dayStarted(fields) && 'not started yet'].filter(Boolean).join(' · ');
 
   const habitsCard = <HabitsCard key="habits" {...d} habits={habits} isToday={isToday} />;
   const verse = <VerseCard key="verse" {...d} />;
-  const agenda = <AgendaCard key="agenda" dateKey={dateKey} onOpenTask={onOpenTask} />;
+  const agenda = <AgendaCard key="agenda" dateKey={dateKey} onOpenTask={onOpenTask} onOpenEvent={onOpenEvent} />;
   const workout = byId('workout') ? <WorkoutCard key="workout" {...d} habit={byId('workout')} /> : null;
   const others = activeHabits(habits)
     .filter((h) => !OWN_CARDS.has(h.id))
     .map((h) => <HabitCard key={h.id} {...d} habit={h} />);
-  const vitaminsCard = byId('vitamins') ? (
-    <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} />
-  ) : null;
-  const journal = byId('journal') ? (
-    <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} />
-  ) : null;
+  const vitaminsCard = byId('vitamins') ? <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} /> : null;
+  const journal = byId('journal') ? <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} /> : null;
 
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const gap = { gap: t.space.md };

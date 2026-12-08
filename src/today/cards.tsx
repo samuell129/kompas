@@ -17,6 +17,10 @@ import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows, TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/appearance';
+import { DayTimeline } from '../calendar/DayTimeline';
+import { monthsCovering, useEventsActions, useMonthEvents } from '../calendar/EventsProvider';
+import { dayItems, type DayItem } from '../calendar/layout';
+import { useSharedSettings } from '../settings/useSharedSettings';
 
 export interface DayProps {
   dateKey: string;
@@ -37,7 +41,8 @@ function HabitTick({ habit, fields, writer }: { habit: Habit | undefined } & Omi
       accessibilityState={{ checked }}
       hitSlop={8}
       onPress={() => writer.set(habitKey(habit.id), !checked)}
-      style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
       <TickCircle color={habit.color} checked={checked} size={26} />
     </Pressable>
   );
@@ -122,7 +127,8 @@ export function HabitsCard({ dateKey, fields, habits, isToday }: DayProps & { ha
   return (
     <Card
       title={isToday ? 'Today' : 'Habits'}
-      right={<Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${active.length}`}</Text>}>
+      right={<Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${active.length}`}</Text>}
+    >
       <View style={[styles.ring, { marginBottom: t.space.md }]}>
         <HabitRing habits={habits} fields={fields} size={118} stroke={12} label={`${done}/${active.length}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
@@ -135,13 +141,7 @@ export function HabitsCard({ dateKey, fields, habits, isToday }: DayProps & { ha
 export function VerseCard({ fields, writer }: DayProps) {
   return (
     <Card title="Verse of the day">
-      <DayText
-        field="verse"
-        label="Verse of the day"
-        placeholder="Paste today’s verse and its reference"
-        fields={fields}
-        writer={writer}
-      />
+      <DayText field="verse" label="Verse of the day" placeholder="Paste today’s verse and its reference" fields={fields} writer={writer} />
     </Card>
   );
 }
@@ -155,29 +155,77 @@ const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
 
 /** Where an open task shows in the agenda of `dateKey`, or null. Overdue shows only on today's page. */
 function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
-  if (task.status === 'done') return null;
+  if (task.status === 'done' || task.eventId) return null; // a task made into an event shows as the event
   if (task.due && dateOf(task.due) === dateKey) return 'due';
   if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
   if (dateKey === dayKey(now) && listGroup(task, now) === 'overdue') return 'overdue';
   return null;
 }
 
-/** The day's tasks (events come in stage 3): overdue (today only), due that day, planned that day. */
-export function AgendaCard({ dateKey, onOpenTask }: { dateKey: string; onOpenTask: (id: string) => void }) {
+const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/**
+ * The day's agenda: all-day events first, then a timeline of timed events and tasks (with "now" on
+ * today), then the open tasks: overdue (today only), due that day, planned that day.
+ */
+export function AgendaCard({
+  dateKey,
+  onOpenTask,
+  onOpenEvent = () => undefined,
+}: {
+  dateKey: string;
+  onOpenTask: (id: string) => void;
+  onOpenEvent?: (calendarId: string, id: string) => void;
+}) {
   const t = useTheme();
   const now = useNow(60_000);
   const tasks = useTasks();
   const projects = useProjectNames();
   const newTask = useNewTask();
+  const settings = useSharedSettings();
+  const { client } = useEventsActions();
+  const { events } = useMonthEvents(monthsCovering(dateKey, dateKey));
+  const areaOf = (id: string) => settings.calendars.find((c) => c.id === id)?.area;
+  const items = dayItems(dateKey, events, tasks, { tasks: true, events: true, areaOf });
+  const allDay = items.filter((i) => i.kind === 'event' && i.time === null);
+  const timed = items.filter((i) => i.time !== null);
+  const eventCount = items.filter((i) => i.kind === 'event').length;
+  const openItem = (i: DayItem) => (i.kind === 'event' ? onOpenEvent(i.calendarId ?? '', i.id) : onOpenTask(i.id));
   const shown = tasks.map((task) => ({ task, group: agendaGroup(task, dateKey, now) })).filter((x) => x.group !== null);
   const count = shown.length;
 
   return (
     <Card
       title="Agenda"
-      right={<Button label="+ Add task" accessibilityLabel="Add task" variant="secondary" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}>
-      <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.sm }]}>{`${count} open ${count === 1 ? 'task' : 'tasks'}`}</Text>
-      {count === 0 && <Text style={[t.type.body, { color: t.mute }]}>Nothing planned</Text>}
+      right={
+        <Button
+          label="+ Add task"
+          accessibilityLabel="Add task"
+          variant="secondary"
+          onPress={() => newTask({ planned: dateKey }, onOpenTask)}
+        />
+      }
+    >
+      <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.sm }]}>
+        {client ? `${plural(eventCount, 'event')} · ${plural(count, 'open task')}` : plural(count, 'open task')}
+      </Text>
+      {count === 0 && eventCount === 0 && <Text style={[t.type.body, { color: t.mute }]}>Nothing planned</Text>}
+      {allDay.length > 0 && (
+        <View testID="agenda-all-day" style={{ gap: 2, marginBottom: t.space.sm }}>
+          {allDay.map((i) => (
+            <Pressable key={`${i.calendarId}/${i.id}`} accessibilityRole="button" onPress={() => openItem(i)} style={styles.allDay}>
+              <View style={[styles.eventDot, { backgroundColor: i.color ?? t.fill }]} />
+              <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>{i.title}</Text>
+              <Text style={[t.type.small, { color: t.mute }]}>All day</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {timed.length > 0 && (
+        <View style={{ marginBottom: t.space.sm }}>
+          <DayTimeline testID="agenda-timeline" day={dateKey} items={timed} now={now} onOpen={openItem} />
+        </View>
+      )}
       {AGENDA_GROUPS.map((g) => {
         const items = shown.filter((x) => x.group === g.key).map((x) => x.task);
         if (!items.length) return null;
@@ -185,7 +233,13 @@ export function AgendaCard({ dateKey, onOpenTask }: { dateKey: string; onOpenTas
           <View key={g.key} testID={`agenda-${g.key}`} style={{ gap: 2, marginBottom: t.space.sm }}>
             <Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute, fontWeight: '600' }]}>{g.title}</Text>
             {items.map((task) => (
-              <TaskRow key={task.id} task={task} now={now} projectName={task.project ? projects.get(task.project) : undefined} onOpen={onOpenTask} />
+              <TaskRow
+                key={task.id}
+                task={task}
+                now={now}
+                projectName={task.project ? projects.get(task.project) : undefined}
+                onOpen={onOpenTask}
+              />
             ))}
           </View>
         );
@@ -228,7 +282,8 @@ export function VitaminsCard({ fields, writer, habit, vitamins }: DayProps & { h
           <Text style={[t.type.small, { color: t.mute }]}>{`${taken} of ${vitamins.length}`}</Text>
           <HabitTick habit={habit} fields={fields} writer={writer} />
         </View>
-      }>
+      }
+    >
       {vitamins.length === 0 ? (
         <Text style={[t.type.body, { color: t.mute }]}>Add vitamins in Settings.</Text>
       ) : (
@@ -242,7 +297,8 @@ export function VitaminsCard({ fields, writer, habit, vitamins }: DayProps & { h
                 accessibilityLabel={v}
                 accessibilityState={{ checked }}
                 onPress={() => writer.set(vitaminKey(v), !checked)}
-                style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, pressed && { opacity: 0.6 }]}>
+                style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, pressed && { opacity: 0.6 }]}
+              >
                 <TickCircle color={habit?.color ?? t.fill} checked={checked} size={20} />
                 <Text style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>{v}</Text>
               </Pressable>
@@ -265,7 +321,8 @@ export function JournalCard({ fields, writer, habit, questions }: DayProps & { h
           <Text style={[t.type.small, { color: t.mute }]}>{`${answered} of ${questions.length} answered`}</Text>
           <HabitTick habit={habit} fields={fields} writer={writer} />
         </View>
-      }>
+      }
+    >
       {questions.length === 0 ? (
         <Text style={[t.type.body, { color: t.mute }]}>Add journal questions in Settings.</Text>
       ) : (
@@ -283,6 +340,8 @@ export function JournalCard({ fields, writer, habit, questions }: DayProps & { h
 }
 
 const styles = StyleSheet.create({
+  allDay: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
+  eventDot: { width: 10, height: 10, borderRadius: 5 },
   label: { fontWeight: '600', marginBottom: 4 },
   ring: { alignItems: 'center', gap: 4 },
   metrics: { flexDirection: 'row' },

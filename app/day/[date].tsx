@@ -16,9 +16,15 @@ export default function DayRoute() {
   return (
     <SafeAreaView
       edges={['left', 'right']}
-      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}>
+      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
+    >
       <Stack.Screen options={{ title: 'Day' }} />
-      <TodayScreen dateKey={key} onGo={(next) => router.setParams({ date: next })} onOpenTask={(id) => router.push(`/task/${id}` as Href)} />
+      <TodayScreen
+        dateKey={key}
+        onGo={(next) => router.setParams({ date: next })}
+        onOpenTask={(id) => router.push(`/task/${id}` as Href)}
+        onOpenEvent={(cal, id) => router.push(`/event/${encodeURIComponent(cal)}/${encodeURIComponent(id)}` as Href)}
+      />
     </SafeAreaView>
   );
 }

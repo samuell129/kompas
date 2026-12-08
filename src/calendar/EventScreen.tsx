@@ -10,7 +10,7 @@ import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { toGoogle, type CalEvent } from './event';
 import { monthsCovering, useCalendarList, useEventsActions, useLoadedEvent, useMonthEvents, type EventsStatus } from './EventsProvider';
-import { HelperError } from './helperClient';
+import { HelperError, type HelperCalendar } from './helperClient';
 import { ScopeDialog, type Scope } from './ScopeDialog';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -53,7 +53,8 @@ const newDraft = (day: string): Draft => ({
   description: '',
 });
 
-function readOnlyNote(status: EventsStatus): string | null {
+/** Why events can't be edited now (null while loading). */
+export function readOnlyNote(status: EventsStatus): string | null {
   switch (status) {
     case 'loading':
       return null;
@@ -70,7 +71,8 @@ function readOnlyNote(status: EventsStatus): string | null {
   }
 }
 
-function errorText(e: unknown): string {
+/** What to show when a helper call failed. */
+export function errorText(e: unknown): string {
   const kind = e instanceof HelperError ? e.kind : 'failed';
   if (kind === 'gone') return 'This event is gone';
   if (kind === 'offline') return 'Editing events needs a connection';
@@ -87,6 +89,10 @@ function checked(d: Draft): { event: Pick<CalEvent, 'title' | 'start' | 'end' | 
   if (end < start) return { problem: 'Ends before it starts' };
   return { event: { title: d.title.trim(), start, end, allDay: d.allDay } };
 }
+
+/** Where new events go: the chosen calendar if it still exists, else the primary one, else the first. */
+export const newEventCalendarOf = (calendars: HelperCalendar[], chosen: string): string =>
+  calendars.find((c) => c.id === chosen)?.id ?? calendars.find((c) => c.primary)?.id ?? calendars[0]?.id ?? '';
 
 export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: string; id?: string; date?: string; onDone: () => void }) {
   const t = useTheme();
@@ -106,8 +112,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState<'change' | 'delete' | null>(null);
 
-  const fallback =
-    calendars.find((c) => c.id === settings.newEventCalendar)?.id ?? calendars.find((c) => c.primary)?.id ?? calendars[0]?.id ?? '';
+  const fallback = newEventCalendarOf(calendars, settings.newEventCalendar);
   const editable = canEdit && !busy;
 
   if (!draft) {

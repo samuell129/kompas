@@ -1,0 +1,45 @@
+import { screen, waitFor } from '@testing-library/react-native';
+import { clearEventCache } from '../../src/calendar/eventCache';
+import { EventsProvider } from '../../src/calendar/EventsProvider';
+import type { HelperClient } from '../../src/calendar/helperClient';
+import { CalendarCard } from '../../src/home/CalendarCard';
+import { withRecords } from '../tasks/fixtures';
+
+beforeEach(() => clearEventCache());
+
+const client = (): HelperClient =>
+  ({
+    calendars: jest.fn(async () => [{ id: 'A', name: 'Mine', color: '#111111', primary: true }]),
+    events: jest.fn(async () => [
+      {
+        id: 'e1',
+        calendarId: 'A',
+        summary: 'Dentist',
+        start: { dateTime: '2026-12-10T09:00:00+01:00' },
+        end: { dateTime: '2026-12-10T10:00:00+01:00' },
+      },
+    ]),
+    create: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+    series: jest.fn(),
+    verse: jest.fn(),
+    whoami: jest.fn(),
+  }) as HelperClient;
+
+test('a day with events has an event mark', async () => {
+  await withRecords(
+    async () => undefined,
+    <EventsProvider client={client()}>
+      <CalendarCard todayKey="2026-12-08" onOpen={jest.fn()} />
+    </EventsProvider>,
+  );
+  await waitFor(() => expect(screen.getByTestId('home-day-2026-12-10-events')).toBeTruthy());
+  expect(screen.queryByTestId('home-day-2026-12-11-events')).toBeNull();
+});
+
+test('holidays are named and red', async () => {
+  await withRecords(async () => undefined, <CalendarCard todayKey="2026-12-08" onOpen={jest.fn()} />);
+  expect(screen.getByLabelText('Thursday 24 December, Štědrý den')).toBeTruthy();
+  expect(screen.getByTestId('home-day-2026-12-24-holiday')).toBeTruthy();
+});

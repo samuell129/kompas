@@ -15,13 +15,15 @@ export default function TaskRoute() {
   return (
     <SafeAreaView
       edges={['left', 'right']}
-      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}>
+      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
+    >
       <Stack.Screen options={{ title: 'Task' }} />
       <TaskScreen
         id={String(id ?? '')}
         onBack={() => (router.canGoBack() ? router.back() : router.navigate('/tasks' as Href))}
         onOpenTask={(taskId) => router.push(`/task/${taskId}` as Href)}
         onOpenRecord={(e) => router.push(recordHref(e))}
+        onOpenEvent={(cal, eventId) => router.push(`/event/${encodeURIComponent(cal)}/${encodeURIComponent(eventId)}` as Href)}
       />
     </SafeAreaView>
   );

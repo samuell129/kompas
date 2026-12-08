@@ -28,7 +28,17 @@ interface Value {
   refresh(months: string[]): Promise<void>;
 }
 
-const EventsContext = createContext<Value | null>(null);
+// Without a provider (screens tested on their own) there are no events and no helper.
+const NO_EVENTS: Value = {
+  client: null,
+  status: 'not-set-up',
+  calendars: [],
+  months: {},
+  hidden: new Set(),
+  request: () => undefined,
+  refresh: async () => undefined,
+};
+const EventsContext = createContext<Value>(NO_EVENTS);
 
 const STALE_MS = 5 * 60_000;
 
@@ -195,9 +205,7 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
 }
 
 function useEventsContext(): Value {
-  const v = useContext(EventsContext);
-  if (!v) throw new Error('EventsProvider is missing');
-  return v;
+  return useContext(EventsContext);
 }
 
 /** The events of these months (each event once), from shown calendars only. */
