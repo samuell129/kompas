@@ -4,7 +4,7 @@ import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import InboxScreen from '../../app/(tabs)/inbox';
 
-jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined }) }));
+jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined, navigate: () => undefined }) }));
 
 describe('inbox', () => {
   async function setup() {

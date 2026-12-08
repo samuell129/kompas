@@ -144,6 +144,7 @@ export default function InboxScreen() {
 
   return (
     <TabScreen
+      back
       header={
         <View style={{ gap: 2 }}>
           <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>

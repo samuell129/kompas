@@ -96,7 +96,7 @@ export default function SettingsScreen() {
   );
 
   return (
-    <TabScreen title="Settings">
+    <TabScreen title="Settings" back>
       <ScrollView contentContainerStyle={styles.pad}>
         <NameCard />
         <HabitsEditor />

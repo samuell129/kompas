@@ -1,5 +1,6 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { parseNote } from '@/src/model/note';
+import { fieldDiff, fieldLine } from '@/src/sync/fieldDiff';
 import { useConflicts, useNotesService } from '@/src/notes/useNotes';
 import { confirmAction } from '@/src/ui/confirm';
 import { Button } from '@/src/ui/controls';
@@ -40,6 +41,17 @@ export default function ConflictsScreen() {
           const id = copy.localId;
           const copyBody = parseNote(copy.content).body;
           const currentBody = original ? parseNote(original.content).body : '';
+          const fields = original ? fieldDiff(original.content, copy.content) : [];
+          const fieldList = (side: 'current' | 'copy') =>
+            fields.length > 0 && (
+              <View style={styles.fields}>
+                {fields.map((f) => (
+                  <Text key={f.key} style={[styles.field, { color: t.ink }]}>
+                    {fieldLine(f.key, f[side])}
+                  </Text>
+                ))}
+              </View>
+            );
           // Both destructive choices discard one version: confirm and name it.
           const actions: { label: string; variant: 'primary' | 'danger'; press: () => void }[] = [
             {
@@ -74,12 +86,14 @@ export default function ConflictsScreen() {
               <Text style={[styles.label, { color: t.mute }]}>{original ? 'Current version' : 'Original is gone'}</Text>
               {original && (
                 <Surface style={styles.body}>
-                  <Text style={[t.type.body, { color: t.ink }]}>{currentBody}</Text>
+                  {fieldList('current')}
+                  {currentBody.trim() ? <Text style={[t.type.body, { color: t.ink }]}>{currentBody}</Text> : null}
                 </Surface>
               )}
               <Text style={[styles.label, { color: t.mute }]}>{copyLabel(copy.path)}</Text>
               <Surface style={styles.body}>
-                <Text style={[t.type.body, { color: t.ink }]}>{copyBody}</Text>
+                {fieldList('copy')}
+                {copyBody.trim() || !fields.length ? <Text style={[t.type.body, { color: t.ink }]}>{copyBody}</Text> : null}
               </Surface>
               <View style={styles.actions}>
                 {actions.map((a) => (
@@ -99,6 +113,8 @@ const styles = StyleSheet.create({
   pad: { padding: 16, gap: 16 },
   card: { padding: 16, gap: 8 },
   label: { fontSize: 13, fontWeight: '600', marginTop: 4 },
-  body: { padding: 12, borderRadius: 12 },
+  body: { padding: 12, borderRadius: 12, gap: 8 },
+  fields: { gap: 2 },
+  field: { fontSize: 14, fontVariant: ['tabular-nums'] },
   actions: { flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' },
 });
