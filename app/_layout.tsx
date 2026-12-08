@@ -14,6 +14,7 @@ import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
 import { NewTaskProvider } from '@/src/tasks/NewTask';
 import { FocusProvider } from '@/src/focus/FocusProvider';
+import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
 
 export {
@@ -105,6 +106,7 @@ function ThemedStack() {
       {Platform.OS === 'web' && <Wallpaper />}
       <ThemeProvider value={nav}>
         <FocusProvider>
+        <EventsProvider>
         <NewTaskProvider>
         {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
@@ -136,6 +138,7 @@ function ThemedStack() {
         {/* The running focus timer floats over every screen. */}
         <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
         </NewTaskProvider>
+        </EventsProvider>
         </FocusProvider>
       </ThemeProvider>
     </View>

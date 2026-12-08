@@ -46,7 +46,9 @@ export async function verseOfTheDay(version: string, get: (url: string) => Promi
 
 /** bible.com refuses clients that pose as a browser (403) and serves ones that say what they are. */
 const pageGetter = (fetchFn: typeof fetch) => async (url: string) => {
-  const res = await fetchFn(url, { headers: { 'User-Agent': 'Kompas/1.0 (personal notes app)', Accept: 'text/html', 'Accept-Language': 'cs' } });
+  const res = await fetchFn(url, {
+    headers: { 'User-Agent': 'Kompas/1.0 (personal notes app)', Accept: 'text/html', 'Accept-Language': 'cs' },
+  });
   if (!res.ok) throw new Error(`bible.com answered ${res.status}`);
   return res.text();
 };

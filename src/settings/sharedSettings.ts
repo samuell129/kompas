@@ -27,6 +27,12 @@ export interface Collection {
   name: string;
   picture: string; // a file in assets/home/
 }
+/** A Google calendar's choice in Kompas; a calendar not listed is shown. */
+export interface CalendarChoice {
+  id: string;
+  show: boolean;
+  area?: Area['id'];
+}
 export interface SharedSettings {
   name: string; // the owner's name for the greeting
   habits: Habit[];
@@ -34,6 +40,8 @@ export interface SharedSettings {
   vitamins: string[];
   verseTranslation: string; // bible.com version id
   workoutWeeklyGoal: number; // 0 = not set
+  calendars: CalendarChoice[];
+  newEventCalendar: string; // '' = the primary calendar
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -102,6 +110,8 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   vitamins: ['Vitamin D', 'Omega 3', 'Psyllium', 'Zinek', 'Železo', 'Vitamin K', 'Ashwagandha', 'Kreatin', 'Magnesium'],
   verseTranslation: '509',
   workoutWeeklyGoal: 0,
+  calendars: [],
+  newEventCalendar: '',
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -122,6 +132,8 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     vitamins: list(f.vitamins, isStr, d.vitamins),
     verseTranslation: isStr(f.verseTranslation) ? f.verseTranslation : d.verseTranslation,
     workoutWeeklyGoal: typeof f.workoutWeeklyGoal === 'number' ? f.workoutWeeklyGoal : d.workoutWeeklyGoal,
+    calendars: list(f.calendars, (c) => isObj(c) && isStr(c.id) && typeof c.show === 'boolean', d.calendars),
+    newEventCalendar: isStr(f.newEventCalendar) ? f.newEventCalendar : d.newEventCalendar,
   };
 }
 

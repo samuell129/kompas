@@ -104,7 +104,13 @@ export function createGoogleRoute() {
     const out: GoogleEvent[] = [];
     let pageToken = '';
     do {
-      const q = new URLSearchParams({ timeMin: pragueMidnight(from), timeMax: pragueMidnight(to), singleEvents: 'true', orderBy: 'startTime', maxResults: PAGE });
+      const q = new URLSearchParams({
+        timeMin: pragueMidnight(from),
+        timeMax: pragueMidnight(to),
+        singleEvents: 'true',
+        orderBy: 'startTime',
+        maxResults: PAGE,
+      });
       if (pageToken) q.set('pageToken', pageToken);
       const page = await call<{ items?: Omit<GoogleEvent, 'calendarId'>[]; nextPageToken?: string }>(
         ctx,
@@ -139,7 +145,11 @@ export function createGoogleRoute() {
   async function series(ctx: Ctx, env: Env, cal: string, id: string): Promise<{ title: string; count: number | null }> {
     const target = await seriesId(ctx, env, cal, id);
     const master = await call<GoogleEvent>(ctx, env, eventPath(cal, target));
-    const page = await call<{ items?: unknown[]; nextPageToken?: string }>(ctx, env, `${eventPath(cal, target)}/instances?maxResults=${PAGE}`);
+    const page = await call<{ items?: unknown[]; nextPageToken?: string }>(
+      ctx,
+      env,
+      `${eventPath(cal, target)}/instances?maxResults=${PAGE}`,
+    );
     return { title: master.summary ?? '', count: page.nextPageToken ? null : (page.items ?? []).length };
   }
 
@@ -154,7 +164,12 @@ export function createGoogleRoute() {
           env,
           '/users/me/calendarList',
         );
-        const calendars = (list.items ?? []).map((c) => ({ id: c.id, name: c.summary ?? c.id, color: c.backgroundColor ?? '', primary: c.primary === true }));
+        const calendars = (list.items ?? []).map((c) => ({
+          id: c.id,
+          name: c.summary ?? c.id,
+          color: c.backgroundColor ?? '',
+          primary: c.primary === true,
+        }));
         return json({ calendars }, 200, origin);
       }
       if (parts[0] !== 'events') return null;

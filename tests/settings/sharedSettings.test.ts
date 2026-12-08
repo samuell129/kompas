@@ -74,3 +74,12 @@ test('a settings file with a broken header is never overwritten: update refuses'
   expect(r.content).toBe(broken);
   expect(r.dirty).toBe(false);
 });
+
+test('calendars and newEventCalendar default to [] and "" and read back', () => {
+  expect(readSettings(null).calendars).toEqual([]);
+  expect(readSettings(null).newEventCalendar).toBe('');
+  const s = readSettings({ calendars: [{ id: 'B', show: false, area: 'work' }], newEventCalendar: 'B' });
+  expect(s.calendars).toEqual([{ id: 'B', show: false, area: 'work' }]);
+  expect(s.newEventCalendar).toBe('B');
+  expect(readSettings({ calendars: [{ show: true }] }).calendars).toEqual([]);
+});

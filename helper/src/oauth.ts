@@ -37,7 +37,8 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
 
   if (url.pathname === '/oauth/callback') {
     const code = url.searchParams.get('code');
-    if (!code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return page('<p>Google did not send a code. Start again at /oauth/start.</p>', 400);
+    if (!code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
+      return page('<p>Google did not send a code. Start again at /oauth/start.</p>', 400);
     const res = await fetchFn('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },

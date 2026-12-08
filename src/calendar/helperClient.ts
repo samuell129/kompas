@@ -1,0 +1,96 @@
+// Talks to the calendar helper (helper/, spec section 6) with the Microsoft token, so the helper can
+// check it is the owner. Every failure becomes a HelperError with a kind the screens can explain.
+import type { GoogleEvent, GoogleEventInput } from './event';
+
+export type HelperErrorKind = 'not-set-up' | 'signed-out' | 'offline' | 'google-auth' | 'not-owner' | 'gone' | 'failed';
+
+export class HelperError extends Error {
+  constructor(readonly kind: HelperErrorKind) {
+    super(kind);
+    this.name = 'HelperError';
+    Object.setPrototypeOf(this, HelperError.prototype);
+  }
+}
+
+export interface HelperCalendar {
+  id: string;
+  name: string;
+  color: string;
+  primary: boolean;
+}
+
+export interface HelperClient {
+  calendars(): Promise<HelperCalendar[]>;
+  events(from: string, to: string, calendarIds: string[]): Promise<GoogleEvent[]>;
+  create(calendarId: string, e: GoogleEventInput): Promise<GoogleEvent>;
+  update(calendarId: string, id: string, scope: 'this' | 'all', e: GoogleEventInput): Promise<void>;
+  remove(calendarId: string, id: string, scope: 'this' | 'all'): Promise<void>;
+  series(calendarId: string, id: string): Promise<{ title: string; count: number | null }>;
+  verse(version: string): Promise<string>;
+  whoami(): Promise<string>;
+}
+
+const enc = encodeURIComponent;
+
+export function createHelperClient(
+  baseUrl: string,
+  getToken: (force?: boolean) => Promise<string>,
+  fetchFn: typeof fetch = (input, init) => fetch(input, init),
+): HelperClient {
+  async function send(token: string, path: string, method: string, body?: unknown): Promise<Response> {
+    try {
+      return await fetchFn(baseUrl + path, {
+        method,
+        headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new HelperError('offline');
+    }
+  }
+
+  async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+    if (!baseUrl) throw new HelperError('not-set-up');
+    let token: string;
+    try {
+      token = await getToken();
+    } catch {
+      throw new HelperError('signed-out');
+    }
+    let res = await send(token, path, method, body);
+    if (res.status === 401) {
+      // The Microsoft token may have just expired: one fresh token, one retry.
+      try {
+        token = await getToken(true);
+      } catch {
+        throw new HelperError('signed-out');
+      }
+      res = await send(token, path, method, body);
+      if (res.status === 401) throw new HelperError('not-owner');
+    }
+    if (res.status === 204) return undefined as T;
+    const data = (await res.json().catch(() => ({}))) as { error?: string };
+    if (res.ok) return data as T;
+    if (data.error === 'google-auth') throw new HelperError('google-auth');
+    if (data.error === 'gone') throw new HelperError('gone');
+    if (data.error === 'not-set-up') throw new HelperError('not-set-up');
+    if (res.status === 403) throw new HelperError('not-owner');
+    throw new HelperError('failed');
+  }
+
+  return {
+    calendars: async () => (await request<{ calendars: HelperCalendar[] }>('/calendars')).calendars,
+    events: async (from, to, ids) =>
+      (await request<{ events: GoogleEvent[] }>(`/events?from=${from}&to=${to}&calendars=${enc(ids.join(','))}`)).events,
+    create: async (calendarId, event) => (await request<{ event: GoogleEvent }>('/events', 'POST', { calendarId, event })).event,
+    update: async (cal, id, scope, event) => {
+      await request(`/events/${enc(cal)}/${enc(id)}`, 'PATCH', { scope, event });
+    },
+    remove: async (cal, id, scope) => {
+      await request(`/events/${enc(cal)}/${enc(id)}?scope=${scope}`, 'DELETE');
+    },
+    series: (cal, id) => request(`/events/${enc(cal)}/${enc(id)}/series`),
+    verse: async (version) => (await request<{ verse: string }>(`/verse?version=${enc(version)}`)).verse,
+    whoami: async () => (await request<{ driveId: string }>('/whoami')).driveId,
+  };
+}
