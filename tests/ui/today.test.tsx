@@ -85,3 +85,11 @@ test('vitamins show "2 of 9" after ticking two', async () => {
   await waitFor(() => expect(screen.getByText('2 of 9')).toBeTruthy());
   expect((await days.get(TODAY))!.fields).toEqual({ 'vitamin-vitamin-d': true, 'vitamin-zelezo': true });
 });
+
+test('a habit card shows its "how" label inside the text box, not as a line above it', async () => {
+  await setup();
+  expect(screen.queryByText('Text I read')).toBeNull();
+  expect(screen.getByPlaceholderText('Text I read')).toBeTruthy();
+  expect(screen.queryByText('How I completed it')).toBeNull();
+  expect(screen.getAllByPlaceholderText('How I completed it').length).toBeGreaterThan(0);
+});

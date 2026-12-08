@@ -153,8 +153,7 @@ export function WorkoutCard({ fields, writer, habit }: DayProps & { habit: Habit
   const t = useTheme();
   return (
     <Card title="Work out" right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
-      <Label>How I completed it</Label>
-      <DayText field={howKey('workout')} label="How I completed it" placeholder="Notes" fields={fields} writer={writer} />
+      <DayText field={howKey('workout')} label="How I completed it" placeholder="How I completed it" fields={fields} writer={writer} />
       <View style={[styles.metrics, { gap: t.space.sm, marginTop: t.space.md }]}>
         <DayNumber field="weight" label="Weight" unit="kg" fields={fields} writer={writer} />
         <DayNumber field="sleep" label="Sleep" unit="h" fields={fields} writer={writer} />
@@ -168,8 +167,7 @@ export function HabitCard({ fields, writer, habit }: DayProps & { habit: Habit }
   const label = habit.howLabel?.trim() || 'How I completed it';
   return (
     <Card title={habit.name} right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
-      <Label>{label}</Label>
-      <DayText field={howKey(habit.id)} label={label} fields={fields} writer={writer} />
+      <DayText field={howKey(habit.id)} label={label} placeholder={label} fields={fields} writer={writer} />
     </Card>
   );
 }
