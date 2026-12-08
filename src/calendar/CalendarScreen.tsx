@@ -1,0 +1,205 @@
+// The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
+// kind filters, a legend of the shown calendars, and the chosen day's panel.
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
+import { AREAS } from '../settings/sharedSettings';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { useTasks } from '../tasks/TasksScreen';
+import { useNewTask } from '../tasks/NewTask';
+import { Button, Chip, Segmented } from '../ui/controls';
+import { GlassCard } from '../ui/glass';
+import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { useNow } from '../ui/useNow';
+import { useTheme } from '../ui/useTheme';
+import { DayPanel } from './DayPanel';
+import { eventDays } from './event';
+import { monthsCovering, useCalendarList, useMonthEvents, type EventsStatus } from './EventsProvider';
+import { dayItems, type DayFilter, type DayItem } from './layout';
+import { MonthView } from './MonthView';
+
+export interface CalendarNav {
+  onOpenTask: (id: string) => void;
+  onOpenEvent: (calendarId: string, eventId: string) => void;
+  onNewEvent: (day: string) => void;
+}
+
+type View_ = 'month' | 'week';
+
+const monthLabel = (day: string) => parseKey(day).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const p2 = (n: number) => String(n).padStart(2, '0');
+
+function statusNote(status: EventsStatus, loadedAt: number | null): string | null {
+  switch (status) {
+    case 'not-set-up':
+      return 'Calendar not connected — see Settings';
+    case 'offline': {
+      if (loadedAt === null) return 'Offline — no events saved on this device';
+      const at = new Date(loadedAt);
+      return `Offline — events from ${p2(at.getHours())}:${p2(at.getMinutes())}`;
+    }
+    case 'google-auth':
+      return 'Google access needs renewing — see Settings';
+    case 'signed-out':
+      return 'Sign in to OneDrive to see events';
+    case 'not-owner':
+      return 'This calendar helper belongs to another account — see Settings';
+    case 'failed':
+      return 'Events could not be loaded';
+    default:
+      return null;
+  }
+}
+
+export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: CalendarNav) {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = width >= SIDEBAR_MIN_WIDTH;
+  const now = useNow(60_000);
+  const today = dayKey(now);
+  const [view, setView] = useState<View_>('month');
+  const [anchor, setAnchor] = useState(today);
+  const [selected, setSelected] = useState(today);
+  const [area, setArea] = useState<string | undefined>();
+  const [showTasks, setShowTasks] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
+  const settings = useSharedSettings();
+  const calendars = useCalendarList();
+  const tasks = useTasks();
+  const newTask = useNewTask();
+
+  const anchorDate = parseKey(anchor);
+  const rows = view === 'month' ? monthGrid(anchorDate.getFullYear(), anchorDate.getMonth()) : [{ week: 0, days: weekDays(anchor) }];
+  const first = rows[0].days[0];
+  const last = rows[rows.length - 1].days[6];
+  const months = useMemo(() => monthsCovering(first, last), [first, last]);
+  const { events: all, status, loadedAt } = useMonthEvents(months);
+
+  const areaOf = useMemo(() => {
+    const byId = new Map(settings.calendars.map((c) => [c.id, c.area]));
+    return (id: string) => byId.get(id);
+  }, [settings.calendars]);
+  const filter: DayFilter = { area, tasks: showTasks, events: showEvents, areaOf };
+  const events = showEvents ? all.filter((e) => !area || areaOf(e.calendarId) === area) : [];
+  const month = anchor.slice(0, 7);
+  const inRange = (e: (typeof all)[number]) =>
+    view === 'month' ? eventDays(e).some((d) => d.startsWith(month)) : eventDays(e).some((d) => d >= first && d <= last);
+  const count = events.filter(inRange).length;
+
+  const itemsOf = (day: string) => dayItems(day, events, tasks, filter);
+  const open = (item: DayItem) => (item.kind === 'event' ? onOpenEvent(item.calendarId ?? '', item.id) : onOpenTask(item.id));
+  const addTask = (day: string) => newTask({ planned: day }, onOpenTask);
+
+  const step = (dir: 1 | -1) => {
+    if (view === 'week') return setAnchor(addDays(anchor, 7 * dir));
+    const d = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + dir, 1);
+    setAnchor(dayKey(d));
+  };
+  const goToday = () => {
+    setAnchor(today);
+    setSelected(today);
+  };
+
+  const shownCalendars = calendars.filter((c) => settings.calendars.find((x) => x.id === c.id)?.show !== false);
+  const note = statusNote(status, loadedAt);
+
+  const grid = (
+    <GlassCard style={{ gap: t.space.sm, flex: wide ? 2 : undefined }}>
+      <MonthView
+        rows={rows}
+        month={view === 'month' ? month : ''}
+        today={today}
+        selected={selected}
+        wide={wide}
+        events={events}
+        itemsOf={itemsOf}
+        onPressDay={setSelected}
+        onAddTask={addTask}
+        onOpen={open}
+      />
+      {shownCalendars.length > 0 && (
+        <View style={styles.legend}>
+          {shownCalendars.map((c) => (
+            <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
+              <View style={[styles.swatch, { backgroundColor: c.color }]} />
+              <Text style={[t.type.small, { color: t.mute }]}>{c.name}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </GlassCard>
+  );
+  const panel = (
+    <View style={{ flex: wide ? 1 : undefined }}>
+      <DayPanel day={selected} items={itemsOf(selected)} now={now} onOpen={open} onAddTask={addTask} onNewEvent={onNewEvent} />
+    </View>
+  );
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+      <View style={[styles.head, { gap: t.space.sm }]}>
+        <View style={{ flexShrink: 1 }}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall }]}>
+            {monthLabel(view === 'month' ? `${month}-01` : anchor)}
+          </Text>
+          <Text style={[t.type.small, { color: t.onWall2 }]}>{count === 1 ? '1 event' : `${count} events`}</Text>
+        </View>
+        <View style={[styles.buttons, { gap: t.space.xs }]}>
+          <Button label="‹" accessibilityLabel="Previous" variant="secondary" onPress={() => step(-1)} />
+          <Button label="Today" variant="secondary" onPress={goToday} />
+          <Button label="›" accessibilityLabel="Next" variant="secondary" onPress={() => step(1)} />
+          <Segmented
+            size="small"
+            accessibilityLabel="View"
+            options={[
+              { value: 'month', label: 'Month' },
+              { value: 'week', label: 'Week' },
+            ]}
+            value={view}
+            onChange={setView}
+          />
+          <Button label="New task" onPress={() => addTask(selected)} />
+        </View>
+      </View>
+
+      {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
+
+      <View style={styles.chips}>
+        {AREAS.map((a) => (
+          <Chip
+            key={a.id}
+            label={a.name}
+            accessibilityLabel={`Only ${a.name}`}
+            selected={area === a.id}
+            onPress={() => setArea(area === a.id ? undefined : a.id)}
+          />
+        ))}
+        <Chip label="Tasks" selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
+        <Chip label="Events" selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
+      </View>
+
+      {wide ? (
+        <View style={[styles.split, { gap: t.space.md }]}>
+          {grid}
+          {panel}
+        </View>
+      ) : (
+        <>
+          {grid}
+          {panel}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, paddingBottom: 48 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
+  buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  split: { flexDirection: 'row', alignItems: 'flex-start' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  swatch: { width: 10, height: 10, borderRadius: 5 },
+});

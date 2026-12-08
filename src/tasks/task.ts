@@ -39,6 +39,9 @@ export interface Task {
   focusMinutes: number;
   focusLast?: string;
   source?: string;
+  /** After Make event: the Google event's id and its calendar (spec 8.5). */
+  eventId?: string;
+  eventCalendar?: string;
   body: string;
   path: string;
 }
@@ -82,6 +85,8 @@ export function toTask(e: IndexEntry): Task {
     focusMinutes: num(f.focusMinutes) ?? 0,
     focusLast: str(f.focusLast),
     source: str(f.source),
+    eventId: str(f.eventId),
+    eventCalendar: str(f.eventCalendar),
     body: e.body,
     path: e.path,
   };

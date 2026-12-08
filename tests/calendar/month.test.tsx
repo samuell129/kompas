@@ -1,0 +1,171 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { CalendarScreen } from '../../src/calendar/CalendarScreen';
+import { clearEventCache, writeMonth } from '../../src/calendar/eventCache';
+import { EventsProvider } from '../../src/calendar/EventsProvider';
+import { HelperError, type HelperClient } from '../../src/calendar/helperClient';
+import type { GoogleEvent } from '../../src/calendar/event';
+import { createDayService } from '../../src/days/days';
+import { createSettingsService } from '../../src/settings/sharedSettings';
+import { addTask, withRecords } from '../tasks/fixtures';
+
+jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }), useFocusEffect: () => undefined }));
+let mockWidth = 1200;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }),
+}));
+
+beforeEach(() => {
+  jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 12, 0) });
+  clearEventCache();
+  mockWidth = 1200;
+});
+afterEach(() => jest.useRealTimers());
+
+const EVENTS: GoogleEvent[] = [
+  {
+    id: 'e1',
+    calendarId: 'A',
+    summary: 'Dentist',
+    start: { dateTime: '2026-12-10T09:00:00+01:00' },
+    end: { dateTime: '2026-12-10T10:00:00+01:00' },
+  },
+  {
+    id: 'e2',
+    calendarId: 'B',
+    summary: 'Standup',
+    start: { dateTime: '2026-12-10T08:00:00+01:00' },
+    end: { dateTime: '2026-12-10T08:30:00+01:00' },
+  },
+  { id: 'e3', calendarId: 'A', summary: 'Trip', start: { date: '2026-12-14' }, end: { date: '2026-12-17' } },
+];
+
+function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
+  return {
+    calendars: jest.fn(async () => [
+      { id: 'A', name: 'Mine', color: '#111111', primary: true },
+      { id: 'B', name: 'Job', color: '#222222', primary: false },
+    ]),
+    events: jest.fn(async () => EVENTS),
+    create: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+    series: jest.fn(),
+    verse: jest.fn(),
+    whoami: jest.fn(),
+    ...over,
+  } as HelperClient;
+}
+
+const nav = { onOpenTask: jest.fn(), onOpenEvent: jest.fn(), onNewEvent: jest.fn() };
+
+async function open(client: HelperClient | null = fakeClient(), ready = '3 events') {
+  const out = await withRecords(
+    async (r, store) => {
+      await createSettingsService(store).update({ calendars: [{ id: 'B', show: true, area: 'work' }] });
+      await createDayService(store).update('2026-12-07', (f) => ({ ...f, 'habit-bible': true }));
+      await addTask(r, 'Call plumber', { planned: '2026-12-10 11:00', area: 'personal' });
+      await addTask(r, 'Send invoice', { planned: '2026-12-10 13:00', area: 'work' });
+      await addTask(r, 'Buy tiles', { planned: '2026-12-10', area: 'personal' });
+    },
+    <EventsProvider client={client}>
+      <CalendarScreen {...nav} />
+    </EventsProvider>,
+  );
+  if (client) await waitFor(() => expect(screen.getByText(ready)).toBeTruthy());
+  return out;
+}
+
+test('header: month, event count, Previous / Today / Next, Month / Week, New task', async () => {
+  await open();
+  expect(screen.getByText('December 2026')).toBeTruthy();
+  for (const name of ['Previous', 'Today', 'Next', 'New task']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Month', selected: true })).toBeTruthy();
+  expect(screen.getByRole('radio', { name: 'Week' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+  expect(await screen.findByText('January 2027')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+  expect(await screen.findByText('December 2026')).toBeTruthy();
+});
+
+test('week numbers, today, holidays and day-file dots', async () => {
+  await open();
+  expect(screen.getByLabelText('Week 49')).toBeTruthy();
+  expect(screen.getByTestId('day-2026-12-08').props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByTestId('day-2026-12-09').props.accessibilityState).toMatchObject({ selected: false });
+  expect(screen.getByText('Štědrý den')).toBeTruthy();
+  expect(screen.getByTestId('day-2026-12-07-file')).toBeTruthy();
+  expect(screen.queryByTestId('day-2026-12-09-file')).toBeNull();
+});
+
+test('more than three items show "+N more"; a multi-day event is one bar', async () => {
+  await open();
+  const cell = within(screen.getByTestId('day-2026-12-10'));
+  expect(cell.getByText('Standup')).toBeTruthy();
+  expect(cell.getByText('+2 more')).toBeTruthy(); // Buy tiles (no time), Standup, Dentist shown; Call plumber and Send invoice folded
+  expect(screen.getAllByTestId('bar-e3')).toHaveLength(1);
+});
+
+test('on a narrow window events are dots', async () => {
+  mockWidth = 390;
+  await open();
+  expect(within(screen.getByTestId('day-2026-12-10')).queryByText('Standup')).toBeNull();
+  expect(screen.getByTestId('day-2026-12-10-dots')).toBeTruthy();
+});
+
+test('pressing a day opens its panel: events, timeline, untimed tasks, habit ring', async () => {
+  await open();
+  await fireEvent.press(screen.getByTestId('day-2026-12-10'));
+  const panel = within(screen.getByTestId('day-panel'));
+  expect(panel.getByText('Thursday 10 December')).toBeTruthy();
+  expect(panel.getByTestId('day-timeline')).toBeTruthy();
+  expect(panel.getAllByText('Dentist').length).toBeGreaterThan(0);
+  expect(panel.getByText('Buy tiles')).toBeTruthy(); // untimed
+  expect(panel.getByTestId('day-ring')).toBeTruthy();
+  expect(panel.queryByTestId('now-line')).toBeNull(); // not today
+  await fireEvent.press(panel.getAllByText('Dentist')[0]);
+  expect(nav.onOpenEvent).toHaveBeenCalledWith('A', 'e1');
+  await fireEvent.press(screen.getByTestId('day-2026-12-08'));
+  expect(within(screen.getByTestId('day-panel')).getByTestId('now-line')).toBeTruthy();
+});
+
+test('+ on a day opens New task with that day planned', async () => {
+  await open();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add task on 2026-12-11' }));
+  expect(await screen.findByLabelText('Planned date')).toBeTruthy();
+  expect(screen.getByLabelText('Planned date').props.value).toBe('2026-12-11');
+});
+
+test('filters: area chips, Tasks and Events switches, and a legend of the shown calendars', async () => {
+  await open();
+  expect(screen.getByTestId('legend-A')).toBeTruthy();
+  expect(screen.getByTestId('legend-B')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
+  const cell = () => within(screen.getByTestId('day-2026-12-10'));
+  expect(cell().getByText('Standup')).toBeTruthy();
+  expect(cell().queryByText('Dentist')).toBeNull();
+  expect(screen.getByText('1 event')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Events' }));
+  expect(screen.getByText('0 events')).toBeTruthy();
+  expect(cell().queryByText('Standup')).toBeNull();
+  expect(cell().getByText('Call plumber')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Tasks' }));
+  expect(cell().queryByText('Call plumber')).toBeNull();
+});
+
+test('offline shows "Offline — events from 11:42" and the cached events', async () => {
+  writeMonth(
+    '2026-12',
+    [{ id: 'old', calendarId: 'A', title: 'Cached thing', start: '2026-12-09', end: '2026-12-09', allDay: true }],
+    new Date(2026, 11, 8, 11, 42).getTime(),
+  );
+  await open(fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('offline'))) }), 'Offline — events from 11:42');
+  expect(screen.getAllByText('Cached thing').length).toBeGreaterThan(0);
+});
+
+test('no helper: tasks and holidays still show, with a note', async () => {
+  await open(null);
+  expect(screen.getByText('Calendar not connected — see Settings')).toBeTruthy();
+  expect(within(screen.getByTestId('day-2026-12-10')).getByText('Call plumber')).toBeTruthy();
+});
