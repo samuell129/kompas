@@ -2,6 +2,7 @@
 // and edits Google Calendar for Kompas and fetches the verse of the day.
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
+import { createGoogleRoute } from './google';
 import { createOwnerCheck, driveOf } from './owner';
 
 export type { Env } from './env';
@@ -48,5 +49,5 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler();
+const handle = createHandler({ routes: [createGoogleRoute()] });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };
