@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
+import { useWebAppInsets } from './webAppInsets';
 
 export const SIDEBAR_MIN_WIDTH = 861;
 
@@ -36,6 +37,7 @@ function Icon({ route, color, size }: { route: string; color: string; size: numb
 export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }: TabBarProps & { wide: boolean }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const extra = useWebAppInsets();
 
   const all = state.routes.map((route, index) => {
     const focused = state.index === index;
@@ -86,7 +88,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
 
   return (
     <GlassCard
-      style={[styles.bottom, { borderRadius: 0, paddingBottom: Math.max(insets.bottom, 6), borderTopColor: t.line }]}>
+      style={[styles.bottom, { borderRadius: 0, paddingBottom: Math.max(insets.bottom, extra.bottom, 6), borderTopColor: t.line }]}>
       <View style={styles.bottomRow}>
         {items.map(({ route, focused, label, onPress }) => (
           <Pressable
