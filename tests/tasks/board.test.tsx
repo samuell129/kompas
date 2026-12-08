@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { columnAt, statusForColumn } from '../../src/tasks/drag';
+import { columnAt, DragState, statusForColumn } from '../../src/tasks/drag';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
 import { addTask, fieldsOf, withRecords } from './fixtures';
 
@@ -75,4 +75,24 @@ test('the Board/List choice is remembered', async () => {
   expect(screen.getByTestId('column-todo')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'List' }));
   expect(screen.queryByTestId('column-todo')).toBeNull();
+});
+
+test('a still hold then lift ends the drag, so page scrolling comes back (final review I-3)', () => {
+  const s = new DragState();
+  const end = jest.fn();
+  s.end = end;
+  s.armed = true; // the hold timer fired and lifted the card
+  s.active = true;
+  s.cancelHold(); // the finger lifted without moving: the pan responder never took over
+  expect(end).toHaveBeenCalledTimes(1);
+});
+
+test('a lift during a real drag is left to the pan responder', () => {
+  const s = new DragState();
+  const end = jest.fn();
+  s.end = end;
+  s.active = true;
+  s.granted = true;
+  s.cancelHold();
+  expect(end).not.toHaveBeenCalled();
 });

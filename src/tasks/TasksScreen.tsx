@@ -7,6 +7,7 @@ import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { Card } from '../ui/Card';
+import { ConflictBanner } from '../ui/ConflictBanner';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { Surface } from '../ui/glass';
 import { useNow } from '../ui/useNow';
@@ -121,6 +122,8 @@ export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }
         />
         <Button label="New task" onPress={() => newTask({ area, project }, onOpenTask)} />
       </View>
+
+      <ConflictBanner />
 
       <View style={[styles.tiles, { gap: t.space.sm }]}>
         <Tile label="Open" value={counts.open} />

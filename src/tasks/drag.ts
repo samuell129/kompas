@@ -26,3 +26,29 @@ export const COLUMNS: { key: Column; title: string }[] = [
   { key: 'waiting', title: 'Waiting' },
   { key: 'done', title: 'Done' },
 ];
+
+/**
+ * One card's drag bookkeeping, kept outside React state (it changes on every touch). `begin` and
+ * `end` are set by the card. Touch: a hold arms the drag (`armed`), `begin` lifts the card
+ * (`active`), and the pan responder takes over (`granted`) only once the finger moves.
+ */
+export class DragState {
+  armed = false;
+  active = false;
+  granted = false;
+  timer: ReturnType<typeof setTimeout> | null = null;
+  rects: ColumnRect[] = [];
+  begin: () => Promise<void> = async () => undefined;
+  end: (x?: number, y?: number) => void = () => undefined;
+
+  /**
+   * The finger lifted. Before the hold ended it is a tap: forget the hold. After the hold, but with
+   * no move, the pan responder never took over and will not end the drag, so end it here (it puts
+   * the card down and lets the page scroll again).
+   */
+  cancelHold() {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if ((this.active || this.armed) && !this.granted) this.end();
+  }
+}

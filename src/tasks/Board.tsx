@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, PanResponder, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Surface } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { COLUMNS, columnAt, type ColumnRect } from './drag';
+import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
 import { TaskRow } from './TaskRow';
 import { boardColumn, doneRecently, type Column, type Task } from './task';
 
@@ -30,15 +30,6 @@ function lockTouchScroll(on: boolean) {
   }
 }
 lockTouchScroll.undo = undefined as undefined | (() => void);
-
-class DragState {
-  armed = false;
-  active = false;
-  timer: ReturnType<typeof setTimeout> | null = null;
-  rects: ColumnRect[] = [];
-  begin: () => Promise<void> = async () => undefined;
-  end: (x?: number, y?: number) => void = () => undefined;
-}
 
 type Props = {
   tasks: Task[];
@@ -86,6 +77,7 @@ function Card({
       if (col && col !== column) props.onMove(task, col);
     }
     s.active = false;
+    s.granted = false;
     setDragging(false);
     onDragging(false);
     lockTouchScroll(false);
@@ -126,6 +118,9 @@ function Card({
         }
         return false;
       },
+      onPanResponderGrant: () => {
+        drag.granted = true;
+      },
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
       onPanResponderRelease: (_e, g) => drag.end(g.moveX, g.moveY),
@@ -133,14 +128,16 @@ function Card({
     }),
   );
 
-  // A tap (finger lifted before the hold ends) is not a drag.
-  const cancelHold = () => {
-    const s = drag;
-    if (!s.active && s.timer) {
-      clearTimeout(s.timer);
-      s.timer = null;
-    }
-  };
+  const cancelHold = () => drag.cancelHold();
+  // A card removed mid-drag (it moved column on another device) must not leave the page unscrollable.
+  useEffect(
+    () => () => {
+      if (drag.active) lockTouchScroll(false);
+    },
+    // drag is the same object for the card's whole life.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const others = COLUMNS.filter((c) => c.key !== column);
   const waitsFor = task.dependsOn

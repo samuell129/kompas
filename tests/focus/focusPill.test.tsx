@@ -1,5 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native';
-import { FocusPill } from '../../src/focus/FocusPill';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { FocusPill, TOAST_ABOVE_PILL } from '../../src/focus/FocusPill';
+import { start } from '../../src/focus/focus';
+import { UndoToast } from '../../src/ui/UndoToast';
 import { FocusProvider, focusStorage } from '../../src/focus/FocusProvider';
 import { TaskRow } from '../../src/tasks/TaskRow';
 import { toTask } from '../../src/tasks/task';
@@ -92,4 +94,48 @@ test('starting another timer stops the first and adds its minutes', async () => 
   expect(screen.getByLabelText('Open focus task Call bank')).toBeTruthy();
   await screen.findByLabelText('Focus on Write report');
   expect((await fieldsOf(store, a)).focusMinutes).toBe(4);
+});
+
+test('the Undo toast sits above the focus pill while a timer runs (final review I-5)', async () => {
+  focusStorage.save(start('x', 'Write report', clock));
+  await withRecords(async () => undefined, (
+    <FocusProvider now={now}>
+      <UndoToast message="Task deleted" onUndo={() => undefined} onDone={() => undefined} />
+    </FocusProvider>
+  ));
+  expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom: TOAST_ABOVE_PILL });
+});
+
+test('without a timer the Undo toast keeps its place', async () => {
+  await withRecords(async () => undefined, (
+    <FocusProvider now={now}>
+      <UndoToast message="Task deleted" onUndo={() => undefined} onDone={() => undefined} />
+    </FocusProvider>
+  ));
+  expect(screen.getByTestId('undo-toast')).toHaveStyle({ bottom: 110 });
+});
+
+test('two tabs: Stop in one, then Stop in the other adds the minutes once (final review I-6)', async () => {
+  let id = '';
+  const tab = (
+    <FocusProvider now={now}>
+      <FocusPill onOpen={() => undefined} />
+    </FocusProvider>
+  );
+  const { store } = await withRecords(async (r) => {
+    id = await addTask(r, 'Write report');
+    focusStorage.save(start(id, 'Write report', clock)); // both tabs load this timer
+  }, (
+    <>
+      {tab}
+      {tab}
+    </>
+  ));
+  clock += 6 * MIN;
+  const [stopA, stopB] = screen.getAllByLabelText('Stop');
+  await fireEvent.press(stopA);
+  await fireEvent.press(stopB);
+  await waitFor(async () => expect((await fieldsOf(store, id)).focusMinutes).toBe(6));
+  await new Promise((r) => setTimeout(r, 50));
+  expect((await fieldsOf(store, id)).focusMinutes).toBe(6);
 });

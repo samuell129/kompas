@@ -3,9 +3,13 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from './useTheme';
+import { useFocus } from '../focus/FocusProvider';
+import { TOAST_ABOVE_PILL } from '../focus/FocusPill';
 
 export function UndoToast({ message, onUndo, onDone, ms = 5000 }: { message: string; onUndo: () => void; onDone: () => void; ms?: number }) {
   const t = useTheme();
+  // A running focus timer's pill floats where the toast would be: move the toast above it, so Undo stays reachable.
+  const pill = !!useFocus()?.state;
   const settled = useRef(false);
   const done = useRef(onDone);
   useEffect(() => {
@@ -28,7 +32,7 @@ export function UndoToast({ message, onUndo, onDone, ms = 5000 }: { message: str
   };
 
   return (
-    <View pointerEvents="box-none" style={styles.wrap}>
+    <View testID="undo-toast" pointerEvents="box-none" style={[styles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
       <View accessibilityRole="alert" style={[styles.toast, { backgroundColor: t.dark ? '#f5f5f7' : '#1d1d1f' }]}>
         <Text style={[styles.text, { color: t.dark ? '#1d1d1f' : '#f5f5f7' }]} numberOfLines={1}>
           {message}

@@ -57,13 +57,18 @@ export function durationLabel(minutes: number): string {
 const str = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
+/** The checklist as stored in a file (anything unreadable is skipped). */
+export const checklistOf = (v: unknown): ChecklistItem[] =>
+  Array.isArray(v)
+    ? v.filter((c): c is Record<string, unknown> => typeof c === 'object' && c !== null).map((c) => ({ text: String(c.text ?? ''), done: c.done === true }))
+    : [];
+
+/** The dependency ids as stored in a file. */
+export const dependsOnOf = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+
 export function toTask(e: IndexEntry): Task {
   const f = e.fields;
-  const checklist = Array.isArray(f.checklist)
-    ? f.checklist
-        .filter((c): c is Record<string, unknown> => typeof c === 'object' && c !== null)
-        .map((c) => ({ text: String(c.text ?? ''), done: c.done === true }))
-    : [];
+  const checklist = checklistOf(f.checklist);
   return {
     id: String(f.id ?? e.path),
     title: str(f.title) ?? '(untitled)',
@@ -76,7 +81,7 @@ export function toTask(e: IndexEntry): Task {
     completed: str(f.completed),
     project: str(f.project),
     linked: str(f.linked),
-    dependsOn: Array.isArray(f.dependsOn) ? f.dependsOn.map(String) : [],
+    dependsOn: dependsOnOf(f.dependsOn),
     checklist,
     focusMinutes: num(f.focusMinutes) ?? 0,
     focusLast: str(f.focusLast),

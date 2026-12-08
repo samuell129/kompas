@@ -8,6 +8,7 @@ import { dayScore } from '../days/dayFields';
 import { dayPath } from '../days/days';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
+import { isConflictCopy } from '../records/useRecords';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from '../ui/appearance';
@@ -74,9 +75,9 @@ export function HabitsHomeCard({ todayKey }: { todayKey: string }) {
 
 export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const t = useTheme();
-  const tasks = useIndex((ix) => ix.inFolder('tasks')).filter(isOpen).length;
+  const tasks = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e)).length;
   // Projects on hold are not counted as active (status: active | on hold | done).
-  const projects = useIndex((ix) => ix.inFolder('projects')).filter((e) => (e.fields.status ?? 'active') === 'active').length;
+  const projects = useIndex((ix) => ix.inFolder('projects')).filter((e) => (e.fields.status ?? 'active') === 'active' && !isConflictCopy(e)).length;
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
   return (
     <Card title="Ongoing" foldKey="home.ongoing">

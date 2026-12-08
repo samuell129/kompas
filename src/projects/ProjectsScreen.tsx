@@ -10,6 +10,7 @@ import { AreaPicture, whenLabel } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { isOverdue, type Task } from '../tasks/task';
 import { Card } from '../ui/Card';
+import { ConflictBanner } from '../ui/ConflictBanner';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -63,6 +64,8 @@ export function ProjectsScreen({ onOpenProject, onOpenTask }: Nav) {
         </Text>
         {!adding && <Button label="New project" onPress={() => setAdding(true)} />}
       </View>
+
+      <ConflictBanner />
 
       {adding && (
         <NewProject

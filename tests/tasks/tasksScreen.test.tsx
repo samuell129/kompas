@@ -87,3 +87,12 @@ test('Quick tasks and To buy cards are at the bottom', async () => {
   expect(screen.getByTestId('list-quick-tasks')).toBeTruthy();
   expect(screen.getByTestId('list-to-buy')).toBeTruthy();
 });
+
+test('a conflict copy of a task is not listed as a second task (final review I-7)', async () => {
+  await withRecords(async (r) => {
+    const id = await addTask(r, 'Order parts', { due: '2026-12-10' });
+    await addTask(r, 'Order parts', { due: '2026-12-10', conflictOf: id });
+  }, <TasksScreen onOpenTask={onOpen} />);
+  await waitFor(() => expect(screen.getAllByText('Order parts')).toHaveLength(1));
+  expect(screen.getByLabelText('Open: 1')).toBeTruthy();
+});

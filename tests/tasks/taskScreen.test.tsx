@@ -113,3 +113,31 @@ test('Delete then Undo keeps the file; Delete and waiting 5 s removes it', async
   await waitFor(async () => expect(await fieldsOf(store, id)).toEqual({}));
   expect(nav.onBack).toHaveBeenCalled();
 });
+
+test('a pause after a space keeps the space in the title box (final review I-1)', async () => {
+  const { store, id } = await open((r) => addTask(r, 'Old title'));
+  const box = screen.getByLabelText('Title');
+  await fireEvent(box, 'focus');
+  await fireEvent.changeText(box, 'Buy ');
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 600));
+  });
+  await waitFor(async () => expect((await fieldsOf(store, id)).title).toBe('Buy'));
+  expect(screen.getByLabelText('Title').props.value).toBe('Buy ');
+});
+
+test('two quick checklist ticks are both kept (final review I-4)', async () => {
+  const { store, id } = await open((r) =>
+    addTask(r, 'Order parts', { checklist: [{ text: 'Hinges', done: false }, { text: 'Screws', done: false }] }),
+  );
+  const a = screen.getByRole('checkbox', { name: 'Hinges' });
+  const b = screen.getByRole('checkbox', { name: 'Screws' });
+  // The second tap comes before the first one's save has reached the screen.
+  await Promise.all([fireEvent.press(a), fireEvent.press(b)]);
+  await waitFor(async () =>
+    expect((await fieldsOf(store, id)).checklist).toEqual([
+      { text: 'Hinges', done: true },
+      { text: 'Screws', done: true },
+    ]),
+  );
+});

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ProjectsScreen } from '../../src/projects/ProjectsScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
 
@@ -36,4 +36,13 @@ test('New project "Kitchen" with area Personal creates projects/kitchen.md, stat
   const f = await fieldsOf(store, id);
   expect(f).toMatchObject({ type: 'project', name: 'Kitchen', status: 'active', area: 'personal' });
   expect(typeof f.start).toBe('string');
+});
+
+test('a conflict copy of a project is not listed as a second project (final review I-7)', async () => {
+  await withRecords(async (r) => {
+    const id = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
+    await r.create('projects', 'project', 'Kitchen copy', { name: 'Kitchen', status: 'active', conflictOf: id });
+  }, ui);
+  await waitFor(() => expect(screen.getAllByText('Kitchen')).toHaveLength(1));
+  expect(screen.getByText('1 active · 0 open tasks · 0 overdue')).toBeTruthy();
 });

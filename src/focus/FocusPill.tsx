@@ -8,6 +8,10 @@ import { useTheme } from '../ui/useTheme';
 import { clock, remaining } from './focus';
 import { useFocus } from './FocusProvider';
 
+/** Where the pill sits on a phone (above the tab bar), and where the Undo toast moves while it shows. */
+export const PILL_BOTTOM = 100;
+export const TOAST_ABOVE_PILL = 164;
+
 export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
   const t = useTheme();
   const focus = useFocus();
@@ -32,7 +36,7 @@ export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
   );
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: wide ? 20 : 100 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: wide ? 20 : PILL_BOTTOM }]}>
       <View style={[styles.pill, { backgroundColor: t.paper, gap: t.space.xs }]}>
         <Pressable
           accessibilityRole="button"

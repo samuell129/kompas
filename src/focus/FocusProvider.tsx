@@ -11,6 +11,9 @@ import { withStatus } from '../tasks/task';
 import { minutesToAdd, pause, remaining, resume, shift, start, type FocusState } from './focus';
 
 const KEY = 'kompas.focus';
+
+/** The same timer (not just the same task): it was started at the same moment. */
+const sameTimer = (a: FocusState, b: FocusState) => !!a && !!b && a.taskId === b.taskId && a.since === b.since;
 const onWeb = () => Platform.OS === 'web' && typeof localStorage !== 'undefined';
 let memory: FocusState = null;
 
@@ -67,8 +70,15 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
 
   const finish = useCallback(
     (done: boolean) => {
-      const s = current.current;
-      if (!s) return;
+      // Another tab may have ended this timer already (or started a new one): the stored copy decides,
+      // so the minutes are added once however many tabs are open.
+      const stored = focusStorage.load();
+      const s = sameTimer(stored, current.current) ? stored : null;
+      if (!s) {
+        current.current = stored;
+        setState(stored);
+        return;
+      }
       const at = now();
       set(null);
       const minutes = minutesToAdd(s, at);
@@ -87,6 +97,20 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
     },
     [now, records, set],
   );
+
+  // Another tab started, paused or stopped the timer: follow it.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEY && e.key !== null) return;
+      const s = focusStorage.load();
+      current.current = s;
+      setState(s);
+      setTime(now());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [now]);
 
   // While it runs: move the clock every second, and end the timer when the time is up.
   const running = state !== null && state.endsAt !== null;

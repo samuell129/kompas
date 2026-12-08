@@ -18,9 +18,13 @@ export interface TimelineData {
   milestones: { name: string; date: string; done: boolean }[];
   /** `from` must be finished before `to` can start (`to` depends on `from`). */
   arrows: { from: string; to: string }[];
+  /** True when some date lies beyond MAX_DAYS and was left out of the drawing. */
+  clipped?: boolean;
 }
 
 const PAD_DAYS = 2;
+/** The longest range drawn (a mistyped year would otherwise draw thousands of columns). */
+export const MAX_DAYS = 400;
 
 /** The day a task's planned time plus its duration ends on ("2026-12-20 23:00" + 2 h → 2026-12-21). */
 function endDay(planned: string, duration?: number): string {
@@ -60,10 +64,8 @@ export function timelineRows(p: Project, tasks: Task[], now: Date): TimelineData
     ...(p.start ? [dateOf(p.start)] : []),
     ...(p.due ? [dateOf(p.due)] : []),
   ].sort();
-  return {
-    range: { from: addDays(days[0], -PAD_DAYS), to: addDays(days[days.length - 1], PAD_DAYS) },
-    rows,
-    milestones,
-    arrows,
-  };
+  const from = addDays(days[0], -PAD_DAYS);
+  const wanted = addDays(days[days.length - 1], PAD_DAYS);
+  const last = addDays(from, MAX_DAYS - 1);
+  return { range: { from, to: wanted > last ? last : wanted }, rows, milestones, arrows, clipped: wanted > last };
 }

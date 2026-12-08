@@ -17,7 +17,7 @@ import { TickCircle } from '../ui/HabitRows';
 import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
-import { blocks, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type ChecklistItem, type Task } from './task';
+import { blocks, checklistOf, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type ChecklistItem, type Task } from './task';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -39,15 +39,28 @@ type Nav = {
   onOpenRecord: (e: IndexEntry) => void;
 };
 
-/** A typed box that follows a value saved elsewhere until the owner types in it. */
-export function useTyped(value: string): [string, (v: string) => void] {
+/**
+ * A typed box that follows a value saved elsewhere (this screen's own save, another device), except
+ * while it has focus: then what is typed wins, so a save coming back mid-typing never takes away
+ * a space or a letter. Pass `guard` to the box (onFocus / onBlur).
+ */
+export function useTyped(value: string): [string, (v: string) => void, { onFocus: () => void; onBlur: () => void }] {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
-  if (value !== seen) {
+  const [focused, setFocused] = useState(false);
+  if (value !== seen && !focused) {
     setSeen(value);
     setText(value);
   }
-  return [text, setText];
+  const guard = {
+    onFocus: () => setFocused(true),
+    // Leaving the box keeps what was typed (its save may still be on the way).
+    onBlur: () => {
+      setFocused(false);
+      setSeen(value);
+    },
+  };
+  return [text, setText, guard];
 }
 
 export function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
@@ -84,8 +97,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
   const byId = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
   const linked = useRecordById(task.linked);
 
-  const [title, setTitle] = useTyped(task.title);
-  const [description, setDescription] = useTyped(task.body);
+  const [title, setTitle, titleGuard] = useTyped(task.title);
+  const [description, setDescription, descriptionGuard] = useTyped(task.body);
   const [newItem, setNewItem] = useState('');
   const [loopError, setLoopError] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -104,7 +117,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
 
   const done = task.status === 'done';
   const setChecklist = (fn: (items: ChecklistItem[]) => ChecklistItem[]) =>
-    writer.change((f) => ({ ...f, checklist: fn(task.checklist) }));
+    writer.change((f) => ({ ...f, checklist: fn(checklistOf(f.checklist)) })); // the file's latest list, not the one on screen
 
   const addItem = () => {
     const text = newItem.trim();
@@ -120,7 +133,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
       return;
     }
     setLoopError(false);
-    if (!task.dependsOn.includes(depId)) void writer.change((f) => ({ ...f, dependsOn: [...task.dependsOn, depId] }));
+    if (!task.dependsOn.includes(depId)) void writer.change((f) => ({ ...f, dependsOn: [...dependsOnOf(f.dependsOn).filter((x) => x !== depId), depId] }));
   };
 
   const ticked = task.checklist.filter((c) => c.done).length;
@@ -146,7 +159,11 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
               setTitle(v);
               if (v.trim()) writer.type('title', v.trim()); // an emptied title is not saved
             }}
-            onBlur={() => !title.trim() && setTitle(task.title)}
+            onFocus={titleGuard.onFocus}
+            onBlur={() => {
+              titleGuard.onBlur();
+              setTitle(title.trim() || task.title);
+            }}
             containerStyle={{ flex: 1 }}
             style={styles.title}
           />
@@ -193,6 +210,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
             placeholder="Details, links, notes"
             multiline
             value={description}
+            onFocus={descriptionGuard.onFocus}
+            onBlur={descriptionGuard.onBlur}
             onChangeText={(v) => {
               setDescription(v);
               writer.typeBody(v);
@@ -269,7 +288,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${dep.title}`}
                   hitSlop={8}
-                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: task.dependsOn.filter((x) => x !== depId) }))}>
+                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: dependsOnOf(f.dependsOn).filter((x) => x !== depId) }))}>
                   <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
                 </Pressable>
               </View>
@@ -328,8 +347,9 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
 
 export function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
   const t = useTheme();
-  const [text, setText] = useTyped(value);
+  const [text, setText, guard] = useTyped(value);
   const commit = () => {
+    guard.onBlur();
     const next = text.trim();
     if (next && next !== value) onSave(next);
     else setText(value);
@@ -339,6 +359,7 @@ export function ChecklistText({ value, onSave }: { value: string; onSave: (text:
       accessibilityLabel={`Edit ${value}`}
       value={text}
       onChangeText={setText}
+      onFocus={guard.onFocus}
       onBlur={commit}
       onSubmitEditing={commit}
       containerStyle={{ flex: 1 }}

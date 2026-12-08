@@ -77,9 +77,9 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
   const mine = tasksOf(p, all);
   const progress = projectProgress(p, all);
 
-  const [name, setName] = useTyped(p.name);
-  const [goal, setGoal] = useTyped(p.goal ?? '');
-  const [notes, setNotes] = useTyped(p.body);
+  const [name, setName, nameGuard] = useTyped(p.name);
+  const [goal, setGoal, goalGuard] = useTyped(p.goal ?? '');
+  const [notes, setNotes, notesGuard] = useTyped(p.body);
 
   const setMilestones = (fn: (items: Milestone[]) => Milestone[]) => writer.change((f) => ({ ...f, milestones: fn(milestonesOf(f.milestones)) }));
   const setBudget = (fn: (items: BudgetItem[]) => BudgetItem[]) => writer.change((f) => ({ ...f, budget: fn(budgetOf(f.budget)) }));
@@ -95,7 +95,11 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
             setName(v);
             if (v.trim()) writer.type('name', v.trim()); // an emptied name is not saved
           }}
-          onBlur={() => !name.trim() && setName(p.name)}
+          onFocus={nameGuard.onFocus}
+          onBlur={() => {
+            nameGuard.onBlur();
+            setName(name.trim() || p.name);
+          }}
           containerStyle={{ flex: 1 }}
           style={styles.name}
         />
@@ -128,6 +132,8 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
           placeholder="What does done look like?"
           multiline
           value={goal}
+          onFocus={goalGuard.onFocus}
+          onBlur={goalGuard.onBlur}
           onChangeText={(v) => {
             setGoal(v);
             writer.type('goal', v);
@@ -169,6 +175,8 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
           placeholder="Notes"
           multiline
           value={notes}
+          onFocus={notesGuard.onFocus}
+          onBlur={notesGuard.onBlur}
           onChangeText={(v) => {
             setNotes(v);
             writer.typeBody(v);
@@ -183,8 +191,9 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
 /** A typed date ("YYYY-MM-DD") saved when the box is left; an empty box clears it, a wrong one goes back. */
 function DateText({ label, value, onSave }: { label: string; value?: string; onSave: (date: string | undefined) => void }) {
   const t = useTheme();
-  const [text, setText] = useTyped(value ?? '');
+  const [text, setText, guard] = useTyped(value ?? '');
   const commit = () => {
+    guard.onBlur();
     const next = text.trim();
     if (next === (value ?? '')) return;
     if (!next) onSave(undefined);
@@ -197,6 +206,7 @@ function DateText({ label, value, onSave }: { label: string; value?: string; onS
       placeholder="YYYY-MM-DD"
       value={text}
       onChangeText={setText}
+      onFocus={guard.onFocus}
       onBlur={commit}
       onSubmitEditing={commit}
       containerStyle={{ width: 130 }}
@@ -325,8 +335,9 @@ function Budget({ items, currency, change }: { items: BudgetItem[]; currency: st
 }
 
 function PriceText({ label, value, parse, onSave }: { label: string; value: number; parse: (v: string) => number; onSave: (n: number) => void }) {
-  const [text, setText] = useTyped(String(value));
+  const [text, setText, guard] = useTyped(String(value));
   const commit = () => {
+    guard.onBlur();
     const n = parse(text);
     if (text.trim() && Number.isFinite(n) && n !== value) onSave(n);
     else setText(String(value));
@@ -337,6 +348,7 @@ function PriceText({ label, value, parse, onSave }: { label: string; value: numb
       keyboardType="decimal-pad"
       value={text}
       onChangeText={setText}
+      onFocus={guard.onFocus}
       onBlur={commit}
       onSubmitEditing={commit}
       containerStyle={{ width: 100 }}

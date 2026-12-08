@@ -14,12 +14,14 @@ export type FocusState = {
   startedAt: number;
   ranMs: number;
   addedMs: number;
+  /** When it was started; never changes, so it tells this timer from a later one on the same task. */
+  since: number;
 } | null;
 
 type Running = NonNullable<FocusState>;
 
 export function start(taskId: string, title: string, now: number): Running {
-  return { taskId, title, endsAt: now + FOCUS_MS, leftMs: FOCUS_MS, startedAt: now, ranMs: 0, addedMs: 0 };
+  return { taskId, title, endsAt: now + FOCUS_MS, leftMs: FOCUS_MS, startedAt: now, ranMs: 0, addedMs: 0, since: now };
 }
 
 /** Milliseconds left (0 once it has run out). */

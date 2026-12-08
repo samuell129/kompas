@@ -107,6 +107,9 @@ describe('home counts', () => {
     await records.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
     await records.create('projects', 'project', 'Garden', { name: 'Garden', status: 'on hold' });
     await records.create('projects', 'project', 'Old', { name: 'Old', status: 'done' });
+    // Conflict copies are not counted (final review I-7).
+    await records.create('tasks', 'task', 'A copy', { title: 'A', status: 'open', conflictOf: 'x' });
+    await records.create('projects', 'project', 'Kitchen copy', { name: 'Kitchen', status: 'active', conflictOf: 'y' });
     await render(
       <NotesProvider value={{ store, service, records }}>
         <HomeScreen />
