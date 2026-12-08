@@ -1,0 +1,85 @@
+import { parse, stringify } from 'yaml';
+import { mergeNote } from '../../src/sync/merge';
+
+const fm = (fields: Record<string, unknown>, body = '') => `---\n${stringify(fields)}---\n${body}`;
+function fields(text: string): Record<string, unknown> {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
+  return m ? parse(m[1]) : {};
+}
+function merged(r: ReturnType<typeof mergeNote>): string {
+  if (!r.ok) throw new Error('expected a merge');
+  return r.content;
+}
+const bodyOf = (text: string) => text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+
+describe('mergeNote', () => {
+  test('a field changed only locally and another only remotely: both kept', () => {
+    const base = fm({ id: 'x', type: 'day', habits: {} });
+    const local = fm({ id: 'x', type: 'day', habits: {}, weight: 80 });
+    const remote = fm({ id: 'x', type: 'day', habits: {}, sleep: 7 });
+    expect(fields(merged(mergeNote(base, local, remote)))).toMatchObject({ weight: 80, sleep: 7 });
+  });
+
+  test('same field changed to the same value on both sides: ok', () => {
+    const r = mergeNote(fm({ id: 'x' }), fm({ id: 'x', weight: 80 }), fm({ id: 'x', weight: 80 }));
+    expect(fields(merged(r)).weight).toBe(80);
+  });
+
+  test('same field changed to different values: not ok', () => {
+    expect(mergeNote(fm({ id: 'x', w: 1 }), fm({ id: 'x', w: 2 }), fm({ id: 'x', w: 3 })).ok).toBe(false);
+  });
+
+  test('a field removed on one side and untouched on the other: removed', () => {
+    const r = mergeNote(fm({ id: 'x', w: 1, s: 2 }), fm({ id: 'x', s: 2 }), fm({ id: 'x', w: 1, s: 2 }));
+    expect(fields(merged(r))).toEqual({ id: 'x', s: 2 });
+  });
+
+  test('list fields compare as one value', () => {
+    const base = fm({ id: 'x', items: ['a'] });
+    expect(mergeNote(base, fm({ id: 'x', items: ['a', 'b'] }), fm({ id: 'x', items: ['a', 'c'] })).ok).toBe(false);
+    const r = mergeNote(base, fm({ id: 'x', items: ['a', 'b'] }), fm({ id: 'x', items: ['a'] }));
+    expect(fields(merged(r)).items).toEqual(['a', 'b']);
+  });
+
+  test('body changed on one side only: that body wins', () => {
+    const r = mergeNote(fm({ id: 'x' }, 'old'), fm({ id: 'x' }, 'old'), fm({ id: 'x' }, 'new'));
+    expect(bodyOf(merged(r))).toBe('new');
+    const r2 = mergeNote(fm({ id: 'x' }, 'old'), fm({ id: 'x' }, 'mine'), fm({ id: 'x' }, 'old'));
+    expect(bodyOf(merged(r2))).toBe('mine');
+  });
+
+  test('body changed on both sides: not ok', () => {
+    expect(mergeNote(fm({ id: 'x' }, 'old'), fm({ id: 'x' }, 'a'), fm({ id: 'x' }, 'b')).ok).toBe(false);
+  });
+
+  test('only updated differs on both sides: ok, the later updated wins', () => {
+    const base = fm({ id: 'x', updated: '2026-12-08T08:00:00.000Z' }, 'a');
+    const local = fm({ id: 'x', updated: '2026-12-08T09:00:00.000Z' }, 'a');
+    const remote = fm({ id: 'x', updated: '2026-12-08T10:00:00.000Z' }, 'a');
+    expect(fields(merged(mergeNote(base, local, remote))).updated).toBe('2026-12-08T10:00:00.000Z');
+    expect(fields(merged(mergeNote(base, remote, local))).updated).toBe('2026-12-08T10:00:00.000Z');
+  });
+
+  test('no base: two new files with different ids and fields merge; remote id and created win', () => {
+    const local = fm({ id: 'L', type: 'day', created: '2026-12-08T07:00:00.000Z', weight: 80 });
+    const remote = fm({ id: 'R', type: 'day', created: '2026-12-08T06:00:00.000Z', sleep: 7 });
+    expect(fields(merged(mergeNote(null, local, remote)))).toMatchObject({
+      id: 'R', type: 'day', created: '2026-12-08T06:00:00.000Z', weight: 80, sleep: 7,
+    });
+  });
+
+  test('no base: both set the same field differently: not ok', () => {
+    expect(mergeNote(null, fm({ id: 'L', w: 1 }), fm({ id: 'R', w: 2 })).ok).toBe(false);
+  });
+
+  test('either side without parseable frontmatter: not ok', () => {
+    expect(mergeNote(null, 'plain text', fm({ id: 'R' })).ok).toBe(false);
+    expect(mergeNote(fm({ id: 'x' }), fm({ id: 'x' }), '---\n: : bad\n---\n').ok).toBe(false);
+    expect(mergeNote('no frontmatter', fm({ id: 'x' }), fm({ id: 'x' })).ok).toBe(false);
+  });
+
+  test('tags merge like any other field', () => {
+    const r = mergeNote(fm({ id: 'x', tags: ['a'] }), fm({ id: 'x', tags: ['a', 'b'] }), fm({ id: 'x', tags: ['a'], w: 1 }));
+    expect(fields(merged(r))).toMatchObject({ tags: ['a', 'b'], w: 1 });
+  });
+});

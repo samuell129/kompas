@@ -39,3 +39,14 @@ describe('note format', () => {
     expect(p.body).toBe(text);
   });
 });
+
+test('parseNote keeps an unknown type such as day', () => {
+  const p = parseNote('---\nid: a\ntype: day\n---\n');
+  expect(p.type).toBe('day');
+  expect(serializeNote(p)).toContain('type: day');
+});
+
+test('parseNote falls back to note when type is missing or not a string', () => {
+  expect(parseNote('---\nid: a\n---\n').type).toBe('note');
+  expect(parseNote('---\nid: a\ntype: 5\n---\n').type).toBe('note');
+});

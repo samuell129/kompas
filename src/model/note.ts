@@ -43,7 +43,7 @@ export function parseNote(text: string): ParsedNote {
   for (const k of Object.keys(d)) if (!KNOWN.includes(k)) extra[k] = d[k];
   return {
     id: str(d.id),
-    type: d.type === 'idea' ? 'idea' : 'note',
+    type: typeof d.type === 'string' && d.type ? d.type : 'note',
     created: str(d.created),
     updated: str(d.updated),
     tags: Array.isArray(d.tags) ? d.tags.map(String) : [],

@@ -1,4 +1,5 @@
-export type NoteType = 'note' | 'idea';
+// Known types plus any other string a file carries (day, settings, task…): an unknown type is kept, never turned into 'note'.
+export type NoteType = 'note' | 'idea' | 'day' | 'settings' | (string & {});
 
 export interface ParsedNote {
   id: string | null;
