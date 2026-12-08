@@ -1,0 +1,54 @@
+// Reading and writing a file whose path is its identity (a day file, the shared settings).
+// Both devices write the same path; the sync engine merges them (src/model/paths.ts).
+import type { Store } from '../store/types';
+import type { FileRecord } from './types';
+import { withStoreLock } from '../store/lock';
+import { newUlid, parseNote, serializeNote } from './note';
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The live record at `path` (case-insensitive), or null. */
+export async function findByPath(store: Store, path: string): Promise<FileRecord | null> {
+  const key = path.toLowerCase();
+  return (await store.getAll()).find((r) => !r.deleted && r.path.toLowerCase() === key) ?? null;
+}
+
+/**
+ * Changes the file's own fields (everything but id/type/created/updated/tags). The file is created
+ * at exactly `path` the first time a change sets something; a change that returns the same fields
+ * writes nothing.
+ */
+export function updateFixedFile(
+  store: Store,
+  path: string,
+  type: string,
+  change: (fields: Record<string, unknown>) => Record<string, unknown>,
+  now: () => Date,
+): Promise<void> {
+  return withStoreLock(store, async () => {
+    const r = await findByPath(store, path);
+    const p = r ? parseNote(r.content) : null;
+    const before = p?.extra ?? {};
+    const after = change({ ...before });
+    if (same(before, after)) return;
+    const iso = now().toISOString();
+    const content = serializeNote({
+      id: p?.id ?? null,
+      type,
+      created: p?.created ?? iso,
+      updated: iso,
+      tags: p?.tags ?? [],
+      extra: after,
+      body: p?.body ?? '',
+      hadFrontmatter: true,
+    });
+    if (r) {
+      await store.put({ ...r, content, dirty: true });
+      return;
+    }
+    await store.put({
+      localId: newUlid(), driveItemId: null, path, content, baseContent: null,
+      remoteETag: null, remoteCTag: null, dirty: true, pendingRename: null, deleted: false,
+    });
+  });
+}
