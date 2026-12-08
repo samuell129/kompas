@@ -1,0 +1,94 @@
+// Tasks and projects (spec 8.1): one file each in tasks/ or projects/, named after the title when
+// created (tasks/buy-milk.md). Each has a ULID `id` in its frontmatter, and records point at each
+// other by that id (a task's `project`, `dependsOn`, `linked`), so renaming changes no link and
+// never renames the file. Fields are kept flat so two devices editing different fields merge (5.3).
+import type { Store } from '../store/types';
+import type { FileRecord } from '../model/types';
+import { withStoreLock } from '../store/lock';
+import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/note';
+import { slugify, uniqueName } from '../model/naming';
+
+export type RecordFields = Record<string, unknown>;
+export type RecordFolder = 'tasks' | 'projects';
+
+const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+
+/** A copy of `fields` with `key` set; an empty value ('', null, undefined, []) deletes the field. */
+export function withValue(fields: RecordFields, key: string, value: unknown): RecordFields {
+  const next = { ...fields };
+  if (isEmpty(value)) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
+const clean = (fields: RecordFields): RecordFields =>
+  Object.fromEntries(Object.entries(fields).filter(([, v]) => !isEmpty(v)));
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+export function createRecordService(store: Store, now: () => Date = () => new Date()) {
+  const locked = <T>(fn: () => Promise<T>) => withStoreLock(store, fn);
+
+  async function find(id: string): Promise<FileRecord> {
+    const r = (await store.getAll()).find((x) => !x.deleted && splitFrontmatter(x.content)?.fields.id === id);
+    if (!r) throw new Error(`Record not found: ${id}`);
+    return r;
+  }
+
+  async function rewrite(id: string, edit: (p: ReturnType<typeof parseNote>) => boolean): Promise<void> {
+    const r = await find(id);
+    const p = parseNote(r.content);
+    if (!edit(p)) return;
+    p.updated = now().toISOString();
+    await store.put({ ...r, content: serializeNote(p), dirty: true });
+  }
+
+  return {
+    /** A new task or project; `name` gives the file name. Returns its id. */
+    create: (folder: RecordFolder, type: string, name: string, fields: RecordFields, body = ''): Promise<string> =>
+      locked(async () => {
+        const id = newUlid();
+        const iso = now().toISOString();
+        const taken = new Set((await store.getAll()).filter((r) => !r.deleted).map((r) => r.path));
+        const path = uniqueName(folder, slugify(name), taken);
+        const content = serializeNote({
+          id, type, created: iso, updated: iso, tags: [], extra: clean(fields), body, hadFrontmatter: true,
+        });
+        await store.put({
+          localId: newUlid(), driveItemId: null, path, content, baseContent: null,
+          remoteETag: null, remoteCTag: null, dirty: true, pendingRename: null, deleted: false,
+        });
+        return id;
+      }),
+
+    /** Changes the record's own fields; empty values are removed, an unchanged result writes nothing. */
+    update: (id: string, change: (fields: RecordFields) => RecordFields): Promise<void> =>
+      locked(() =>
+        rewrite(id, (p) => {
+          const after = clean(change({ ...p.extra }));
+          if (same(after, p.extra)) return false;
+          p.extra = after;
+          return true;
+        }),
+      ),
+
+    setBody: (id: string, body: string): Promise<void> =>
+      locked(() =>
+        rewrite(id, (p) => {
+          if (p.body === body) return false;
+          p.body = body;
+          return true;
+        }),
+      ),
+
+    /** Never-uploaded files go at once; uploaded ones are marked deleted for the sync engine. */
+    remove: (id: string): Promise<void> =>
+      locked(async () => {
+        const r = await find(id);
+        if (r.driveItemId === null) await store.remove(r.localId);
+        else await store.put({ ...r, deleted: true });
+      }),
+  };
+}
+
+export type RecordService = ReturnType<typeof createRecordService>;
