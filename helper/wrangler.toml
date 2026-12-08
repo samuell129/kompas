@@ -1,0 +1,4 @@
+# Kompas's calendar helper. Deploy from this folder: npx wrangler@4 deploy
+name = "kompas-helper"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"

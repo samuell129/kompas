@@ -1,0 +1,73 @@
+/** @jest-environment node */
+import { createHandler } from '../../helper/src/index';
+import { fakeFetch, graph } from './fakeFetch';
+
+const APP = 'https://samuell129.github.io';
+const BASE = 'https://kompas-helper.example.workers.dev';
+
+function call(path: string, init: { method?: string; token?: string; origin?: string } = {}, env: Record<string, string> = { OWNER_DRIVE_ID: 'D1' }) {
+  const handler = createHandler({ fetch: fakeFetch(graph), now: () => 0 });
+  const headers: Record<string, string> = { Origin: init.origin ?? APP };
+  if (init.token) headers.Authorization = `Bearer ${init.token}`;
+  return handler(new Request(BASE + path, { method: init.method ?? 'GET', headers }), env);
+}
+
+test("OPTIONS from the app's origin gets CORS headers", async () => {
+  const res = await call('/events', { method: 'OPTIONS' });
+  expect(res.status).toBe(204);
+  expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+  expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PATCH, DELETE, OPTIONS');
+  expect(res.headers.get('Access-Control-Allow-Headers')).toBe('Authorization, Content-Type');
+});
+
+test('the local dev origin is allowed too', async () => {
+  const res = await call('/events', { method: 'OPTIONS', origin: 'http://localhost:8081' });
+  expect(res.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:8081');
+});
+
+test('another origin gets no CORS header', async () => {
+  const res = await call('/events', { method: 'OPTIONS', origin: 'https://evil.example' });
+  expect(res.headers.get('Access-Control-Allow-Origin')).toBeNull();
+});
+
+test('no token → 401 no-token', async () => {
+  const res = await call('/calendars');
+  expect(res.status).toBe(401);
+  expect(await res.json()).toEqual({ error: 'no-token' });
+});
+
+test('another account → 403 not-owner', async () => {
+  const res = await call('/calendars', { token: 'good-D2' });
+  expect(res.status).toBe(403);
+  expect(await res.json()).toEqual({ error: 'not-owner' });
+});
+
+test('bad token → 401 bad-token', async () => {
+  const res = await call('/calendars', { token: 'expired' });
+  expect(res.status).toBe(401);
+  expect(await res.json()).toEqual({ error: 'bad-token' });
+});
+
+test("GET /whoami with a token and no OWNER_DRIVE_ID returns that token's drive id", async () => {
+  const res = await call('/whoami', { token: 'good-D1' }, {});
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ driveId: 'D1' });
+  expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+});
+
+test('before OWNER_DRIVE_ID is set every other route is refused', async () => {
+  const res = await call('/calendars', { token: 'good-D1' }, {});
+  expect(res.status).toBe(403);
+  expect(await res.json()).toEqual({ error: 'not-set-up' });
+});
+
+test('GET /whoami once OWNER_DRIVE_ID is set → 404', async () => {
+  const res = await call('/whoami', { token: 'good-D1' });
+  expect(res.status).toBe(404);
+});
+
+test('an unknown path → 404 not-found', async () => {
+  const res = await call('/nope', { token: 'good-D1' });
+  expect(res.status).toBe(404);
+  expect(await res.json()).toEqual({ error: 'not-found' });
+});
