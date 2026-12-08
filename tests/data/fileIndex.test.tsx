@@ -57,6 +57,17 @@ test('a put updates the index and notifies once; all() keeps its identity until 
   expect(ix.all()).not.toBe(before);
 });
 
+test('a listener that subscribed before the first load is told when it finishes', async () => {
+  const store = createMemoryStore();
+  await store.put(rec('a', 'days/2026-12-08.md', 'type: day'));
+  const ix = createFileIndex(store);
+  const listener = jest.fn();
+  ix.subscribe(listener);
+  await ix.ready();
+  expect(ix.all()).toHaveLength(1);
+  expect(listener).toHaveBeenCalledTimes(1);
+});
+
 test('an unchanged put (same content) does not notify', async () => {
   const store = createMemoryStore();
   const r = rec('a', 'days/2026-12-08.md', 'type: day');
