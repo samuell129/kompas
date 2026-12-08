@@ -2,24 +2,42 @@
 // Timeline; Tasks; Milestones; Budget; Notes. Choices save at once, typed text after a short pause
 // (useRecordWriter). Lists (milestones, budget) are changed from the file's latest copy, so a change
 // made on another device in the meantime is kept.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { IndexEntry } from '../data/fileIndex';
+import { recordTitle } from '../records/RecordPicker';
+import { UndoToast } from '../ui/UndoToast';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isRealDate } from '../days/dates';
 import { useRecordWriter } from '../records/useRecordWriter';
-import { useRecordById } from '../records/useRecords';
+import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { useNewTask } from '../tasks/NewTask';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
 import { TaskRow } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
-import { isBlocked, isOverdue, type Task } from '../tasks/task';
+import { dateOf, isBlocked, isOverdue, type Task } from '../tasks/task';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { DateTimeField } from '../ui/DateTimeField';
 import { TickCircle } from '../ui/HabitRows';
+import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
+import { usePageHide } from '../ui/usePageHide';
+import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
-import { budgetOf, budgetTotals, milestonesOf, money, projectProgress, tasksOf, toProject, type BudgetItem, type Milestone, type Project } from './project';
+import {
+  budgetOf,
+  budgetTotals,
+  milestonesOf,
+  money,
+  parsePrice,
+  projectProgress,
+  tasksOf,
+  toProject,
+  type BudgetItem,
+  type Milestone,
+  type Project,
+} from './project';
 import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
 
@@ -34,6 +52,12 @@ const BUDGET_STATUSES = [
   { value: 'Ordered', label: 'Ordered' },
   { value: 'Paid', label: 'Paid' },
 ] as const;
+
+/** Removes the first item equal to `item` (by content, so a list changed meanwhile loses the right row). */
+function without<T>(list: T[], item: T): T[] {
+  const i = list.findIndex((x) => JSON.stringify(x) === JSON.stringify(item));
+  return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)];
+}
 
 type TaskGroup = 'overdue' | 'blocked' | 'upcoming' | 'nodate' | 'done';
 const GROUPS: { key: TaskGroup; title: string }[] = [
@@ -51,23 +75,22 @@ function groupOf(task: Task, byId: Map<string, Task>, now: Date): TaskGroup {
   return task.due || task.planned ? 'upcoming' : 'nodate';
 }
 
-type Nav = { onBack: () => void; onOpenTask: (id: string) => void };
+type Nav = {
+  onBack: () => void;
+  onOpenTask: (id: string) => void;
+  /** Opens a note that belongs to the project. */
+  onOpenRecord: (e: IndexEntry) => void;
+};
 
 export function ProjectScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
-  const t = useTheme();
   if (!entry || entry.folder !== 'projects') {
-    return (
-      <View style={[styles.gone, { gap: t.space.md }]}>
-        <Text style={[t.type.body, { color: t.onWall }]}>This project is gone</Text>
-        <Button label="Back" variant="secondary" onPress={nav.onBack} />
-      </View>
-    );
+    return <MissingRecord what="project" onBack={nav.onBack} />;
   }
   return <ProjectForm key={id} project={toProject(entry)} {...nav} />;
 }
 
-function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
+function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project: Project } & Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const writer = useRecordWriter(p.id);
@@ -81,110 +104,170 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
   const [goal, setGoal, goalGuard] = useTyped(p.goal ?? '');
   const [notes, setNotes, notesGuard] = useTyped(p.body);
 
-  const setMilestones = (fn: (items: Milestone[]) => Milestone[]) => writer.change((f) => ({ ...f, milestones: fn(milestonesOf(f.milestones)) }));
+  const setMilestones = (fn: (items: Milestone[]) => Milestone[]) =>
+    writer.change((f) => ({ ...f, milestones: fn(milestonesOf(f.milestones)) }));
   const setBudget = (fn: (items: BudgetItem[]) => BudgetItem[]) => writer.change((f) => ({ ...f, budget: fn(budgetOf(f.budget)) }));
 
+  const records = useRecords();
+  // Notes moved here from the Inbox (Move to) or given this project.
+  const allNotes = useRecordList('notes');
+  const linkedNotes = allNotes.filter((e) => e.fields.project === p.id);
+  const [deleting, setDeleting] = useState(false);
+
+  // Leaving the screen while the Undo toast is up deletes the project then, as for a task.
+  const deletingRef = useRef(false);
+  useEffect(() => {
+    deletingRef.current = deleting;
+  }, [deleting]);
+  useEffect(
+    () => () => {
+      if (deletingRef.current) void records.remove(p.id).catch(() => undefined);
+    },
+    [records, p.id],
+  );
+
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.top, { gap: t.space.md }]}>
-        <ProgressRing percent={progress.percent} size={56} stroke={6} />
-        <TextField
-          accessibilityLabel="Name"
-          value={name}
-          onChangeText={(v) => {
-            setName(v);
-            if (v.trim()) writer.type('name', v.trim()); // an emptied name is not saved
-          }}
-          onFocus={nameGuard.onFocus}
-          onBlur={() => {
-            nameGuard.onBlur();
-            setName(name.trim() || p.name);
-          }}
-          containerStyle={{ flex: 1 }}
-          style={styles.name}
-        />
-      </View>
-      <Segmented accessibilityLabel="Status" options={STATUSES} value={p.status} onChange={(s) => void writer.change((f) => ({ ...f, status: s }))} />
-      <View style={styles.chips}>
-        {AREAS.map((a) => (
-          <Chip
-            key={a.id}
-            label={a.name}
-            selected={p.area === a.id}
-            onPress={() => void writer.change((f) => ({ ...f, area: p.area === a.id ? undefined : a.id }))}
+    <View style={styles.fill}>
+      <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+        <View style={[styles.top, { gap: t.space.md }]}>
+          <ProgressRing percent={progress.percent} size={56} stroke={6} />
+          <TextField
+            accessibilityLabel="Name"
+            value={name}
+            onChangeText={(v) => {
+              setName(v);
+              if (v.trim()) writer.type('name', v.trim()); // an emptied name is not saved
+            }}
+            onFocus={nameGuard.onFocus}
+            onBlur={() => {
+              nameGuard.onBlur();
+              setName(name.trim() || p.name);
+            }}
+            containerStyle={{ flex: 1 }}
+            style={styles.name}
           />
-        ))}
-      </View>
-      <View style={[styles.dates, { gap: t.space.md }]}>
-        <View style={styles.date}>
-          <Text style={[t.type.small, { color: t.onWall2 }]}>Started</Text>
-          <DateTimeField label="Started" value={p.start} onChange={(v) => void writer.change((f) => ({ ...f, start: v }))} />
         </View>
-        <View style={styles.date}>
-          <Text style={[t.type.small, { color: t.onWall2 }]}>Due</Text>
-          <DateTimeField label="Due" value={p.due} onChange={(v) => void writer.change((f) => ({ ...f, due: v }))} />
+        <Segmented
+          accessibilityLabel="Status"
+          options={STATUSES}
+          value={p.status}
+          onChange={(s) => void writer.change((f) => ({ ...f, status: s }))}
+        />
+        <View style={styles.chips}>
+          {AREAS.map((a) => (
+            <Chip
+              key={a.id}
+              label={a.name}
+              selected={p.area === a.id}
+              onPress={() => void writer.change((f) => ({ ...f, area: p.area === a.id ? undefined : a.id }))}
+            />
+          ))}
         </View>
-      </View>
+        <View style={[styles.dates, { gap: t.space.md }]}>
+          <View style={styles.date}>
+            <Text style={[t.type.small, { color: t.onWall2 }]}>Started</Text>
+            <DateTimeField label="Started" value={p.start} onChange={(v) => void writer.change((f) => ({ ...f, start: v }))} />
+          </View>
+          <View style={styles.date}>
+            <Text style={[t.type.small, { color: t.onWall2 }]}>Due</Text>
+            <DateText label="Due" value={p.due ? dateOf(p.due) : undefined} onSave={(v) => void writer.change((f) => ({ ...f, due: v }))} />
+          </View>
+        </View>
 
-      <Section title="Goal">
-        <TextField
-          accessibilityLabel="Goal"
-          placeholder="What does done look like?"
-          multiline
-          value={goal}
-          onFocus={goalGuard.onFocus}
-          onBlur={goalGuard.onBlur}
-          onChangeText={(v) => {
-            setGoal(v);
-            writer.type('goal', v);
+        <Section title="Goal">
+          <TextField
+            accessibilityLabel="Goal"
+            placeholder="What does done look like?"
+            multiline
+            value={goal}
+            onFocus={goalGuard.onFocus}
+            onBlur={goalGuard.onBlur}
+            onChangeText={(v) => {
+              setGoal(v);
+              writer.type('goal', v);
+            }}
+            style={{ minHeight: 60, textAlignVertical: 'top' }}
+          />
+        </Section>
+
+        <Section title="Timeline">
+          <Timeline data={timelineRows(p, all, now)} now={now} />
+        </Section>
+
+        <Section
+          title="Tasks"
+          right={<Button label="Add task" variant="secondary" onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)} />}
+        >
+          {mine.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No tasks yet</Text>}
+          {GROUPS.map((g) => {
+            const items = mine.filter((x) => groupOf(x, byId, now) === g.key);
+            if (!items.length) return null;
+            return (
+              <View key={g.key} testID={`project-group-${g.key}`} style={{ gap: 2 }}>
+                <Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute, fontWeight: '600' }]}>
+                  {`${g.title} (${items.length})`}
+                </Text>
+                {items.map((x) => (
+                  <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
+                ))}
+              </View>
+            );
+          })}
+        </Section>
+
+        <Milestones items={p.milestones} change={setMilestones} />
+        <Budget items={p.budget} currency={p.currency} change={setBudget} />
+
+        {linkedNotes.length > 0 && (
+          <Section title="Linked notes">
+            {linkedNotes.map((e) => (
+              <Pressable
+                key={e.localId}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${recordTitle(e)}`}
+                onPress={() => onOpenRecord(e)}
+                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+              >
+                <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
+                  {recordTitle(e)}
+                </Text>
+              </Pressable>
+            ))}
+          </Section>
+        )}
+
+        <Section title="Notes">
+          <TextField
+            accessibilityLabel="Notes"
+            placeholder="Notes"
+            multiline
+            value={notes}
+            onFocus={notesGuard.onFocus}
+            onBlur={notesGuard.onBlur}
+            onChangeText={(v) => {
+              setNotes(v);
+              writer.typeBody(v);
+            }}
+            style={{ minHeight: 120, textAlignVertical: 'top' }}
+          />
+        </Section>
+        <Button label="Delete project" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
+      </ScrollView>
+      {deleting && (
+        <UndoToast
+          message="Project deleted"
+          onUndo={() => setDeleting(false)}
+          onDone={() => {
+            setDeleting(false);
+            deletingRef.current = false;
+            void records
+              .remove(p.id)
+              .catch((e) => console.warn('Deleting failed', e))
+              .finally(onBack);
           }}
-          style={{ minHeight: 60, textAlignVertical: 'top' }}
         />
-      </Section>
-
-      <Section title="Timeline">
-        <Timeline data={timelineRows(p, all, now)} due={p.due} now={now} />
-      </Section>
-
-      <Section
-        title="Tasks"
-        right={<Button label="Add task" variant="secondary" onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)} />}>
-        {mine.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No tasks yet</Text>}
-        {GROUPS.map((g) => {
-          const items = mine.filter((x) => groupOf(x, byId, now) === g.key);
-          if (!items.length) return null;
-          return (
-            <View key={g.key} testID={`project-group-${g.key}`} style={{ gap: 2 }}>
-              <Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute, fontWeight: '600' }]}>
-                {`${g.title} (${items.length})`}
-              </Text>
-              {items.map((x) => (
-                <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
-              ))}
-            </View>
-          );
-        })}
-      </Section>
-
-      <Milestones items={p.milestones} change={setMilestones} />
-      <Budget items={p.budget} currency={p.currency} change={setBudget} />
-
-      <Section title="Notes">
-        <TextField
-          accessibilityLabel="Notes"
-          placeholder="Notes"
-          multiline
-          value={notes}
-          onFocus={notesGuard.onFocus}
-          onBlur={notesGuard.onBlur}
-          onChangeText={(v) => {
-            setNotes(v);
-            writer.typeBody(v);
-          }}
-          style={{ minHeight: 120, textAlignVertical: 'top' }}
-        />
-      </Section>
-    </ScrollView>
+      )}
+    </View>
   );
 }
 
@@ -192,14 +275,19 @@ function ProjectForm({ project: p, onOpenTask }: { project: Project } & Nav) {
 function DateText({ label, value, onSave }: { label: string; value?: string; onSave: (date: string | undefined) => void }) {
   const t = useTheme();
   const [text, setText, guard] = useTyped(value ?? '');
+  /** Saves a cleared box or a real date; false for anything else. */
+  const save = () => {
+    const next = text.trim();
+    if (next === (value ?? '')) return true;
+    if (next && !isRealDate(next)) return false;
+    onSave(next || undefined);
+    return true;
+  };
   const commit = () => {
     guard.onBlur();
-    const next = text.trim();
-    if (next === (value ?? '')) return;
-    if (!next) onSave(undefined);
-    else if (isRealDate(next)) onSave(next);
-    else setText(value ?? '');
+    if (!save()) setText(value ?? '');
   };
+  usePageHide(save);
   return (
     <TextField
       accessibilityLabel={label}
@@ -220,6 +308,7 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
   const [name, setName] = useState('');
   const [date, setDate] = useState('');
   const [error, setError] = useState(false);
+  const removals = usePendingRemove();
 
   const add = () => {
     const n = name.trim();
@@ -238,34 +327,59 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
   return (
     <Section title="Milestones">
       {items.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No milestones yet</Text>}
-      {items.map((m, i) => (
-        <View key={i} style={styles.item}>
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityLabel={m.name}
-            accessibilityState={{ checked: m.done }}
-            hitSlop={6}
-            onPress={() => void change((list) => list.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}>
-            <TickCircle color={t.fill} checked={m.done} size={22} />
-          </Pressable>
-          <ChecklistText value={m.name} onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, name: text } : x)))} />
-          <DateText
-            label={`Date of ${m.name}`}
-            value={m.date}
-            onSave={(d) => void change((list) => list.map((x, j) => (j === i ? { name: x.name, ...(d ? { date: d } : {}), done: x.done } : x)))}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${m.name}`}
-            hitSlop={8}
-            onPress={() => void change((list) => list.filter((_, j) => j !== i))}>
-            <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-          </Pressable>
-        </View>
-      ))}
+      {items.map((m, i) => {
+        const rowId = `${i}:${JSON.stringify(m)}`;
+        if (removals.removing(rowId)) return <RemovedRow key={rowId} label={m.name} onUndo={() => removals.undo(rowId)} />;
+        return (
+          <View key={i} style={styles.item}>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityLabel={m.name}
+              accessibilityState={{ checked: m.done }}
+              hitSlop={6}
+              onPress={() => void change((list) => list.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
+            >
+              <TickCircle color={t.fill} checked={m.done} size={22} />
+            </Pressable>
+            <ChecklistText
+              value={m.name}
+              onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, name: text } : x)))}
+            />
+            <DateText
+              label={`Date of ${m.name}`}
+              value={m.date}
+              onSave={(d) =>
+                void change((list) => list.map((x, j) => (j === i ? { name: x.name, ...(d ? { date: d } : {}), done: x.done } : x)))
+              }
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${m.name}`}
+              hitSlop={8}
+              onPress={() => removals.remove(rowId, () => void change((list) => without(list, m)))}
+            >
+              <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+            </Pressable>
+          </View>
+        );
+      })}
       <View style={styles.item}>
-        <TextField accessibilityLabel="Milestone name" placeholder="New milestone" value={name} onChangeText={setName} onSubmitEditing={add} containerStyle={{ flex: 1 }} />
-        <TextField accessibilityLabel="Milestone date" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} onSubmitEditing={add} containerStyle={{ width: 130 }} />
+        <TextField
+          accessibilityLabel="Milestone name"
+          placeholder="New milestone"
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={add}
+          containerStyle={{ flex: 1 }}
+        />
+        <TextField
+          accessibilityLabel="Milestone date"
+          placeholder="YYYY-MM-DD"
+          value={date}
+          onChangeText={setDate}
+          onSubmitEditing={add}
+          containerStyle={{ width: 130 }}
+        />
         <Button label="Add" accessibilityLabel="Add milestone" variant="secondary" disabled={!name.trim()} onPress={add} />
       </View>
       {error && <Text style={[t.type.small, { color: t.danger }]}>Not a date</Text>}
@@ -273,16 +387,24 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
   );
 }
 
-function Budget({ items, currency, change }: { items: BudgetItem[]; currency: string; change: (fn: (items: BudgetItem[]) => BudgetItem[]) => Promise<void> }) {
+function Budget({
+  items,
+  currency,
+  change,
+}: {
+  items: BudgetItem[];
+  currency: string;
+  change: (fn: (items: BudgetItem[]) => BudgetItem[]) => Promise<void>;
+}) {
   const t = useTheme();
   const [item, setItem] = useState('');
   const [price, setPrice] = useState('');
+  const removals = usePendingRemove();
   const sums = budgetTotals({ budget: items } as Project);
-  const parse = (v: string) => Number(v.replace(/\s/g, '').replace(',', '.'));
 
   const add = () => {
     const name = item.trim();
-    const value = parse(price);
+    const value = parsePrice(price);
     if (!name || !Number.isFinite(value)) return;
     setItem('');
     setPrice('');
@@ -291,36 +413,59 @@ function Budget({ items, currency, change }: { items: BudgetItem[]; currency: st
 
   return (
     <Section title="Budget">
-      {items.map((b, i) => (
-        <View key={i} style={{ gap: 4 }}>
-          <View style={styles.item}>
-            <ChecklistText value={b.item} onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, item: text } : x)))} />
-            <PriceText
-              label={`Price of ${b.item}`}
-              value={b.price}
-              parse={parse}
-              onSave={(n) => void change((list) => list.map((x, j) => (j === i ? { ...x, price: n } : x)))}
+      {items.map((b, i) => {
+        const rowId = `${i}:${JSON.stringify(b)}`;
+        if (removals.removing(rowId)) return <RemovedRow key={rowId} label={b.item} onUndo={() => removals.undo(rowId)} />;
+        return (
+          <View key={i} style={{ gap: 4 }}>
+            <View style={styles.item}>
+              <ChecklistText
+                value={b.item}
+                onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, item: text } : x)))}
+              />
+              <PriceText
+                label={`Price of ${b.item}`}
+                value={b.price}
+                parse={parsePrice}
+                onSave={(n) => void change((list) => list.map((x, j) => (j === i ? { ...x, price: n } : x)))}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${b.item}`}
+                hitSlop={8}
+                onPress={() => removals.remove(rowId, () => void change((list) => without(list, b)))}
+              >
+                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+              </Pressable>
+            </View>
+            <Segmented
+              size="small"
+              accessibilityLabel={`Status of ${b.item}`}
+              options={BUDGET_STATUSES}
+              value={b.status}
+              onChange={(s) => void change((list) => list.map((x, j) => (j === i ? { ...x, status: s } : x)))}
             />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${b.item}`}
-              hitSlop={8}
-              onPress={() => void change((list) => list.filter((_, j) => j !== i))}>
-              <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-            </Pressable>
           </View>
-          <Segmented
-            size="small"
-            accessibilityLabel={`Status of ${b.item}`}
-            options={BUDGET_STATUSES}
-            value={b.status}
-            onChange={(s) => void change((list) => list.map((x, j) => (j === i ? { ...x, status: s } : x)))}
-          />
-        </View>
-      ))}
+        );
+      })}
       <View style={styles.item}>
-        <TextField accessibilityLabel="Budget item" placeholder="New item" value={item} onChangeText={setItem} onSubmitEditing={add} containerStyle={{ flex: 1 }} />
-        <TextField accessibilityLabel="Price" placeholder="Price" keyboardType="decimal-pad" value={price} onChangeText={setPrice} onSubmitEditing={add} containerStyle={{ width: 100 }} />
+        <TextField
+          accessibilityLabel="Budget item"
+          placeholder="New item"
+          value={item}
+          onChangeText={setItem}
+          onSubmitEditing={add}
+          containerStyle={{ flex: 1 }}
+        />
+        <TextField
+          accessibilityLabel="Price"
+          placeholder="Price"
+          keyboardType="decimal-pad"
+          value={price}
+          onChangeText={setPrice}
+          onSubmitEditing={add}
+          containerStyle={{ width: 100 }}
+        />
         <Button label="Add" accessibilityLabel="Add to budget" variant="secondary" disabled={!item.trim() || !price.trim()} onPress={add} />
       </View>
       {items.length > 0 && (
@@ -334,31 +479,55 @@ function Budget({ items, currency, change }: { items: BudgetItem[]; currency: st
   );
 }
 
-function PriceText({ label, value, parse, onSave }: { label: string; value: number; parse: (v: string) => number; onSave: (n: number) => void }) {
+function PriceText({
+  label,
+  value,
+  parse,
+  onSave,
+}: {
+  label: string;
+  value: number;
+  parse: (v: string) => number;
+  onSave: (n: number) => void;
+}) {
+  const t = useTheme();
   const [text, setText, guard] = useTyped(String(value));
+  const [error, setError] = useState(false);
+  const save = () => {
+    const n = parse(text);
+    if (!Number.isFinite(n)) return false;
+    if (n !== value) onSave(n);
+    return true;
+  };
   const commit = () => {
     guard.onBlur();
-    const n = parse(text);
-    if (text.trim() && Number.isFinite(n) && n !== value) onSave(n);
-    else setText(String(value));
+    // A typed number that is not one stays in the box with a note, so it can be fixed.
+    setError(!save());
   };
+  usePageHide(save);
   return (
-    <TextField
-      accessibilityLabel={label}
-      keyboardType="decimal-pad"
-      value={text}
-      onChangeText={setText}
-      onFocus={guard.onFocus}
-      onBlur={commit}
-      onSubmitEditing={commit}
-      containerStyle={{ width: 100 }}
-    />
+    <View style={{ width: 100, gap: 2 }}>
+      <TextField
+        accessibilityLabel={label}
+        keyboardType="decimal-pad"
+        value={text}
+        onChangeText={(v) => {
+          setText(v);
+          setError(false);
+        }}
+        onFocus={guard.onFocus}
+        onBlur={commit}
+        onSubmitEditing={commit}
+      />
+      {error && <Text style={[t.type.small, { color: t.danger }]}>Not a number</Text>}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  link: { minHeight: 36, justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 140, maxWidth: 900, width: '100%', alignSelf: 'center' },
-  gone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   top: { flexDirection: 'row', alignItems: 'center' },
   name: { fontSize: 20, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

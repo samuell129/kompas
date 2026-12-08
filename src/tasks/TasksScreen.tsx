@@ -67,7 +67,7 @@ export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }
   const projects = useProjectNames();
   const projectEntries = useRecordList('projects');
   const [area, setArea] = useState<string | undefined>();
-  const [project, setProject] = useState<string | undefined>();
+  const [pickedProject, setProject] = useState<string | undefined>();
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');
   const [showDone, setShowDone] = useState(false);
@@ -82,7 +82,10 @@ export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }
     setBoardFlag(v === 'board');
   };
 
-  const counts = taskCounts(tasks, now);
+  const counts = taskCounts(tasks, now, new Set(projectEntries.map((e) => String(e.fields.id))));
+  const activeProjects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active');
+  // A picked project that is done, on hold or deleted (here or on another device) filters nothing.
+  const project = activeProjects.some((e) => String(e.fields.id) === pickedProject) ? pickedProject : undefined;
   const filter = {
     area,
     project,
@@ -92,7 +95,6 @@ export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }
   const shown = tasks.filter((x) => matches(x, filter));
   const open = shown.filter((x) => x.status !== 'done');
   const done = doneRecently(shown, now);
-  const activeProjects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active');
 
   const byId = useMemo(() => new Map(tasks.map((x) => [x.id, x])), [tasks]);
   const move = (task: Task, col: Column) =>

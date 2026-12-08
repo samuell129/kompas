@@ -70,3 +70,35 @@ test('ListCard: typing "Milk" + Enter adds it; ticking it moves it below the ope
   await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bread' })).toBeNull());
   expect(within(screen.getByTestId('list-to-buy')).getByText('1 of 1 done')).toBeTruthy();
 });
+
+describe('removing with Undo', () => {
+  beforeEach(() => jest.useFakeTimers({ advanceTimers: true }));
+  afterEach(() => jest.useRealTimers());
+
+  test('Remove shows "Milk removed · Undo"; Undo keeps Milk, otherwise it goes after 5 s', async () => {
+    const store = createMemoryStore();
+    await render(
+      <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
+        <ListCard listId="to-buy" />
+      </NotesProvider>,
+    );
+    for (const text of ['Milk', 'Bread']) {
+      await fireEvent.changeText(screen.getByLabelText('Add to To buy'), text);
+      await fireEvent(screen.getByLabelText('Add to To buy'), 'submitEditing');
+      await screen.findByRole('checkbox', { name: text });
+    }
+    const saved = async () => listItems(fieldsOf((await store.getAll()).find((r) => r.path === 'lists/to-buy.md')!.content)).map((i) => i.text);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Milk' }));
+    expect(screen.getByText('Milk removed')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo removing Milk' }));
+    expect(await screen.findByRole('checkbox', { name: 'Milk' })).toBeTruthy();
+    await jest.advanceTimersByTimeAsync(6000);
+    expect(await saved()).toEqual(['Milk', 'Bread']);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Bread' }));
+    expect(await saved()).toEqual(['Milk', 'Bread']); // not yet
+    await jest.advanceTimersByTimeAsync(5100);
+    await waitFor(async () => expect(await saved()).toEqual(['Milk']));
+  });
+});

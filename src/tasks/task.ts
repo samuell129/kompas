@@ -5,11 +5,13 @@
 //   priority: high | normal | low · area: personal | work | god
 //   due, planned: "YYYY-MM-DD" or "YYYY-MM-DD HH:mm" (local time) · duration (minutes)
 //   completed: "YYYY-MM-DD" (set when done) · project (id) · linked (id of any record)
-//   dependsOn (list of task ids) · checklist (list of {text, done})
+//   dependsOn (list of task ids) · checklist: one field per item, check-<ulid>: text and checked-<ulid>: true
+//     (like the To buy list, so two devices ticking or adding items merge instead of conflicting)
 //   focusMinutes · focusLast ("YYYY-MM-DD") · source (URL, when made from the Inbox)
 // The description is the file's body. Empty values are not written.
 // Derived, never stored: overdue, blocked, the board column, the list group.
 import type { IndexEntry } from '../data/fileIndex';
+import { CHECK_KEYS, keyedItems, type ListItem } from './lists';
 import { addDays, dayKey, weekDays } from '../days/dates';
 import type { RecordFields } from '../records/records';
 
@@ -18,10 +20,7 @@ export type Priority = 'high' | 'normal' | 'low';
 export type Column = 'todo' | 'active' | 'waiting' | 'done';
 export type ListGroup = 'overdue' | 'today' | 'week' | 'later' | 'nodate';
 
-export interface ChecklistItem {
-  text: string;
-  done: boolean;
-}
+export type ChecklistItem = ListItem;
 
 export interface Task {
   id: string;
@@ -57,18 +56,15 @@ export function durationLabel(minutes: number): string {
 const str = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
-/** The checklist as stored in a file (anything unreadable is skipped). */
-export const checklistOf = (v: unknown): ChecklistItem[] =>
-  Array.isArray(v)
-    ? v.filter((c): c is Record<string, unknown> => typeof c === 'object' && c !== null).map((c) => ({ text: String(c.text ?? ''), done: c.done === true }))
-    : [];
+/** The checklist as stored in a file's fields, in the order the items were added. */
+export const checklistOf = (fields: RecordFields): ChecklistItem[] => keyedItems(fields, CHECK_KEYS);
 
 /** The dependency ids as stored in a file. */
 export const dependsOnOf = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
 export function toTask(e: IndexEntry): Task {
   const f = e.fields;
-  const checklist = checklistOf(f.checklist);
+  const checklist = checklistOf(f);
   return {
     id: String(f.id ?? e.path),
     title: str(f.title) ?? '(untitled)',
@@ -144,17 +140,19 @@ export function listGroup(t: Task, now: Date): ListGroup {
   return day <= sunday ? 'week' : 'later';
 }
 
+/** `projectIds`: the projects that still exist; a task's project counts only if it is one of them. */
 export function taskCounts(
   tasks: Task[],
   now: Date,
+  projectIds?: Set<string>,
 ): { open: number; projects: number; overdue: number; dueThisWeek: number; doneThisWeek: number } {
   const week = weekDays(dayKey(now));
   const inWeek = (when?: string) => when !== undefined && dateOf(when) >= week[0] && dateOf(when) <= week[6];
   const open = tasks.filter((t) => t.status !== 'done');
   return {
     open: open.length,
-    projects: new Set(open.map((t) => t.project).filter(Boolean)).size,
-    overdue: open.filter((t) => isOverdue(t, now)).length,
+    projects: new Set(open.map((t) => t.project).filter((p): p is string => !!p && (!projectIds || projectIds.has(p)))).size,
+    overdue: open.filter((t) => listGroup(t, now) === 'overdue').length,
     dueThisWeek: open.filter((t) => inWeek(t.due)).length,
     doneThisWeek: tasks.filter((t) => t.status === 'done' && inWeek(t.completed)).length,
   };

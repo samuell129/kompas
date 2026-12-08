@@ -8,7 +8,7 @@ The local web app holds the owner's real data and syncs it to OneDrive, so scree
 not clicked**. Nothing was created, ticked, moved or deleted there, and no focus timer was started. The
 owner's data has no tasks or projects yet, so the filled-in Board, task screen, project screen and
 timeline were **not** seen in a browser. Their write paths are covered by automated tests instead
-(`npx jest --maxWorkers=2`: 512/512 after the final review's fixes; `npx tsc --noEmit` and `npx expo lint` clean).
+(`npx jest --maxWorkers=2`: 512/512 after the final review's fixes, 530/530 after the follow-up batch (keyed checklist, Undo on removals, project Delete, linked notes, Make task Undo, page-hide saves, "Opening…", counts, price parsing); `npx tsc --noEmit` and `npx expo lint` clean).
 
 | Screen | Seen in the browser | Writes covered by tests |
 |---|---|---|

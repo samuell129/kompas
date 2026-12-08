@@ -1,8 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { ProjectScreen } from '../../src/projects/ProjectScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
+import { watchPageHide } from '../ui/pageHide';
 
-const nav = { onBack: () => undefined, onOpenTask: () => undefined };
+const nav = { onBack: jest.fn(), onOpenTask: () => undefined, onOpenRecord: jest.fn() };
 
 async function openProject(fields: Record<string, unknown> = {}) {
   let id = '';
@@ -34,6 +35,11 @@ test('milestone add, tick and delete save the milestones list', async () => {
   expect((await fieldsOf(store, id)).milestones).toEqual([{ name: 'Order kitchen', date: '2026-12-20', done: true }]);
 
   await fireEvent.press(screen.getByRole('button', { name: 'Remove Order kitchen' }));
+  expect(screen.getByText('Order kitchen removed')).toBeTruthy(); // 5 s to Undo
+  expect((await fieldsOf(store, id)).milestones).toHaveLength(1);
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 5200));
+  });
   await screen.findByText('No milestones yet');
   expect((await fieldsOf(store, id)).milestones ?? []).toEqual([]);
 });
@@ -73,7 +79,100 @@ test('the project task shows under Overdue', async () => {
   expect(screen.getByText('Buy tiles')).toBeTruthy();
 });
 
-test('an unknown id shows "This project is gone"', async () => {
+test('an unknown id shows "Opening…" first, then "This project is gone"', async () => {
   await withRecords(async () => undefined, <ProjectScreen id="nope" {...nav} />);
-  expect(screen.getByText('This project is gone')).toBeTruthy();
+  expect(screen.getByText('Opening…')).toBeTruthy();
+  expect(screen.queryByText('This project is gone')).toBeNull();
+  expect(await screen.findByText('This project is gone', {}, { timeout: 2000 })).toBeTruthy();
+});
+
+test('removing a budget row can be undone', async () => {
+  const { store, id } = await openProject({ budget: [{ item: 'Oven', price: 1000, status: 'Paid' }] });
+  await fireEvent.press(await screen.findByRole('button', { name: 'Remove Oven' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo removing Oven' }));
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 5200));
+  });
+  expect((await fieldsOf(store, id)).budget).toEqual([{ item: 'Oven', price: 1000, status: 'Paid' }]);
+  expect(screen.getByText('Total 1 000 Kč')).toBeTruthy();
+});
+
+test('Delete project waits 5 s for Undo, then removes the file and goes back', async () => {
+  const { store, id } = await openProject();
+  nav.onBack.mockClear();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Delete project' }));
+  expect(screen.getByText('Project deleted')).toBeTruthy();
+  expect(await fieldsOf(store, id)).toMatchObject({ name: 'Kitchen' });
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 5200));
+  });
+  expect(await fieldsOf(store, id)).toEqual({});
+  expect(nav.onBack).toHaveBeenCalled();
+});
+
+test('Undo keeps the project', async () => {
+  const { store, id } = await openProject();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Delete project' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 5200));
+  });
+  expect(await fieldsOf(store, id)).toMatchObject({ name: 'Kitchen' });
+});
+
+test('a note moved to the project shows under Notes and opens', async () => {
+  const { service, id } = await openProject();
+  const idea = await service.createIdea('tiles from Ikea');
+  await service.moveTo(idea.localId, { project: id });
+  nav.onOpenRecord.mockClear();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Open tiles from Ikea' }));
+  expect(nav.onOpenRecord).toHaveBeenCalledWith(expect.objectContaining({ path: 'notes/tiles-from-ikea.md' }));
+});
+
+describe('boxes that save on leaving also save when the page is hidden', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('a price', async () => {
+    const hide = watchPageHide();
+    const { store, id } = await openProject({ budget: [{ item: 'Oven', price: 1000, status: 'Paid' }] });
+    await fireEvent.changeText(await screen.findByLabelText('Price of Oven'), '1200');
+    await hide();
+    await waitFor(async () => expect((await fieldsOf(store, id)).budget).toEqual([{ item: 'Oven', price: 1200, status: 'Paid' }]));
+  });
+
+  test('the Due date', async () => {
+    const hide = watchPageHide();
+    const { store, id } = await openProject();
+    await fireEvent.changeText(await screen.findByLabelText('Due'), '2026-12-31');
+    await hide();
+    await waitFor(async () => expect((await fieldsOf(store, id)).due).toBe('2026-12-31'));
+  });
+
+  test('the Started date and time', async () => {
+    const hide = watchPageHide();
+    const { store, id } = await openProject();
+    await fireEvent.changeText(await screen.findByLabelText('Started date'), '2026-12-01');
+    await hide();
+    await waitFor(async () => expect((await fieldsOf(store, id)).start).toBe('2026-12-01'));
+  });
+
+  test('a budget item name', async () => {
+    const hide = watchPageHide();
+    const { store, id } = await openProject({ budget: [{ item: 'Oven', price: 1000, status: 'Paid' }] });
+    await fireEvent.changeText(await screen.findByLabelText('Edit Oven'), 'Big oven');
+    await hide();
+    await waitFor(async () => expect((await fieldsOf(store, id)).budget).toEqual([{ item: 'Big oven', price: 1000, status: 'Paid' }]));
+  });
+});
+
+test('a price written "1.234,50" saves 1234.5; "abc" says Not a number and saves nothing', async () => {
+  const { store, id } = await openProject({ budget: [{ item: 'Oven', price: 1000, status: 'Paid' }] });
+  const box = await screen.findByLabelText('Price of Oven');
+  await fireEvent.changeText(box, '1.234,50');
+  await fireEvent(box, 'blur');
+  await waitFor(async () => expect((await fieldsOf(store, id)).budget).toEqual([{ item: 'Oven', price: 1234.5, status: 'Paid' }]));
+  await fireEvent.changeText(screen.getByLabelText('Price of Oven'), 'abc');
+  await fireEvent(screen.getByLabelText('Price of Oven'), 'blur');
+  expect(await screen.findByText('Not a number')).toBeTruthy();
+  expect((await fieldsOf(store, id)).budget).toEqual([{ item: 'Oven', price: 1234.5, status: 'Paid' }]);
 });

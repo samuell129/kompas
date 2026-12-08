@@ -20,7 +20,7 @@ export function dayColumns(from: string, count: number): Date[] {
 
 const daysBetween = (a: string, b: string) => Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 
-export function Timeline({ data, due, now }: { data: TimelineData; due?: string; now: Date }) {
+export function Timeline({ data, now }: { data: TimelineData; now: Date }) {
   const t = useTheme();
   const { range, rows, milestones, arrows } = data;
   if (rows.length === 0 && milestones.length === 0) {
@@ -133,7 +133,7 @@ export function Timeline({ data, due, now }: { data: TimelineData; due?: string;
             })}
 
             {/* The project's due day (its end) and today (its middle). */}
-            {due ? <Line x1={x(due) + DAY_W} y1={HEAD_H} x2={x(due) + DAY_W} y2={height} stroke={t.danger} strokeWidth={2} /> : null}
+            {data.dueDay ? <Line x1={x(data.dueDay) + DAY_W} y1={HEAD_H} x2={x(data.dueDay) + DAY_W} y2={height} stroke={t.danger} strokeWidth={2} /> : null}
             <Line
               x1={x(today) + DAY_W / 2}
               y1={HEAD_H}

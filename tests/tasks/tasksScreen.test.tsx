@@ -96,3 +96,18 @@ test('a conflict copy of a task is not listed as a second task (final review I-7
   await waitFor(() => expect(screen.getAllByText('Order parts')).toHaveLength(1));
   expect(screen.getByLabelText('Open: 1')).toBeTruthy();
 });
+
+test('a project filter is cleared when that project is no longer active', async () => {
+  const { records, ids } = await seeded();
+  await fireEvent.press(screen.getByRole('button', { name: 'Kitchen' }));
+  expect(screen.queryByText('Pay invoice')).toBeNull();
+  await records.update(ids.kitchen, (f) => ({ ...f, status: 'done' }));
+  await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
+  expect(screen.getByRole('button', { name: 'All projects', selected: true })).toBeTruthy();
+});
+
+test('"across N projects" counts only projects that exist', async () => {
+  const { records, ids } = await seeded();
+  await records.remove(ids.site);
+  await waitFor(() => expect(screen.getByText('5 open across 1 project · 1 overdue')).toBeTruthy());
+});

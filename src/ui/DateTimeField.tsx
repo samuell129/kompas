@@ -6,6 +6,7 @@ import { createElement, useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { isRealDate } from '../days/dates';
 import { TextField } from './controls';
+import { usePageHide } from './usePageHide';
 import { useTheme } from './useTheme';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -65,6 +66,8 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
     const next = tt ? `${dd} ${tt}` : dd;
     if (next !== value) onChange(next);
   };
+  // The page hidden while typing (the app switched away) saves what is valid; a blur does not come on every phone.
+  usePageHide(() => commit(date, time));
 
   return (
     <View style={{ gap: 4 }}>

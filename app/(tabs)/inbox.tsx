@@ -22,13 +22,26 @@ import { Button, Chip, TextField, withAlpha } from '@/src/ui/controls';
 import { CaptureError, useCapture } from '@/src/ui/CaptureBox';
 import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
-import { useRecordList } from '@/src/records/useRecords';
+import { useRecordList, useRecords } from '@/src/records/useRecords';
 
 interface Pending {
   key: number;
-  kind: 'archive' | 'delete';
+  /** 'task': the idea was archived because a task was made from it; Undo also removes the task. */
+  kind: 'archive' | 'delete' | 'task';
   localId: string;
   label: string;
+  taskId?: string;
+}
+
+/** A task title from an idea: its first line that is not a link, or "Link from a.cz" for a bare link. */
+function taskTitleOf(body: string, url?: string): string {
+  const lines = body
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const text = lines.find((l) => !/^https?:\/\//i.test(l));
+  if (text) return text;
+  return url ? `Link from ${linkDomain(url)}` : (lines[0] ?? '');
 }
 
 const short = (s: string) => {
@@ -114,6 +127,7 @@ export default function InboxScreen() {
   const service = useNotesService();
   const ideas = useNotes('inbox');
   const newTask = useNewTask();
+  const records = useRecords();
   const projectEntries = useRecordList('projects');
   const activeProjects = projectEntries
     .filter((e) => e.fields.status === 'active' || e.fields.status === undefined)
@@ -152,10 +166,11 @@ export default function InboxScreen() {
   }, [run, service]);
   useEffect(() => () => settle(), [settle]);
 
-  const start = (kind: Pending['kind'], item: FileRecord) => {
+  const start = (kind: Pending['kind'], item: FileRecord, taskId?: string) => {
     settle();
-    if (kind === 'archive') run(service.archive(item.localId));
-    setPending({ key: ++nextKey.current, kind, localId: item.localId, label: kind === 'archive' ? 'Archived' : 'Deleted' });
+    if (kind !== 'delete') run(service.archive(item.localId));
+    const label = kind === 'archive' ? 'Archived' : kind === 'task' ? 'Task created' : 'Deleted';
+    setPending({ key: ++nextKey.current, kind, localId: item.localId, label, taskId });
   };
 
   const hidden = pending?.kind === 'delete' ? pending.localId : null;
@@ -240,8 +255,7 @@ export default function InboxScreen() {
                 onMakeTask={() => {
                   const p = parseNote(item.content);
                   const url = typeof p.extra.url === 'string' ? p.extra.url : undefined;
-                  const title = p.body.trim().split('\n')[0] ?? '';
-                  newTask({ title, body: p.body.trim(), source: url }, () => start('archive', item));
+                  newTask({ title: taskTitleOf(p.body, url), body: p.body.trim(), source: url }, (taskId) => start('task', item, taskId));
                 }}
                 onMoveTo={{ projects: activeProjects, move: (projectId) => run(service.moveTo(item.localId, { project: projectId })) }}
                 onMakeNote={() => run(service.makeNote(item.localId))}
@@ -257,7 +271,8 @@ export default function InboxScreen() {
           key={pending.key}
           message={pending.label}
           onUndo={() => {
-            if (pending.kind === 'archive') run(service.unarchive(pending.localId));
+            if (pending.kind !== 'delete') run(service.unarchive(pending.localId));
+            if (pending.kind === 'task' && pending.taskId) run(records.remove(pending.taskId));
             pendingRef.current = null;
             setPending(null);
           }}

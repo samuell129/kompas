@@ -98,7 +98,7 @@ describe('home', () => {
 });
 
 describe('home counts', () => {
-  test('Home Ongoing: 3 open tasks and 1 active project', async () => {
+  test('Home Ongoing: 3 open tasks, 1 active and 1 on-hold project', async () => {
     const store = createMemoryStore();
     const service = createNotesService(store, 'pc');
     const records = createRecordService(store);
@@ -116,6 +116,6 @@ describe('home counts', () => {
       </NotesProvider>,
     );
     expect(await screen.findByText('3 open')).toBeTruthy();
-    expect(screen.getByText('1 active')).toBeTruthy();
+    expect(screen.getByText('1 active · 1 on hold')).toBeTruthy();
   });
 });

@@ -184,7 +184,7 @@ describe('inbox, stage 2', () => {
     const { store, service } = await setup();
     await service.createIdea('https://www.a.cz/x\nread later', { url: 'https://www.a.cz/x' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Make task of https://www.a.cz/x' }));
-    expect(screen.getByLabelText('Title').props.value).toBe('https://www.a.cz/x');
+    expect(screen.getByLabelText('Title').props.value).toBe('read later'); // the first line that is not the link
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Read the article');
     await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
     await waitFor(async () => expect(await service.list('inbox')).toHaveLength(0));
@@ -205,4 +205,24 @@ describe('inbox, stage 2', () => {
     await waitFor(async () => expect((await store.get(idea.localId))!.path).toBe('notes/tiles-from-ikea.md'));
     expect(splitFrontmatter((await store.get(idea.localId))!.content)!.fields).toMatchObject({ type: 'note', project: kitchen });
   });
+
+  test('a link with no other text is titled "Link from a.cz"', async () => {
+    const { service } = await setup();
+    await service.createIdea('https://www.a.cz/x', { url: 'https://www.a.cz/x' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Make task of https://www.a.cz/x' }));
+    expect(screen.getByLabelText('Title').props.value).toBe('Link from a.cz');
+  });
+
+  test('Undo after Make task removes the new task and brings the idea back', async () => {
+    const { store, service } = await setup();
+    await service.createIdea('call the bank');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Make task of call the bank' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
+    expect(await screen.findByText('Task created')).toBeTruthy();
+    await waitFor(async () => expect((await store.getAll()).filter((r) => !r.deleted && r.path.startsWith('tasks/'))).toHaveLength(1));
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(async () => expect((await store.getAll()).filter((r) => !r.deleted && r.path.startsWith('tasks/'))).toHaveLength(0));
+    await waitFor(async () => expect(await service.list('inbox')).toHaveLength(1));
+  });
 });
+

@@ -6,6 +6,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
+import { newUlid } from '../model/note';
+import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
+import { addItem as addListItem, CHECK_KEYS, removeItem, renameItem, tickItem } from './lists';
 import { RecordPicker, recordTitle } from '../records/RecordPicker';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
@@ -16,8 +19,10 @@ import { DateTimeField } from '../ui/DateTimeField';
 import { TickCircle } from '../ui/HabitRows';
 import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
+import { usePageHide } from '../ui/usePageHide';
+import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
-import { blocks, checklistOf, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type ChecklistItem, type Task } from './task';
+import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -73,14 +78,8 @@ export function Section({ title, children, right }: { title: string; children: R
 
 export function TaskScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
-  const t = useTheme();
   if (!entry || entry.folder !== 'tasks') {
-    return (
-      <View style={[styles.gone, { gap: t.space.md }]}>
-        <Text style={[t.type.body, { color: t.onWall }]}>This task is gone</Text>
-        <Button label="Back" variant="secondary" onPress={nav.onBack} />
-      </View>
-    );
+    return <MissingRecord what="task" onBack={nav.onBack} />;
   }
   return <TaskForm key={id} task={toTask(entry)} {...nav} />;
 }
@@ -116,14 +115,14 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
   );
 
   const done = task.status === 'done';
-  const setChecklist = (fn: (items: ChecklistItem[]) => ChecklistItem[]) =>
-    writer.change((f) => ({ ...f, checklist: fn(checklistOf(f.checklist)) })); // the file's latest list, not the one on screen
-
+  // Each checklist item is its own pair of fields, changed by its key, so two devices (or two quick
+  // taps) never overwrite each other's items.
+  const removals = usePendingRemove();
   const addItem = () => {
     const text = newItem.trim();
     if (!text) return;
     setNewItem('');
-    void setChecklist((items) => [...items, { text, done: false }]);
+    void writer.change((f) => addListItem(f, text, newUlid(), CHECK_KEYS));
   };
 
   const addDependency = (depId: string | undefined) => {
@@ -242,29 +241,30 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
         <Section
           title="Checklist"
           right={task.checklist.length ? <Text style={[t.type.small, { color: t.mute }]}>{`${ticked} of ${task.checklist.length}`}</Text> : undefined}>
-          {task.checklist.map((item, i) => (
-            <View key={i} style={styles.item}>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={item.text}
-                accessibilityState={{ checked: item.done }}
-                onPress={() => void setChecklist((items) => items.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
-                hitSlop={6}>
-                <TickCircle color={t.fill} checked={item.done} size={22} />
-              </Pressable>
-              <ChecklistText
-                value={item.text}
-                onSave={(text) => void setChecklist((items) => items.map((x, j) => (j === i ? { ...x, text } : x)))}
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${item.text}`}
-                hitSlop={8}
-                onPress={() => void setChecklist((items) => items.filter((_, j) => j !== i))}>
-                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-              </Pressable>
-            </View>
-          ))}
+          {task.checklist.map((item) =>
+            removals.removing(item.key) ? (
+              <RemovedRow key={item.key} label={item.text} onUndo={() => removals.undo(item.key)} />
+            ) : (
+              <View key={item.key} style={styles.item}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={item.text}
+                  accessibilityState={{ checked: item.done }}
+                  onPress={() => void writer.change((f) => tickItem(f, item.key, !item.done, CHECK_KEYS))}
+                  hitSlop={6}>
+                  <TickCircle color={t.fill} checked={item.done} size={22} />
+                </Pressable>
+                <ChecklistText value={item.text} onSave={(text) => void writer.change((f) => renameItem(f, item.key, text, CHECK_KEYS))} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${item.text}`}
+                  hitSlop={8}
+                  onPress={() => removals.remove(item.key, () => void writer.change((f) => removeItem(f, item.key, CHECK_KEYS)))}>
+                  <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+                </Pressable>
+              </View>
+            ),
+          )}
           <TextField
             accessibilityLabel="Add to checklist"
             placeholder="Add an item"
@@ -348,12 +348,17 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
 export function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
   const t = useTheme();
   const [text, setText, guard] = useTyped(value);
-  const commit = () => {
-    guard.onBlur();
+  const save = () => {
     const next = text.trim();
     if (next && next !== value) onSave(next);
-    else setText(value);
+    return !!next;
   };
+  const commit = () => {
+    guard.onBlur();
+    if (!save()) setText(value);
+  };
+  // The page hidden while typing (the app switched away) saves too; it is not a blur on every phone.
+  usePageHide(save);
   return (
     <TextField
       accessibilityLabel={`Edit ${value}`}
@@ -372,7 +377,6 @@ const styles = StyleSheet.create({
   focusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   fill: { flex: 1 },
   content: { padding: 16, paddingBottom: 140, maxWidth: 820, width: '100%', alignSelf: 'center' },
-  gone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   title: { fontSize: 20, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

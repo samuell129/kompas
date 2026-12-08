@@ -18,3 +18,9 @@ test('a mistyped year does not make thousands of days (final review M-1)', () =>
   const days = (Date.parse(tl.range.to) - Date.parse(tl.range.from)) / 86_400_000 + 1;
   expect(days).toBeLessThanOrEqual(MAX_DAYS);
 });
+
+test('a project due with a time still draws its due line on that day', () => {
+  const p = toProject({ fields: { id: 'P', name: 'K', due: '2026-12-31 09:00' }, body: '', path: 'projects/k.md', folder: 'projects' } as unknown as IndexEntry);
+  const tl = timelineRows(p, [], new Date(2026, 11, 8, 9, 0));
+  expect(tl.dueDay).toBe('2026-12-31');
+});

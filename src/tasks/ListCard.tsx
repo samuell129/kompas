@@ -1,4 +1,4 @@
-// A checklist card for Quick tasks or To buy: add with Enter, tick, remove. Saves at once.
+// A checklist card for Quick tasks or To buy: add with Enter, tick, remove (with 5 s Undo). Saves at once.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useIndex } from '../data/useIndex';
@@ -7,6 +7,7 @@ import { useNotesStore } from '../notes/NotesContext';
 import { Card } from '../ui/Card';
 import { TextField } from '../ui/controls';
 import { TickCircle } from '../ui/HabitRows';
+import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { useTheme } from '../ui/useTheme';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
@@ -16,13 +17,19 @@ export function ListCard({ listId }: { listId: ListId }) {
   const store = useNotesStore();
   const name = LISTS.find((l) => l.id === listId)!.name;
   const fields = useIndex((ix) => ix.byPath(listPath(listId))?.fields ?? null);
-  const items = fields ? listItems(fields) : [];
+  const removals = usePendingRemove();
+  const all = fields ? listItems(fields) : [];
+  const items = all.filter((i) => !removals.removing(i.key)); // counted; a row waiting for Undo is not
   const [text, setText] = useState('');
 
   const change = (fn: (f: RecordFields) => RecordFields) =>
-    updateFixedFile(store, listPath(listId), 'list', (f) => fn({ ...f, name }), () => new Date()).catch((e) =>
-      console.warn(`Saving ${name} failed`, e),
-    );
+    updateFixedFile(
+      store,
+      listPath(listId),
+      'list',
+      (f) => fn({ ...f, name }),
+      () => new Date(),
+    ).catch((e) => console.warn(`Saving ${name} failed`, e));
 
   const add = () => {
     const value = text.trim();
@@ -36,27 +43,34 @@ export function ListCard({ listId }: { listId: ListId }) {
     <View testID={`list-${listId}`}>
       <Card
         title={name}
-        right={items.length > 0 ? <Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${items.length} done`}</Text> : undefined}>
-        {items.map((i) => (
-          <View key={i.key} style={styles.row}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityLabel={i.text}
-              accessibilityState={{ checked: i.done }}
-              onPress={() => void change((f) => tickItem(f, i.key, !i.done))}
-              style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
-              <TickCircle color={t.fill} checked={i.done} size={22} />
-              <Text style={[t.type.body, { color: i.done ? t.mute : t.ink, flex: 1 }, i.done && styles.struck]}>{i.text}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${i.text}`}
-              hitSlop={8}
-              onPress={() => void change((f) => removeItem(f, i.key))}>
-              <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-            </Pressable>
-          </View>
-        ))}
+        right={items.length > 0 ? <Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${items.length} done`}</Text> : undefined}
+      >
+        {all.map((i) =>
+          removals.removing(i.key) ? (
+            <RemovedRow key={i.key} label={i.text} onUndo={() => removals.undo(i.key)} />
+          ) : (
+            <View key={i.key} style={styles.row}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={i.text}
+                accessibilityState={{ checked: i.done }}
+                onPress={() => void change((f) => tickItem(f, i.key, !i.done))}
+                style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
+              >
+                <TickCircle color={t.fill} checked={i.done} size={22} />
+                <Text style={[t.type.body, { color: i.done ? t.mute : t.ink, flex: 1 }, i.done && styles.struck]}>{i.text}</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${i.text}`}
+                hitSlop={8}
+                onPress={() => removals.remove(i.key, () => void change((f) => removeItem(f, i.key)))}
+              >
+                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+              </Pressable>
+            </View>
+          ),
+        )}
         <TextField
           accessibilityLabel={`Add to ${name}`}
           placeholder={`Add to ${name}`}
@@ -65,7 +79,7 @@ export function ListCard({ listId }: { listId: ListId }) {
           onSubmitEditing={add}
           blurOnSubmit={false}
           returnKeyType="done"
-          containerStyle={{ marginTop: items.length ? t.space.sm : 0 }}
+          containerStyle={{ marginTop: all.length ? t.space.sm : 0 }}
         />
       </Card>
     </View>

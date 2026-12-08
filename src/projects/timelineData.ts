@@ -20,6 +20,8 @@ export interface TimelineData {
   arrows: { from: string; to: string }[];
   /** True when some date lies beyond MAX_DAYS and was left out of the drawing. */
   clipped?: boolean;
+  /** The project's due day (any time of day dropped), for its red line. */
+  dueDay?: string;
 }
 
 const PAD_DAYS = 2;
@@ -67,5 +69,5 @@ export function timelineRows(p: Project, tasks: Task[], now: Date): TimelineData
   const from = addDays(days[0], -PAD_DAYS);
   const wanted = addDays(days[days.length - 1], PAD_DAYS);
   const last = addDays(from, MAX_DAYS - 1);
-  return { range: { from, to: wanted > last ? last : wanted }, rows, milestones, arrows, clipped: wanted > last };
+  return { range: { from, to: wanted > last ? last : wanted }, rows, milestones, arrows, clipped: wanted > last, dueDay: p.due ? dateOf(p.due) : undefined };
 }

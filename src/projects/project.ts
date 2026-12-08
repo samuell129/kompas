@@ -57,6 +57,20 @@ export const budgetOf = (v: unknown): BudgetItem[] =>
   }));
 
 /** "1 750 Kč": thousands split by a space, cents only when there are some. */
+/**
+ * A typed price: spaces are ignored; with both "." and "," the later one is the decimal mark
+ * ("1.234,50" and "1,234.50" are 1234.5); a lone "," is the decimal mark. NaN when it is not a number.
+ */
+export function parsePrice(v: string): number {
+  let s = v.replace(/\s/g, '');
+  if (!s) return NaN;
+  const dot = s.lastIndexOf('.');
+  const comma = s.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) s = dot > comma ? s.replace(/,/g, '') : s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(',', '.');
+  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
+}
+
 export function money(n: number, currency: string): string {
   const [whole, cents] = Math.abs(n).toFixed(2).split('.');
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

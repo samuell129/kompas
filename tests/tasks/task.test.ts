@@ -14,9 +14,12 @@ function task(fields: Record<string, unknown>, body = ''): Task {
 const mapOf = (...ts: Task[]) => new Map(ts.map((t) => [t.id, t]));
 
 test('toTask fills status open and priority normal, and keeps the fields', () => {
-  const t = task({ id: 'A', title: 'Order parts', dependsOn: ['B'], checklist: [{ text: 'x', done: true }], focusMinutes: 50 });
+  const t = task({ id: 'A', title: 'Order parts', dependsOn: ['B'], 'check-01B': 'y', 'check-01A': 'x', 'checked-01A': true, focusMinutes: 50 });
   expect(t).toMatchObject({ id: 'A', title: 'Order parts', status: 'open', priority: 'normal', dependsOn: ['B'], focusMinutes: 50 });
-  expect(t.checklist).toEqual([{ text: 'x', done: true }]);
+  expect(t.checklist).toEqual([
+    { key: '01A', text: 'x', done: true },
+    { key: '01B', text: 'y', done: false },
+  ]); // one field per item, in the order added
 });
 
 test('due 2026-12-08 14:30 is today at 12:00 and overdue at 15:00; due 2026-12-07 is overdue; a done task never is', () => {
@@ -97,6 +100,18 @@ test('taskCounts on a fixture of 6 tasks across 2 projects', () => {
     task({ status: 'done', completed: '2026-12-06' }), // last week
   ];
   expect(taskCounts(ts, NOON)).toEqual({ open: 4, projects: 2, overdue: 1, dueThisWeek: 2, doneThisWeek: 1 });
+});
+
+test('taskCounts: a planned-only task from yesterday is overdue, as in the list', () => {
+  const ts = [task({ planned: '2026-12-07' }), task({ planned: '2026-12-09' })];
+  expect(listGroup(ts[0], NOON)).toBe('overdue');
+  expect(taskCounts(ts, NOON).overdue).toBe(1);
+});
+
+test('taskCounts counts only projects that still exist when given their ids', () => {
+  const ts = [task({ project: 'P1' }), task({ project: 'GONE' })];
+  expect(taskCounts(ts, NOON, new Set(['P1'])).projects).toBe(1);
+  expect(taskCounts(ts, NOON).projects).toBe(2);
 });
 
 test('endTime("2026-12-08 09:30", 90) is "11:00"; without a time or duration it is null', () => {

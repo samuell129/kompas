@@ -76,13 +76,15 @@ export function HabitsHomeCard({ todayKey }: { todayKey: string }) {
 export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const t = useTheme();
   const tasks = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e)).length;
-  // Projects on hold are not counted as active (status: active | on hold | done).
-  const projects = useIndex((ix) => ix.inFolder('projects')).filter((e) => (e.fields.status ?? 'active') === 'active' && !isConflictCopy(e)).length;
+  // Active and on-hold projects are counted apart; done ones not at all.
+  const projectEntries = useIndex((ix) => ix.inFolder('projects')).filter((e) => !isConflictCopy(e));
+  const projects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active').length;
+  const onHold = projectEntries.filter((e) => e.fields.status === 'on hold').length;
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
   return (
     <Card title="Ongoing" foldKey="home.ongoing">
       <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
-      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={`${projects} active`} onPress={() => onOpen('/projects' as Href)} />
+      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={onHold ? `${projects} active · ${onHold} on hold` : `${projects} active`} onPress={() => onOpen('/projects' as Href)} />
       <LinkRow
         icon={
           <Surface style={styles.symbolTile}>

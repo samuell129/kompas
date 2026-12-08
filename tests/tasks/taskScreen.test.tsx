@@ -7,6 +7,13 @@ afterEach(() => jest.useRealTimers());
 
 const nav = { onBack: jest.fn(), onOpenTask: jest.fn(), onOpenRecord: jest.fn() };
 
+/** The checklist as stored: one `check-<key>` field per item, `checked-<key>: true` when ticked. */
+const checklistIn = (f: Record<string, unknown>) =>
+  Object.keys(f)
+    .filter((k) => k.startsWith('check-'))
+    .sort()
+    .map((k) => [f[k], f[`checked-${k.slice(6)}`] === true]);
+
 async function open(seed: (r: Records) => Promise<string>) {
   let id = '';
   const out = await withRecords(async (r) => {
@@ -47,12 +54,15 @@ test('checklist: add two items, tick one, shows "1 of 2"', async () => {
   }
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Hinges' }));
   await waitFor(() => expect(screen.getByText('1 of 2')).toBeTruthy());
-  expect((await fieldsOf(store, id)).checklist).toEqual([
-    { text: 'Hinges', done: true },
-    { text: 'Screws', done: false },
+  expect(checklistIn(await fieldsOf(store, id))).toEqual([
+    ['Hinges', true],
+    ['Screws', false],
   ]);
   await fireEvent.press(screen.getByRole('button', { name: 'Remove Screws' }));
-  await waitFor(async () => expect((await fieldsOf(store, id)).checklist).toEqual([{ text: 'Hinges', done: true }]));
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 5100)); // the Undo time
+  });
+  await waitFor(async () => expect(checklistIn(await fieldsOf(store, id))).toEqual([['Hinges', true]]));
 });
 
 test('adding a dependency that makes a loop is refused with "That would make a loop"', async () => {
@@ -95,9 +105,10 @@ test('a task whose project was deleted opens and shows no project', async () => 
   expect(screen.getByLabelText('Search Linked')).toBeTruthy();
 });
 
-test('an unknown id shows "This task is gone"', async () => {
-  await open(async () => 'NOPE');
-  expect(screen.getByText('This task is gone')).toBeTruthy();
+test('an unknown id shows "Opening…" first, then "This task is gone"', async () => {
+  await withRecords(async () => undefined, <TaskScreen id="NOPE" {...nav} />);
+  expect(screen.getByText('Opening…')).toBeTruthy();
+  expect(await screen.findByText('This task is gone', {}, { timeout: 2000 })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
   expect(nav.onBack).toHaveBeenCalled();
 });
@@ -128,16 +139,16 @@ test('a pause after a space keeps the space in the title box (final review I-1)'
 
 test('two quick checklist ticks are both kept (final review I-4)', async () => {
   const { store, id } = await open((r) =>
-    addTask(r, 'Order parts', { checklist: [{ text: 'Hinges', done: false }, { text: 'Screws', done: false }] }),
+    addTask(r, 'Order parts', { 'check-01A': 'Hinges', 'check-01B': 'Screws' }),
   );
   const a = screen.getByRole('checkbox', { name: 'Hinges' });
   const b = screen.getByRole('checkbox', { name: 'Screws' });
   // The second tap comes before the first one's save has reached the screen.
   await Promise.all([fireEvent.press(a), fireEvent.press(b)]);
   await waitFor(async () =>
-    expect((await fieldsOf(store, id)).checklist).toEqual([
-      { text: 'Hinges', done: true },
-      { text: 'Screws', done: true },
+    expect(checklistIn(await fieldsOf(store, id))).toEqual([
+      ['Hinges', true],
+      ['Screws', true],
     ]),
   );
 });
