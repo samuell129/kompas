@@ -9,7 +9,9 @@ local storage and sync, all unchanged unless this document says so) and the glas
 Kompas becomes the owner's one app for daily life, separate from Obsidian. It has the screens of the owner's
 earlier app **obsidian_glass** (`C:\OTHER\claude project obsidian_glass`), which ran on the Obsidian vault:
 Home, Today, Habits, Tasks, To-do, Calendar, Inbox, Projects, Personal, Work, Health and fitness, Routines, and
-the God section, plus Goals and the weekly to yearly reviews that Personal and Home link to (owner, 2026-12-08).
+the God section, plus Goals and the weekly to yearly reviews that Personal and Home link to (owner, 2026-12-08),
+and Collections: Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools, Interesting (owner, after the
+second Home draft, 2026-12-08).
 
 The owner will record **the same things in Kompas that they recorded in the vault**, starting empty: nothing is
 imported. So every field those screens record needs a place in Kompas; the storage format is Kompas's own and
@@ -20,7 +22,7 @@ The same data on the PC and the iPhone, synced through the owner's OneDrive, as 
 ## 2. Goals, non-goals, anti-goals
 
 **Goals**
-- The 13 screens above, in the glass look, on the PC (installed web app) and the iPhone (Home Screen web app).
+- The screens above, in the glass look, on the PC (installed web app) and the iPhone (Home Screen web app).
 - Every field obsidian_glass records for those screens is recordable in Kompas (section 8 lists them).
   "To-do" is not a separate screen: in obsidian_glass it had already become Tasks' Quick tasks and To buy lists
   plus the Calendar, and Kompas follows that.
@@ -29,8 +31,8 @@ The same data on the PC and the iPhone, synced through the owner's OneDrive, as 
 
 **Non-goals**
 - Importing the vault, or staying readable by Obsidian.
-- obsidian_glass screens the owner did not pick: Money (including iDoklad invoices), Collections (books, films,
-  recipes, travel), Graph, Search as its own tab.
+- obsidian_glass screens the owner did not pick: Money's iDoklad invoices (Money stays only as a collection of
+  notes), Personal Growth as a collection, Graph, Search as its own tab.
 - **Work's back office** (customers, price offers, orders, exports, the company-register lookup). The owner:
   "offers will not be part anymore." Work is projects, tasks and events only.
 - Windows-only features of obsidian_glass: e-mail conversion, "Open folder in Explorer".
@@ -74,7 +76,8 @@ One item per file, as today, so two devices never edit a shared index. Layout in
 ```
 Apps/Kompas/
   inbox/        captured ideas (unchanged)
-  notes/        notes (unchanged); also notes inside areas and projects (field `area` / `project`)
+  notes/        notes (unchanged); also notes inside areas, projects and collections
+                (field `area` / `project` / `collection`)
   days/         one file per day: 2026-12-08.md (habits, journal, vitamins, verse, workout done…)
   tasks/        one file per task
   projects/     one file per project
@@ -206,7 +209,7 @@ songs) stays Czech; the interface stays English, as in obsidian_glass.
 
 ### 8.2 Home
 **Kompas opens here** (owner's choice), on the PC and the iPhone. Greeting "Good morning/afternoon/evening,
-<name>." with the date, week number and a clock; phone: round buttons for Inbox (with count), Notes, Settings.
+<name>." with the date, week number and a clock; phone: no clock; round buttons for Inbox (with count), Today, Settings and light/dark.
 Right under the greeting: **a capture box**, focused when the app opens, which saves an idea to the Inbox on
 Enter, so capture stays instant. Cards in order:
 1. **Calendar:** month grid with week numbers (a week number opens that week's review, the month name the
@@ -215,8 +218,15 @@ Enter, so capture stays instant. Cards in order:
 2. **Habits:** the big ring (one segment per habit) and today's habit toggles.
 3. **Ongoing:** Tasks, Projects, Goals ("N active in <year>").
 4. **God:** tiles for Bible verses, Worship, Sbor, Zamyšlení, then the verse of the day.
-5. **Areas:** one card per area with "N notes · N open tasks".
-→ No Collections tiles (Collections are not in scope). Cards fold on the phone, remembered per device.
+5. **Areas:** three cards, **Personal, Work, God**, each with a short line ("N notes · N projects",
+   "N projects · N tasks", "Verses · Sbor · Worship"). Health and fitness and Routines are not area cards.
+6. **Collections:** a card of picture tiles, **Food, Travel, Entertainment, Health & Fitness, Books, Money,
+   Tools, Interesting** (one row of 8 on the PC, rows of 4 on the phone), pictures from obsidian_glass
+   `craft-anything/icons/vault/home`.
+Cards fold on the phone, remembered per device. The approved look is the second Home draft:
+`docs/mockups/home2-pc.png`, `docs/mockups/home2-iphone.png` (built from obsidian_glass `homescreen.html`: its
+font, clock size, calendar and tile sizes, the `craft-anything/icons` glyphs, and segmented habit rings in the
+habit colours).
 
 ### 8.3 Today (any day)
 Header with the date, "today" / "not started yet", previous / Today / next. Cards in order:
@@ -361,27 +371,36 @@ the first time it is opened and written in.
 - **Quarter and year:** habits by month as bars; "In numbers" (day files, habit %, tasks done, projects
   finished, events, goals achieved); goals of the period; wins, lessons, Fokus.
 
-### 8.17 Settings (additions)
-Habits, journal questions, vitamins, areas, calendars (8.0); the name for the greeting; verse translation;
+### 8.17 Collections
+Notes grouped by the field `collection` (Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools,
+Interesting; the list is in `.kompas/` settings). **Collection screen:** its picture and name, "N notes", search
+in the collection, New note, notes newest first. **Health & Fitness** opens the Health and fitness hub (8.11) with
+its notes below; the others are notes only (no iDoklad for Money). Reached from Home and the sidebar (PC) or the
+Collections tab (phone). Builder's call: one screen for all eight, the picture and name taken from settings.
+
+### 8.18 Settings (additions)
+Habits, journal questions, vitamins, areas, collections, calendars (8.0); the name for the greeting; verse translation;
 workout weekly goal; training and church calendar or title words. Existing account, sync and appearance stay.
 
 ## 9. Navigation
 - **PC (wide):** the sidebar lists every section, as in obsidian_glass and as Kompas's sidebar does today.
 - **Both open on Home** (owner's choice), with the capture box focused (8.2).
-- **iPhone (narrow web):** five bottom tabs: **Home, Today, Tasks, Calendar, Inbox**. Everything else (Habits,
-  Projects, Goals, Personal, Work, Health and fitness, Routines, God, Notes, Settings) opens from Home; Settings
-  is the icon at the top right of Home, as in obsidian_glass.
+- **iPhone (narrow web):** five bottom tabs: **Home, Ongoing, Areas, Collections, Calendar** (owner,
+  2026-12-08). **Ongoing** lists Tasks, Projects and Goals; **Areas** lists Personal, Work and God;
+  **Collections** shows the eight tiles. Today and Tasks are deliberately not tabs: Today and the Inbox are
+  round buttons at the top right of Home (with Settings and light/dark), Tasks is Ongoing → Tasks. Habits,
+  Routines, Notes open from Home's cards.
 
 ## 10. Stages
 Each stage is usable on its own and is checked on the PC and the iPhone before the next.
 
 0. **Foundation:** day files, the in-memory index, field-by-field merge (5.3), shared settings in `.kompas/`,
-   the five-tab navigation opening on Home (a placeholder with the capture box).
+   the five-tab navigation (Home, Ongoing, Areas, Collections, Calendar) opening on Home (a placeholder with the capture box).
 1. **Base:** Home, Today, Habits; Inbox restyled to obsidian_glass's look.
 2. **Work:** Tasks (board and list, task screen), To-do, Projects.
 3. **Calendar:** the helper (setup with the owner), month and week views, events in Today and Home, verse of
    the day.
-4. **Areas:** Personal and Work, Goals, the reviews.
+4. **Areas and Collections:** Personal, Work, Goals, the reviews; the Collections screen (8.17).
 5. **Health and fitness:** the hub, Routines, the workout timer.
 6. **God:** Bible verses, reflections, church, worship songs and setlists.
 
@@ -401,3 +420,6 @@ Each stage is usable on its own and is checked on the PC and the iPhone before t
 ## 13. Owner's answers (2026-12-08)
 Repeating events ask "This event / All events"; Make event copies once; Kompas opens on Home with a capture box;
 Work is projects, tasks and events (no offers); Goals and reviews are kept.
+After the second Home draft: Areas on Home are Personal, Work and God only; Collections come back with eight
+tiles (Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools, Interesting); the phone tabs are Home,
+Ongoing, Areas, Collections, Calendar, with Today, Tasks and Inbox left out of the tab bar.
