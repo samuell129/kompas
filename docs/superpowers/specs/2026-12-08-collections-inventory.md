@@ -101,7 +101,7 @@ Recipe vs tip detection: tip = tag `tip` or `tips`, or the note name starts with
 - Type chips, region tiles, map pin click.
 
 ### 2.6 External services
-- Not in Kompas: OpenStreetMap tile server (`tile.openstreetmap.org`) via bundled Leaflet. Mapy.cz deep link (just a hyperlink). Everything else offline.
+- Not in Kompas: OpenStreetMap tile server (`tile.openstreetmap.org`) via bundled Leaflet. Kept: the Mapy.cz deep link (just a hyperlink). Everything else offline.
 
 ---
 
