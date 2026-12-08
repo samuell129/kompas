@@ -121,6 +121,7 @@ function ThemedStack() {
           <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
           <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
           <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
+          <Stack.Screen name="habits" options={{ title: 'Habits' }} />
         </Stack>
       </ThemeProvider>
     </View>
