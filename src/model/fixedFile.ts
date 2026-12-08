@@ -3,7 +3,7 @@
 import type { Store } from '../store/types';
 import type { FileRecord } from './types';
 import { withStoreLock } from '../store/lock';
-import { newUlid, parseNote, serializeNote } from './note';
+import { newUlid, parseNote, serializeNote, splitFrontmatter } from './note';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -16,7 +16,7 @@ export async function findByPath(store: Store, path: string): Promise<FileRecord
 /**
  * Changes the file's own fields (everything but id/type/created/updated/tags). The file is created
  * at exactly `path` the first time a change sets something; a change that returns the same fields
- * writes nothing.
+ * writes nothing. Throws, writing nothing, when the existing file's header can't be read.
  */
 export function updateFixedFile(
   store: Store,
@@ -27,6 +27,11 @@ export function updateFixedFile(
 ): Promise<void> {
   return withStoreLock(store, async () => {
     const r = await findByPath(store, path);
+    // A header that is there but can't be read (say a typo made in Obsidian) would parse as "no
+    // fields": writing now would reset every value. Refuse until the file is fixed.
+    if (r && /^\s*---\r?\n/.test(r.content) && !splitFrontmatter(r.content)) {
+      throw new Error(`${path}: the header can't be read, fix it in the file first`);
+    }
     const p = r ? parseNote(r.content) : null;
     const before = p?.extra ?? {};
     const after = change({ ...before });

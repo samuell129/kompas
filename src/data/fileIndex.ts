@@ -60,15 +60,23 @@ export function createFileIndex(store: Store) {
   }
 
   // Store events can arrive faster than a load finishes: loads run one after another.
+  // A failed load is logged and skipped, so the next store event still updates the index.
   let queue: Promise<void> = Promise.resolve();
   const reload = () => {
     queue = queue.then(async () => {
-      if (await load()) [...listeners].forEach((l) => l());
+      try {
+        if (await load()) [...listeners].forEach((l) => l());
+      } catch (e) {
+        console.warn('File index: load failed, will retry on the next change', e);
+      }
     });
     return queue;
   };
 
-  const first = load().then(() => undefined);
+  const first = load().then(
+    () => undefined,
+    (e) => console.warn('File index: first load failed, will retry on the next change', e),
+  );
   store.subscribe(() => {
     void first.then(reload);
   });

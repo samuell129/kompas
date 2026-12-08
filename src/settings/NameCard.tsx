@@ -18,9 +18,15 @@ export function NameCard() {
     setSeen(name);
     setValue(name);
   }
+  const [error, setError] = useState<string | null>(null);
   const save = () => {
     const next = value.trim();
-    if (next !== name) settings.update({ name: next }).catch((e) => console.warn('Saving name failed', e));
+    if (next === name) return;
+    setError(null);
+    settings.update({ name: next }).catch((e: unknown) => {
+      console.warn('Saving name failed', e);
+      setError(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
+    });
   };
   return (
     <GlassCard style={styles.card}>
@@ -37,6 +43,7 @@ export function NameCard() {
         returnKeyType="done"
         autoCapitalize="words"
       />
+      {error ? <Text style={{ color: t.danger }}>{error}</Text> : null}
     </GlassCard>
   );
 }

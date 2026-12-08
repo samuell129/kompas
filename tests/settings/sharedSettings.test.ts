@@ -61,3 +61,16 @@ test('get after update returns the patched value; a second update keeps the firs
   expect(await svc.get()).toMatchObject({ name: 'Sam', verseTranslation: '15' });
   expect(await live(store)).toHaveLength(1);
 });
+
+test('a settings file with a broken header is never overwritten: update refuses', async () => {
+  const store = createMemoryStore();
+  const broken = '---\nid: 01SET\ntype: settings\nname: Sam\nverseTranslation: [15\n---\n';
+  await store.put({
+    localId: 'S', driveItemId: 'D', path: SETTINGS_PATH, content: broken, baseContent: broken,
+    remoteETag: 'e', remoteCTag: 'c', dirty: false, pendingRename: null, deleted: false,
+  });
+  await expect(createSettingsService(store, () => T0).update({ name: 'Samuel' })).rejects.toThrow(/header/);
+  const r = (await store.get('S'))!;
+  expect(r.content).toBe(broken);
+  expect(r.dirty).toBe(false);
+});

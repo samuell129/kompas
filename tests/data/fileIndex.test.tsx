@@ -118,3 +118,24 @@ test('useSharedSettings shows the default, then the saved name', async () => {
   await createSettingsService(store).update({ name: 'Sam' });
   await waitFor(() => expect(screen.getByText('name:Sam')).toBeTruthy());
 });
+
+test('a failed load does not stop later updates', async () => {
+  const store = createMemoryStore();
+  const ix = createFileIndex(store);
+  await ix.ready();
+  const getAll = store.getAll.bind(store);
+  let fail = true;
+  jest.spyOn(store, 'getAll').mockImplementation(() => {
+    if (fail) {
+      fail = false;
+      return Promise.reject(new Error('disk busy'));
+    }
+    return getAll();
+  });
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await store.put(rec('a', 'notes/a.md', 'type: note'));
+  await new Promise((r) => setTimeout(r, 20));
+  await store.put(rec('b', 'notes/b.md', 'type: note'));
+  await new Promise((r) => setTimeout(r, 20));
+  expect(ix.all().map((e) => e.localId).sort()).toEqual(['a', 'b']);
+});
