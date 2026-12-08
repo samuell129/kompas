@@ -44,6 +44,25 @@ const objects = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : [];
 const BUDGET_STATUSES: BudgetStatus[] = ['Planned', 'Ordered', 'Paid'];
 
+/** The milestones list as stored in a file (anything unreadable is skipped). */
+export const milestonesOf = (v: unknown): Milestone[] =>
+  objects(v).map((m) => ({ name: String(m.name ?? ''), ...(str(m.date) ? { date: str(m.date) } : {}), done: m.done === true }));
+
+/** The budget list as stored in a file; an unknown status reads as Planned. */
+export const budgetOf = (v: unknown): BudgetItem[] =>
+  objects(v).map((b) => ({
+    item: String(b.item ?? ''),
+    price: typeof b.price === 'number' && Number.isFinite(b.price) ? b.price : Number(b.price) || 0,
+    status: BUDGET_STATUSES.includes(b.status as BudgetStatus) ? (b.status as BudgetStatus) : 'Planned',
+  }));
+
+/** "1 750 Kč": thousands split by a space, cents only when there are some. */
+export function money(n: number, currency: string): string {
+  const [whole, cents] = Math.abs(n).toFixed(2).split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return `${n < 0 ? '−' : ''}${grouped}${cents === '00' ? '' : `,${cents}`} ${currency}`;
+}
+
 export function toProject(e: IndexEntry): Project {
   const f = e.fields;
   const status = str(f.status);
@@ -55,12 +74,8 @@ export function toProject(e: IndexEntry): Project {
     start: str(f.start),
     due: str(f.due),
     goal: str(f.goal),
-    milestones: objects(f.milestones).map((m) => ({ name: String(m.name ?? ''), date: str(m.date), done: m.done === true })),
-    budget: objects(f.budget).map((b) => ({
-      item: String(b.item ?? ''),
-      price: typeof b.price === 'number' && Number.isFinite(b.price) ? b.price : Number(b.price) || 0,
-      status: BUDGET_STATUSES.includes(b.status as BudgetStatus) ? (b.status as BudgetStatus) : 'Planned',
-    })),
+    milestones: milestonesOf(f.milestones),
+    budget: budgetOf(f.budget),
     currency: str(f.currency) ?? 'Kč',
     body: e.body,
     path: e.path,

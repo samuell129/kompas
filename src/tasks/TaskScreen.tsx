@@ -40,7 +40,7 @@ type Nav = {
 };
 
 /** A typed box that follows a value saved elsewhere until the owner types in it. */
-function useTyped(value: string): [string, (v: string) => void] {
+export function useTyped(value: string): [string, (v: string) => void] {
   const [text, setText] = useState(value);
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
@@ -50,7 +50,7 @@ function useTyped(value: string): [string, (v: string) => void] {
   return [text, setText];
 }
 
-function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+export function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <Card title={title} right={right}>
       <View style={{ gap: 8 }}>{children}</View>
@@ -326,7 +326,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
   );
 }
 
-function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
+export function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
   const t = useTheme();
   const [text, setText] = useTyped(value);
   const commit = () => {
