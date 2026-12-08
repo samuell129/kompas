@@ -131,7 +131,35 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
   });
 }
 
-export const takeRemote = (cur: FileRecord, item: RemoteItem, text: string): FileRecord => ({
+/**
+ * A fixed-path file (day, settings) that this device created on its own turned out to exist on
+ * OneDrive already: the other device made it first. Merge ours into it (no common base) and adopt
+ * the remote item; if both set a field differently, our text becomes a conflict copy. Never a "-2".
+ * Call inside the store lock.
+ */
+export async function adoptFixed(ctx: Ctx, mine: FileRecord, item: RemoteItem, remoteText: string) {
+  const merged = mergeNote(null, mine.content, remoteText);
+  if (!merged.ok) {
+    await resolveConflict(ctx, { ...mine, driveItemId: item.id, baseContent: null }, item, remoteText);
+    return;
+  }
+  const dirty = merged.content !== remoteText;
+  await ctx.store.put({
+    ...mine,
+    driveItemId: item.id,
+    path: item.path,
+    content: merged.content,
+    baseContent: remoteText,
+    remoteETag: item.eTag,
+    remoteCTag: item.cTag,
+    dirty,
+    pendingRename: null,
+    deleted: false,
+  });
+  if (dirty) ctx.queue.push(mine.localId);
+}
+
+export const takeRemote =(cur: FileRecord, item: RemoteItem, text: string): FileRecord => ({
   ...cur,
   path: item.path,
   content: text,

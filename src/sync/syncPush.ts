@@ -2,9 +2,11 @@ import type { FileRecord } from '../model/types';
 import { NameConflict, NotFound, PreconditionFailed } from '../graph/GraphClient';
 import type { RemoteItem } from '../graph/GraphClient';
 import { withStoreLock } from '../store/lock';
-import { decidePush } from './decide';
+import { isFixedPath } from '../model/paths';
+import { decidePush, makeConflictCopy } from './decide';
+import { mergeNote } from './merge';
 import { applyRemote } from './syncPull';
-import { type Ctx, fileNameOf, freePath, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
+import { type Ctx, adoptFixed, fileNameOf, freePath, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
 
 // Network calls happen outside the lock; each "re-read -> check -> write" runs in withStoreLock.
 
@@ -101,6 +103,8 @@ async function pushNew(ctx: Ctx, rec: FileRecord) {
       found = await graph.uploadNew(target.path, content);
     } catch (e) {
       if (!(e instanceof NameConflict)) throw e;
+      // A day or settings file the other device created first: merge into it, never "-2".
+      if (isFixedPath(rec.path)) return mergeIntoExisting(ctx, rec);
       // Maybe our own earlier upload whose result was never saved: adopt it if identical.
       const existing = await graph.getByPath(target.path);
       const text =
@@ -136,6 +140,40 @@ async function pushNew(ctx: Ctx, rec: FileRecord) {
   });
   // Deleted in the UI while uploading (a never-uploaded record is removed outright).
   if (orphan) await graph.remove(item.id);
+}
+
+/**
+ * Uploading a fixed-path file found the name taken. The remote file is either still unknown here
+ * (merge ours into it and adopt it) or already belongs to another local record (merge ours into
+ * that record and drop this one). A real clash keeps our text as a conflict copy.
+ */
+async function mergeIntoExisting(ctx: Ctx, rec: FileRecord) {
+  const { store, graph } = ctx;
+  const existing = await graph.getByPath(rec.path);
+  if (!existing) throw new Error(`Name taken but no file found: ${rec.path}`); // next run tries again
+  const owner = await store.getByDriveId(existing.id);
+  const text = owner ? null : await graph.download(existing.id);
+  await withStoreLock(store, async () => {
+    const cur = await store.get(rec.localId);
+    if (!cur || cur.deleted || cur.driveItemId) return; // changed meanwhile: next run decides again
+    if (text !== null) {
+      await adoptFixed(ctx, cur, existing, text);
+      return;
+    }
+    const other = await store.get(owner!.localId);
+    if (!other || other.deleted) return;
+    const merged = mergeNote(null, cur.content, other.content);
+    if (merged.ok) {
+      await store.put({ ...other, content: merged.content, dirty: other.dirty || merged.content !== other.content });
+      await store.remove(cur.localId);
+      ctx.queue.push(other.localId);
+      return;
+    }
+    const c = makeConflictCopy(cur.content, cur.path, ctx.deviceTag, ctx.now());
+    await store.put({ ...cur, path: (await freePath(store, c.path, cur.localId)).path, content: c.content });
+    ctx.conflicts++;
+    ctx.queue.push(cur.localId);
+  });
 }
 
 /** Moves the server item to record.path. Returns the re-read record, or null to stop. */

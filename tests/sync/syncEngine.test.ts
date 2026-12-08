@@ -801,3 +801,108 @@ describe('merge', () => {
     expect(parseNote(rem.content).extra).toMatchObject({ weight: 80, sleep: 7 });
   });
 });
+
+// ---------- fixed-path files (days/, .kompas/) ----------
+
+/** A new, never-uploaded file at an exact path, as the day and settings services create them. */
+async function createFixed(store: Store, path: string, id: string, fields: Record<string, unknown>) {
+  const content = serializeNote({
+    id, type: String(fields.type ?? 'day'), created: '2026-12-08T07:00:00.000Z', updated: '2026-12-08T07:00:00.000Z',
+    tags: [], extra: Object.fromEntries(Object.entries(fields).filter(([k]) => k !== 'type')), body: '', hadFrontmatter: true,
+  });
+  await store.put({
+    localId: id, driveItemId: null, path, content, baseContent: null, remoteETag: null, remoteCTag: null,
+    dirty: true, pendingRename: null, deleted: false,
+  });
+}
+
+describe('fixed-path files', () => {
+  it('both devices create days/2026-12-08.md offline: one file, both fields, no -2', async () => {
+    const { graph, A, B } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await createFixed(B.store, 'days/2026-12-08.md', 'LB', { type: 'day', sleep: 7 });
+    expect(await A.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    await A.sync();
+    const files = await remote(graph);
+    expect(files.map((f) => f.item.path)).toEqual(['days/2026-12-08.md']);
+    expect(parseNote(files[0].content).extra).toMatchObject({ weight: 80, sleep: 7 });
+    for (const s of [A.store, B.store]) {
+      const r = await one(s);
+      expect(r.path).toBe('days/2026-12-08.md');
+      expect(parseNote(r.content)).toMatchObject({ type: 'day', extra: { weight: 80, sleep: 7 } });
+      expect(r.dirty).toBe(false);
+    }
+  });
+
+  it('same, but B pushes before it sees the file (NameConflict on upload): one file, both fields', async () => {
+    const { graph, A, B } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await createFixed(B.store, 'days/2026-12-08.md', 'LB', { type: 'day', sleep: 7 });
+    await A.sync();
+    let first = true;
+    const blind = wrap(graph, {
+      delta: (_a, res) => {
+        if (!first) return undefined;
+        first = false;
+        return { items: [], deltaLink: res.deltaLink };
+      },
+    });
+    expect(await B.sync(blind)).toEqual({ status: 'ok', conflicts: 0 });
+    await A.sync();
+    const files = await remote(graph);
+    expect(files.map((f) => f.item.path)).toEqual(['days/2026-12-08.md']);
+    expect(parseNote(files[0].content).extra).toMatchObject({ weight: 80, sleep: 7 });
+    for (const s of [A.store, B.store]) expect(extra(await one(s))).toMatchObject({ weight: 80, sleep: 7 });
+  });
+
+  it('both create the day file with the same field set differently: one file plus one conflict copy', async () => {
+    const { graph, A, B } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await createFixed(B.store, 'days/2026-12-08.md', 'LB', { type: 'day', weight: 81 });
+    await A.sync();
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 1 });
+    const paths = (await remote(graph)).map((f) => f.item.path).sort();
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toBe('days/2026-12-08 (conflict iphone 2026-12-06 1432).md');
+    expect(paths[1]).toBe('days/2026-12-08.md');
+    const bs = await live(B.store);
+    expect(extra(bs.find((r) => r.path === 'days/2026-12-08.md')!).weight).toBe(80);
+    expect(extra(bs.find((r) => r.path !== 'days/2026-12-08.md')!).weight).toBe(81);
+  });
+
+  it('settings created on both devices merge too', async () => {
+    const { graph, A, B } = setup();
+    await createFixed(A.store, '.kompas/settings.md', 'SA', { type: 'settings', name: 'Sam' });
+    await createFixed(B.store, '.kompas/settings.md', 'SB', { type: 'settings', verseTranslation: '15' });
+    await A.sync();
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    const files = await remote(graph);
+    expect(files).toHaveLength(1);
+    expect(parseNote(files[0].content).extra).toMatchObject({ name: 'Sam', verseTranslation: '15' });
+  });
+
+  it('a second local copy of an uploaded day file merges into it and disappears', async () => {
+    const { graph, A } = setup();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA', { type: 'day', weight: 80 });
+    await A.sync();
+    await createFixed(A.store, 'days/2026-12-08.md', 'LA2', { type: 'day', sleep: 7 });
+    expect(await A.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    const r = await one(A.store);
+    expect(r.localId).toBe('LA');
+    expect(extra(r)).toMatchObject({ weight: 80, sleep: 7 });
+    const files = await remote(graph);
+    expect(files).toHaveLength(1);
+    expect(parseNote(files[0].content).extra).toMatchObject({ weight: 80, sleep: 7 });
+  });
+
+  it('a normal note whose name is taken still gets -2', async () => {
+    const { graph, A, B } = setup();
+    await A.svc.createNote();
+    await B.svc.createNote();
+    await A.sync();
+    const blind = wrap(graph, { delta: (_a, res) => ({ items: [], deltaLink: res.deltaLink }) });
+    await B.sync(blind);
+    expect((await remote(graph)).map((f) => f.item.path).sort()).toEqual(['notes/untitled-2.md', 'notes/untitled.md']);
+  });
+});

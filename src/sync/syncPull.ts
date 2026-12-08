@@ -4,7 +4,8 @@ import type { RemoteItem } from '../graph/GraphClient';
 import { withStoreLock } from '../store/lock';
 import { newUlid } from '../model/note';
 import { decidePull, type PullAction } from './decide';
-import { type Ctx, changedSince, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
+import { isFixedPath } from '../model/paths';
+import { type Ctx, adoptFixed, changedSince, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
 
 export async function pull(ctx: Ctx) {
   const { store, graph } = ctx;
@@ -73,9 +74,13 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
     // create. A local never-uploaded record with the same path and text is our own upload whose
     // result was never saved (crash): adopt it instead of making a duplicate.
     const key = item.path.toLowerCase();
-    const twin = (await store.getAll()).find(
-      (r) => !r.deleted && !r.driveItemId && r.path.toLowerCase() === key && r.content === text,
-    );
+    const samePath = (await store.getAll()).filter((r) => !r.deleted && !r.driveItemId && r.path.toLowerCase() === key);
+    const twin = samePath.find((r) => r.content === text);
+    // A day or settings file this device also created, with other content: one file, merged (spec 5.1).
+    if (!twin && samePath.length > 0 && isFixedPath(item.path)) {
+      await adoptFixed(ctx, samePath[0], item, text);
+      return;
+    }
     const base: FileRecord = twin ?? {
       localId: newUlid(), driveItemId: null, path: item.path, content: text, baseContent: null,
       remoteETag: null, remoteCTag: null, dirty: false, pendingRename: null, deleted: false,
