@@ -1,0 +1,46 @@
+// "This event or all events?" for a repeating event (spec 8.10). An in-app dialog: the browser's
+// confirm() has only two buttons.
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { Button } from '../ui/controls';
+import { GlassCard } from '../ui/glass';
+import { useTheme } from '../ui/useTheme';
+
+export type Scope = 'this' | 'all';
+
+export function ScopeDialog({
+  visible,
+  action,
+  onPick,
+  onCancel,
+}: {
+  visible: boolean;
+  action: 'change' | 'delete';
+  onPick: (scope: Scope) => void;
+  onCancel: () => void;
+}) {
+  const t = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.backdrop}>
+        <GlassCard style={[styles.card, { gap: t.space.sm }]}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            {action === 'change' ? 'Change a repeating event' : 'Delete a repeating event'}
+          </Text>
+          <Text style={{ color: t.mute }}>
+            {action === 'change'
+              ? 'Change only this event, or every event in the series?'
+              : 'Delete only this event, or every event in the series?'}
+          </Text>
+          <Button label="This event" variant={action === 'delete' ? 'danger' : 'primary'} onPress={() => onPick('this')} />
+          <Button label="All events" variant={action === 'delete' ? 'danger' : 'secondary'} onPress={() => onPick('all')} />
+          <Button label="Cancel" variant="secondary" onPress={onCancel} />
+        </GlassCard>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+  card: { width: '100%', maxWidth: 380 },
+});

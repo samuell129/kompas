@@ -243,3 +243,15 @@ export function useEventsActions(): {
 export function useCalendarList(): HelperCalendar[] {
   return useEventsContext().calendars;
 }
+
+/** An event in any month loaded on this device (null when none of them has it). */
+export function useLoadedEvent(calendarId: string, id: string): CalEvent | null {
+  const { months } = useEventsContext();
+  return useMemo(() => {
+    for (const m of Object.values(months)) {
+      const e = m.events.find((x) => x.calendarId === calendarId && x.id === id);
+      if (e) return e;
+    }
+    return null;
+  }, [months, calendarId, id]);
+}

@@ -134,6 +134,8 @@ function ThemedStack() {
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
           <Stack.Screen name="projects" options={{ title: 'Projects' }} />
           <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
+          <Stack.Screen name="event/new" options={{ title: 'New event' }} />
+          <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
         </Stack>
         {/* The running focus timer floats over every screen. */}
         <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
