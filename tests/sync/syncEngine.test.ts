@@ -5,7 +5,8 @@ import { NotFound, Offline, type GraphClient, type RemoteItem } from '../../src/
 import { Unauthorized } from '../../src/auth/types';
 import { createNotesService } from '../../src/notes/notesService';
 import { makeConflictCopy } from '../../src/sync/decide';
-import { parseNote } from '../../src/model/note';
+import { parseNote, serializeNote } from '../../src/model/note';
+import { withStoreLock } from '../../src/store/lock';
 import { runSync } from '../../src/sync/syncEngine';
 import type { FileRecord } from '../../src/model/types';
 
@@ -727,5 +728,76 @@ describe('runSync account guard', () => {
     expect((await runSync({ store: A.store, graph, deviceTag: 'pc', accountId: 'acc-A' })).status).toBe('ok');
     expect((await runSync({ store: A.store, graph, deviceTag: 'pc', accountId: null })).status).toBe('ok');
     expect(await A.store.getMeta('accountId')).toBe('acc-A');
+  });
+});
+
+// ---------- merge (spec 5.3) ----------
+
+/** Sets one frontmatter field on a record, as a screen would (updated stamped, dirty). */
+async function setField(store: Store, localId: string, key: string, value: unknown, at: Date) {
+  await withStoreLock(store, async () => {
+    const r = (await store.get(localId))!;
+    const p = parseNote(r.content);
+    p.extra[key] = value;
+    p.updated = at.toISOString();
+    await store.put({ ...r, content: serializeNote(p), dirty: true });
+  });
+}
+const extra = (r: FileRecord) => parseNote(r.content).extra;
+
+describe('merge', () => {
+  it('A sets one field, B another, both offline: no conflict, both fields on both devices', async () => {
+    const { A, B, aId, bId } = await shared();
+    await setField(A.store, aId, 'weight', 80, new Date(2026, 11, 6, 15, 0));
+    await setField(B.store, bId, 'sleep', 7, new Date(2026, 11, 6, 15, 1));
+    expect(await A.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    await A.sync();
+    for (const s of [A.store, B.store]) {
+      const r = await one(s);
+      expect(extra(r)).toMatchObject({ weight: 80, sleep: 7 });
+      expect(r.dirty).toBe(false);
+    }
+  });
+
+  it('A edits the body, B sets a field: merged, no conflict', async () => {
+    const { A, B, aId, bId } = await shared();
+    await A.svc.saveBody(aId, '# Groceries\nmilk');
+    await setField(B.store, bId, 'sleep', 7, new Date(2026, 11, 6, 15, 1));
+    await A.sync();
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 0 });
+    await A.sync();
+    for (const s of [A.store, B.store]) {
+      const r = await one(s);
+      expect(body(r)).toBe('# Groceries\nmilk');
+      expect(extra(r).sleep).toBe(7);
+    }
+  });
+
+  it('both set the same field differently: conflict copy as before', async () => {
+    const { A, B, bId } = await shared();
+    await setField(A.store, (await one(A.store)).localId, 'weight', 80, new Date(2026, 11, 6, 15, 0));
+    await setField(B.store, bId, 'weight', 81, new Date(2026, 11, 6, 15, 1));
+    await A.sync();
+    expect(await B.sync()).toEqual({ status: 'ok', conflicts: 1 });
+    const bs = await live(B.store);
+    expect(bs).toHaveLength(2);
+    expect(extra(bs.find((r) => r.localId === bId)!).weight).toBe(80);
+    expect(extra(bs.find((r) => r.localId !== bId)!)).toMatchObject({ weight: 81, conflictOf: expect.anything() });
+  });
+
+  it('merge found during push (412): merged text uploaded, no copy', async () => {
+    const { graph, A, aId } = await shared();
+    await setField(A.store, aId, 'weight', 80, new Date(2026, 11, 6, 15, 0));
+    const base = (await A.store.get(aId))!.baseContent!;
+    const theirs = base.replace(/\n---\n/, '\nsleep: 7\n---\n'); // another device added a field
+    const g = wrap(graph, { delta: async () => { graph.edit('notes/groceries.md', theirs); } });
+    expect(await A.sync(g)).toEqual({ status: 'ok', conflicts: 0 });
+    expect(await live(A.store)).toHaveLength(1);
+    const a = (await A.store.get(aId))!;
+    expect(extra(a)).toMatchObject({ weight: 80, sleep: 7 });
+    expect(a.dirty).toBe(false); // the merged text was uploaded in the same run
+    const [rem] = await remote(graph);
+    expect(parseNote(rem.content).extra).toMatchObject({ weight: 80, sleep: 7 });
   });
 });

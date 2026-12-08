@@ -5,6 +5,7 @@ import type { GraphClient, RemoteItem } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
 import { newUlid } from '../model/note';
 import { makeConflictCopy } from './decide';
+import { mergeNote } from './merge';
 
 export const fileNameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -74,10 +75,31 @@ export interface Ctx {
   firstError: string | null; // first per-record error; the run then reports status 'error'
 }
 
-/** Remote text to the original record, local text to a new dirty conflict copy. Call inside the store lock. */
+/**
+ * Both sides changed the file. First try a field-by-field merge (spec 5.3): if it works, the record
+ * gets the merged text (dirty, so push uploads it). Otherwise the remote text goes to the original
+ * record and the local text to a new dirty conflict copy. Call inside the store lock.
+ */
 export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteItem, remoteText: string) {
   const { store } = ctx;
   const path = item.path || cur.path;
+  const merged = cur.baseContent !== null ? mergeNote(cur.baseContent, cur.content, remoteText) : null;
+  if (merged?.ok) {
+    const dirty = merged.content !== remoteText;
+    await store.put({
+      ...cur,
+      path,
+      content: merged.content,
+      baseContent: remoteText,
+      remoteETag: item.eTag,
+      remoteCTag: item.cTag,
+      dirty,
+      pendingRename: null,
+      deleted: false,
+    });
+    if (dirty) ctx.queue.push(cur.localId);
+    return;
+  }
   if (cur.content !== remoteText) {
     const c = makeConflictCopy(cur.content, path, ctx.deviceTag, ctx.now());
     const copy: FileRecord = {
