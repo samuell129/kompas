@@ -1,5 +1,6 @@
+import { usePageHide } from '../ui/usePageHide';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { Stack, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -226,28 +227,9 @@ function Editor({
   }, [service, flush]);
 
   // Flush pending keystrokes when the app is backgrounded or the page is hidden/unloaded.
-  useEffect(() => {
-    const go = () => {
-      flush().catch(() => undefined);
-    };
-    const sub = AppState.addEventListener('change', (st) => {
-      if (st === 'inactive' || st === 'background') go();
-    });
-    const onVis = () => {
-      if (document.visibilityState === 'hidden') go();
-    };
-    if (Platform.OS === 'web' && typeof window !== 'undefined') {
-      window.addEventListener('pagehide', go);
-      document.addEventListener('visibilitychange', onVis);
-    }
-    return () => {
-      sub.remove();
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        window.removeEventListener('pagehide', go);
-        document.removeEventListener('visibilitychange', onVis);
-      }
-    };
-  }, [flush]);
+  usePageHide(() => {
+    flush().catch(() => undefined);
+  });
 
   const onDelete = () => {
     confirmDelete('Delete this note?', () => {

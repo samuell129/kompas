@@ -1,4 +1,4 @@
-import { dayKey, greeting, isoWeek } from '../../src/days/dates';
+import { dayKey, greeting, isoWeek, isRealDate } from '../../src/days/dates';
 
 test('dayKey uses the local date', () => {
   expect(dayKey(new Date(2026, 11, 8, 23, 59))).toBe('2026-12-08');
@@ -47,4 +47,11 @@ test('monthGrid(2026, 11): first row week 49 starting 2026-11-30, last row week 
   expect(g[0]).toEqual({ week: 49, days: ['2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'] });
   expect(g[4].week).toBe(53);
   expect(g[4].days[6]).toBe('2027-01-03');
+});
+
+test('isRealDate refuses 2026-13-45 and 2026-02-30, accepts 2028-02-29', () => {
+  expect(isRealDate('2026-13-45')).toBe(false);
+  expect(isRealDate('2026-02-30')).toBe(false);
+  expect(isRealDate('2028-02-29')).toBe(true);
+  expect(isRealDate('2026-1-5')).toBe(false);
 });

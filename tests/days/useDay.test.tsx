@@ -90,3 +90,14 @@ test('useNow ticks on the minute, not a minute after mounting', async () => {
   await act(async () => { await jest.advanceTimersByTimeAsync(15_100); });
   expect(screen.getByText('8 8:1')).toBeTruthy();
 });
+
+test('text typed less than 400 ms before the app is backgrounded or the page hidden is saved', async () => {
+  const spy = jest.spyOn(require('react-native').AppState, 'addEventListener');
+  const { days } = await setup();
+  writer!.type('how-bible', 'J 3');
+  const handlers = spy.mock.calls.filter(([ev]) => ev === 'change').map(([, h]) => h as (s: string) => void);
+  expect(handlers.length).toBeGreaterThan(0);
+  await act(async () => handlers.forEach((h) => h('background')));
+  expect((await days.get(KEY))?.fields).toEqual({ 'how-bible': 'J 3' });
+  spy.mockRestore();
+});

@@ -30,6 +30,11 @@ export function parseKey(key: string): Date {
 }
 
 /** The day `n` days after `key` (negative goes back). Calendar days, so daylight saving can't skew it. */
+/** True only for a date that exists: "2026-02-30" and "2026-13-45" are refused. */
+export function isRealDate(key: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(key) && dayKey(parseKey(key)) === key;
+}
+
 export function addDays(key: string, n: number): string {
   const d = parseKey(key);
   return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useIndex } from '../data/useIndex';
 import { useDays } from '../notes/NotesContext';
+import { usePageHide } from '../ui/usePageHide';
 import { dayPath } from './days';
 import { withField, type DayFields } from './dayFields';
 
@@ -54,6 +55,8 @@ export function useDayWriter(key: string): DayWriter {
 
   // Leaving the screen, or switching to another day: save what was typed on this one first.
   useEffect(() => () => void flushTo(key), [key, flushTo]);
+  // The app going to the background may be the last chance before it is killed.
+  usePageHide(() => void flushTo(key));
 
   return useMemo<DayWriter>(
     () => ({
