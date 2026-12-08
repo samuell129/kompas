@@ -91,7 +91,7 @@ Apps/Kompas/
                 one file per item (book, recipe or tip, film/series/album, place, tool, note)
   money/        data files (stock trades, crypto trades, children's savings, budget, planned expenses,
                 category rules), transactions/YYYY-MM.md (one per month), and money notes
-  .kompas/      settings shared by both devices (habits list, journal questions, areas…)
+  .kompas/      settings shared by both devices (habits list, journal questions, vitamins…)
 ```
 
 Shared settings are stored as Markdown files with frontmatter too (e.g. `.kompas/settings.md`), not JSON,
@@ -179,9 +179,15 @@ songs) stays Czech; the interface stays English, as in obsidian_glass.
   jinak nebo lépe…), editable. Answers are stored by a question id, so rewording a question keeps old answers.
 - **Vitamins:** the owner's 9 (Vitamin D, Omega 3, Psyllium, Zinek, Železo, Vitamin K, Ashwagandha, Kreatin,
   Magnesium), editable.
-- **Areas:** Home, Work, Church, Personal, Health, Money, each with a colour. "Personal" screens mean every area
-  except Work.
-- **Calendars:** which Google calendars show, their colour and area, which one new events go to (section 6).
+- **Areas: exactly three, Personal, Work, God** (owner, 2026-12-08), the same three as Home's Areas cards. Fixed
+  in code, not edited in Settings. An area is shown by its **picture**, never by a colour dot: Personal
+  `PERSONAL.webp`, Work `WORK.webp`, God `BIBLE VERSES.svg` (obsidian_glass has no God picture; Bible verses is
+  the one Home's mockup uses), from `C:\OTHER\claude project obsidian_glass\craft-anything\icons\vault\home`,
+  copied into the app's assets.
+- **Collections: exactly eight, Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools, Interesting**,
+  each with its picture from the same folder. Fixed in code.
+- **Calendars:** which Google calendars show, their area (Personal, Work or God), which one new events go to
+  (section 6). Events keep their Google calendar colour, as in Google.
 - **Bank holidays:** CZ and SK, computed in code (including Easter), shown on every calendar.
 - **Other:** the owner's name for the greeting, verse translation, workout weekly goal.
 
@@ -202,8 +208,7 @@ songs) stays Czech; the interface stays English, as in obsidian_glass.
   like?"), `milestones` (list of {name, date, done}), `budget` (list of {item, price, status: Planned | Ordered
   | Paid}), `currency` (default Kč), notes in the body. Progress = done tasks / all tasks.
 - **List** (Quick tasks, To buy): `name`, `items` (list of {text, done}).
-- **Goal:** `name`, `area` (Faith, Family, Health, Work, Money, Personal growth, Home, Personal; each with a
-  colour), `year`, `quarter` (e.g. 2026-Q4, or the whole year), `status` (active | done | dropped), `deadline`,
+- **Goal:** `name`, `area` (Personal, Work or God), `year`, `quarter` (e.g. 2026-Q4, or the whole year), `status` (active | done | dropped), `deadline`,
   `why`, `measure`, `keyResults` (list of {text, done}), `progress` (0–100, used when there are no key
   results), `achieved` (date). Progress = ticked key results / all, else `progress`.
 - **Review** (week, month, quarter, year): the period, and the owner's Czech fields: week: Co se povedlo, Co bylo
@@ -254,7 +259,7 @@ file are grey.
 
 ### 8.5 Tasks (includes To-do)
 - Header "N open across N projects · N overdue", Board / List switch, New task; tiles Open, Due this week,
-  Overdue, Done this week; filters: area chips (All, All but Work, each area), project, priority, text.
+  Overdue, Done this week; filters: area chips (All, Personal, Work, God), project, priority, text.
 - **Board:** To do, In progress, Waiting (status waiting or blocked by an unfinished dependency), Done (last 14
   days, at most 20). Cards show project, priority, focus, tick, title, "Waits for…", due (red when overdue),
   checklist n/m, area. Drag between columns changes status (touch: hold about 0.3 s first); dropping in Done
@@ -292,9 +297,9 @@ for a Home Screen web app.
   (item, price, status; Total / Paid / Left); Notes.
 
 ### 8.8 Personal
-Header with "N goals · N open tasks · N projects"; tiles Open tasks (all but Work), Overdue, Goals <year>, Day
+Header with "N goals · N open tasks · N projects"; tiles Open tasks (area Personal), Overdue, Goals <year>, Day
 streak; quick links This week, This month, This quarter (open or create that period's review); parts tiles
-Tasks, Projects, Goals, Journal, Habits, Calendar, each opening that screen filtered to "all but Work"; cards
+Tasks, Projects, Goals, Journal, Habits, Calendar, each opening that screen filtered to area Personal; cards
 Goals <year> (up to 5 with progress), Journal (streak, habit % for 30 days, 7-day rings), Tasks (Overdue,
 Today, Next 7 days), Next 7 days (events), Projects.
 **Journal archive:** Today / This week / This month buttons; Days (last 10 with ring, verse snippet and
@@ -356,14 +361,14 @@ copied into each device's offline store: opening one needs a connection (thumbna
 - **Bible verses:** All / Study passages / Daily verses / Saved; New study.
 - **Zamyšlení:** library by kind, "Not read", today's reflection (one per day, cycling), mark read, reading
   time, New reflection.
-- **Sbor:** next Školka lesson with its timed plan; church tasks (area Church); Školka lessons; KD events with
+- **Sbor:** next Školka lesson with its timed plan; church tasks (area God); Školka lessons; KD events with
   program, teams and tasks; New lesson, New KD event.
 - **Worship:** songs (search ignoring accents, favourites, "without key"), setlists (upcoming highlighted),
   upcoming worship events; New song, New setlist (songs picked in order). **Song screen:** facts, order, lyrics
   by part, Chords view, **Stage view** (large text to sing from), where it was played, themes.
 
 ### 8.15 Goals
-List by year and quarter with chips by area; card per goal with area colour, status, deadline and progress
+List by year and quarter with chips by area; card per goal with its area's picture, status, deadline and progress
 (key results ticked, or the slider). **Goal screen:** name, area, year / quarter, status, deadline, Why,
 Measure, key results (add, tick, edit, delete) or the progress slider, achieved date; projects and tasks of the
 same area this year as context (builder's call). New goal from the list, Home and Personal.
@@ -429,7 +434,7 @@ plain notes. Statuses and categories keep the owner's Czech values (`chci číst
   call, to be confirmed by the owner when the stage starts.
 
 ### 8.18 Settings (additions)
-Habits, journal questions, vitamins, areas, collections, calendars (8.0); the name for the greeting; verse translation;
+Habits, journal questions, vitamins, calendars (8.0); the name for the greeting; verse translation;
 workout weekly goal; training and church calendar or title words. Existing account, sync and appearance stay.
 
 ## 9. Navigation
@@ -480,4 +485,6 @@ Work is projects, tasks and events (no offers); Goals and reviews are kept.
 After the second Home draft: Areas on Home are Personal, Work and God only; Collections come back with eight
 tiles (Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools, Interesting); the phone tabs are Home,
 Ongoing, Areas, Collections, Calendar, with Today, Tasks and Inbox left out of the tab bar.
+Areas everywhere are exactly Personal, Work and God, shown by their pictures, never by colour dots; the eight
+collections are fixed; everything matches Home (owner, 2026-12-08).
 Every collection has its own hub, designed as in obsidian_glass (8.17); Money without the Business card.

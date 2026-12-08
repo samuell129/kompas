@@ -21,6 +21,7 @@
 - Phone tabs, in order: **Home, Ongoing, Areas, Collections, Calendar**. Kompas opens on Home.
 - Readable code over clever code (the owner is learning React).
 - Before declaring any task done: `npx jest`, `npx tsc --noEmit`, `npx expo lint` all pass (the owner runs `npx.cmd` in PowerShell; agents use the Bash tool).
+- Areas are exactly Personal, Work, God and the collections exactly the eight on Home; both are shown by their pictures from `assets/home/`, never by colour dots.
 - Interface language English; the owner's Czech content (journal questions, vitamins) stays Czech exactly as written in Task 5.
 
 ## Review Focus
@@ -307,11 +308,14 @@ git commit -m "feat(days): day files at days/YYYY-MM-DD.md and date helpers"
 ```ts
 export interface Habit { id: string; name: string; icon: string; color: string; howLabel?: string; retired?: boolean }
 export interface JournalQuestion { id: string; text: string }
-export interface Area { id: string; name: string; color: string }
+export interface Area { id: 'personal' | 'work' | 'god'; name: string; picture: string }
 export interface Collection { id: string; name: string; picture: string }
+export const AREAS: readonly Area[];           // fixed in code, not a setting
+export const COLLECTIONS: readonly Collection[]; // fixed in code, not a setting
+export const homePicture: (file: string) => number; // require() of assets/home/<file>, for <Image source>
 export interface SharedSettings {
   name: string; habits: Habit[]; journalQuestions: JournalQuestion[]; vitamins: string[];
-  areas: Area[]; collections: Collection[]; verseTranslation: string; workoutWeeklyGoal: number;
+  verseTranslation: string; workoutWeeklyGoal: number;
 }
 export const SETTINGS_PATH = '.kompas/settings.md';
 export const DEFAULT_SETTINGS: SharedSettings;
@@ -326,14 +330,20 @@ export function createSettingsService(store: Store, now?: () => Date): {
   - `habits` (in order, `id` / `name` / `icon` / `color`): `workout` Work out 💪 #FF3B30; `bible` Bible 📖 #AF52DE, `howLabel: 'Text I read'`; `journal` Journal ✍️ #FF9500; `vitamins` Vitamins 💊 #FFCC00; `learn` Learn something new 🧠 #007AFF; `selfcare` Selfcare 💆 #FF2D55; `family` Quality time with family 👨‍👩‍👧 #34C759.
   - `journalQuestions` (id: text): `happened`: "Co se dnes stalo, stručně a fakticky:"; `felt`: "Jak jsem se dnes cítil a proč:"; `joy`: "Co mi udělalo radost nebo co bylo těžké:"; `grateful`: "Za co jsem vděčný:"; `learned`: "Co jsem se dnes naučil:"; `tomorrow`: "Co chci zítra udělat jinak nebo lépe:".
   - `vitamins`: Vitamin D, Omega 3, Psyllium, Zinek, Železo, Vitamin K, Ashwagandha, Kreatin, Magnesium.
-  - `areas` (builder's colours, the spec names none): `home` Home #FF9500; `work` Work #007AFF; `church` Church #AF52DE; `personal` Personal #FF2D55; `health` Health #34C759; `money` Money #FFCC00.
-  - `collections` (`picture` = file name in `assets/collections/`, added in stage 7): `food` Food FOOD.webp; `travel` Travel TRAVEL.webp; `entertainment` Entertainment ENTERTAINMENT.webp; `health` Health & Fitness HEALTH AND FITNESS.webp; `books` Books BOOKS.webp; `money` Money MONEY.webp; `tools` Tools TOOLS.webp; `interesting` Interesting INTERESTING.webp.
+  - `AREAS` (exactly three, matching Home; pictures, never colour dots): `personal` Personal PERSONAL.webp; `work` Work WORK.webp; `god` God BIBLE VERSES.svg.
+  - `COLLECTIONS` (exactly eight, in this order): `food` Food FOOD.webp; `travel` Travel TRAVEL.webp; `entertainment` Entertainment ENTERTAINMENT.webp; `health` Health & Fitness HEALTH AND FITNESS.webp; `books` Books BOOKS.webp; `money` Money MONEY.webp; `tools` Tools TOOLS.webp; `interesting` Interesting INTERESTING.webp.
+  - Pictures: copy every file of `C:\OTHER\claude project obsidian_glass\craft-anything\icons\vault\home` into `assets/home/` (same names). `homePicture` maps a file name to its `require`; a test checks that every AREAS and COLLECTIONS picture resolves.
   - `verseTranslation`: `'509'`. `workoutWeeklyGoal`: `0` (not set, as in obsidian_glass).
 - Settings are stored as frontmatter keys of the same names, so two devices editing different settings merge (Task 2).
 
 - [ ] **Step 1: Write the failing tests**
 
 ```ts
+test('AREAS are exactly personal, work, god; COLLECTIONS are the eight in order', () => {
+  expect(AREAS.map((a) => a.id)).toEqual(['personal', 'work', 'god']);
+  expect(COLLECTIONS.map((c) => c.id)).toEqual(['food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting']);
+  for (const x of [...AREAS, ...COLLECTIONS]) expect(homePicture(x.picture)).toBeTruthy();
+});
 test('no file: defaults, 7 habits in order, 6 questions', () => {
   const s = readSettings(null);
   expect(s.habits.map((h) => h.id)).toEqual(['workout', 'bible', 'journal', 'vitamins', 'learn', 'selfcare', 'family']);
@@ -354,7 +364,7 @@ test('get after update returns the patched value', async () => {});
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/settings tests/settings
+git add src/settings tests/settings assets/home
 git commit -m "feat(settings): shared settings in .kompas/settings.md with the owner's defaults"
 ```
 
