@@ -1,0 +1,348 @@
+// One task (spec 8.5 "Task screen"): status and priority, area, project, linked record, a big tick;
+// the description; Planned and Due with a duration and its end time; the checklist; what it
+// depends on (loops refused) and what it blocks; Delete with Undo. Everything saves as you go.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { IndexEntry } from '../data/fileIndex';
+import { dayKey } from '../days/dates';
+import { RecordPicker, recordTitle } from '../records/RecordPicker';
+import { useRecordWriter } from '../records/useRecordWriter';
+import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
+import { AREAS } from '../settings/sharedSettings';
+import { Card } from '../ui/Card';
+import { Button, Chip, Segmented, TextField } from '../ui/controls';
+import { DateTimeField } from '../ui/DateTimeField';
+import { TickCircle } from '../ui/HabitRows';
+import { UndoToast } from '../ui/UndoToast';
+import { useNow } from '../ui/useNow';
+import { useTheme } from '../ui/useTheme';
+import { blocks, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type ChecklistItem, type Task } from './task';
+
+const STATUSES = [
+  { value: 'open', label: 'To do' },
+  { value: 'active', label: 'In progress' },
+  { value: 'waiting', label: 'Waiting' },
+  { value: 'done', label: 'Done' },
+] as const;
+
+const PRIORITIES = [
+  { value: 'high', label: 'High' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'low', label: 'Low' },
+] as const;
+
+type Nav = {
+  onBack: () => void;
+  onOpenTask: (id: string) => void;
+  /** Opens any record (a note, an idea, a task, a project). */
+  onOpenRecord: (e: IndexEntry) => void;
+};
+
+/** A typed box that follows a value saved elsewhere until the owner types in it. */
+function useTyped(value: string): [string, (v: string) => void] {
+  const [text, setText] = useState(value);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    setText(value);
+  }
+  return [text, setText];
+}
+
+function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <Card title={title} right={right}>
+      <View style={{ gap: 8 }}>{children}</View>
+    </Card>
+  );
+}
+
+export function TaskScreen({ id, ...nav }: { id: string } & Nav) {
+  const entry = useRecordById(id);
+  const t = useTheme();
+  if (!entry || entry.folder !== 'tasks') {
+    return (
+      <View style={[styles.gone, { gap: t.space.md }]}>
+        <Text style={[t.type.body, { color: t.onWall }]}>This task is gone</Text>
+        <Button label="Back" variant="secondary" onPress={nav.onBack} />
+      </View>
+    );
+  }
+  return <TaskForm key={id} task={toTask(entry)} {...nav} />;
+}
+
+function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & Nav) {
+  const t = useTheme();
+  const now = useNow(60_000);
+  const today = dayKey(now);
+  const records = useRecords();
+  const writer = useRecordWriter(task.id);
+  const allEntries = useRecordList('tasks');
+  const all = useMemo(() => allEntries.map(toTask), [allEntries]);
+  const byId = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
+  const linked = useRecordById(task.linked);
+
+  const [title, setTitle] = useTyped(task.title);
+  const [description, setDescription] = useTyped(task.body);
+  const [newItem, setNewItem] = useState('');
+  const [loopError, setLoopError] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  // Leaving the screen while the Undo toast is up deletes the task then, as the Inbox does.
+  const deletingRef = useRef(false);
+  useEffect(() => {
+    deletingRef.current = deleting;
+  }, [deleting]);
+  useEffect(
+    () => () => {
+      if (deletingRef.current) void records.remove(task.id).catch(() => undefined);
+    },
+    [records, task.id],
+  );
+
+  const done = task.status === 'done';
+  const setChecklist = (fn: (items: ChecklistItem[]) => ChecklistItem[]) =>
+    writer.change((f) => ({ ...f, checklist: fn(task.checklist) }));
+
+  const addItem = () => {
+    const text = newItem.trim();
+    if (!text) return;
+    setNewItem('');
+    void setChecklist((items) => [...items, { text, done: false }]);
+  };
+
+  const addDependency = (depId: string | undefined) => {
+    if (!depId) return;
+    if (wouldLoop(task.id, depId, byId)) {
+      setLoopError(true);
+      return;
+    }
+    setLoopError(false);
+    if (!task.dependsOn.includes(depId)) void writer.change((f) => ({ ...f, dependsOn: [...task.dependsOn, depId] }));
+  };
+
+  const ticked = task.checklist.filter((c) => c.done).length;
+  const end = task.planned ? endTime(task.planned, task.duration) : null;
+  const blocked = blocks(task, all);
+
+  return (
+    <View style={styles.fill}>
+      <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+        <View style={[styles.titleRow, { gap: t.space.sm }]}>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={done ? 'Mark not done' : 'Mark done'}
+            accessibilityState={{ checked: done }}
+            onPress={() => void writer.change((f) => withStatus(f, done ? 'open' : 'done', today))}
+            hitSlop={6}>
+            <TickCircle color={t.fill} checked={done} size={34} />
+          </Pressable>
+          <TextField
+            accessibilityLabel="Title"
+            value={title}
+            onChangeText={(v) => {
+              setTitle(v);
+              if (v.trim()) writer.type('title', v.trim()); // an emptied title is not saved
+            }}
+            onBlur={() => !title.trim() && setTitle(task.title)}
+            containerStyle={{ flex: 1 }}
+            style={styles.title}
+          />
+        </View>
+
+        <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={(s) => void writer.change((f) => withStatus(f, s, today))} />
+        <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={task.priority} onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))} />
+        <View style={styles.chips}>
+          {AREAS.map((a) => (
+            <Chip
+              key={a.id}
+              label={a.name}
+              selected={task.area === a.id}
+              onPress={() => void writer.change((f) => ({ ...f, area: task.area === a.id ? undefined : a.id }))}
+            />
+          ))}
+        </View>
+
+        <Section title="Project">
+          <RecordPicker label="Project" value={task.project} onChange={(p) => void writer.change((f) => ({ ...f, project: p }))} folders={['projects']} />
+        </Section>
+        <Section
+          title="Linked"
+          right={linked ? <Button label="Open" variant="secondary" accessibilityLabel={`Open ${recordTitle(linked)}`} onPress={() => onOpenRecord(linked)} /> : undefined}>
+          <RecordPicker
+            label="Linked"
+            value={linked ? task.linked : undefined}
+            onChange={(l) => void writer.change((f) => ({ ...f, linked: l }))}
+            folders={['notes', 'inbox', 'tasks', 'projects']}
+          />
+        </Section>
+
+        <Section title="Description">
+          <TextField
+            accessibilityLabel="Description"
+            placeholder="Details, links, notes"
+            multiline
+            value={description}
+            onChangeText={(v) => {
+              setDescription(v);
+              writer.typeBody(v);
+            }}
+            style={{ minHeight: 90, textAlignVertical: 'top' }}
+          />
+        </Section>
+
+        <Section title="When">
+          <Text style={[t.type.small, { color: t.mute }]}>Planned</Text>
+          <DateTimeField label="Planned" value={task.planned} onChange={(v) => void writer.change((f) => ({ ...f, planned: v }))} />
+          <Text style={[t.type.small, { color: t.mute }]}>Due</Text>
+          <DateTimeField label="Due" value={task.due} onChange={(v) => void writer.change((f) => ({ ...f, due: v }))} />
+          <Text style={[t.type.small, { color: t.mute }]}>Duration</Text>
+          <View style={styles.chips}>
+            {DURATIONS.map((m) => (
+              <Chip
+                key={m}
+                label={durationLabel(m)}
+                selected={task.duration === m}
+                onPress={() => void writer.change((f) => ({ ...f, duration: task.duration === m ? undefined : m }))}
+              />
+            ))}
+          </View>
+          {end && <Text style={[t.type.small, { color: t.mute }]}>{`Ends at ${end}`}</Text>}
+        </Section>
+
+        <Section
+          title="Checklist"
+          right={task.checklist.length ? <Text style={[t.type.small, { color: t.mute }]}>{`${ticked} of ${task.checklist.length}`}</Text> : undefined}>
+          {task.checklist.map((item, i) => (
+            <View key={i} style={styles.item}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityLabel={item.text}
+                accessibilityState={{ checked: item.done }}
+                onPress={() => void setChecklist((items) => items.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
+                hitSlop={6}>
+                <TickCircle color={t.fill} checked={item.done} size={22} />
+              </Pressable>
+              <ChecklistText
+                value={item.text}
+                onSave={(text) => void setChecklist((items) => items.map((x, j) => (j === i ? { ...x, text } : x)))}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item.text}`}
+                hitSlop={8}
+                onPress={() => void setChecklist((items) => items.filter((_, j) => j !== i))}>
+                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+              </Pressable>
+            </View>
+          ))}
+          <TextField
+            accessibilityLabel="Add to checklist"
+            placeholder="Add an item"
+            value={newItem}
+            onChangeText={setNewItem}
+            onSubmitEditing={addItem}
+            blurOnSubmit={false}
+          />
+        </Section>
+
+        <Section title="Depends on">
+          {task.dependsOn.map((depId) => {
+            const dep = byId.get(depId);
+            if (!dep) return null; // deleted: it no longer blocks anything
+            return (
+              <View key={depId} style={styles.item}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${dep.title}`} onPress={() => onOpenTask(dep.id)} style={{ flex: 1 }}>
+                  <Text style={[t.type.body, { color: dep.status === 'done' ? t.mute : t.ink }]}>{dep.title}</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${dep.title}`}
+                  hitSlop={8}
+                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: task.dependsOn.filter((x) => x !== depId) }))}>
+                  <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+                </Pressable>
+              </View>
+            );
+          })}
+          <RecordPicker
+            label="Depends on"
+            value={undefined}
+            onChange={addDependency}
+            folders={['tasks']}
+            filter={(e) =>
+              e.fields.id !== task.id &&
+              e.fields.status !== 'done' &&
+              !task.dependsOn.includes(String(e.fields.id)) &&
+              (!task.project || e.fields.project === task.project)
+            }
+          />
+          {loopError && <Text style={[t.type.small, { color: t.danger }]}>That would make a loop</Text>}
+          {warnings(task, byId).map((w) => (
+            <Text key={w} style={[t.type.small, { color: t.danger }]}>
+              {w}
+            </Text>
+          ))}
+        </Section>
+
+        {blocked.length > 0 && (
+          <Section title="Blocks">
+            {blocked.map((b) => (
+              <Pressable key={b.id} accessibilityRole="button" accessibilityLabel={`Open ${b.title}`} onPress={() => onOpenTask(b.id)}>
+                <Text style={[t.type.body, { color: t.link }]}>{b.title}</Text>
+              </Pressable>
+            ))}
+          </Section>
+        )}
+
+        {task.source && <Text style={[t.type.small, { color: t.mute }]}>{`From ${task.source}`}</Text>}
+        <Button label="Delete task" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
+      </ScrollView>
+      {deleting && (
+        <UndoToast
+          message="Task deleted"
+          onUndo={() => setDeleting(false)}
+          onDone={() => {
+            setDeleting(false);
+            deletingRef.current = false;
+            void records
+              .remove(task.id)
+              .catch((e) => console.warn('Deleting failed', e))
+              .finally(onBack);
+          }}
+        />
+      )}
+    </View>
+  );
+}
+
+function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
+  const t = useTheme();
+  const [text, setText] = useTyped(value);
+  const commit = () => {
+    const next = text.trim();
+    if (next && next !== value) onSave(next);
+    else setText(value);
+  };
+  return (
+    <TextField
+      accessibilityLabel={`Edit ${value}`}
+      value={text}
+      onChangeText={setText}
+      onBlur={commit}
+      onSubmitEditing={commit}
+      containerStyle={{ flex: 1 }}
+      style={{ color: t.ink }}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  content: { padding: 16, paddingBottom: 140, maxWidth: 820, width: '100%', alignSelf: 'center' },
+  gone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  title: { fontSize: 20, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

@@ -23,19 +23,25 @@ export function RecordPicker({
   value,
   onChange,
   folders,
+  filter,
 }: {
   label: string;
   value: string | undefined;
   onChange: (id: string | undefined) => void;
   folders: string[];
+  /** Narrows the choices further (a task's possible dependencies). */
+  filter?: (e: IndexEntry) => boolean;
 }) {
   const t = useTheme();
   const records = useRecords();
   const all = useIndex((ix) => ix.all());
   const [query, setQuery] = useState('');
   const candidates = useMemo(
-    () => all.filter((e) => folders.includes(e.folder) && e.fields.archived !== true && e.fields.conflictOf == null),
-    [all, folders],
+    () =>
+      all.filter(
+        (e) => folders.includes(e.folder) && e.fields.archived !== true && e.fields.conflictOf == null && (!filter || filter(e)),
+      ),
+    [all, folders, filter],
   );
   const chosen = value ? all.find((e) => e.fields.id === value) : undefined;
   const q = fold(query.trim());

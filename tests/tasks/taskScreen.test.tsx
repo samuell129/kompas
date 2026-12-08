@@ -1,0 +1,115 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { TaskScreen } from '../../src/tasks/TaskScreen';
+import { addTask, fieldsOf, withRecords, type Records } from './fixtures';
+
+beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 12, 0) }));
+afterEach(() => jest.useRealTimers());
+
+const nav = { onBack: jest.fn(), onOpenTask: jest.fn(), onOpenRecord: jest.fn() };
+
+async function open(seed: (r: Records) => Promise<string>) {
+  let id = '';
+  const out = await withRecords(async (r) => {
+    id = await seed(r);
+  }, <TaskScreenById getId={() => id} />);
+  await waitFor(() => expect(screen.queryByText('This task is gone') ?? screen.getByLabelText('Title')).toBeTruthy());
+  return { ...out, id };
+}
+function TaskScreenById({ getId }: { getId: () => string }) {
+  return <TaskScreen id={getId()} {...nav} />;
+}
+
+test('switching to Done sets completed; back to In progress removes it', async () => {
+  const { store, id } = await open((r) => addTask(r, 'Order parts'));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Done' }));
+  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ status: 'done', completed: '2026-12-08' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'In progress' }));
+  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ status: 'active' }));
+  expect((await fieldsOf(store, id)).completed).toBeUndefined();
+});
+
+test('typing a description and leaving at once saves it', async () => {
+  const { store, view, id } = await open((r) => addTask(r, 'Order parts'));
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Two hinges');
+  await view.unmount();
+  await waitFor(async () => {
+    const r = (await store.getAll()).find((x) => x.content.includes(id))!;
+    expect(r.content).toContain('Two hinges');
+  });
+});
+
+test('checklist: add two items, tick one, shows "1 of 2"', async () => {
+  const { store, id } = await open((r) => addTask(r, 'Order parts'));
+  for (const text of ['Hinges', 'Screws']) {
+    await fireEvent.changeText(screen.getByLabelText('Add to checklist'), text);
+    await fireEvent(screen.getByLabelText('Add to checklist'), 'submitEditing');
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: text })).toBeTruthy());
+  }
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Hinges' }));
+  await waitFor(() => expect(screen.getByText('1 of 2')).toBeTruthy());
+  expect((await fieldsOf(store, id)).checklist).toEqual([
+    { text: 'Hinges', done: true },
+    { text: 'Screws', done: false },
+  ]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove Screws' }));
+  await waitFor(async () => expect((await fieldsOf(store, id)).checklist).toEqual([{ text: 'Hinges', done: true }]));
+});
+
+test('adding a dependency that makes a loop is refused with "That would make a loop"', async () => {
+  let b = '';
+  const { store, id } = await open(async (r) => {
+    const a = await addTask(r, 'Task A');
+    b = await addTask(r, 'Task B', { dependsOn: [a] });
+    await r.update(a, (f) => f); // keep A as the opened task
+    return a;
+  });
+  await fireEvent.changeText(screen.getByLabelText('Search Depends on'), 'task b');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Choose Task B' }));
+  expect(await screen.findByText('That would make a loop')).toBeTruthy();
+  expect((await fieldsOf(store, id)).dependsOn).toBeUndefined();
+  expect(b).toBeTruthy();
+});
+
+test('a dependency on an open task shows "Waiting for …"; Blocks lists the tasks that wait for this one', async () => {
+  await open(async (r) => {
+    const parts = await addTask(r, 'Order parts', { due: '2026-12-10' });
+    const fit = await addTask(r, 'Fit parts', { dependsOn: [parts], planned: '2026-12-09' });
+    await addTask(r, 'Paint', { dependsOn: [fit] });
+    return fit;
+  });
+  expect(screen.getByText('Waiting for Order parts')).toBeTruthy();
+  expect(screen.getByText('Planned to start before Order parts is due')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Open Paint' }));
+  expect(nav.onOpenTask).toHaveBeenCalled();
+});
+
+test('a task whose project was deleted opens and shows no project', async () => {
+  await open(async (r) => {
+    const p = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen' });
+    const id = await addTask(r, 'Order parts', { project: p, linked: 'NO-SUCH-ID' });
+    await r.remove(p);
+    return id;
+  });
+  expect(screen.queryByText('Kitchen')).toBeNull();
+  expect(screen.getByLabelText('Search Project')).toBeTruthy();
+  expect(screen.getByLabelText('Search Linked')).toBeTruthy();
+});
+
+test('an unknown id shows "This task is gone"', async () => {
+  await open(async () => 'NOPE');
+  expect(screen.getByText('This task is gone')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+  expect(nav.onBack).toHaveBeenCalled();
+});
+
+test('Delete then Undo keeps the file; Delete and waiting 5 s removes it', async () => {
+  const { store, id } = await open((r) => addTask(r, 'Order parts'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete task' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await act(async () => jest.advanceTimersByTime(6000));
+  expect((await fieldsOf(store, id)).title).toBe('Order parts');
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete task' }));
+  await act(async () => jest.advanceTimersByTime(5500));
+  await waitFor(async () => expect(await fieldsOf(store, id)).toEqual({}));
+  expect(nav.onBack).toHaveBeenCalled();
+});
