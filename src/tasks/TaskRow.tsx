@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey, parseKey } from '../days/dates';
+import { useFocus } from '../focus/FocusProvider';
 import { useRecords } from '../records/useRecords';
 import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
@@ -56,6 +57,7 @@ export function TaskRow({
 }) {
   const t = useTheme();
   const records = useRecords();
+  const focus = useFocus();
   const done = task.status === 'done';
   const overdue = isOverdue(task, now);
   const ticked = task.checklist.filter((c) => c.done).length;
@@ -108,6 +110,11 @@ export function TaskRow({
         )}
       </Pressable>
       <AreaPicture area={task.area} />
+      {focus && !done && focus.state?.taskId !== task.id ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Focus on ${task.title}`} hitSlop={8} onPress={() => focus.start(task.id, task.title)}>
+          <Text style={[t.type.small, { color: t.fill }]}>▶</Text>
+        </Pressable>
+      ) : null}
       {extra}
     </View>
   );

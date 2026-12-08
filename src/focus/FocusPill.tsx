@@ -1,0 +1,77 @@
+// The running focus timer, floating above the tab bar on every screen (bottom of the window on a PC
+// with the sidebar): the task's title (tap to open it), mm:ss, Pause/Resume, −5, +5, Stop, Mark done.
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { recordTitle } from '../records/RecordPicker';
+import { useRecordById } from '../records/useRecords';
+import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { useTheme } from '../ui/useTheme';
+import { clock, remaining } from './focus';
+import { useFocus } from './FocusProvider';
+
+export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
+  const t = useTheme();
+  const focus = useFocus();
+  const { width } = useWindowDimensions();
+  const record = useRecordById(focus?.state?.taskId);
+  if (!focus?.state) return null;
+
+  const s = focus.state;
+  const paused = s.endsAt === null;
+  const title = record ? recordTitle(record) : s.title; // the current title, if it was renamed
+  const wide = width >= SIDEBAR_MIN_WIDTH;
+
+  const button = (label: string, text: string, onPress: () => void, color: string = t.ink) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={4}
+      style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}>
+      <Text style={[t.type.small, styles.buttonText, { color }]}>{text}</Text>
+    </Pressable>
+  );
+
+  return (
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: wide ? 20 : 100 }]}>
+      <View style={[styles.pill, { backgroundColor: t.paper, gap: t.space.xs }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open focus task ${title}`}
+          onPress={() => onOpen(s.taskId)}
+          style={styles.title}>
+          <Text numberOfLines={1} style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>
+            {title}
+          </Text>
+        </Pressable>
+        <Text style={[t.type.body, styles.clock, { color: paused ? t.mute : t.ink }]}>{clock(remaining(s, focus.now))}</Text>
+        {paused ? button('Resume', '▶', focus.resume) : button('Pause', '❚❚', focus.pause)}
+        {button('5 minutes less', '−5', () => focus.shift(-5))}
+        {button('5 minutes more', '+5', () => focus.shift(5))}
+        {button('Stop', '■', focus.stop)}
+        {button('Stop and mark done', 'Done', focus.markDone, t.fill)}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 12 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 16,
+    paddingRight: 8,
+    paddingVertical: 6,
+    borderRadius: 999,
+    maxWidth: 560,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  title: { flex: 1, minWidth: 0 },
+  clock: { fontVariant: ['tabular-nums'], fontWeight: '600', marginHorizontal: 4 },
+  button: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  buttonText: { fontWeight: '600' },
+});

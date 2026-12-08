@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
@@ -13,6 +13,8 @@ import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
 import { NewTaskProvider } from '@/src/tasks/NewTask';
+import { FocusProvider } from '@/src/focus/FocusProvider';
+import { FocusPill } from '@/src/focus/FocusPill';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -102,6 +104,7 @@ function ThemedStack() {
       {/* PC: the strip behind the sidebar shows the same (window-pinned) wallpaper. */}
       {Platform.OS === 'web' && <Wallpaper />}
       <ThemeProvider value={nav}>
+        <FocusProvider>
         <NewTaskProvider>
         {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
@@ -128,7 +131,10 @@ function ThemedStack() {
           <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
           <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
         </Stack>
+        {/* The running focus timer floats over every screen. */}
+        <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
         </NewTaskProvider>
+        </FocusProvider>
       </ThemeProvider>
     </View>
   );

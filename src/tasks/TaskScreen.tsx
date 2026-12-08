@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
+import { useFocus } from '../focus/FocusProvider';
 import { RecordPicker, recordTitle } from '../records/RecordPicker';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
@@ -77,6 +78,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
   const today = dayKey(now);
   const records = useRecords();
   const writer = useRecordWriter(task.id);
+  const focus = useFocus();
   const allEntries = useRecordList('tasks');
   const all = useMemo(() => allEntries.map(toTask), [allEntries]);
   const byId = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
@@ -152,6 +154,14 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord }: { task: Task } & N
 
         <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={(s) => void writer.change((f) => withStatus(f, s, today))} />
         <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={task.priority} onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))} />
+        {focus && (!done || task.focusMinutes > 0) ? (
+          <View style={[styles.focusRow, { gap: t.space.sm }]}>
+            {!done && focus.state?.taskId !== task.id ? (
+              <Button variant="secondary" label="▶ Focus 25 min" accessibilityLabel={`Focus on ${task.title}`} onPress={() => focus.start(task.id, task.title)} />
+            ) : null}
+            {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.mute }]}>Focused {task.focusMinutes} min</Text> : null}
+          </View>
+        ) : null}
         <View style={styles.chips}>
           {AREAS.map((a) => (
             <Chip
@@ -338,6 +348,7 @@ function ChecklistText({ value, onSave }: { value: string; onSave: (text: string
 }
 
 const styles = StyleSheet.create({
+  focusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   fill: { flex: 1 },
   content: { padding: 16, paddingBottom: 140, maxWidth: 820, width: '100%', alignSelf: 'center' },
   gone: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
