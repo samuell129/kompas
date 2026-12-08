@@ -1,0 +1,38 @@
+// A ring that fills clockwise from 12 o'clock to `percent`, with the number in the middle.
+import { Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { useTheme } from './useTheme';
+
+export function ProgressRing({ percent, size = 44, stroke = 5 }: { percent: number; size?: number; stroke?: number }) {
+  const t = useTheme();
+  const c = size / 2;
+  const r = c - stroke / 2;
+  const circumference = 2 * Math.PI * r;
+  const filled = (Math.min(100, Math.max(0, percent)) / 100) * circumference;
+
+  return (
+    <View accessible accessibilityRole="image" accessibilityLabel={`${percent} % done`} style={{ width: size, height: size }}>
+      {/* Arcs start at 3 o'clock; the turned view puts the start at 12 (as in HabitRing). */}
+      <View style={{ transform: [{ rotate: '-90deg' }] }}>
+        <Svg width={size} height={size}>
+          <Circle cx={c} cy={c} r={r} fill="none" stroke={t.line} strokeWidth={stroke} />
+          {filled > 0 && (
+            <Circle
+              cx={c}
+              cy={c}
+              r={r}
+              fill="none"
+              stroke={t.fill}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              strokeDasharray={`${filled} ${circumference}`}
+            />
+          )}
+        </Svg>
+      </View>
+      <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={[t.type.small, { color: t.ink, fontWeight: '600', fontSize: size * 0.26 }]}>{percent}%</Text>
+      </View>
+    </View>
+  );
+}
