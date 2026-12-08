@@ -86,10 +86,11 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
     );
   }
 
+  // Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab
+  // sits on a lighter rounded highlight.
   return (
-    <GlassCard
-      style={[styles.bottom, { borderRadius: 0, paddingBottom: Math.max(insets.bottom, extra.bottom, 6), borderTopColor: t.line }]}>
-      <View style={styles.bottomRow}>
+    <View style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}>
+      <GlassCard style={[styles.capsule, { borderRadius: t.radii.pill }]}>
         {items.map(({ route, focused, label, onPress }) => (
           <Pressable
             key={route.key}
@@ -97,13 +98,20 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
             onPress={onPress}
-            style={styles.bottomItem}>
-            <Icon route={route.name} color={focused ? t.fill : t.mute} size={24} />
-            <Text style={[styles.bottomLabel, { color: focused ? t.fill : t.mute }]}>{label}</Text>
+            style={({ pressed }) => [
+              styles.bottomItem,
+              { borderRadius: t.radii.pill },
+              focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)' },
+              pressed && { transform: [{ scale: t.motion.pressScale }] },
+            ]}>
+            <Icon route={route.name} color={focused ? t.fill : t.ink} size={24} />
+            <Text numberOfLines={1} style={[styles.bottomLabel, { color: focused ? t.fill : t.ink }]}>
+              {label}
+            </Text>
           </Pressable>
         ))}
-      </View>
-    </GlassCard>
+      </GlassCard>
+    </View>
   );
 }
 
@@ -122,8 +130,15 @@ const styles = StyleSheet.create({
   brandText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14 },
   sideLabel: { fontSize: 15, fontWeight: '600' },
-  bottom: { paddingTop: 6, paddingHorizontal: 0, borderWidth: 0, borderTopWidth: StyleSheet.hairlineWidth },
-  bottomRow: { flexDirection: 'row' },
-  bottomItem: { flex: 1, alignItems: 'center', gap: 2, minHeight: 44, justifyContent: 'center' },
+  bottomWrap: { paddingHorizontal: 12, paddingTop: 6, backgroundColor: 'transparent' },
+  capsule: {
+    flexDirection: 'row',
+    padding: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  bottomItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 2 },
   bottomLabel: { fontSize: 11, fontWeight: '600' },
 });
