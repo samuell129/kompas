@@ -4,6 +4,7 @@ import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import HomeScreen from '../../app/(tabs)/index';
+import { createRecordService } from '../../src/records/records';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: mockPush }) }));
@@ -93,5 +94,25 @@ describe('home', () => {
     await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     expect(mockPush).toHaveBeenCalledWith('/day/2026-12-08');
+  });
+});
+
+describe('home counts', () => {
+  test('Home Ongoing: 3 open tasks and 1 active project', async () => {
+    const store = createMemoryStore();
+    const service = createNotesService(store, 'pc');
+    const records = createRecordService(store);
+    for (const [title, status] of [['A', 'open'], ['B', 'active'], ['C', 'waiting'], ['D', 'done']])
+      await records.create('tasks', 'task', title, { title, status });
+    await records.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
+    await records.create('projects', 'project', 'Garden', { name: 'Garden', status: 'on hold' });
+    await records.create('projects', 'project', 'Old', { name: 'Old', status: 'done' });
+    await render(
+      <NotesProvider value={{ store, service, records }}>
+        <HomeScreen />
+      </NotesProvider>,
+    );
+    expect(await screen.findByText('3 open')).toBeTruthy();
+    expect(screen.getByText('1 active')).toBeTruthy();
   });
 });

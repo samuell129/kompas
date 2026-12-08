@@ -107,6 +107,19 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     return all.find((r) => !r.deleted && r.localId !== copy.localId && parseNote(r.content).id === String(of)) ?? null;
   }
 
+  // An Inbox idea becomes a note: type note, moved to notes/ under a name from its first line,
+  // with any extra fields given (a project).
+  async function toNotes(localId: string, fields: Record<string, unknown>): Promise<void> {
+    const r = await mustGet(localId);
+    if (r.deleted || folderOf(r.path) !== 'inbox') return;
+    const p = parseNote(r.content);
+    p.type = 'note';
+    p.updated = now().toISOString();
+    Object.assign(p.extra, fields);
+    const target = uniqueName('notes', slugify(extractTitle(p.body)), await takenPaths(localId));
+    await store.put(withPath({ ...r, content: serializeNote(p), dirty: true }, target));
+  }
+
   async function setArchived(localId: string, on: boolean): Promise<void> {
     const r = await mustGet(localId);
     if (r.deleted) return;
@@ -168,15 +181,10 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       await store.put(withPath(r, target));
     }),
 
-    makeNote: (localId: string): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
-      if (r.deleted || folderOf(r.path) !== 'inbox') return;
-      const p = parseNote(r.content);
-      p.type = 'note';
-      p.updated = now().toISOString();
-      const target = uniqueName('notes', slugify(extractTitle(p.body)), await takenPaths(localId));
-      await store.put(withPath({ ...r, content: serializeNote(p), dirty: true }, target));
-    }),
+    makeNote: (localId: string): Promise<void> => locked(() => toNotes(localId, {})),
+
+    /** Make an Inbox idea a note that belongs to a project (its `project` field is the project's id). */
+    moveTo: (localId: string, to: { project: string }): Promise<void> => locked(() => toNotes(localId, { project: to.project })),
 
     deleteFile: (localId: string): Promise<void> => locked(() => deleteUnlocked(localId)),
 

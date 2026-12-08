@@ -3,6 +3,9 @@ import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import InboxScreen from '../../app/(tabs)/inbox';
+import { createRecordService } from '../../src/records/records';
+import { NewTaskProvider } from '../../src/tasks/NewTask';
+import { splitFrontmatter } from '../../src/model/note';
 
 jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined, navigate: () => undefined }) }));
 
@@ -12,7 +15,9 @@ describe('inbox', () => {
     const service = createNotesService(store, 'pc');
     await render(
       <NotesProvider value={{ store, service }}>
-        <InboxScreen />
+        <NewTaskProvider>
+          <InboxScreen />
+        </NewTaskProvider>
       </NotesProvider>,
     );
     return { store, service };
@@ -58,7 +63,9 @@ describe('inbox, stage 1', () => {
     for (const idea of ideas) await service.createIdea(idea);
     await render(
       <NotesProvider value={{ store, service }}>
-        <InboxScreen />
+        <NewTaskProvider>
+          <InboxScreen />
+        </NewTaskProvider>
       </NotesProvider>,
     );
     if (ideas.length) await waitFor(() => expect(screen.getByText(ideas[ideas.length - 1])).toBeTruthy());
@@ -145,7 +152,9 @@ describe('inbox search', () => {
     for (const idea of ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'zzz']) await service.createIdea(idea);
     await render(
       <NotesProvider value={{ store, service }}>
-        <InboxScreen />
+        <NewTaskProvider>
+          <InboxScreen />
+        </NewTaskProvider>
       </NotesProvider>,
     );
     await waitFor(() => expect(screen.getByLabelText('Search the inbox')).toBeTruthy());
@@ -153,5 +162,47 @@ describe('inbox search', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Archive a1' }));
     await waitFor(() => expect(screen.getByText('Nothing matches.')).toBeTruthy());
     expect(screen.getByLabelText('Search the inbox')).toBeTruthy();
+  });
+});
+
+describe('inbox, stage 2', () => {
+  async function setup() {
+    const store = createMemoryStore();
+    const service = createNotesService(store, 'pc');
+    const records = createRecordService(store);
+    await render(
+      <NotesProvider value={{ store, service, records }}>
+        <NewTaskProvider>
+          <InboxScreen />
+        </NewTaskProvider>
+      </NotesProvider>,
+    );
+    return { store, service, records };
+  }
+
+  test('Make task on a link idea creates a task with source and archives the idea', async () => {
+    const { store, service } = await setup();
+    await service.createIdea('https://www.a.cz/x\nread later', { url: 'https://www.a.cz/x' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Make task of https://www.a.cz/x' }));
+    expect(screen.getByLabelText('Title').props.value).toBe('https://www.a.cz/x');
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Read the article');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(async () => expect(await service.list('inbox')).toHaveLength(0));
+    const task = (await store.getAll()).find((r) => r.path.startsWith('tasks/'))!;
+    const f = splitFrontmatter(task.content)!.fields;
+    expect(f).toMatchObject({ title: 'Read the article', source: 'https://www.a.cz/x' });
+    expect(splitFrontmatter(task.content)!.body).toContain('read later');
+  });
+
+  test('Move to Kitchen moves the idea to notes/ with project set', async () => {
+    const { store, service, records } = await setup();
+    const kitchen = await records.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
+    await records.create('projects', 'project', 'Old', { name: 'Old', status: 'done' });
+    const idea = await service.createIdea('tiles from Ikea');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Move tiles from Ikea to a project' }));
+    expect(screen.queryByRole('button', { name: 'Move to Old' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Move to Kitchen' }));
+    await waitFor(async () => expect((await store.get(idea.localId))!.path).toBe('notes/tiles-from-ikea.md'));
+    expect(splitFrontmatter((await store.get(idea.localId))!.content)!.fields).toMatchObject({ type: 'note', project: kitchen });
   });
 });

@@ -1,5 +1,5 @@
 // /day/<YYYY-MM-DD>: the Today screen for that day. A missing, malformed or impossible date (2026-13-45) shows today.
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,7 +18,7 @@ export default function DayRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}>
       <Stack.Screen options={{ title: 'Day' }} />
-      <TodayScreen dateKey={key} onGo={(next) => router.setParams({ date: next })} />
+      <TodayScreen dateKey={key} onGo={(next) => router.setParams({ date: next })} onOpenTask={(id) => router.push(`/task/${id}` as Href)} />
     </SafeAreaView>
   );
 }

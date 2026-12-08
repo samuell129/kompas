@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import { createDayService } from '../../src/days/days';
 import { TodayScreen } from '../../src/today/TodayScreen';
+import { createRecordService } from '../../src/records/records';
+import { NewTaskProvider } from '../../src/tasks/NewTask';
 
 const TODAY = '2026-12-08';
 
@@ -13,11 +15,15 @@ function Harness({ start }: { start: string }) {
   return <TodayScreen dateKey={key} onGo={setKey} />;
 }
 
-async function setup(start = TODAY) {
+async function setup(start = TODAY, seed?: (records: ReturnType<typeof createRecordService>) => Promise<void>) {
   const store = createMemoryStore();
+  const records = createRecordService(store);
+  await seed?.(records);
   const view = await render(
-    <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
-      <Harness start={start} />
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc'), records }}>
+      <NewTaskProvider>
+        <Harness start={start} />
+      </NewTaskProvider>
     </NotesProvider>,
   );
   return { store, view, days: createDayService(store) };
@@ -92,4 +98,40 @@ test('a habit card shows its "how" label inside the text box, not as a line abov
   expect(screen.getByPlaceholderText('Text I read')).toBeTruthy();
   expect(screen.queryByText('How I completed it')).toBeNull();
   expect(screen.getAllByPlaceholderText('How I completed it').length).toBeGreaterThan(0);
+});
+
+const seedAgenda = async (r: ReturnType<typeof createRecordService>) => {
+  await r.create('tasks', 'task', 'Late report', { title: 'Late report', status: 'open', due: '2026-12-01' });
+  await r.create('tasks', 'task', 'Pay rent', { title: 'Pay rent', status: 'open', due: '2026-12-08' });
+  await r.create('tasks', 'task', 'Call mum', { title: 'Call mum', status: 'open', planned: '2026-12-08 18:00' });
+  await r.create('tasks', 'task', 'Dentist', { title: 'Dentist', status: 'open', planned: '2026-12-10' });
+  await r.create('tasks', 'task', 'Old done', { title: 'Old done', status: 'done', due: '2026-12-08' });
+};
+
+test("today's agenda lists an overdue task, a task due today and a task planned today in their groups", async () => {
+  await setup(TODAY, seedAgenda);
+  const overdue = await screen.findByTestId('agenda-overdue');
+  expect(within(overdue).getByText('Late report')).toBeTruthy();
+  expect(within(screen.getByTestId('agenda-due')).getByText('Pay rent')).toBeTruthy();
+  expect(within(screen.getByTestId('agenda-planned')).getByText('Call mum')).toBeTruthy();
+  expect(screen.getByText('3 open tasks')).toBeTruthy();
+  expect(screen.queryByText('Dentist')).toBeNull();
+});
+
+test("another day's agenda has no Overdue group", async () => {
+  await setup('2026-12-10', seedAgenda);
+  expect(within(await screen.findByTestId('agenda-planned')).getByText('Dentist')).toBeTruthy();
+  expect(screen.queryByTestId('agenda-overdue')).toBeNull();
+  expect(screen.getByText('1 open task')).toBeTruthy();
+});
+
+test('a day with no tasks says "Nothing planned"', async () => {
+  await setup('2026-12-20', seedAgenda);
+  expect(await screen.findByText('Nothing planned')).toBeTruthy();
+});
+
+test('+ Add task on 2026-12-10 prefills planned 2026-12-10', async () => {
+  await setup('2026-12-10');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add task' }));
+  expect(screen.getByLabelText('Planned date').props.value).toBe('2026-12-10');
 });

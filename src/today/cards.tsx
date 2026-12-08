@@ -7,7 +7,13 @@ import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from
 import type { DayWriter } from '../days/useDay';
 import type { Habit, JournalQuestion } from '../settings/sharedSettings';
 import { Card } from '../ui/Card';
-import { TextField } from '../ui/controls';
+import { dayKey } from '../days/dates';
+import { useNewTask } from '../tasks/NewTask';
+import { TaskRow } from '../tasks/TaskRow';
+import { useProjectNames, useTasks } from '../tasks/TasksScreen';
+import { dateOf, listGroup, type Task } from '../tasks/task';
+import { Button, TextField } from '../ui/controls';
+import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows, TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/appearance';
@@ -140,11 +146,50 @@ export function VerseCard({ fields, writer }: DayProps) {
   );
 }
 
-export function AgendaCard() {
+type AgendaGroup = 'overdue' | 'due' | 'planned';
+const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
+  { key: 'overdue', title: 'Overdue' },
+  { key: 'due', title: 'Due' },
+  { key: 'planned', title: 'Planned' },
+];
+
+/** Where an open task shows in the agenda of `dateKey`, or null. Overdue shows only on today's page. */
+function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
+  if (task.status === 'done') return null;
+  if (task.due && dateOf(task.due) === dateKey) return 'due';
+  if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
+  if (dateKey === dayKey(now) && listGroup(task, now) === 'overdue') return 'overdue';
+  return null;
+}
+
+/** The day's tasks (events come in stage 3): overdue (today only), due that day, planned that day. */
+export function AgendaCard({ dateKey, onOpenTask }: { dateKey: string; onOpenTask: (id: string) => void }) {
   const t = useTheme();
+  const now = useNow(60_000);
+  const tasks = useTasks();
+  const projects = useProjectNames();
+  const newTask = useNewTask();
+  const shown = tasks.map((task) => ({ task, group: agendaGroup(task, dateKey, now) })).filter((x) => x.group !== null);
+  const count = shown.length;
+
   return (
-    <Card title="Agenda">
-      <Text style={[t.type.body, { color: t.mute }]}>Events arrive in stage 3, tasks in stage 2.</Text>
+    <Card
+      title="Agenda"
+      right={<Button label="+ Add task" accessibilityLabel="Add task" variant="secondary" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}>
+      <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.sm }]}>{`${count} open ${count === 1 ? 'task' : 'tasks'}`}</Text>
+      {count === 0 && <Text style={[t.type.body, { color: t.mute }]}>Nothing planned</Text>}
+      {AGENDA_GROUPS.map((g) => {
+        const items = shown.filter((x) => x.group === g.key).map((x) => x.task);
+        if (!items.length) return null;
+        return (
+          <View key={g.key} testID={`agenda-${g.key}`} style={{ gap: 2, marginBottom: t.space.sm }}>
+            <Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute, fontWeight: '600' }]}>{g.title}</Text>
+            {items.map((task) => (
+              <TaskRow key={task.id} task={task} now={now} projectName={task.project ? projects.get(task.project) : undefined} onOpen={onOpenTask} />
+            ))}
+          </View>
+        );
+      })}
     </Card>
   );
 }

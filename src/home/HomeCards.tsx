@@ -75,7 +75,8 @@ export function HabitsHomeCard({ todayKey }: { todayKey: string }) {
 export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const t = useTheme();
   const tasks = useIndex((ix) => ix.inFolder('tasks')).filter(isOpen).length;
-  const projects = useIndex((ix) => ix.inFolder('projects')).filter(isOpen).length;
+  // Projects on hold are not counted as active (status: active | on hold | done).
+  const projects = useIndex((ix) => ix.inFolder('projects')).filter((e) => (e.fields.status ?? 'active') === 'active').length;
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
   return (
     <Card title="Ongoing" foldKey="home.ongoing">

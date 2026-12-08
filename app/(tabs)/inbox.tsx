@@ -1,6 +1,7 @@
 // Inbox (spec 8.6), in obsidian_glass's look: what was captured, newest first, to be made into a
-// note, archived or deleted. Archive and Delete show Undo for 5 s; a delete happens only when that
-// time is up, so Undo never has to restore a file. Make task and Move to arrive in stage 2.
+// note, a task or a project's note, archived or deleted. Archive and Delete show Undo for 5 s; a delete
+// happens only when that time is up, so Undo never has to restore a file. Make task opens the New task
+// dialog filled from the idea and archives the idea once the task is created.
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -17,9 +18,11 @@ import { useRefresh } from '@/src/ui/useRefresh';
 import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
-import { Button, TextField, withAlpha } from '@/src/ui/controls';
+import { Button, Chip, TextField, withAlpha } from '@/src/ui/controls';
 import { CaptureError, useCapture } from '@/src/ui/CaptureBox';
 import { UndoToast } from '@/src/ui/UndoToast';
+import { useNewTask } from '@/src/tasks/NewTask';
+import { useRecordList } from '@/src/records/useRecords';
 
 interface Pending {
   key: number;
@@ -37,6 +40,8 @@ function IdeaRow({
   item,
   last,
   onOpen,
+  onMakeTask,
+  onMoveTo,
   onMakeNote,
   onArchive,
   onDelete,
@@ -44,6 +49,9 @@ function IdeaRow({
   item: FileRecord;
   last: boolean;
   onOpen: () => void;
+  onMakeTask: () => void;
+  /** The active projects, and what choosing one does. */
+  onMoveTo: { projects: { id: string; name: string }[]; move: (projectId: string) => void };
   onMakeNote: () => void;
   onArchive: () => void;
   onDelete: () => void;
@@ -52,6 +60,7 @@ function IdeaRow({
   const p = parseNote(item.content);
   const url = typeof p.extra.url === 'string' ? p.extra.url : null;
   const label = short(p.body);
+  const [moving, setMoving] = useState(false);
   const action = (text: string, a11y: string, onPress: () => void, color: string = t.link) => (
     <Pressable
       accessibilityRole="button"
@@ -80,10 +89,21 @@ function IdeaRow({
         <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
       </Pressable>
       <View style={styles.actions}>
+        {action('Make task', `Make task of ${label}`, onMakeTask)}
+        {action('Move to', `Move ${label} to a project`, () => setMoving(!moving))}
         {action('Make note', `Make note of ${label}`, onMakeNote)}
         {action('Archive', `Archive ${label}`, onArchive)}
         {action('Delete', `Delete ${label}`, onDelete, t.danger)}
       </View>
+      {moving && (
+        <View style={styles.projects}>
+          {onMoveTo.projects.length === 0 && <Text style={[styles.rowTime, { color: t.mute }]}>No active projects</Text>}
+          {onMoveTo.projects.map((pr) => (
+            <Chip key={pr.id} label={pr.name} accessibilityLabel={`Move to ${pr.name}`} onPress={() => onMoveTo.move(pr.id)} />
+          ))}
+          <Chip label="Cancel" onPress={() => setMoving(false)} />
+        </View>
+      )}
     </View>
   );
 }
@@ -93,6 +113,12 @@ export default function InboxScreen() {
   const router = useRouter();
   const service = useNotesService();
   const ideas = useNotes('inbox');
+  const newTask = useNewTask();
+  const projectEntries = useRecordList('projects');
+  const activeProjects = projectEntries
+    .filter((e) => e.fields.status === 'active' || e.fields.status === undefined)
+    .map((e) => ({ id: String(e.fields.id), name: String(e.fields.name ?? e.path) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const { text, setText, submit, onKeyPress, error } = useCapture();
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
@@ -211,6 +237,13 @@ export default function InboxScreen() {
                 item={item}
                 last={i === shown.length - 1}
                 onOpen={() => router.push(`/note/${item.localId}`)}
+                onMakeTask={() => {
+                  const p = parseNote(item.content);
+                  const url = typeof p.extra.url === 'string' ? p.extra.url : undefined;
+                  const title = p.body.trim().split('\n')[0] ?? '';
+                  newTask({ title, body: p.body.trim(), source: url }, () => start('archive', item));
+                }}
+                onMoveTo={{ projects: activeProjects, move: (projectId) => run(service.moveTo(item.localId, { project: projectId })) }}
                 onMakeNote={() => run(service.makeNote(item.localId))}
                 onArchive={() => start('archive', item)}
                 onDelete={() => start('delete', item)}
@@ -250,6 +283,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 16 },
   rowTime: { fontSize: 13 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 },
+  projects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 },
   action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
   actionText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },

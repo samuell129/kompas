@@ -54,7 +54,15 @@ function RoundButton({ label, dir, onPress }: { label: string; dir: 'left' | 'ri
   );
 }
 
-export function TodayScreen({ dateKey, onGo }: { dateKey: string; onGo: (key: string) => void }) {
+export function TodayScreen({
+  dateKey,
+  onGo,
+  onOpenTask = () => undefined,
+}: {
+  dateKey: string;
+  onGo: (key: string) => void;
+  onOpenTask?: (id: string) => void;
+}) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const todayKey = dayKey(useNow(60_000));
@@ -71,7 +79,7 @@ export function TodayScreen({ dateKey, onGo }: { dateKey: string; onGo: (key: st
 
   const habitsCard = <HabitsCard key="habits" {...d} habits={habits} isToday={isToday} />;
   const verse = <VerseCard key="verse" {...d} />;
-  const agenda = <AgendaCard key="agenda" />;
+  const agenda = <AgendaCard key="agenda" dateKey={dateKey} onOpenTask={onOpenTask} />;
   const workout = byId('workout') ? <WorkoutCard key="workout" {...d} habit={byId('workout')} /> : null;
   const others = activeHabits(habits)
     .filter((h) => !OWN_CARDS.has(h.id))
