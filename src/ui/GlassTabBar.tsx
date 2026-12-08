@@ -130,15 +130,15 @@ const styles = StyleSheet.create({
   brandText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14 },
   sideLabel: { fontSize: 15, fontWeight: '600' },
-  bottomWrap: { paddingHorizontal: 12, paddingTop: 6, backgroundColor: 'transparent' },
+  bottomWrap: { paddingHorizontal: 8, paddingTop: 6, backgroundColor: 'transparent' },
   capsule: {
     flexDirection: 'row',
-    padding: 4,
+    padding: 3,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
-  bottomItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 2 },
-  bottomLabel: { fontSize: 11, fontWeight: '600' },
+  bottomItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 6 },
+  bottomLabel: { fontSize: 10, fontWeight: '600', letterSpacing: -0.1 }, // iOS tab bar size: room for "Collections"
 });
