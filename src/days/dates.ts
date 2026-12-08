@@ -22,3 +22,34 @@ export function greeting(d: Date): string {
   if (h < 18) return 'Good afternoon';
   return 'Good evening';
 }
+
+/** A day key back to its date, at local midnight. */
+export function parseKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** The day `n` days after `key` (negative goes back). Calendar days, so daylight saving can't skew it. */
+export function addDays(key: string, n: number): string {
+  const d = parseKey(key);
+  return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+}
+
+/** Monday … Sunday of the ISO week that holds `key`. */
+export function weekDays(key: string): string[] {
+  const weekday = parseKey(key).getDay() || 7; // Monday 1 … Sunday 7
+  const monday = addDays(key, 1 - weekday);
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** A month as Monday-first rows with their ISO week numbers; days of the months around it fill the rows. */
+export function monthGrid(year: number, month0: number): { week: number; days: string[] }[] {
+  const first = dayKey(new Date(year, month0, 1));
+  const last = dayKey(new Date(year, month0 + 1, 0));
+  const rows: { week: number; days: string[] }[] = [];
+  for (let start = weekDays(first)[0]; start <= last; start = addDays(start, 7)) {
+    const days = weekDays(start);
+    rows.push({ week: isoWeek(parseKey(days[0])), days });
+  }
+  return rows;
+}
