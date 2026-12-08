@@ -24,9 +24,7 @@ export function HabitRows({ dateKey }: { dateKey: string }) {
             accessibilityState={{ checked }}
             onPress={() => writer.set(habitKey(h.id), !checked)}
             style={({ pressed }) => [styles.row, { gap: t.space.md }, pressed && { opacity: 0.6 }]}>
-            <View style={[styles.tick, { borderColor: h.color }, checked && { backgroundColor: h.color }]}>
-              {checked && <Text style={styles.check}>✓</Text>}
-            </View>
+            <TickCircle color={h.color} checked={checked} />
             <Text style={styles.icon}>{h.icon}</Text>
             <Text style={[t.type.body, { color: t.ink, flex: 1 }]} numberOfLines={1}>
               {h.name}
@@ -38,9 +36,23 @@ export function HabitRows({ dateKey }: { dateKey: string }) {
   );
 }
 
+/** The round tick: an outline in `color`, filled with a white check when checked. */
+export function TickCircle({ color, checked, size = 24 }: { color: string; checked: boolean; size?: number }) {
+  return (
+    <View
+      style={[
+        styles.tick,
+        { width: size, height: size, borderRadius: size / 2, borderColor: color },
+        checked && { backgroundColor: color },
+      ]}>
+      {checked && <Text style={styles.check}>✓</Text>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   check: { color: '#fff', fontSize: 14, fontWeight: '800', lineHeight: 16 },
   icon: { fontSize: 18, width: 24, textAlign: 'center' },
 });

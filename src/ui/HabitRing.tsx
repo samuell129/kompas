@@ -1,7 +1,7 @@
 // The segmented ring: one arc per active habit, starting at 12 o'clock, in the habit's colour when
 // ticked and grey when not. A day without a file is all grey.
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, G } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { activeHabits, isDone, type DayFields } from '../days/dayFields';
 import type { Habit } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
@@ -33,8 +33,9 @@ export function HabitRing({ habits, fields, size, stroke, label }: Props) {
       accessibilityRole="image"
       accessibilityLabel={`${done} of ${n} habits done`}
       style={{ width: size, height: size }}>
-      <Svg width={size} height={size}>
-        <G rotation={-90} origin={`${c}, ${c}`}>
+      {/* Arcs start at 3 o'clock; the turned view puts the first at 12 (an svg transform-origin warns on web). */}
+      <View style={{ transform: [{ rotate: '-90deg' }] }}>
+        <Svg width={size} height={size}>
           {active.map((h, i) => (
             <Circle
               key={h.id}
@@ -50,8 +51,8 @@ export function HabitRing({ habits, fields, size, stroke, label }: Props) {
               strokeDashoffset={-(i * step + gap / 2)}
             />
           ))}
-        </G>
-      </Svg>
+        </Svg>
+      </View>
       {label !== undefined && (
         <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
           <Text style={{ color: t.ink, fontSize: Math.round(size / 5), fontWeight: '700', letterSpacing: -0.5 }}>{label}</Text>
