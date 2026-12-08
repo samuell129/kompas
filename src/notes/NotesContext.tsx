@@ -1,16 +1,28 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { getStore, type Store } from '../store';
 import { createNotesService, getDeviceTag } from './notesService';
+import { createFileIndex, type FileIndex } from '../data/fileIndex';
+import { createDayService } from '../days/days';
+import { createSettingsService } from '../settings/sharedSettings';
 
 export type NotesService = ReturnType<typeof createNotesService>;
+export type DayService = ReturnType<typeof createDayService>;
+export type SettingsService = ReturnType<typeof createSettingsService>;
+
 export interface NotesContextValue {
   store: Store;
   service: NotesService;
   deviceTag?: string;
+  // Created from `store` when not given (tests usually pass only store + service).
+  index?: FileIndex;
+  days?: DayService;
+  settings?: SettingsService;
 }
 
-const NotesContext = createContext<NotesContextValue | null>(null);
+type FullValue = Required<Omit<NotesContextValue, 'deviceTag'>> & { deviceTag?: string };
+
+const NotesContext = createContext<FullValue | null>(null);
 
 // One store + one service instance for the whole app (the service's mutation lock is per instance).
 export function NotesProvider({ value, children }: { value?: NotesContextValue; children: ReactNode }) {
@@ -33,17 +45,27 @@ export function NotesProvider({ value, children }: { value?: NotesContextValue; 
   }, [value]);
 
   const ctx = value ?? state;
-  if (!ctx) {
+  const full = useMemo<FullValue | null>(
+    () =>
+      ctx && {
+        ...ctx,
+        index: ctx.index ?? createFileIndex(ctx.store),
+        days: ctx.days ?? createDayService(ctx.store),
+        settings: ctx.settings ?? createSettingsService(ctx.store),
+      },
+    [ctx],
+  );
+  if (!full) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {error ? <Text>{`Could not open the notes store: ${error}`}</Text> : <ActivityIndicator />}
       </View>
     );
   }
-  return <NotesContext.Provider value={ctx}>{children}</NotesContext.Provider>;
+  return <NotesContext.Provider value={full}>{children}</NotesContext.Provider>;
 }
 
-function useCtx(): NotesContextValue {
+function useCtx(): FullValue {
   const c = useContext(NotesContext);
   if (!c) throw new Error('NotesProvider is missing');
   return c;
@@ -52,3 +74,6 @@ function useCtx(): NotesContextValue {
 export const useNotesService = () => useCtx().service;
 export const useNotesStore = () => useCtx().store;
 export const useNotesDeviceTag = () => useCtx().deviceTag ?? 'unknown';
+export const useFileIndex = () => useCtx().index;
+export const useDays = () => useCtx().days;
+export const useSettings = () => useCtx().settings;

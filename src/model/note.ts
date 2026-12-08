@@ -65,6 +65,24 @@ export function serializeNote(n: ParsedNote): string {
   return `---\n${stringify(fm)}---\n${n.body}`;
 }
 
+/**
+ * The raw frontmatter object and the body, or null when the text has no usable frontmatter
+ * (missing, invalid YAML, or not a mapping). Every field is kept as written.
+ */
+export function splitFrontmatter(text: string): { fields: Record<string, unknown>; body: string } | null {
+  const m = FRONTMATTER.exec(text);
+  if (!m) return null;
+  let data: unknown;
+  try {
+    data = parse(m[1]);
+  } catch {
+    return null;
+  }
+  if (data === null || data === undefined) data = {};
+  if (typeof data !== 'object' || Array.isArray(data)) return null;
+  return { fields: data as Record<string, unknown>, body: text.slice(m[0].length) };
+}
+
 export function extractTitle(body: string): string {
   for (const line of body.split(/\r?\n/)) {
     const t = line.trim();

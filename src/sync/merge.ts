@@ -4,31 +4,10 @@
 // files were created separately (a day file made offline on both devices): then it acts as an empty
 // note. A frontmatter field changed on one side only takes that side's value; changed on both sides
 // to different values is a real conflict. The body merges only if one side changed it.
-import { parse, stringify } from 'yaml';
+import { stringify } from 'yaml';
+import { splitFrontmatter as split } from '../model/note';
 
 export type MergeResult = { ok: true; content: string } | { ok: false };
-
-const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-
-interface Side {
-  fields: Record<string, unknown>;
-  body: string;
-}
-
-/** The raw frontmatter object and the body, or null when there is no usable frontmatter. */
-function split(text: string): Side | null {
-  const m = FRONTMATTER.exec(text);
-  if (!m) return null;
-  let data: unknown;
-  try {
-    data = parse(m[1]);
-  } catch {
-    return null;
-  }
-  if (data === null || data === undefined) data = {};
-  if (typeof data !== 'object' || Array.isArray(data)) return null;
-  return { fields: data as Record<string, unknown>, body: text.slice(m[0].length) };
-}
 
 // Values compare as a whole (a list or an object is one value). undefined = the field is absent.
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
