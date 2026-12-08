@@ -1,11 +1,21 @@
 import { useEffect, useState } from 'react';
 
-/** The current time, refreshed every `stepMs` (default 30 s), so dates and the clock roll over by themselves. */
+/**
+ * The current time, refreshed on each whole `stepMs` (default 30 s) of the clock — on the minute
+ * for 60 000 — so dates and the clock roll over by themselves, right when they change.
+ */
 export function useNow(stepMs = 30_000): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), stepMs);
-    return () => clearInterval(id);
+    let id: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      id = setTimeout(() => {
+        setNow(new Date());
+        schedule();
+      }, stepMs - (Date.now() % stepMs) + 5);
+    };
+    schedule();
+    return () => clearTimeout(id);
   }, [stepMs]);
   return now;
 }

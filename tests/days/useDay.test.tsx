@@ -82,3 +82,11 @@ test('useNow moves on with the clock', async () => {
   await act(async () => { await jest.advanceTimersByTimeAsync(60_000); });
   expect(screen.getByText('9 0:0')).toBeTruthy();
 });
+
+test('useNow ticks on the minute, not a minute after mounting', async () => {
+  jest.setSystemTime(new Date(2026, 11, 8, 8, 0, 45));
+  await render(<Clock />);
+  expect(screen.getByText('8 8:0')).toBeTruthy();
+  await act(async () => { await jest.advanceTimersByTimeAsync(15_100); });
+  expect(screen.getByText('8 8:1')).toBeTruthy();
+});

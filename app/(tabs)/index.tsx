@@ -21,7 +21,7 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { name } = useSharedSettings();
   const inboxCount = useNotes('inbox').length;
-  const now = useNow(1_000);
+  const now = useNow(60_000);
   const todayKey = dayKey(now);
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const open = (href: Href) => router.push(href);
