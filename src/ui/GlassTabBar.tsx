@@ -13,8 +13,16 @@ export const SIDEBAR_MIN_WIDTH = 861;
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+/** The phone's bottom bar holds only these, in this order; Inbox, Notes and Settings open from Home. */
+export const PHONE_TABS = ['index', 'ongoing', 'areas', 'collections', 'calendar'];
+
 const ICONS: Record<string, { ios: string; web: string }> = {
-  index: { ios: 'tray', web: 'inbox' },
+  index: { ios: 'house', web: 'home' },
+  inbox: { ios: 'tray', web: 'inbox' },
+  ongoing: { ios: 'checkmark.circle', web: 'task_alt' },
+  areas: { ios: 'square.grid.2x2', web: 'grid_view' },
+  collections: { ios: 'square.stack.3d.up', web: 'layers' },
+  calendar: { ios: 'calendar', web: 'calendar_month' },
   notes: { ios: 'doc.text', web: 'description' },
   settings: { ios: 'gearshape', web: 'settings' },
 };
@@ -29,7 +37,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
   const t = useTheme();
   const insets = useSafeAreaInsets();
 
-  const items = state.routes.map((route, index) => {
+  const all = state.routes.map((route, index) => {
     const focused = state.index === index;
     const label = descriptors[route.key].options.title ?? route.name;
     const onPress = () => {
@@ -38,6 +46,9 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
     };
     return { route, focused, label, onPress };
   });
+  const items = wide
+    ? all
+    : PHONE_TABS.flatMap((name) => all.filter((i) => i.route.name === name));
 
   if (wide) {
     return (

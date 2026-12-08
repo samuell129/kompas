@@ -1,179 +1,75 @@
-import type React from 'react';
-import { useCallback, useRef, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputKeyPressEvent,
-} from 'react-native';
+// Home: the greeting, today's date and week, and the capture box. Stage 0 has nothing else.
+// On narrow windows (the phone) Inbox, Notes and Settings are reached from round buttons here,
+// because the bottom bar holds only Home, Ongoing, Areas, Collections and Calendar.
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useNotes, useNotesService } from '@/src/notes/useNotes';
-import { parseNote } from '@/src/model/note';
-import { confirmDelete } from '@/src/ui/confirm';
-import { timeAgo } from '@/src/ui/format';
+import { useRouter, type Href } from 'expo-router';
+import { useNotes } from '@/src/notes/useNotes';
+import { useSharedSettings } from '@/src/settings/useSharedSettings';
+import { greeting, isoWeek } from '@/src/days/dates';
 import { useTheme } from '@/src/ui/useTheme';
-import { ConflictBanner } from '@/src/ui/ConflictBanner';
-import { useRefresh } from '@/src/ui/useRefresh';
-import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 import { TabScreen } from '@/src/ui/TabScreen';
-import { GlassCard } from '@/src/ui/glass';
-import { Button, TextField, withAlpha } from '@/src/ui/controls';
+import { CaptureBox } from '@/src/ui/CaptureBox';
+import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 
-export default function InboxScreen() {
+const SHORTCUTS = [
+  // Href casts: the typed-routes file only learns of new routes when the dev server next runs.
+  { href: '/inbox' as Href, label: 'Inbox', ios: 'tray', web: 'inbox' },
+  { href: '/notes' as Href, label: 'Notes', ios: 'doc.text', web: 'description' },
+  { href: '/settings' as Href, label: 'Settings', ios: 'gearshape', web: 'settings' },
+] as const;
+
+export default function HomeScreen() {
   const t = useTheme();
   const router = useRouter();
-  const service = useNotesService();
-  const ideas = useNotes('inbox');
-  const [text, setText] = useState('');
-  const refresh = useRefresh();
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const saving = useRef(false);
-
-  // Capture stays <= 2 taps: focus the box whenever the Inbox tab gains focus.
-  useFocusEffect(
-    useCallback(() => {
-      const id = setTimeout(() => inputRef.current?.focus(), 0);
-      return () => clearTimeout(id);
-    }, []),
-  );
-  // ...and again when the app returns to the foreground while the Inbox is the focused screen.
-  useFocusOnActive(() => inputRef.current?.focus());
-
-  const submit = async () => {
-    const value = text;
-    if (!value.trim() || saving.current) return;
-    saving.current = true;
-    try {
-      await service.createIdea(value);
-    } catch (e) {
-      console.warn('Saving idea failed', e); // keep the text so nothing is lost
-      return;
-    } finally {
-      saving.current = false;
-    }
-    setText((cur) => (cur === value ? '' : cur));
-  };
-
-  // PC: Enter saves, Shift+Enter starts a new line (the box is multiline so long ideas wrap).
-  const onKeyPress = (e: TextInputKeyPressEvent) => {
-    const ev = e as unknown as { nativeEvent: { key: string; shiftKey?: boolean }; preventDefault?: () => void };
-    if (Platform.OS === 'web' && ev.nativeEvent.key === 'Enter' && !ev.nativeEvent.shiftKey) {
-      ev.preventDefault?.();
-      submit();
-    }
-  };
+  const { width } = useWindowDimensions();
+  const { name } = useSharedSettings();
+  const inboxCount = useNotes('inbox').length;
+  const now = new Date();
+  const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const kicker = `${date} · Week ${isoWeek(now)}`;
+  const title = name.trim() ? `${greeting(now)}, ${name.trim()}.` : `${greeting(now)}.`;
 
   return (
-    <TabScreen
-      title="Inbox"
-      kicker={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}>
-        <GlassCard style={styles.capture}>
-          <TextField
-            ref={inputRef}
-            autoFocus
-            multiline
-            submitBehavior="submit"
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={submit}
-            onKeyPress={onKeyPress}
-            placeholder="Capture an idea…"
-            returnKeyType="done"
-            style={styles.captureField}
-          />
-          {text.trim() ? (
-            <View style={styles.saveRow}>
-              <Button label="Save" onPress={submit} />
-            </View>
-          ) : null}
-        </GlassCard>
-
-        <ConflictBanner />
-
-        {ideas.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: withAlpha(t.fill, 0.14) }]}>
-              <SymbolView
-                name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never}
-                tintColor={t.fill}
-                size={26}
-              />
-            </View>
-            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing captured yet — type above.</Text>
-          </View>
-        ) : (
-          <GlassCard style={styles.list}>
-            {ideas.map((item, i) => {
-              const p = parseNote(item.content);
-              const last = i === ideas.length - 1;
+    <TabScreen title={title} kicker={kicker}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <CaptureBox autoFocus />
+        {width < SIDEBAR_MIN_WIDTH ? (
+          <View style={styles.row}>
+            {SHORTCUTS.map((s) => {
+              const label = s.label === 'Inbox' && inboxCount > 0 ? `Inbox ${inboxCount}` : s.label;
               return (
-                <View
-                  key={item.localId}
-                  style={[
-                    styles.row,
-                    !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line },
-                  ]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
-                    onPress={() => router.push(`/note/${item.localId}`)}>
-                    <Text numberOfLines={2} style={[styles.rowTitle, { color: t.ink }]}>
-                      {p.body}
-                    </Text>
-                    <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={() => service.makeNote(item.localId)}
-                    style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                    <Text style={[styles.actionText, { color: t.link }]}>Make note</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete idea"
-                    hitSlop={6}
-                    onPress={() => confirmDelete('Delete this idea?', () => service.deleteFile(item.localId))}
-                    style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                    <SymbolView
-                      name={{ ios: 'trash', android: 'delete', web: 'delete' } as never}
-                      tintColor={t.danger}
-                      size={18}
-                    />
-                  </Pressable>
-                </View>
+                <Pressable
+                  key={s.label}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  onPress={() => router.push(s.href)}
+                  style={({ pressed }) => [styles.shortcut, pressed && { opacity: 0.6 }]}>
+                  <View style={[styles.round, { backgroundColor: t.glass2, borderColor: t.line }]}>
+                    <SymbolView name={{ ios: s.ios, android: s.web, web: s.web } as never} tintColor={t.ink} size={22} />
+                  </View>
+                  <Text style={[styles.label, { color: t.onWall }]}>{label}</Text>
+                </Pressable>
               );
             })}
-          </GlassCard>
-        )}
+          </View>
+        ) : null}
       </ScrollView>
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
-  capture: { gap: 12 },
-  captureField: { minHeight: 88, maxHeight: 220, textAlignVertical: 'top' },
-  saveRow: { flexDirection: 'row', justifyContent: 'flex-end' },
-  list: { paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 52, paddingVertical: 8 },
-  rowMain: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 16 },
-  rowTime: { fontSize: 13 },
-  action: { paddingHorizontal: 8, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '500' },
-  empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 15 },
+  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 18 },
+  row: { flexDirection: 'row', justifyContent: 'center', gap: 28 },
+  shortcut: { alignItems: 'center', gap: 6, minWidth: 64 },
+  round: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  label: { fontSize: 13, fontWeight: '600' },
 });
