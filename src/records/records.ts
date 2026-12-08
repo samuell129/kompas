@@ -81,6 +81,19 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
         }),
       ),
 
+    /** The file's id, giving it one first if it has none (notes and ideas are made without one). */
+    ensureId: (localId: string): Promise<string> =>
+      locked(async () => {
+        const r = await store.get(localId);
+        if (!r || r.deleted) throw new Error(`File not found: ${localId}`);
+        const p = parseNote(r.content);
+        if (p.id) return p.id;
+        p.id = newUlid();
+        p.updated = now().toISOString();
+        await store.put({ ...r, content: serializeNote(p), dirty: true });
+        return p.id;
+      }),
+
     /** Never-uploaded files go at once; uploaded ones are marked deleted for the sync engine. */
     remove: (id: string): Promise<void> =>
       locked(async () => {

@@ -12,6 +12,7 @@ import { WallpaperScene } from '@/src/ui/WallpaperScene';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
+import { NewTaskProvider } from '@/src/tasks/NewTask';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -101,6 +102,7 @@ function ThemedStack() {
       {/* PC: the strip behind the sidebar shows the same (window-pinned) wallpaper. */}
       {Platform.OS === 'web' && <Wallpaper />}
       <ThemeProvider value={nav}>
+        <NewTaskProvider>
         {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
         <Stack
@@ -125,6 +127,7 @@ function ThemedStack() {
           <Stack.Screen name="later" options={{ title: 'Later' }} />
           <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
         </Stack>
+        </NewTaskProvider>
       </ThemeProvider>
     </View>
   );

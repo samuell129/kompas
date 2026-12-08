@@ -46,6 +46,14 @@ export interface Task {
 
 export const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 480];
 
+/** 45 → "45 min", 60 → "1 h", 90 → "1 h 30". */
+export function durationLabel(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${m}` : `${h} h`;
+}
+
 const str = (v: unknown): string | undefined => (v === undefined || v === null || v === '' ? undefined : String(v));
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
