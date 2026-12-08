@@ -397,7 +397,8 @@ plain notes. Statuses and categories keep the owner's Czech values (`chci číst
   Recipe: time, difficulty, servings, link to the original, photo, categories; Ingredients, Steps, Notes.
 - **Travel:** subtitle "N regions · N places · N visited"; New place. Type chips (příroda, výhled, jídlo,
   ubytování, památka, muzeum, pro děti); Regions tiles with a visited bar (each opens a region page); **Map**
-  (OpenStreetMap tiles, orange = want to go, green = visited; offline: a drawn outline of Czechia with the pins);
+  (always the drawn map, online and offline: Czechia outline, 10 cities, pins by GPS, orange = want to go,
+  green = visited, zooms to a region on its page; no OpenStreetMap or other map service, owner 2026-12-08);
   Want to go; Best rated; Recently visited. Place: region, type, Want to go | Visited (Visited writes today),
   rating, visited date, GPS with a Mapy.cz button, link, short note, photo; Why go, Notes from the trip.
 - **Entertainment:** films, series and albums; subtitle "N films · N series · N albums"; New. Kind chips (All,

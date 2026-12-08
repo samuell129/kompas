@@ -79,7 +79,7 @@ Recipe vs tip detection: tip = tag `tip` or `tips`, or the note name starts with
 1. **Type filter chips** (if any places have `typ`): `All` + the distinct `typ` values (order: příroda, výhled, jídlo, ubytování, památka, muzeum, pro děti, then others).
 2. **Regions** (s12, hub only, not on region pages): tiles (`sect` grid, min 150 px) per region: bold name, "N places · N visited", green progress bar (visited/total); each links to `#/travel/<region>`. Empty: "Regions are the folders inside Travel (ŠUMAVA, JESENÍKY…). New place can make one."
 3. **Map** (s7): 300–320 px high rounded box.
-   - Online: real **Leaflet** map (`/vendor/leaflet.js`, bundled locally) with **OpenStreetMap** raster tiles `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (maxZoom 19, OSM attribution), scroll-wheel zoom off, zoomSnap 0.5. Teardrop pins (orange = want to go, green = visited), hover tooltip with name (+ " · visited"), click opens the place note. Fits bounds to all pins (padding 36, maxZoom 14); a single pin = zoom 13.
+   - **Not in Kompas (owner, 2026-12-08: drawn map only, online and offline).** obsidian_glass online: real **Leaflet** map (`/vendor/leaflet.js`, bundled locally) with **OpenStreetMap** raster tiles `https://tile.openstreetmap.org/{z}/{x}/{y}.png` (maxZoom 19, OSM attribution), scroll-wheel zoom off, zoomSnap 0.5. Teardrop pins (orange = want to go, green = visited), hover tooltip with name (+ " · visited"), click opens the place note. Fits bounds to all pins (padding 36, maxZoom 14); a single pin = zoom 13.
    - Fallback (offline or no tile within 6 s): an **offline SVG drawing** of Czechia's outline (hand-simplified ~70-point polygon), 10 labelled cities (Praha, Brno, Ostrava, Plzeň, České Budějovice, Liberec, Olomouc, Hradec Králové, Karlovy Vary, Jihlava), pins positioned by GPS with equirectangular projection (cos 49.8°). On a region page the view zooms around that region's pins. Overlapping pin labels are hidden (shown on hover/focus). Note "Offline drawing · positions from GPS".
    - Legend: visited / want to go, plus "N without gps". Empty: "Add gps (for example 49.0281, 13.7766) to places and they appear on the map."
 4. **Want to go** (s5): up to 8 unvisited places, sorted by region then name; row = name, sub-line `Region · typ`. Empty variants: "Everything here is visited." / "No places yet..." 
@@ -101,7 +101,7 @@ Recipe vs tip detection: tip = tag `tip` or `tips`, or the note name starts with
 - Type chips, region tiles, map pin click.
 
 ### 2.6 External services
-- OpenStreetMap tile server (`tile.openstreetmap.org`) via bundled Leaflet. Mapy.cz deep link (just a hyperlink). Everything else offline.
+- Not in Kompas: OpenStreetMap tile server (`tile.openstreetmap.org`) via bundled Leaflet. Mapy.cz deep link (just a hyperlink). Everything else offline.
 
 ---
 
@@ -304,7 +304,7 @@ Shared header: crumbs `‹ Money` plus a pill row to jump between all 9 detail s
 | Hub | Exists in code | External services |
 |---|---|---|
 | Food | yes (`foodHub`, recipe page) | none |
-| Travel | yes (`travelHub`, region page, place page) | OpenStreetMap tiles via Leaflet (bundled `vendor/leaflet.js`); offline SVG map fallback; Mapy.cz link |
+| Travel | yes (`travelHub`, region page, place page) | drawn SVG map only in Kompas (obsidian_glass also used OpenStreetMap tiles via Leaflet); Mapy.cz link |
 | Entertainment | yes (`entertainmentHub`, item page) | none |
 | Health & Fitness | yes (`fitnessHub`, `workout.js`) | none for the hub (calendar events from the app's Google Calendar integration) |
 | Books | yes (`booksHub`, book page) | none |
