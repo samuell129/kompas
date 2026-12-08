@@ -3,7 +3,9 @@
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
+import { oauthRoute } from './oauth';
 import { createOwnerCheck, driveOf } from './owner';
+import { verseRoute } from './verse';
 
 export type { Env } from './env';
 export { ALLOWED_ORIGINS, json } from './http';
@@ -24,6 +26,10 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
     const ctx: Ctx = { req, url, origin, fetch: fetchFn, now };
 
     try {
+      // The one-time Google approval has no Kompas token (the owner opens it in a browser).
+      const setup = await oauthRoute(req, env, fetchFn);
+      if (setup) return setup;
+
       const token = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
       if (!token) return json({ error: 'no-token' }, 401, origin);
 
@@ -49,5 +55,5 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler({ routes: [createGoogleRoute()] });
+const handle = createHandler({ routes: [createGoogleRoute(), verseRoute] });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };
