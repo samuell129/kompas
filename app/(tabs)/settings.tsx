@@ -1,3 +1,4 @@
+import { CalendarSettings } from '@/src/settings/CalendarSettings';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -102,6 +103,7 @@ export default function SettingsScreen() {
         <HabitsEditor />
         <JournalQuestionsEditor />
         <VitaminsEditor />
+        <CalendarSettings />
         <GlassCard style={styles.card}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             Account
