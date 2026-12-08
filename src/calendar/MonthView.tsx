@@ -6,16 +6,13 @@ import { dayPath } from '../days/days';
 import { useTheme } from '../ui/useTheme';
 import type { CalEvent } from './event';
 import { holidayOn } from './holidays';
-import { weekBars, type DayItem } from './layout';
+import { isBarEvent, weekBars, type DayItem } from './layout';
 
 const LINES = 3;
 const LANE_H = 16;
 const WK_W = 28;
 const HOLIDAY_H = 13;
 const HEAD = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-
-/** An event drawn as a bar across days rather than as a line in a day. */
-export const isBarEvent = (e: CalEvent) => e.allDay || e.start.slice(0, 10) !== e.end.slice(0, 10);
 
 export function MonthView({
   rows,

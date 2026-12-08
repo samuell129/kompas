@@ -6,8 +6,8 @@ import { useTheme } from '../ui/useTheme';
 import type { CalEvent } from './event';
 import { hourRange, overlapColumns, type DayItem } from './layout';
 
-const HOUR_H = 40;
-const LABEL_W = 44;
+export const HOUR_H = 40;
+export const LABEL_W = 44;
 
 const mins = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 
@@ -25,11 +25,32 @@ function asEvents(day: string, items: DayItem[]): CalEvent[] {
     }));
 }
 
-export function DayTimeline({ day, items, now, onOpen }: { day: string; items: DayItem[]; now: Date; onOpen: (item: DayItem) => void }) {
+/** The hours a day's timeline needs for these items (07:00–21:00, grown to fit). */
+export const timelineRange = (day: string, items: DayItem[]) => hourRange(asEvents(day, items), day);
+
+export function DayTimeline({
+  day,
+  items,
+  now,
+  onOpen,
+  range,
+  labels = true,
+  testID = 'day-timeline',
+}: {
+  day: string;
+  items: DayItem[];
+  now: Date;
+  onOpen: (item: DayItem) => void;
+  /** A shared range (the week view's columns line up); default: this day's own. */
+  range?: { from: number; to: number };
+  /** Hour labels on the left; off for the week view's columns. */
+  labels?: boolean;
+  testID?: string;
+}) {
   const t = useTheme();
   const timed = items.filter((i) => i.time !== null);
   const events = asEvents(day, items);
-  const { from, to } = hourRange(events, day);
+  const { from, to } = range ?? hourRange(events, day);
   const byKey = new Map(timed.map((i) => [`${i.kind}:${i.calendarId ?? ''}:${i.id}`, i]));
   const placed = overlapColumns(events);
   const top = (hhmm: string) => ((mins(hhmm) - from * 60) / 60) * HOUR_H;
@@ -37,13 +58,13 @@ export function DayTimeline({ day, items, now, onOpen }: { day: string; items: D
   const showNow = day === dayKey(now) && nowMin >= from * 60 && nowMin <= to * 60;
 
   return (
-    <View testID="day-timeline" style={{ height: (to - from) * HOUR_H + 8 }}>
+    <View testID={testID} style={{ height: (to - from) * HOUR_H + 8 }}>
       {Array.from({ length: to - from + 1 }, (_, k) => (
         <View key={k} style={[styles.hour, { top: k * HOUR_H, borderColor: t.line }]}>
-          <Text style={[styles.label, { color: t.mute }]}>{`${String(from + k).padStart(2, '0')}:00`}</Text>
+          {labels && <Text style={[styles.label, { color: t.mute }]}>{`${String(from + k).padStart(2, '0')}:00`}</Text>}
         </View>
       ))}
-      <View style={[StyleSheet.absoluteFill, { left: LABEL_W }]}>
+      <View style={[StyleSheet.absoluteFill, { left: labels ? LABEL_W : 0 }]}>
         {placed.map(({ event, col, cols }) => {
           const item = byKey.get(event.id)!;
           const y = top(event.start.slice(11, 16));

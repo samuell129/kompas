@@ -68,6 +68,9 @@ export function dayItems(day: string, events: CalEvent[], tasks: Task[], f: DayF
   return out.sort((a, b) => rank(a) - rank(b) || (a.time ?? '').localeCompare(b.time ?? ''));
 }
 
+/** An event drawn as a bar across days (all-day or multi-day) rather than as a line in a day. */
+export const isBarEvent = (e: CalEvent) => e.allDay || dateOf(e.start) !== dateOf(e.end);
+
 export interface Bar {
   event: CalEvent;
   col: number;

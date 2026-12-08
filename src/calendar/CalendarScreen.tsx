@@ -1,6 +1,6 @@
 // The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
 // kind filters, a legend of the shown calendars, and the chosen day's panel.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
 import { AREAS } from '../settings/sharedSettings';
@@ -17,6 +17,7 @@ import { eventDays } from './event';
 import { monthsCovering, useCalendarList, useMonthEvents, type EventsStatus } from './EventsProvider';
 import { dayItems, type DayFilter, type DayItem } from './layout';
 import { MonthView } from './MonthView';
+import { WeekView, weekLabel } from './WeekView';
 
 export interface CalendarNav {
   onOpenTask: (id: string) => void;
@@ -67,6 +68,8 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
   const calendars = useCalendarList();
   const tasks = useTasks();
   const newTask = useNewTask();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const gridY = useRef(0);
 
   const anchorDate = parseKey(anchor);
   const rows = view === 'month' ? monthGrid(anchorDate.getFullYear(), anchorDate.getMonth()) : [{ week: 0, days: weekDays(anchor) }];
@@ -104,19 +107,33 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
   const note = statusNote(status, loadedAt);
 
   const grid = (
-    <GlassCard style={{ gap: t.space.sm, flex: wide ? 2 : undefined }}>
-      <MonthView
-        rows={rows}
-        month={view === 'month' ? month : ''}
-        today={today}
-        selected={selected}
-        wide={wide}
-        events={events}
-        itemsOf={itemsOf}
-        onPressDay={setSelected}
-        onAddTask={addTask}
-        onOpen={open}
-      />
+    <GlassCard style={{ gap: t.space.sm, flex: wide ? 2 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
+      {view === 'month' ? (
+        <MonthView
+          rows={rows}
+          month={view === 'month' ? month : ''}
+          today={today}
+          selected={selected}
+          wide={wide}
+          events={events}
+          itemsOf={itemsOf}
+          onPressDay={setSelected}
+          onAddTask={addTask}
+          onOpen={open}
+        />
+      ) : (
+        <WeekView
+          days={rows[0].days}
+          today={today}
+          now={now}
+          wide={wide}
+          events={events}
+          itemsOf={itemsOf}
+          onOpen={open}
+          onPressDay={setSelected}
+          onReveal={(y) => scroll.current?.scrollTo({ y: gridY.current + y, animated: true })}
+        />
+      )}
       {shownCalendars.length > 0 && (
         <View style={styles.legend}>
           {shownCalendars.map((c) => (
@@ -136,11 +153,11 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <ScrollView ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexShrink: 1 }}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall }]}>
-            {monthLabel(view === 'month' ? `${month}-01` : anchor)}
+            {view === 'month' ? monthLabel(`${month}-01`) : weekLabel(rows[0].days)}
           </Text>
           <Text style={[t.type.small, { color: t.onWall2 }]}>{count === 1 ? '1 event' : `${count} events`}</Text>
         </View>
@@ -186,7 +203,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
       ) : (
         <>
           {grid}
-          {panel}
+          {view === 'month' && panel}
         </>
       )}
     </ScrollView>
