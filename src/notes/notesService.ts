@@ -107,6 +107,16 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     return all.find((r) => !r.deleted && r.localId !== copy.localId && parseNote(r.content).id === String(of)) ?? null;
   }
 
+  async function setArchived(localId: string, on: boolean): Promise<void> {
+    const r = await mustGet(localId);
+    if (r.deleted) return;
+    const p = parseNote(r.content);
+    if (on) p.extra.archived = true;
+    else delete p.extra.archived;
+    p.updated = now().toISOString();
+    await store.put({ ...r, content: serializeNote(p), dirty: true });
+  }
+
   async function dropConflictOf(copy: FileRecord): Promise<void> {
     const p = parseNote(copy.content);
     delete p.extra.conflictOf;
@@ -114,17 +124,22 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   }
 
   return {
-    createIdea: (text: string): Promise<FileRecord> => locked(async () => {
+    /** An Inbox idea; a pasted link also saves `url` (the link stays the body, spec 8.6). */
+    createIdea: (text: string, extra?: { url?: string }): Promise<FileRecord> => locked(async () => {
       const at = now();
       const iso = at.toISOString();
       const full = inboxFileName(at, deviceTag);
       const base = fileNameOf(full).replace(/\.md$/, '');
       const path = uniqueName('inbox', base, await takenPaths());
       const content = serializeNote({
-        id: null, type: 'idea', created: iso, updated: iso, tags: [], extra: {}, body: text, hadFrontmatter: true,
+        id: null, type: 'idea', created: iso, updated: iso, tags: [], extra: extra?.url ? { url: extra.url } : {}, body: text, hadFrontmatter: true,
       });
       return create(path, content);
     }),
+
+    /** Archived ideas leave the list; `archived: true` is a field, so it merges like any other. */
+    archive: (localId: string): Promise<void> => locked(() => setArchived(localId, true)),
+    unarchive: (localId: string): Promise<void> => locked(() => setArchived(localId, false)),
 
     createNote: (): Promise<FileRecord> => locked(async () => {
       const iso = now().toISOString();
@@ -213,7 +228,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
         return p.updated ?? p.created ?? '';
       };
       return all
-        .filter((r) => !r.deleted && folderOf(r.path) === folder)
+        .filter((r) => !r.deleted && folderOf(r.path) === folder && parseNote(r.content).extra.archived !== true)
         .map((r) => ({ r, k: key(r) }))
         .sort((a, b) => (a.k < b.k ? 1 : a.k > b.k ? -1 : a.r.localId < b.r.localId ? 1 : -1))
         .map((x) => x.r);
