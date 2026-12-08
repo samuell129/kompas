@@ -1,6 +1,6 @@
 # Stage 2 check: Tasks, task screen, focus timer, Projects
 
-Plan: `docs/superpowers/plans/2026-12-08-stage-2-work.md`. Branch `stage-2`, not deployed yet.
+Plan: `docs/superpowers/plans/2026-12-08-stage-2-work.md`. Branch `stage-2`, merged into `main` and deployed to GitHub Pages on 8 December 2026 (commit `b1a3aae`); the owner's device check below is still to do.
 
 ## Verified on the PC (local web app, 8 December 2026)
 
