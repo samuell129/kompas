@@ -31,8 +31,9 @@ The same data on the PC and the iPhone, synced through the owner's OneDrive, as 
 
 **Non-goals**
 - Importing the vault, or staying readable by Obsidian.
-- obsidian_glass screens the owner did not pick: Money's iDoklad invoices (Money stays only as a collection of
-  notes), Personal Growth as a collection, Graph, Search as its own tab.
+- obsidian_glass screens the owner did not pick: Personal Growth as a collection, Graph, Search as its own tab.
+- **Money's Business card and screen** (iDoklad invoices, offers, orders): iDoklad and offers are out, as Work's
+  back office is.
 - **Work's back office** (customers, price offers, orders, exports, the company-register lookup). The owner:
   "offers will not be part anymore." Work is projects, tasks and events only.
 - Windows-only features of obsidian_glass: e-mail conversion, "Open folder in Explorer".
@@ -86,6 +87,10 @@ Apps/Kompas/
   routines/     one file per workout routine
   workouts/     one file per workout session
   god/          Bible verses, reflections, church, songs, setlists (field `type` tells them apart)
+  collections/  books/, food/, entertainment/, travel/ (one sub-folder per region), tools/, interesting/:
+                one file per item (book, recipe or tip, film/series/album, place, tool, note)
+  money/        data files (stock trades, crypto trades, children's savings, budget, planned expenses,
+                category rules), transactions/YYYY-MM.md (one per month), and money notes
   .kompas/      settings shared by both devices (habits list, journal questions, areas…)
 ```
 
@@ -371,12 +376,56 @@ the first time it is opened and written in.
 - **Quarter and year:** habits by month as bars; "In numbers" (day files, habit %, tasks done, projects
   finished, events, goals achieved); goals of the period; wins, lessons, Fokus.
 
-### 8.17 Collections
-Notes grouped by the field `collection` (Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools,
-Interesting; the list is in `.kompas/` settings). **Collection screen:** its picture and name, "N notes", search
-in the collection, New note, notes newest first. **Health & Fitness** opens the Health and fitness hub (8.11) with
-its notes below; the others are notes only (no iDoklad for Money). Reached from Home and the sidebar (PC) or the
-Collections tab (phone). Builder's call: one screen for all eight, the picture and name taken from settings.
+### 8.17 Collections: one hub each
+**Every collection has its own hub, laid out as in obsidian_glass** (owner, 2026-12-08). Source:
+`C:\OTHER\claude project obsidian_glass\public\js\views\collections.js`, `money.js`, `fitness.js`. The full
+inventory (every card, field, value list and empty text) is kept with this doc as
+`docs/superpowers/specs/2026-12-08-collections-inventory.md` and is part of this spec. Reached from Home's
+Collections card, the sidebar (PC) and the Collections tab (phone).
+
+**Shared hub layout:** header with the collection's picture, title, a one-line count subtitle, its buttons and a
+Home pill; a 12-column grid of glass cards (spans as in the inventory, full width on the phone), each with a
+title, a count badge and an empty-state sentence. Filter chips are single-select with "All". Covers: an image
+(`cover`, a file or https URL) or a coloured gradient card with the title (colour from a hash of the title). Star
+ratings 1–5 (tap the current star to clear). Item pages (book, recipe, film/series/album, place) have a head card
+(cover left, controls right) above field sections; edits save on change. Tools and Interesting items open as
+plain notes. Statuses and categories keep the owner's Czech values (`chci číst`, `Snadné`, `příroda`…).
+
+- **Food:** subtitle "N recipes · N tips · N ready in 30 minutes"; Random recipe, New tip, New recipe. Category
+  chips (breakfast, lunch, dinner, dessert, sauce, traditional, Kristina); Recipes photo grid (time · difficulty ·
+  servings); Tips and tricks; Ready in 30 minutes; Difficulty bars (Snadné / Střední / Náročné); Recently added.
+  Recipe: time, difficulty, servings, link to the original, photo, categories; Ingredients, Steps, Notes.
+- **Travel:** subtitle "N regions · N places · N visited"; New place. Type chips (příroda, výhled, jídlo,
+  ubytování, památka, muzeum, pro děti); Regions tiles with a visited bar (each opens a region page); **Map**
+  (OpenStreetMap tiles, orange = want to go, green = visited; offline: a drawn outline of Czechia with the pins);
+  Want to go; Best rated; Recently visited. Place: region, type, Want to go | Visited (Visited writes today),
+  rating, visited date, GPS with a Mapy.cz button, link, short note, photo; Why go, Notes from the trip.
+- **Entertainment:** films, series and albums; subtitle "N films · N series · N albums"; New. Kind chips (All,
+  Films, Series, Music); Watchlist covers; In numbers; Music to listen to; By genre bars; Recently seen or heard;
+  Best rated. Item: type, status (want / watching for series / seen or heard), rating, artist (music), year,
+  genre, cover; Favourite tracks (albums), Impression.
+- **Health & Fitness:** the hub in 8.11, plus a **Sections** card (Health, Fitness, Supplements, Jídelníček).
+- **Books:** subtitle "N reading · N read in <year> · N on the list"; New book (title, author, number of
+  chapters, status). Reading now; Books in <year> stats; Want to read covers; To put into practice (open ticks
+  from all books, tick here); Recently finished; A quote from your books (Another); All books with status chips.
+  Book: status (Want to read | Reading | Read, filling the started / finished dates), rating, author, year,
+  dates, "Read in N days", cover; Main idea, Chapters (name, summary, notes; add / remove), Key ideas, Quotes,
+  To put into practice (checklist).
+- **Money:** subtitle "X Kč left to spend in <month> after planned bills"; Import bank CSV, Update prices, New
+  note. Cards: Total wealth (stocks + crypto + children's savings, gain %), Cashflow (month / 12 months chart),
+  Stocks, Crypto, Children's savings, Budget, Spending donut, Planned expenses, Transactions, Notes; each opens
+  its detail screen (wealth, cashflow, stocks, crypto, kids, budget, planned, transactions) with the tables and
+  edit sheets in the inventory. Bank CSV import works in the app (any Czech bank: delimiter and column guessing,
+  Windows-1250, duplicates skipped by id). The 11 categories with their colours and the default rules are kept.
+  **No Business card** (no iDoklad, offers or orders).
+- **Tools:** subtitle "N tools in N categories"; Add tool. Search; category chips; Pinned; To sort (pick a
+  category); one card per category (Claude skills, AI, Design – resources, Design – apps, Development,
+  Productivity, Websites) of tool cards: letter badge, name, host, pin star, one-line description, a command chip
+  that copies, Open link. Tool: category, what it's for, web address, command, pinned. Inbox items with a link
+  can be moved here (Move to → Tools).
+- **Interesting:** obsidian_glass had no hub for it, only the folder list. Kompas gives it that: "In this folder"
+  with + New note, sub-folder tiles, and note cards (cover, title, up to 3 tags, date), newest first. Builder's
+  call, to be confirmed by the owner when the stage starts.
 
 ### 8.18 Settings (additions)
 Habits, journal questions, vitamins, areas, collections, calendars (8.0); the name for the greeting; verse translation;
@@ -400,9 +449,11 @@ Each stage is usable on its own and is checked on the PC and the iPhone before t
 2. **Work:** Tasks (board and list, task screen), To-do, Projects.
 3. **Calendar:** the helper (setup with the owner), month and week views, events in Today and Home, verse of
    the day.
-4. **Areas and Collections:** Personal, Work, Goals, the reviews; the Collections screen (8.17).
+4. **Areas:** Personal, Work, Goals, the reviews (Home's Collections tiles open a "coming later" page until 7).
 5. **Health and fitness:** the hub, Routines, the workout timer.
 6. **God:** Bible verses, reflections, church, worship songs and setlists.
+7. **Collections:** Books, Food, Entertainment, Travel (map), Tools, Interesting.
+8. **Money:** the hub, detail screens, bank CSV import, prices through the helper.
 
 ## 11. Risks to check first
 1. **Merge on day files** (stage 0): tick different habits on both devices offline, then sync both; nothing may
@@ -410,6 +461,11 @@ Each stage is usable on its own and is checked on the PC and the iPhone before t
 2. **Index start-up time** with a few thousand generated files on the iPhone.
 3. **Google approval lasting** (stage 3): the helper still reads events 8 days after setup.
 4. **bible.com** still answering the helper (it refuses some clients today).
+5. **Stock and crypto prices** (stage 8): Yahoo Finance does not allow calls from a web page, so the calendar
+   helper gets a prices route (Yahoo Finance for stocks, ETFs and exchange rates, CoinGecko for crypto in Kč).
+   Check that Yahoo still answers a Cloudflare Worker before building the stock screens.
+6. **Money's month files** hold many rows in one file; two devices importing the same month offline must merge
+   by transaction id, not become a conflict copy.
 
 ## 12. Left to the builder
 - Component structure, file names in `src/`, and how screens share code.
@@ -423,3 +479,4 @@ Work is projects, tasks and events (no offers); Goals and reviews are kept.
 After the second Home draft: Areas on Home are Personal, Work and God only; Collections come back with eight
 tiles (Food, Travel, Entertainment, Health & Fitness, Books, Money, Tools, Interesting); the phone tabs are Home,
 Ongoing, Areas, Collections, Calendar, with Today, Tasks and Inbox left out of the tab bar.
+Every collection has its own hub, designed as in obsidian_glass (8.17); Money without the Business card.
