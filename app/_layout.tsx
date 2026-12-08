@@ -120,6 +120,9 @@ function ThemedStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
           <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
           <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
+          <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
+          <Stack.Screen name="habits" options={{ title: 'Habits' }} />
+          <Stack.Screen name="later" options={{ title: 'Later' }} />
         </Stack>
       </ThemeProvider>
     </View>

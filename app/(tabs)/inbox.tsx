@@ -1,21 +1,15 @@
+// Inbox (spec 8.6), in obsidian_glass's look: what was captured, newest first, to be made into a
+// note, archived or deleted. Archive and Delete show Undo for 5 s; a delete happens only when that
+// time is up, so Undo never has to restore a file. Make task and Move to arrive in stage 2.
 import type React from 'react';
-import { useCallback, useRef, useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputKeyPressEvent,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { parseNote } from '@/src/model/note';
-import { confirmDelete } from '@/src/ui/confirm';
+import type { FileRecord } from '@/src/model/types';
+import { linkDomain } from '@/src/inbox/link';
 import { timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
@@ -24,16 +18,87 @@ import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
 import { Button, TextField, withAlpha } from '@/src/ui/controls';
+import { CaptureError, useCapture } from '@/src/ui/CaptureBox';
+import { UndoToast } from '@/src/ui/UndoToast';
+
+interface Pending {
+  key: number;
+  kind: 'archive' | 'delete';
+  localId: string;
+  label: string;
+}
+
+const short = (s: string) => {
+  const line = s.trim().split('\n')[0] ?? '';
+  return line.length > 40 ? `${line.slice(0, 40)}…` : line;
+};
+
+function IdeaRow({
+  item,
+  last,
+  onOpen,
+  onMakeNote,
+  onArchive,
+  onDelete,
+}: {
+  item: FileRecord;
+  last: boolean;
+  onOpen: () => void;
+  onMakeNote: () => void;
+  onArchive: () => void;
+  onDelete: () => void;
+}) {
+  const t = useTheme();
+  const p = parseNote(item.content);
+  const url = typeof p.extra.url === 'string' ? p.extra.url : null;
+  const label = short(p.body);
+  const action = (text: string, a11y: string, onPress: () => void, color: string = t.link) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      hitSlop={6}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+      <Text style={[styles.actionText, { color }]}>{text}</Text>
+    </Pressable>
+  );
+  return (
+    <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line }]}>
+      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]} onPress={onOpen}>
+        {url ? (
+          <>
+            <Text style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>{linkDomain(url)}</Text>
+            <Text numberOfLines={1} style={[styles.rowTime, { color: t.link }]}>
+              {url}
+            </Text>
+          </>
+        ) : (
+          <Text numberOfLines={3} style={[styles.rowTitle, { color: t.ink }]}>
+            {p.body}
+          </Text>
+        )}
+        <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
+      </Pressable>
+      <View style={styles.actions}>
+        {action('Make note', `Make note of ${label}`, onMakeNote)}
+        {action('Archive', `Archive ${label}`, onArchive)}
+        {action('Delete', `Delete ${label}`, onDelete, t.danger)}
+      </View>
+    </View>
+  );
+}
 
 export default function InboxScreen() {
   const t = useTheme();
   const router = useRouter();
   const service = useNotesService();
   const ideas = useNotes('inbox');
-  const [text, setText] = useState('');
+  const { text, setText, submit, onKeyPress, error } = useCapture();
+  const [query, setQuery] = useState('');
+  const [pending, setPending] = useState<Pending | null>(null);
   const refresh = useRefresh();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const saving = useRef(false);
+  const nextKey = useRef(0);
 
   // Capture stays <= 2 taps: focus the box whenever the Inbox tab gains focus.
   useFocusEffect(
@@ -45,34 +110,51 @@ export default function InboxScreen() {
   // ...and again when the app returns to the foreground while the Inbox is the focused screen.
   useFocusOnActive(() => inputRef.current?.focus());
 
-  const submit = async () => {
-    const value = text;
-    if (!value.trim() || saving.current) return;
-    saving.current = true;
-    try {
-      await service.createIdea(value);
-    } catch (e) {
-      console.warn('Saving idea failed', e); // keep the text so nothing is lost
-      return;
-    } finally {
-      saving.current = false;
-    }
-    setText((cur) => (cur === value ? '' : cur));
+  const run = useCallback((p: Promise<unknown>) => {
+    p.catch((e) => console.warn('Inbox action failed', e));
+  }, []);
+
+  // A delete waiting for its toast happens now: another action started, or the screen closed.
+  const pendingRef = useRef<Pending | null>(null);
+  useEffect(() => {
+    pendingRef.current = pending;
+  }, [pending]);
+  const settle = useCallback(() => {
+    const p = pendingRef.current;
+    if (p?.kind === 'delete') run(service.deleteFile(p.localId));
+    pendingRef.current = null;
+  }, [run, service]);
+  useEffect(() => () => settle(), [settle]);
+
+  const start = (kind: Pending['kind'], item: FileRecord) => {
+    settle();
+    if (kind === 'archive') run(service.archive(item.localId));
+    setPending({ key: ++nextKey.current, kind, localId: item.localId, label: kind === 'archive' ? 'Archived' : 'Deleted' });
   };
 
-  // PC: Enter saves, Shift+Enter starts a new line (the box is multiline so long ideas wrap).
-  const onKeyPress = (e: TextInputKeyPressEvent) => {
-    const ev = e as unknown as { nativeEvent: { key: string; shiftKey?: boolean }; preventDefault?: () => void };
-    if (Platform.OS === 'web' && ev.nativeEvent.key === 'Enter' && !ev.nativeEvent.shiftKey) {
-      ev.preventDefault?.();
-      submit();
-    }
-  };
+  const hidden = pending?.kind === 'delete' ? pending.localId : null;
+  const visible = ideas.filter((r) => r.localId !== hidden);
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? visible.filter((r) => {
+        const p = parseNote(r.content);
+        return `${p.body} ${String(p.extra.url ?? '')}`.toLowerCase().includes(q);
+      })
+    : visible;
 
   return (
     <TabScreen
-      title="Inbox"
-      kicker={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
+      back
+      header={
+        <View style={{ gap: 2 }}>
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+            Inbox
+          </Text>
+          <Text style={[styles.sub, { color: t.onWall2 }]}>
+            {visible.length ? `${visible.length} to go through` : 'Inbox zero'}
+          </Text>
+        </View>
+      }>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -91,6 +173,7 @@ export default function InboxScreen() {
             returnKeyType="done"
             style={styles.captureField}
           />
+          <CaptureError error={error} />
           {text.trim() ? (
             <View style={styles.saveRow}>
               <Button label="Save" onPress={submit} />
@@ -100,79 +183,75 @@ export default function InboxScreen() {
 
         <ConflictBanner />
 
-        {ideas.length === 0 ? (
+        {/* Kept while a search is typed, so a filter never outlives its box. */}
+        {(visible.length > 6 || query !== '') && (
+          <TextField
+            accessibilityLabel="Search the inbox"
+            placeholder="Search the inbox"
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+          />
+        )}
+
+        {visible.length === 0 ? (
           <View style={styles.empty}>
             <View style={[styles.emptyIcon, { backgroundColor: withAlpha(t.fill, 0.14) }]}>
-              <SymbolView
-                name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never}
-                tintColor={t.fill}
-                size={26}
-              />
+              <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.fill} size={26} />
             </View>
-            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing captured yet — type above.</Text>
+            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing to go through — capture above.</Text>
           </View>
+        ) : shown.length === 0 ? (
+          <Text style={[styles.emptyText, { color: t.onWall2, textAlign: 'center' }]}>Nothing matches.</Text>
         ) : (
           <GlassCard style={styles.list}>
-            {ideas.map((item, i) => {
-              const p = parseNote(item.content);
-              const last = i === ideas.length - 1;
-              return (
-                <View
-                  key={item.localId}
-                  style={[
-                    styles.row,
-                    !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line },
-                  ]}>
-                  <Pressable
-                    accessibilityRole="button"
-                    style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
-                    onPress={() => router.push(`/note/${item.localId}`)}>
-                    <Text numberOfLines={2} style={[styles.rowTitle, { color: t.ink }]}>
-                      {p.body}
-                    </Text>
-                    <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    onPress={() => service.makeNote(item.localId)}
-                    style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                    <Text style={[styles.actionText, { color: t.link }]}>Make note</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete idea"
-                    hitSlop={6}
-                    onPress={() => confirmDelete('Delete this idea?', () => service.deleteFile(item.localId))}
-                    style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
-                    <SymbolView
-                      name={{ ios: 'trash', android: 'delete', web: 'delete' } as never}
-                      tintColor={t.danger}
-                      size={18}
-                    />
-                  </Pressable>
-                </View>
-              );
-            })}
+            {shown.map((item, i) => (
+              <IdeaRow
+                key={item.localId}
+                item={item}
+                last={i === shown.length - 1}
+                onOpen={() => router.push(`/note/${item.localId}`)}
+                onMakeNote={() => run(service.makeNote(item.localId))}
+                onArchive={() => start('archive', item)}
+                onDelete={() => start('delete', item)}
+              />
+            ))}
           </GlassCard>
         )}
       </ScrollView>
+      {pending && (
+        <UndoToast
+          key={pending.key}
+          message={pending.label}
+          onUndo={() => {
+            if (pending.kind === 'archive') run(service.unarchive(pending.localId));
+            pendingRef.current = null;
+            setPending(null);
+          }}
+          onDone={() => {
+            settle();
+            setPending(null);
+          }}
+        />
+      )}
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
+  content: { paddingHorizontal: 16, paddingBottom: 140, gap: 14 },
+  sub: { fontSize: 15, fontWeight: '600' },
   capture: { gap: 12 },
   captureField: { minHeight: 88, maxHeight: 220, textAlignVertical: 'top' },
   saveRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   list: { paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 52, paddingVertical: 8 },
-  rowMain: { flex: 1, gap: 2 },
+  row: { gap: 4, paddingVertical: 10 },
+  rowMain: { gap: 2 },
   rowTitle: { fontSize: 16 },
   rowTime: { fontSize: 13 },
-  action: { paddingHorizontal: 8, paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '500' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 },
+  action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
+  actionText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   emptyText: { fontSize: 15 },

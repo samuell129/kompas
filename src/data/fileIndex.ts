@@ -73,8 +73,11 @@ export function createFileIndex(store: Store) {
     return queue;
   };
 
+  // Screens may subscribe while the first load runs: tell them when it lands.
   const first = load().then(
-    () => undefined,
+    (changed) => {
+      if (changed) [...listeners].forEach((l) => l());
+    },
     (e) => console.warn('File index: first load failed, will retry on the next change', e),
   );
   store.subscribe(() => {

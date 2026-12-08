@@ -18,6 +18,27 @@ function uploaded(r: FileRecord): FileRecord {
 }
 
 describe('notesService', () => {
+  it('createIdea with a url saves the url field and keeps the link as the body', async () => {
+    const { svc } = setup();
+    const r = await svc.createIdea('https://a.cz/x', { url: 'https://a.cz/x' });
+    const p = parseNote(r.content);
+    expect(p.extra.url).toBe('https://a.cz/x');
+    expect(p.body).toBe('https://a.cz/x');
+  });
+
+  it('archive hides an idea from the list as a field; unarchive brings it back', async () => {
+    const { svc, store } = setup();
+    const r = await svc.createIdea('later');
+    await svc.archive(r.localId);
+    expect(await svc.list('inbox')).toHaveLength(0);
+    const stored = (await store.get(r.localId))!;
+    expect(parseNote(stored.content).extra.archived).toBe(true);
+    expect(stored.dirty).toBe(true);
+    await svc.unarchive(r.localId);
+    expect((await svc.list('inbox')).map((x) => x.localId)).toEqual([r.localId]);
+    expect(parseNote((await store.get(r.localId))!.content).extra.archived).toBeUndefined();
+  });
+
   it('createIdea writes an inbox file with type idea and the text as body', async () => {
     const { svc } = setup();
     const r = await svc.createIdea('buy milk');

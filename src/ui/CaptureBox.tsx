@@ -1,39 +1,35 @@
 // The capture box on Home: one line saves a thought to the Inbox. Enter saves on the PC,
-// Shift+Enter starts a new line; Return saves on the phone.
+// Shift+Enter starts a new line; Return saves on the phone. A pasted link saves its url too.
+// useCapture is shared with the Inbox's own capture box.
 import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
-import { Platform, StyleSheet, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
+import { Platform, StyleSheet, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useNotesService } from '../notes/NotesContext';
+import { asLink } from '../inbox/link';
 import { useFocusOnActive } from './useFocusOnActive';
 import { GlassCard } from './glass';
 import { Button, TextField } from './controls';
+import { useTheme } from './useTheme';
 
-export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
+/** Text, submit and the "Not saved: …" message of a capture box. A failed save keeps the text. */
+export function useCapture() {
   const service = useNotesService();
   const [text, setText] = useState('');
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [error, setError] = useState<string | null>(null);
   const saving = useRef(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!autoFocus) return;
-      const id = setTimeout(() => inputRef.current?.focus(), 0);
-      return () => clearTimeout(id);
-    }, [autoFocus]),
-  );
-  useFocusOnActive(() => {
-    if (autoFocus) inputRef.current?.focus();
-  });
 
   const submit = async () => {
     const value = text;
     if (!value.trim() || saving.current) return;
     saving.current = true;
+    setError(null);
     try {
-      await service.createIdea(value);
+      const url = asLink(value);
+      await service.createIdea(url ?? value, url ? { url } : undefined);
     } catch (e) {
       console.warn('Saving idea failed', e); // keep the text so nothing is lost
+      setError(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
       return;
     } finally {
       saving.current = false;
@@ -48,6 +44,29 @@ export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
       submit();
     }
   };
+
+  return { text, setText, submit, onKeyPress, error };
+}
+
+export function CaptureError({ error }: { error: string | null }) {
+  const t = useTheme();
+  return error ? <Text style={{ color: t.danger }}>{error}</Text> : null;
+}
+
+export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
+  const { text, setText, submit, onKeyPress, error } = useCapture();
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!autoFocus) return;
+      const id = setTimeout(() => inputRef.current?.focus(), 0);
+      return () => clearTimeout(id);
+    }, [autoFocus]),
+  );
+  useFocusOnActive(() => {
+    if (autoFocus) inputRef.current?.focus();
+  });
 
   return (
     <GlassCard style={styles.card}>
@@ -64,6 +83,7 @@ export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
         returnKeyType="done"
         style={styles.field}
       />
+      <CaptureError error={error} />
       {text.trim() ? (
         <View style={styles.saveRow}>
           <Button label="Save" onPress={submit} />

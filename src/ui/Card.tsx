@@ -1,0 +1,66 @@
+// The glass card of the Home mockup: a title row (with an optional right-hand part) over its content.
+// With foldKey, a round chevron folds it on narrow windows; the choice is remembered on this device.
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SymbolView } from 'expo-symbols';
+import { GlassCard } from './glass';
+import { useTheme } from './appearance';
+import { usePersistentFlag } from './usePersistentFlag';
+
+interface Props {
+  title: string;
+  right?: ReactNode;
+  foldKey?: string;
+  children?: ReactNode;
+}
+
+const NARROW = 768;
+
+export function Card({ title, right, foldKey, children }: Props) {
+  const t = useTheme();
+  const { width } = useWindowDimensions();
+  const [folded, setFolded] = usePersistentFlag(`fold.${foldKey ?? ''}`);
+  const foldable = !!foldKey && width < NARROW;
+  const hidden = foldable && folded;
+  const chevron = hidden
+    ? { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
+    : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' };
+
+  return (
+    <GlassCard>
+      <View style={[styles.head, { gap: t.space.sm }, !hidden && { marginBottom: t.space.md }]}>
+        <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
+          {title}
+        </Text>
+        {right}
+        {foldable && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${hidden ? 'Unfold' : 'Fold'} ${title}`}
+            onPress={() => setFolded(!hidden)}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.chevron,
+              { backgroundColor: t.glass2, borderColor: t.edge },
+              pressed && { opacity: 0.6 },
+            ]}>
+            <SymbolView name={chevron as never} tintColor={t.mute} size={14} />
+          </Pressable>
+        )}
+      </View>
+      {!hidden && children}
+    </GlassCard>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center' },
+  chevron: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

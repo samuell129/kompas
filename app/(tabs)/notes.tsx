@@ -80,7 +80,7 @@ export default function NotesScreen() {
   );
 
   return (
-    <TabScreen title="Notes">
+    <TabScreen title="Notes" back>
       <View style={styles.screen}>
         {list}
         {wide && (
