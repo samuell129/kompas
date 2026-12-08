@@ -7,20 +7,10 @@ import { slug, uniqueId } from '../days/dayFields';
 import { Button } from '../ui/controls';
 import { Surface } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { ColourPicker, HABIT_COLOURS } from './ColourPicker';
 import { AddRow, EditorCard, EditText, IconButton, useSaveSettings } from './ListEditor';
 import type { Habit } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
-
-/** The seven habit colours of the spec. */
-export const HABIT_COLOURS = [
-  { hex: '#FF3B30', name: 'red' },
-  { hex: '#FF9500', name: 'orange' },
-  { hex: '#FFCC00', name: 'yellow' },
-  { hex: '#34C759', name: 'green' },
-  { hex: '#007AFF', name: 'blue' },
-  { hex: '#AF52DE', name: 'purple' },
-  { hex: '#FF2D55', name: 'pink' },
-];
 
 export function HabitsEditor() {
   const t = useTheme();
@@ -61,23 +51,7 @@ export function HabitsEditor() {
             <IconButton label={`Move ${h.name} up`} glyph="↑" disabled={i === 0} onPress={() => moveActive(h.id, -1)} />
             <IconButton label={`Move ${h.name} down`} glyph="↓" disabled={i === active.length - 1} onPress={() => moveActive(h.id, 1)} />
           </View>
-          <View style={[styles.row, { flexWrap: 'wrap' }]}>
-            {HABIT_COLOURS.map((c) => (
-              <Pressable
-                key={c.hex}
-                accessibilityRole="radio"
-                accessibilityLabel={`${h.name} ${c.name}`}
-                accessibilityState={{ selected: h.color.toUpperCase() === c.hex }}
-                onPress={() => change(h.id, { color: c.hex })}
-                hitSlop={3}
-                style={[
-                  styles.swatch,
-                  { backgroundColor: c.hex },
-                  h.color.toUpperCase() === c.hex && { borderColor: t.ink, borderWidth: 2.5 },
-                ]}
-              />
-            ))}
-          </View>
+          <ColourPicker value={h.color} name={h.name} onChange={(color) => change(h.id, { color })} />
           <View style={styles.row}>
             <EditText
               value={h.howLabel ?? ''}
@@ -118,5 +92,4 @@ export function HabitsEditor() {
 const styles = StyleSheet.create({
   habit: { padding: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 0, borderColor: 'transparent' },
 });

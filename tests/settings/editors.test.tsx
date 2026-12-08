@@ -82,3 +82,31 @@ test('removing and adding a vitamin saves the list', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Add vitamin' }));
   await waitFor(async () => expect((await settings.get()).vitamins.at(-1)).toBe('Vitamin C'));
 });
+
+test('the seven colours stay as recommended swatches and still save on tap', async () => {
+  const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bible green' }));
+  await waitFor(async () => expect((await settings.get()).habits[1].color).toBe('#34C759'));
+});
+
+test('a custom colour from the picker saves as an upper-case hex code', async () => {
+  const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bible custom colour' }));
+  const hex = screen.getByLabelText('Colour code of Bible');
+  await fireEvent.changeText(hex, '1a7f6b');
+  await fireEvent(hex, 'blur');
+  await waitFor(async () => expect((await settings.get()).habits[1].color).toBe('#1A7F6B'));
+  await waitFor(() =>
+    expect(screen.getByRole('radio', { name: 'Bible custom colour' }).props.accessibilityState.selected).toBe(true),
+  );
+});
+
+test('a colour code that is not a colour is not saved', async () => {
+  const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('radio', { name: 'Bible custom colour' }));
+  const hex = screen.getByLabelText('Colour code of Bible');
+  await fireEvent.changeText(hex, 'blue-ish');
+  await fireEvent(hex, 'blur');
+  await new Promise((r) => setTimeout(r, 50));
+  expect((await settings.get()).habits[1].color).toBe('#AF52DE');
+});
