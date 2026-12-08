@@ -123,6 +123,7 @@ function ThemedStack() {
           <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
           <Stack.Screen name="habits" options={{ title: 'Habits' }} />
           <Stack.Screen name="later" options={{ title: 'Later' }} />
+          <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
         </Stack>
       </ThemeProvider>
     </View>

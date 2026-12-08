@@ -77,11 +77,10 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const tasks = useIndex((ix) => ix.inFolder('tasks')).filter(isOpen).length;
   const projects = useIndex((ix) => ix.inFolder('projects')).filter(isOpen).length;
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
-  const go = () => onOpen('/ongoing' as Href);
   return (
     <Card title="Ongoing" foldKey="home.ongoing">
-      <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={go} />
-      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={`${projects} active`} onPress={go} />
+      <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
+      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={`${projects} active`} onPress={() => onOpen('/projects' as Href)} />
       <LinkRow
         icon={
           <Surface style={styles.symbolTile}>
@@ -90,7 +89,7 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
         }
         title="Goals"
         line={`${goals} active in ${year}`}
-        onPress={go}
+        onPress={() => onOpen(later('Goals', 4))}
       />
     </Card>
   );
