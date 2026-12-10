@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kompas — Privacy</title>
+    <style>
+      body {
+        font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        max-width: 42rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+        color: #222;
+        background: #f0eeea;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          color: #eee;
+          background: #1c1c1e;
+        }
+        a {
+          color: #8ab4ff;
+        }
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin-top: 1.6rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kompas — Privacy</h1>
+    <p>Kompas is a personal notes, tasks and calendar app. It is made for and used by one person, its owner. It is not offered to anyone else.</p>
+
+    <h2>What Kompas reads from Google</h2>
+    <p>
+      With the owner's permission, Kompas reads the owner's list of Google calendars and reads, creates, changes and deletes events in
+      them (scopes <code>calendar.events</code> and <code>calendar.calendarlist.readonly</code>). It does this through a small helper
+      that runs on the owner's own Cloudflare account and only answers the owner's own Microsoft sign-in.
+    </p>
+
+    <h2>Where the data goes</h2>
+    <ul>
+      <li>Events are shown in the app and kept on the owner's devices so they can be seen offline.</li>
+      <li>The owner's notes and settings are stored in the owner's own OneDrive (folder <code>Apps/Kompas</code>).</li>
+      <li>Nothing is sold, shared with anyone else, used for advertising, or sent to analytics services.</li>
+      <li>Google user data is used only to show and edit the owner's calendar in Kompas.</li>
+    </ul>
+
+    <h2>Removing access</h2>
+    <p>
+      Access can be removed at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events
+      kept on a device are removed with the app's site data (web) or by removing the app.
+    </p>
+
+    <p><a href="./">Back to Kompas</a></p>
+  </body>
+</html>
