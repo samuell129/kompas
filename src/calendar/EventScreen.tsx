@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { dayKey, isRealDate } from '../days/dates';
+import { ICAL_PREFIX } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Button, Chip, TextField } from '../ui/controls';
 import { confirmDelete } from '../ui/confirm';
@@ -116,7 +117,8 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   const [asking, setAsking] = useState<'change' | 'delete' | null>(null);
 
   const fallback = newEventCalendarOf(calendars, settings.newEventCalendar);
-  const fromIcal = !!event?.readOnly; // an iCal calendar's event: shown, never edited (spec 2026-12-10)
+  // An iCal calendar's event: shown, never edited (spec 2026-12-10), even once it is no longer loaded.
+  const fromIcal = !!event?.readOnly || (calendarId ?? '').startsWith(ICAL_PREFIX);
   const editable = canEdit && !busy && !fromIcal;
 
   if (!draft) {

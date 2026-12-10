@@ -241,3 +241,23 @@ test('an iCal event is read only, even while Google editing works', async () => 
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 });
+
+test('an iCal event stays read only after it drops out of the loaded months', async () => {
+  const old = {
+    id: 'old@x',
+    calendarId: 'ical:a',
+    color: '#E8590C',
+    title: 'Old picnic',
+    start: '2026-12-09 12:00',
+    end: '2026-12-09 13:00',
+    allDay: false,
+  };
+  writeMonth('2026-12', [{ ...old, readOnly: true as const }], Date.now() - 60_000);
+  const client = await open({ calendarId: 'ical:a', id: 'old@x' });
+  expect(await screen.findByDisplayValue('Old picnic')).toBeTruthy();
+  await waitFor(() => expect(client.ical).toHaveBeenCalled());
+  await waitFor(() => expect(client.events).toHaveBeenCalled());
+  await screen.findByText('From an iCal calendar — read only');
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+});
