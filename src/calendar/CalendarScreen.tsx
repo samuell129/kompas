@@ -43,8 +43,10 @@ function statusNote(status: EventsStatus, loadedAt: number | null): string | nul
       return 'Google access needs renewing — see Settings';
     case 'signed-out':
       return 'Sign in to OneDrive to see events';
-    case 'not-owner':
-      return 'This calendar helper belongs to another account — see Settings';
+    case 'not-member':
+      return 'Not on this Kompas yet — see Settings';
+    case 'google-not-connected':
+      return 'Google Calendar not connected — see Settings';
     case 'failed':
       return 'Events could not be loaded';
     default:

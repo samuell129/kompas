@@ -46,7 +46,7 @@ export function CalendarSettings() {
   const showDriveId = async () => {
     setDriveError(null);
     try {
-      setDriveId(await client!.whoami());
+      setDriveId((await client!.whoami()).driveId);
     } catch {
       setDriveError('The helper did not answer. OWNER_DRIVE_ID may be set already.');
     }
@@ -78,10 +78,10 @@ export function CalendarSettings() {
           {guide}
         </>
       )}
-      {client && (status === 'not-set-up' || status === 'not-owner') && (
+      {client && (status === 'not-set-up' || status === 'not-member') && (
         <>
           <Text style={{ color: t.mute }}>
-            {status === 'not-owner'
+            {status === 'not-member'
               ? 'Not your account: this Microsoft account is not the one the helper was set up for.'
               : 'The helper does not know your OneDrive yet (setup guide, step 6).'}
           </Text>

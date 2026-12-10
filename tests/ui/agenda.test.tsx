@@ -36,6 +36,11 @@ const client = (): HelperClient =>
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    connectGoogle: jest.fn(),
+    disconnectGoogle: jest.fn(),
+    members: jest.fn(),
+    addMember: jest.fn(),
+    removeMember: jest.fn(),
     ical: jest.fn(async () => ICS),
   }) as HelperClient;
 const ICS = [

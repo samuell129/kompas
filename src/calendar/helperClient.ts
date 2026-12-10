@@ -1,5 +1,5 @@
 // Talks to the calendar helper (helper/, spec section 6) with the Microsoft token, so the helper can
-// check it is the owner. Every failure becomes a HelperError with a kind the screens can explain.
+// check who is asking. Every failure becomes a HelperError with a kind the screens can explain.
 import type { GoogleEvent, GoogleEventInput } from './event';
 
 export type HelperErrorKind =
@@ -7,7 +7,8 @@ export type HelperErrorKind =
   | 'signed-out'
   | 'offline'
   | 'google-auth'
-  | 'not-owner'
+  | 'not-member'
+  | 'google-not-connected'
   | 'gone'
   | 'failed'
   | 'not-calendar' // an iCal address that is not a calendar
@@ -29,6 +30,14 @@ export interface HelperCalendar {
   primary: boolean;
 }
 
+export interface HelperMember {
+  driveId: string;
+  name: string;
+  addedAt: string;
+  googleConnected: boolean;
+  owner: boolean;
+}
+
 export interface HelperClient {
   calendars(): Promise<HelperCalendar[]>;
   events(from: string, to: string, calendarIds: string[]): Promise<GoogleEvent[]>;
@@ -37,7 +46,13 @@ export interface HelperClient {
   remove(calendarId: string, id: string, scope: 'this' | 'all'): Promise<void>;
   series(calendarId: string, id: string): Promise<{ title: string; count: number | null }>;
   verse(version: string): Promise<string>;
-  whoami(): Promise<string>;
+  whoami(): Promise<{ driveId: string; role: 'owner' | 'member' | 'not-member' }>;
+  /** The address to send this person to so Google can ask for their approval. */
+  connectGoogle(): Promise<string>;
+  disconnectGoogle(): Promise<void>;
+  members(): Promise<HelperMember[]>;
+  addMember(driveId: string, name: string): Promise<void>;
+  removeMember(driveId: string): Promise<void>;
   /** An iCal address's text, fetched by the helper (the address goes in the body, never a URL). */
   ical(url: string): Promise<string>;
 }
@@ -95,10 +110,12 @@ export function createHelperClient(
     if (data.error === 'google-auth') throw new HelperError('google-auth');
     if (data.error === 'gone') throw new HelperError('gone');
     if (data.error === 'not-set-up') throw new HelperError('not-set-up');
+    if (data.error === 'google-not-connected') throw new HelperError('google-not-connected');
+    if (data.error === 'owner-only') throw new HelperError('failed');
     if (data.error === 'ical') {
       throw new HelperError(data.reason === 'not-calendar' ? 'not-calendar' : data.reason === 'too-large' ? 'too-large' : 'unreachable');
     }
-    if (res.status === 403) throw new HelperError('not-owner');
+    if (res.status === 403) throw new HelperError('not-member');
     throw new HelperError('failed');
   }
 
@@ -115,7 +132,18 @@ export function createHelperClient(
     },
     series: (cal, id) => request(`/events/${enc(cal)}/${enc(id)}/series`),
     verse: async (version) => (await request<{ verse: string }>(`/verse?version=${enc(version)}`)).verse,
-    whoami: async () => (await request<{ driveId: string }>('/whoami')).driveId,
+    whoami: () => request('/whoami'),
+    connectGoogle: async () => (await request<{ url: string }>('/google/connect', 'POST')).url,
+    disconnectGoogle: async () => {
+      await request('/google/disconnect', 'POST');
+    },
+    members: async () => (await request<{ members: HelperMember[] }>('/members')).members,
+    addMember: async (driveId, name) => {
+      await request(`/members/${enc(driveId)}`, 'PUT', { name });
+    },
+    removeMember: async (driveId) => {
+      await request(`/members/${enc(driveId)}`, 'DELETE');
+    },
     ical: (url) => request<string>('/ical', 'POST', { url }, true),
   };
 }

@@ -15,7 +15,8 @@ import { icalEvents } from './ical';
 import { readCalendars, readMonth, writeCalendars, writeMonth } from './eventCache';
 import { createHelperClient, HelperError, type HelperCalendar, type HelperClient } from './helperClient';
 
-export type EventsStatus = 'not-set-up' | 'loading' | 'live' | 'offline' | 'google-auth' | 'signed-out' | 'not-owner' | 'failed';
+export type EventsStatus =
+  'not-set-up' | 'loading' | 'live' | 'offline' | 'google-auth' | 'signed-out' | 'not-member' | 'google-not-connected' | 'failed';
 
 interface MonthData {
   events: CalEvent[];

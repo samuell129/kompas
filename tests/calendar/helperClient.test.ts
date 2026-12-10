@@ -46,10 +46,13 @@ test('a second 401 (the token refused twice) → signed-out, not "another accoun
   expect(await kindOf(createHelperClient(BASE, async () => 'T', f.fn).calendars())).toBe('signed-out');
 });
 
-test('error kinds: google-auth, not-owner, gone, offline, failed', async () => {
+test('error kinds: google-auth, not-member, google-not-connected, gone, offline, failed', async () => {
   const kind = (r: Response | Error) => kindOf(createHelperClient(BASE, async () => 'T', fetcher(r).fn).calendars());
   expect(await kind(res(502, { error: 'google-auth' }))).toBe('google-auth');
-  expect(await kind(res(403, { error: 'not-owner' }))).toBe('not-owner');
+  expect(await kind(res(403, { error: 'not-member' }))).toBe('not-member');
+  expect(await kind(res(403, { error: 'something-else' }))).toBe('not-member');
+  expect(await kind(res(403, { error: 'owner-only' }))).toBe('failed');
+  expect(await kind(res(409, { error: 'google-not-connected' }))).toBe('google-not-connected');
   expect(await kind(res(403, { error: 'not-set-up' }))).toBe('not-set-up');
   expect(await kind(res(404, { error: 'gone' }))).toBe('gone');
   expect(await kind(new TypeError('Failed to fetch'))).toBe('offline');
@@ -83,7 +86,7 @@ test('events, create, update, remove, series, verse and whoami use the helper ro
     res(204),
     res(200, { title: 'S', count: 3 }),
     res(200, { verse: '„x“ Jan 1:1', url: 'u' }),
-    res(200, { driveId: 'D1' }),
+    res(200, { driveId: 'D1', role: 'owner' }),
   );
   const c = createHelperClient(BASE, async () => 'T', f.fn);
   await c.events('2026-12-01', '2027-01-01', ['a@x', 'b#y']);
@@ -92,7 +95,7 @@ test('events, create, update, remove, series, verse and whoami use the helper ro
   await c.remove('a@x', 'e1', 'this');
   expect(await c.series('a@x', 'e1')).toEqual({ title: 'S', count: 3 });
   expect(await c.verse('509')).toBe('„x“ Jan 1:1');
-  expect(await c.whoami()).toBe('D1');
+  expect(await c.whoami()).toEqual({ driveId: 'D1', role: 'owner' });
   expect(f.calls.map((x) => `${x.init.method ?? 'GET'} ${x.url}`)).toEqual([
     `GET ${BASE}/events?from=2026-12-01&to=2027-01-01&calendars=a%40x%2Cb%23y`,
     `POST ${BASE}/events`,
@@ -130,4 +133,23 @@ test('ical failures: not-calendar, unreachable, too-large, and a stream cut shor
   expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('unreachable');
   expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('too-large');
   expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('unreachable');
+});
+
+test('connect, disconnect and the member list use the helper routes', async () => {
+  const members = [{ driveId: 'x', name: 'Eva', addedAt: '2026-12-01', googleConnected: false, owner: false }];
+  const f = fetcher(res(200, { url: 'https://g.example/auth' }), res(204), res(200, { members }), res(204), res(204));
+  const c = createHelperClient(BASE, async () => 'T', f.fn);
+  expect(await c.connectGoogle()).toBe('https://g.example/auth');
+  await c.disconnectGoogle();
+  expect(await c.members()).toEqual(members);
+  await c.addMember('x/y', 'Eva');
+  await c.removeMember('x/y');
+  expect(f.calls.map((x) => `${x.init.method ?? 'GET'} ${x.url}`)).toEqual([
+    `POST ${BASE}/google/connect`,
+    `POST ${BASE}/google/disconnect`,
+    `GET ${BASE}/members`,
+    `PUT ${BASE}/members/x%2Fy`,
+    `DELETE ${BASE}/members/x%2Fy`,
+  ]);
+  expect(JSON.parse(String(f.calls[3].init.body))).toEqual({ name: 'Eva' });
 });

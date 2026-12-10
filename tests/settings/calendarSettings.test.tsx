@@ -22,7 +22,12 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     remove: jest.fn(),
     series: jest.fn(),
     verse: jest.fn(),
-    whoami: jest.fn(async () => 'DRIVE-123'),
+    whoami: jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'owner' as const })),
+    connectGoogle: jest.fn(),
+    disconnectGoogle: jest.fn(),
+    members: jest.fn(),
+    addMember: jest.fn(),
+    removeMember: jest.fn(),
     ical: jest.fn(async () => FAMILY),
     ...over,
   } as HelperClient;

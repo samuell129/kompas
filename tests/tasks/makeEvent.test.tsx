@@ -29,6 +29,11 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    connectGoogle: jest.fn(),
+    disconnectGoogle: jest.fn(),
+    members: jest.fn(),
+    addMember: jest.fn(),
+    removeMember: jest.fn(),
     ...over,
   } as HelperClient;
 }

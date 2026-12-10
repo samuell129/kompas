@@ -61,11 +61,14 @@ export function readOnlyNote(status: EventsStatus): string | null {
     case 'offline':
       return 'Editing events needs a connection';
     case 'not-set-up':
+    case 'google-not-connected':
       return 'Calendar not connected — see Settings';
     case 'google-auth':
       return 'Google access needs renewing — see Settings';
     case 'signed-out':
       return 'Sign in to OneDrive to edit events';
+    case 'not-member':
+      return 'Not on this Kompas yet — see Settings';
     default:
       return 'Editing events is not possible right now';
   }

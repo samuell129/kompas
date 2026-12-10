@@ -53,6 +53,11 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    connectGoogle: jest.fn(),
+    disconnectGoogle: jest.fn(),
+    members: jest.fn(),
+    addMember: jest.fn(),
+    removeMember: jest.fn(),
     ical: jest.fn(async () => ICS),
     ...over,
   } as HelperClient;
@@ -199,6 +204,20 @@ test('no helper: tasks and holidays still show, with a note', async () => {
   await open(null);
   expect(screen.getByText('Calendar not connected — see Settings')).toBeTruthy();
   expect(within(screen.getByTestId('day-2026-12-10')).getByText('Call plumber')).toBeTruthy();
+});
+
+test('Google not connected for this person: a note pointing to Settings', async () => {
+  await open(
+    fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('google-not-connected'))) }),
+    'Google Calendar not connected — see Settings',
+  );
+});
+
+test('not a member: a note pointing to Settings', async () => {
+  await open(
+    fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('not-member'))) }),
+    'Not on this Kompas yet — see Settings',
+  );
 });
 
 test('a day cell is not a button around its "+" button (nested <button> breaks the web page)', async () => {
