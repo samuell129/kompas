@@ -165,7 +165,12 @@ test('a Google outage (5xx or network failure) → 502 google-auth but the appro
 test("a refused refresh deletes only that member's approval", async () => {
   const env = await seededEnv();
   let refused = false;
-  const f = fakeFetch(graph, (url) => (refused && url === TOKEN_URL ? { status: 400, body: { error: 'invalid_grant' } } : undefined), tokenOk, calList);
+  const f = fakeFetch(
+    graph,
+    (url) => (refused && url === TOKEN_URL ? { status: 400, body: { error: 'invalid_grant' } } : undefined),
+    tokenOk,
+    calList,
+  );
   let now = 0;
   const handler = createHandler({ fetch: f, now: () => now, routes: [createGoogleRoute()] });
   const as = (drive: string) => handler(new Request(BASE + '/calendars', { headers: { Authorization: `Bearer good-${drive}` } }), env);
