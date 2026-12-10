@@ -2,6 +2,7 @@
 import { createHandler } from '../../helper/src/index';
 import { verseOfTheDay, verseRoute } from '../../helper/src/verse';
 import { fakeFetch, graph } from './fakeFetch';
+import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const page = (title: string, text: string) =>
   `<html><head><meta property="og:title" content="${title}" /><meta property="og:description" content="${text}" /></head></html>`;
@@ -67,7 +68,9 @@ test('GET /verse: requests say who they are, and the owner gets the verse', asyn
   });
   const handler = createHandler({ fetch: f, now: () => 0, routes: [verseRoute] });
   const res = await handler(new Request('https://h.example/verse?version=15', { headers: { Authorization: 'Bearer good-D1' } }), {
-    OWNER_DRIVE_ID: 'D1',
+    OWNER_DRIVE_ID: 'd1',
+    KOMPAS: fakeKv(),
+    TOKEN_KEY: TEST_TOKEN_KEY,
   });
   expect(await res.json()).toEqual({ verse: '„Bůh tak miloval svět“ Jan 3:16', url: 'https://www.bible.com/bible/15/JHN.3.16' });
   const bible = f.calls.filter((c) => c.url.includes('bible.com'));
@@ -78,7 +81,9 @@ test('GET /verse when bible.com fails → 502 verse', async () => {
   const f = fakeFetch(graph, (url) => (url.includes('bible.com') ? { status: 403, body: 'no' } : undefined));
   const handler = createHandler({ fetch: f, now: () => 0, routes: [verseRoute] });
   const res = await handler(new Request('https://h.example/verse', { headers: { Authorization: 'Bearer good-D1' } }), {
-    OWNER_DRIVE_ID: 'D1',
+    OWNER_DRIVE_ID: 'd1',
+    KOMPAS: fakeKv(),
+    TOKEN_KEY: TEST_TOKEN_KEY,
   });
   expect(res.status).toBe(502);
   expect(await res.json()).toEqual({ error: 'verse', message: 'bible.com answered 403' });

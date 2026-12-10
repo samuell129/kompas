@@ -2,6 +2,7 @@
 import { createHandler } from '../../helper/src/index';
 import { icalRoute } from '../../helper/src/ical';
 import { fakeFetch, graph, type Reply, type Route } from './fakeFetch';
+import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const APP = 'https://samuell129.github.io';
 const BASE = 'https://kompas-helper.example.workers.dev';
@@ -26,7 +27,7 @@ function setup(map: Record<string, Reply | (() => Reply)>) {
         headers: { Origin: APP, Authorization: `Bearer ${init.token ?? 'good-D1'}`, 'Content-Type': 'application/json' },
         body: (init.method ?? 'POST') === 'POST' ? JSON.stringify(body) : undefined,
       }),
-      { OWNER_DRIVE_ID: 'D1' } as never,
+      { OWNER_DRIVE_ID: 'd1', KOMPAS: fakeKv(), TOKEN_KEY: TEST_TOKEN_KEY } as never,
     );
   const feedCalls = () => f.calls.filter((c) => c.url.startsWith('https://calendar.example') || c.url.startsWith('http://'));
   return { call, feedCalls };

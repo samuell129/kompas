@@ -23,3 +23,6 @@ export function fakeKv(): Kv & { data: Map<string, string>; ttl: Map<string, num
     },
   };
 }
+
+/** A valid TOKEN_KEY for tests: 32 bytes, base64. */
+export const TEST_TOKEN_KEY = btoa(String.fromCharCode(...new Uint8Array(32).fill(7)));

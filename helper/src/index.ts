@@ -1,10 +1,11 @@
-// Kompas's calendar helper (spec section 6): a Cloudflare Worker that only the owner can use. It reads
+// Kompas's calendar helper (spec section 6): a Cloudflare Worker that the owner and invited friends can use. It reads
 // and edits Google Calendar for Kompas and fetches the verse of the day.
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
 import { oauthRoute } from './oauth';
-import { createOwnerCheck, driveOf } from './owner';
+import { createMemberCheck, driveOf } from './members';
+import { createStore, normalizeDrive } from './store';
 import { icalRoute } from './ical';
 import { verseRoute } from './verse';
 
@@ -17,14 +18,13 @@ export type Route = (ctx: Ctx, env: Env) => Promise<Response | null>;
 export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; routes?: Route[] } = {}) {
   const fetchFn = deps.fetch ?? ((input, init) => fetch(input, init));
   const now = deps.now ?? Date.now;
-  const isOwner = createOwnerCheck(fetchFn, now);
+  const checkMember = createMemberCheck(fetchFn, now);
   const routes = deps.routes ?? [];
 
   return async (req: Request, env: Env): Promise<Response> => {
     const origin = req.headers.get('Origin');
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
-    const ctx: Ctx = { req, url, origin, fetch: fetchFn, now };
 
     try {
       // The one-time Google approval has no Kompas token (the owner opens it in a browser).
@@ -34,18 +34,35 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
       const token = /^Bearer (.+)$/.exec(req.headers.get('Authorization') ?? '')?.[1];
       if (!token) return json({ error: 'no-token' }, 401, origin);
 
-      // Setup aid: before OWNER_DRIVE_ID is set, a signed-in Kompas can read its own drive id.
+      // Any good Microsoft token learns its own drive id and role; the owner needs it to finish setup.
       if (url.pathname === '/whoami') {
-        if (env.OWNER_DRIVE_ID) return json({ error: 'not-found' }, 404, origin);
+        const who = await checkMember(token, env);
+        if (who === 'bad-token') return json({ error: 'bad-token' }, 401, origin);
+        if (who === 'graph-down') return json({ error: 'graph' }, 502, origin);
+        if (who !== 'not-set-up') return json(who, 200, origin);
         const driveId = await driveOf(fetchFn, token);
         if (driveId === 'graph-down') return json({ error: 'graph' }, 502, origin);
-        return driveId ? json({ driveId }, 200, origin) : json({ error: 'bad-token' }, 401, origin);
+        return driveId
+          ? json({ driveId: normalizeDrive(driveId), role: 'not-member' }, 200, origin)
+          : json({ error: 'bad-token' }, 401, origin);
       }
 
-      const who = await isOwner(token, env);
+      const who = await checkMember(token, env);
       if (who === 'bad-token') return json({ error: 'bad-token' }, 401, origin);
-      if (who === 'graph-down') return json({ error: 'graph' }, 502, origin); // Microsoft's trouble, not the owner's
-      if (who !== 'owner') return json({ error: who }, 403, origin);
+      if (who === 'graph-down') return json({ error: 'graph' }, 502, origin); // Microsoft's trouble, not the caller's
+      if (who === 'not-set-up') return json({ error: 'not-set-up' }, 403, origin);
+      if (who.role === 'not-member') return json({ error: 'not-member' }, 403, origin);
+      // checkMember returned a role, so KOMPAS and TOKEN_KEY are set
+      const ctx: Ctx = {
+        req,
+        url,
+        origin,
+        fetch: fetchFn,
+        now,
+        driveId: who.driveId,
+        role: who.role,
+        store: createStore(env.KOMPAS!, env.TOKEN_KEY!),
+      };
 
       for (const route of routes) {
         const res = await route(ctx, env);

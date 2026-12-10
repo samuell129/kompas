@@ -2,9 +2,17 @@
 import { createHandler } from '../../helper/src/index';
 import { createGoogleRoute } from '../../helper/src/google';
 import { fakeFetch, graph, type Route } from './fakeFetch';
+import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const BASE = 'https://kompas-helper.example.workers.dev';
-const ENV = { OWNER_DRIVE_ID: 'D1', GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'secret', GOOGLE_REFRESH_TOKEN: 'refresh' };
+const ENV = {
+  OWNER_DRIVE_ID: 'd1',
+  KOMPAS: fakeKv(),
+  TOKEN_KEY: TEST_TOKEN_KEY,
+  GOOGLE_CLIENT_ID: 'cid',
+  GOOGLE_CLIENT_SECRET: 'secret',
+  GOOGLE_REFRESH_TOKEN: 'refresh',
+};
 const API = 'https://www.googleapis.com/calendar/v3';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 

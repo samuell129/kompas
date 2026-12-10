@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { createHandler } from '../../helper/src/index';
 import { fakeFetch, graph } from './fakeFetch';
+import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const APP = 'https://samuell129.github.io';
 const BASE = 'https://kompas-helper.example.workers.dev';
@@ -8,12 +9,12 @@ const BASE = 'https://kompas-helper.example.workers.dev';
 function call(
   path: string,
   init: { method?: string; token?: string; origin?: string } = {},
-  env: Record<string, string> = { OWNER_DRIVE_ID: 'D1' },
+  env: Record<string, unknown> = { OWNER_DRIVE_ID: 'd1', KOMPAS: fakeKv(), TOKEN_KEY: TEST_TOKEN_KEY },
 ) {
   const handler = createHandler({ fetch: fakeFetch(graph), now: () => 0 });
   const headers: Record<string, string> = { Origin: init.origin ?? APP };
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
-  return handler(new Request(BASE + path, { method: init.method ?? 'GET', headers }), env);
+  return handler(new Request(BASE + path, { method: init.method ?? 'GET', headers }), env as never);
 }
 
 test("OPTIONS from the app's origin gets CORS headers", async () => {
@@ -40,10 +41,10 @@ test('no token → 401 no-token', async () => {
   expect(await res.json()).toEqual({ error: 'no-token' });
 });
 
-test('another account → 403 not-owner', async () => {
+test('another account → 403 not-member', async () => {
   const res = await call('/calendars', { token: 'good-D2' });
   expect(res.status).toBe(403);
-  expect(await res.json()).toEqual({ error: 'not-owner' });
+  expect(await res.json()).toEqual({ error: 'not-member' });
 });
 
 test('bad token → 401 bad-token', async () => {
@@ -52,10 +53,10 @@ test('bad token → 401 bad-token', async () => {
   expect(await res.json()).toEqual({ error: 'bad-token' });
 });
 
-test("GET /whoami with a token and no OWNER_DRIVE_ID returns that token's drive id", async () => {
+test("GET /whoami before setup still returns that token's drive id and not-member", async () => {
   const res = await call('/whoami', { token: 'good-D1' }, {});
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ driveId: 'D1' });
+  expect(await res.json()).toEqual({ driveId: 'd1', role: 'not-member' });
   expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
 });
 
@@ -65,9 +66,15 @@ test('before OWNER_DRIVE_ID is set every other route is refused', async () => {
   expect(await res.json()).toEqual({ error: 'not-set-up' });
 });
 
-test('GET /whoami once OWNER_DRIVE_ID is set → 404', async () => {
+test('GET /whoami once set up tells the owner their role', async () => {
   const res = await call('/whoami', { token: 'good-D1' });
-  expect(res.status).toBe(404);
+  expect(res.status).toBe(200);
+  expect(await res.json()).toEqual({ driveId: 'd1', role: 'owner' });
+});
+
+test('GET /whoami with a bad token → 401, with Graph down → 502', async () => {
+  expect((await call('/whoami', { token: 'expired' })).status).toBe(401);
+  expect((await call('/whoami', { token: 'graph-down' })).status).toBe(502);
 });
 
 test('an unknown path → 404 not-found', async () => {
