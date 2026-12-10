@@ -4,8 +4,11 @@ import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
 import { HelperError, type HelperClient } from '../../src/calendar/helperClient';
 import { CalendarSettings, SETUP_GUIDE_URL } from '../../src/settings/CalendarSettings';
-import { createSettingsService } from '../../src/settings/sharedSettings';
+import { createSettingsService, ICAL_COLORS, type IcalCalendar } from '../../src/settings/sharedSettings';
 import { withRecords } from '../tasks/fixtures';
+import { confirmAction } from '../../src/ui/confirm';
+
+jest.mock('../../src/ui/confirm', () => ({ confirmAction: jest.fn(), confirmDelete: jest.fn() }));
 
 function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
   return {
@@ -20,13 +23,18 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(async () => 'DRIVE-123'),
+    ical: jest.fn(async () => FAMILY),
     ...over,
   } as HelperClient;
 }
 
-async function open(client: HelperClient | null) {
+const FAMILY = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nX-WR-CALNAME:Family\r\nEND:VCALENDAR\r\n';
+
+async function open(client: HelperClient | null, ical?: IcalCalendar[]) {
   return withRecords(
-    async () => undefined,
+    async (_r, store) => {
+      if (ical) await createSettingsService(store).update({ icalCalendars: ical });
+    },
     <EventsProvider client={client}>
       <CalendarSettings />
     </EventsProvider>,
@@ -74,4 +82,96 @@ test('google-auth: says Google access needs renewing and how', async () => {
   await open(fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('google-auth'))) }));
   expect(await screen.findByText('Google access needs renewing.')).toBeTruthy();
   expect(screen.getByText('Do step 5 of the setup guide again.')).toBeTruthy();
+});
+
+describe('iCal calendars', () => {
+  const fam: IcalCalendar = { id: 'f1', url: 'https://x.example/a.ics', name: 'Family', color: ICAL_COLORS[0], show: true };
+  const add = async (text: string) => {
+    await fireEvent.changeText(await screen.findByLabelText('Paste an iCal address (https:// or webcal://)'), text);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  };
+  beforeEach(() => (confirmAction as jest.Mock).mockReset());
+
+  test('shows the section even when Google is not connected', async () => {
+    await open(fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('google-auth'))) }));
+    expect(await screen.findByText('iCal calendars')).toBeTruthy();
+  });
+
+  test('adds a calendar: webcal becomes https, named from the feed, first colour, shown', async () => {
+    const client = fakeClient();
+    const { store } = await open(client);
+    await add('webcal://x.example/a.ics');
+    expect(client.ical).toHaveBeenCalledWith('https://x.example/a.ics');
+    await waitFor(async () =>
+      expect((await settingsIn(store)).icalCalendars).toEqual([
+        { id: expect.any(String), url: 'https://x.example/a.ics', name: 'Family', color: ICAL_COLORS[0], show: true },
+      ]),
+    );
+    expect(screen.getByLabelText('Paste an iCal address (https:// or webcal://)').props.value).toBe('');
+  });
+
+  test('the name falls back to the host', async () => {
+    const { store } = await open(fakeClient({ ical: jest.fn(async () => 'BEGIN:VCALENDAR\r\nEND:VCALENDAR') }));
+    await add('https://x.example/a.ics');
+    await waitFor(async () => expect((await settingsIn(store)).icalCalendars[0]?.name).toBe('x.example'));
+  });
+
+  test('a bad address is refused before asking the helper', async () => {
+    const client = fakeClient();
+    await open(client);
+    await add('http://x.example/a.ics');
+    expect(await screen.findByText('Paste an iCal address (https:// or webcal://)', { exact: true })).toBeTruthy();
+    expect(client.ical).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['not-calendar', 'That address is not an iCal calendar'],
+    ['unreachable', "Couldn't reach that address"],
+    ['offline', "Couldn't reach that address"],
+  ] as const)('%s: says so and saves nothing', async (kind, message) => {
+    const { store } = await open(fakeClient({ ical: jest.fn(async () => Promise.reject(new HelperError(kind))) }));
+    await add('https://x.example/a.ics');
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect((await settingsIn(store)).icalCalendars).toEqual([]);
+  });
+
+  test('the same address again: Already added, nothing fetched', async () => {
+    const client = fakeClient();
+    await open(client, [fam]);
+    await screen.findByText('Family');
+    await waitFor(() => expect(client.ical).toHaveBeenCalled()); // the provider loads its events
+    const before = (client.ical as jest.Mock).mock.calls.length;
+    await add('webcal://x.example/a.ics');
+    expect(await screen.findByText('Already added')).toBeTruthy();
+    expect((client.ical as jest.Mock).mock.calls.length).toBe(before);
+  });
+
+  test('the address is never shown', async () => {
+    await open(fakeClient(), [fam]);
+    expect(await screen.findByText('Family')).toBeTruthy();
+    expect(screen.queryByText(/x\.example\/a\.ics/)).toBeNull();
+  });
+
+  test('show switch and area chips change that calendar only', async () => {
+    const other: IcalCalendar = { ...fam, id: 'f2', url: 'https://x.example/b.ics', name: 'Liga' };
+    const { store } = await open(fakeClient(), [fam, other]);
+    await fireEvent(await screen.findByLabelText('Show Family'), 'valueChange', false);
+    await waitFor(async () => expect((await settingsIn(store)).icalCalendars).toEqual([{ ...fam, show: false }, other]));
+    await fireEvent.press(screen.getByRole('button', { name: 'Family: Work' }));
+    await waitFor(async () => expect((await settingsIn(store)).icalCalendars).toEqual([{ ...fam, show: false, area: 'work' }, other]));
+  });
+
+  test('remove asks first; confirming removes, cancelling keeps', async () => {
+    const { store } = await open(fakeClient(), [fam]);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remove Family' }));
+    expect(confirmAction).toHaveBeenCalledWith('Remove Family?', expect.any(String), 'Remove', expect.any(Function));
+    expect((await settingsIn(store)).icalCalendars).toEqual([fam]); // not confirmed yet
+    (confirmAction as jest.Mock).mock.calls[0][3]();
+    await waitFor(async () => expect((await settingsIn(store)).icalCalendars).toEqual([]));
+  });
+
+  test('a calendar whose last load failed says so', async () => {
+    await open(fakeClient({ ical: jest.fn(async () => Promise.reject(new HelperError('unreachable'))) }), [fam]);
+    expect(await screen.findByText("Couldn't read this calendar just now.")).toBeTruthy();
+  });
 });

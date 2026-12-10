@@ -1,14 +1,18 @@
 // Settings → Calendar (spec 6 and 8.0): whether the helper is connected, which Google calendars show
 // and their area, and the calendar new events go to. The choices are shared settings (both devices).
+// Below them, iCal calendars added by their address (spec 2026-12-10), read only.
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
-import { useCalendarList, useEventsActions, useMonthEvents } from '../calendar/EventsProvider';
+import { useCalendarList, useEventsActions, useIcalStatus, useMonthEvents } from '../calendar/EventsProvider';
+import { HelperError } from '../calendar/helperClient';
+import { icalName } from '../calendar/ical';
 import { useSettings } from '../notes/NotesContext';
-import { Button, Chip } from '../ui/controls';
+import { Button, Chip, TextField } from '../ui/controls';
+import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { AREAS, type CalendarChoice } from './sharedSettings';
+import { AREAS, nextIcalColor, normalizeIcalUrl, type CalendarChoice, type IcalCalendar } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
 
 export const SETUP_GUIDE_URL = 'https://github.com/samuell129/kompas/blob/main/docs/calendar-helper-setup.md';
@@ -87,7 +91,12 @@ export function CalendarSettings() {
               <Text selectable style={{ color: t.ink, flexShrink: 1 }}>
                 {driveId}
               </Text>
-              <Button label="Copy" accessibilityLabel="Copy drive id" variant="secondary" onPress={() => void Clipboard.setStringAsync(driveId)} />
+              <Button
+                label="Copy"
+                accessibilityLabel="Copy drive id"
+                variant="secondary"
+                onPress={() => void Clipboard.setStringAsync(driveId)}
+              />
             </View>
           )}
           {driveError && <Text style={{ color: t.danger }}>{driveError}</Text>}
@@ -133,8 +142,106 @@ export function CalendarSettings() {
           </View>
         </View>
       )}
+      {client && <IcalSection save={save} />}
       {error && <Text style={{ color: t.danger }}>{error}</Text>}
     </GlassCard>
+  );
+}
+
+const PASTE = 'Paste an iCal address (https:// or webcal://)';
+const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+
+function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }) => Promise<unknown> }) {
+  const t = useTheme();
+  const shared = useSharedSettings();
+  const { client } = useEventsActions();
+  const status = useIcalStatus();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const list = shared.icalCalendars;
+
+  const change = (id: string, patch: Partial<IcalCalendar>) =>
+    void save({
+      icalCalendars: list.map((c) => {
+        if (c.id !== id) return c;
+        const next = { ...c, ...patch };
+        if (next.area === undefined) delete next.area;
+        return next;
+      }),
+    });
+
+  const add = async () => {
+    setProblem(null);
+    const url = normalizeIcalUrl(text);
+    if (!url) return setProblem(PASTE);
+    if (list.some((c) => c.url === url)) return setProblem('Already added');
+    setBusy(true);
+    try {
+      const ics = await client!.ical(url);
+      const name = icalName(ics) ?? new URL(url).hostname;
+      await save({ icalCalendars: [...list, { id: newId(), url, name, color: nextIcalColor(list), show: true }] });
+      setText('');
+    } catch (e) {
+      setProblem(
+        e instanceof HelperError && e.kind === 'not-calendar' ? 'That address is not an iCal calendar' : "Couldn't reach that address",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = (c: IcalCalendar) =>
+    confirmAction(
+      `Remove ${c.name}?`,
+      'Its events leave Kompas; the calendar itself does not change.',
+      'Remove',
+      () => void save({ icalCalendars: list.filter((x) => x.id !== c.id) }),
+    );
+
+  return (
+    <View style={{ gap: t.space.md }}>
+      <Text accessibilityRole="header" style={[t.type.small, { color: t.mute }]}>
+        iCal calendars
+      </Text>
+      {list.map((c) => (
+        <View key={c.id} style={{ gap: 6 }}>
+          <View style={styles.row}>
+            <View style={[styles.swatch, { backgroundColor: c.color }]} />
+            <Text style={{ color: t.ink, flex: 1 }}>{c.name}</Text>
+            <Switch accessibilityLabel={`Show ${c.name}`} value={c.show} onValueChange={(show) => change(c.id, { show })} />
+          </View>
+          <View style={styles.chips}>
+            {AREAS.map((a) => (
+              <Chip
+                key={a.id}
+                label={a.name}
+                accessibilityLabel={`${c.name}: ${a.name}`}
+                selected={c.area === a.id}
+                onPress={() => change(c.id, { area: c.area === a.id ? undefined : a.id })}
+              />
+            ))}
+            <Button label="Remove" accessibilityLabel={`Remove ${c.name}`} variant="secondary" onPress={() => remove(c)} />
+          </View>
+          {c.show && status[c.id] === 'failed' && (
+            <Text style={[t.type.small, { color: t.danger }]}>Couldn&apos;t read this calendar just now.</Text>
+          )}
+        </View>
+      ))}
+      <View style={styles.row}>
+        <TextField
+          accessibilityLabel={PASTE}
+          placeholder={PASTE}
+          value={text}
+          onChangeText={setText}
+          autoCapitalize="none"
+          autoCorrect={false}
+          containerStyle={{ flex: 1 }}
+        />
+        <Button label="Add" onPress={() => void add()} disabled={busy || !text.trim()} />
+      </View>
+      {problem && <Text style={{ color: t.danger }}>{problem}</Text>}
+    </View>
   );
 }
 
