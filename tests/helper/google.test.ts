@@ -2,42 +2,102 @@
 import { createHandler } from '../../helper/src/index';
 import { createGoogleRoute } from '../../helper/src/google';
 import { fakeFetch, graph, type Route } from './fakeFetch';
+import { createStore } from '../../helper/src/store';
 import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const BASE = 'https://kompas-helper.example.workers.dev';
-const ENV = {
-  OWNER_DRIVE_ID: 'd1',
-  KOMPAS: fakeKv(),
-  TOKEN_KEY: TEST_TOKEN_KEY,
-  GOOGLE_CLIENT_ID: 'cid',
-  GOOGLE_CLIENT_SECRET: 'secret',
-  GOOGLE_REFRESH_TOKEN: 'refresh',
-};
+function newEnv() {
+  return { OWNER_DRIVE_ID: 'd1', KOMPAS: fakeKv(), TOKEN_KEY: TEST_TOKEN_KEY, GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'secret' };
+}
+type TestEnv = ReturnType<typeof newEnv>;
+/** An env whose KV holds the owner (d1) with a stored Google approval, and a member d2 with one too. */
+async function seededEnv(): Promise<TestEnv> {
+  const env = newEnv();
+  const store = createStore(env.KOMPAS, TEST_TOKEN_KEY);
+  await store.addMember('d2', 'Friend', 1);
+  await store.setGoogleToken('d1', 'refresh-d1');
+  await store.setGoogleToken('d2', 'refresh-d2');
+  return env;
+}
+async function ownerEnv(): Promise<TestEnv> {
+  const env = newEnv();
+  await createStore(env.KOMPAS, TEST_TOKEN_KEY).setGoogleToken('d1', 'refresh');
+  return env;
+}
 const API = 'https://www.googleapis.com/calendar/v3';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-const tokenOk: Route = (url) => (url === TOKEN_URL ? { body: { access_token: 'AT', expires_in: 3600 } } : undefined);
+/** The token endpoint answers `AT-<refresh token>` so a test can tell whose token was used. */
+const tokenOk: Route = (url, init) =>
+  url === TOKEN_URL ? { body: { access_token: `AT-${new URLSearchParams(init.body).get('refresh_token')}`, expires_in: 3600 } } : undefined;
 
-function setup(...routes: Route[]) {
+function setup(env: TestEnv, ...routes: Route[]) {
   let now = 0;
   const f = fakeFetch(graph, tokenOk, ...routes);
   const handler = createHandler({ fetch: f, now: () => now, routes: [createGoogleRoute()] });
-  const call = (path: string, method = 'GET', body?: unknown) =>
+  const callAs = (drive: string, path: string, method = 'GET', body?: unknown) =>
     handler(
       new Request(BASE + path, {
         method,
-        headers: { Authorization: 'Bearer good-D1', Origin: 'https://samuell129.github.io', 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer good-${drive}`, Origin: 'https://samuell129.github.io', 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
-      ENV,
+      env,
     );
-  return { f, call, advance: (ms: number) => (now += ms) };
+  const call = (path: string, method = 'GET', body?: unknown) => callAs('d1', path, method, body);
+  return { f, call, callAs, advance: (ms: number) => (now += ms) };
 }
 const google = (f: ReturnType<typeof fakeFetch>) => f.calls.filter((c) => c.url.startsWith(API));
 const enc = encodeURIComponent;
 
+const calList = (url: string) => (url.startsWith(`${API}/users/me/calendarList`) ? { body: { items: [] } } : undefined);
+
+test('each member gets an access token from their own refresh token', async () => {
+  const { f, callAs } = setup(await seededEnv(), calList);
+  await callAs('d1', '/calendars');
+  await callAs('d2', '/calendars');
+  const forms = f.calls.filter((c) => c.url === TOKEN_URL).map((c) => new URLSearchParams(c.body).get('refresh_token'));
+  expect(forms).toEqual(['refresh-d1', 'refresh-d2']);
+  expect(google(f).map((c) => c.headers.authorization)).toEqual(['Bearer AT-refresh-d1', 'Bearer AT-refresh-d2']);
+});
+
+test('no stored approval → 409 google-not-connected and Google is never called', async () => {
+  const { f, call } = setup(newEnv(), calList);
+  const res = await call('/calendars');
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: 'google-not-connected' });
+  expect(f.calls.filter((c) => c.url === TOKEN_URL || c.url.startsWith(API))).toHaveLength(0);
+});
+
+test('an undecryptable stored approval → 409 google-not-connected', async () => {
+  const env = newEnv();
+  env.KOMPAS.data.set('google:d1', 'garbage');
+  const res = await setup(env, calList).call('/calendars');
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: 'google-not-connected' });
+});
+
+test("Google answering 401 clears only that member's cached access token", async () => {
+  let bad = true;
+  const { f, callAs } = setup(
+    await seededEnv(),
+    (url, init) =>
+      bad && url.includes('/calendarList') && new Headers(init.headers).get('Authorization') === 'Bearer AT-refresh-d1'
+        ? { status: 401 }
+        : undefined,
+    calList,
+  );
+  await callAs('d2', '/calendars');
+  expect((await callAs('d1', '/calendars')).status).toBe(502);
+  bad = false;
+  await callAs('d2', '/calendars');
+  await callAs('d1', '/calendars');
+  const tokens = f.calls.filter((c) => c.url === TOKEN_URL).map((c) => new URLSearchParams(c.body).get('refresh_token'));
+  expect(tokens).toEqual(['refresh-d2', 'refresh-d1', 'refresh-d1']);
+});
+
 test('the access token comes from the refresh token and is reused until 60 s before it expires', async () => {
-  const { f, call, advance } = setup((url) => (url.startsWith(`${API}/users/me/calendarList`) ? { body: { items: [] } } : undefined));
+  const { f, call, advance } = setup(await ownerEnv(), calList);
   await call('/calendars');
   await call('/calendars');
   const tokenCalls = () => f.calls.filter((c) => c.url === TOKEN_URL);
@@ -46,18 +106,60 @@ test('the access token comes from the refresh token and is reused until 60 s bef
   const form = new URLSearchParams(tokenCalls()[0].body);
   expect(form.get('grant_type')).toBe('refresh_token');
   expect(form.get('refresh_token')).toBe('refresh');
-  expect(google(f)[0].headers.authorization).toBe('Bearer AT');
+  expect(google(f)[0].headers.authorization).toBe('Bearer AT-refresh');
   advance(3600_000 - 59_000);
   await call('/calendars');
   expect(tokenCalls()).toHaveLength(2);
 });
 
-test('Google refusing the refresh token → 502 google-auth', async () => {
-  const f = fakeFetch(graph, (url) => (url === TOKEN_URL ? { status: 400, body: { error: 'invalid_grant' } } : undefined));
-  const handler = createHandler({ fetch: f, now: () => 0, routes: [createGoogleRoute()] });
-  const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-D1' } }), ENV);
-  expect(res.status).toBe(502);
-  expect(await res.json()).toEqual({ error: 'google-auth' });
+const refuse =
+  (status: number): Route =>
+  (url) =>
+    url === TOKEN_URL ? { status, body: { error: 'invalid_grant' } } : undefined;
+
+test('Google refusing the refresh token (400/401) → 502 google-auth and the approval is deleted', async () => {
+  for (const status of [400, 401]) {
+    const env = await ownerEnv();
+    const f = fakeFetch(graph, refuse(status));
+    const handler = createHandler({ fetch: f, now: () => 0, routes: [createGoogleRoute()] });
+    expect(env.KOMPAS.data.has('google:d1')).toBe(true);
+    const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-D1' } }), env);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'google-auth' });
+    expect(env.KOMPAS.data.has('google:d1')).toBe(false);
+  }
+});
+
+test('a Google outage (5xx or network failure) → 502 google-auth but the approval stays', async () => {
+  const env = await ownerEnv();
+  const down = fakeFetch(graph, refuse(503));
+  const boom = ((url: string, init: RequestInit) => {
+    if (url === TOKEN_URL) throw new Error('network');
+    return down(url, init);
+  }) as unknown as typeof fetch;
+  for (const fetchFn of [down as typeof fetch, boom]) {
+    const handler = createHandler({ fetch: fetchFn, now: () => 0, routes: [createGoogleRoute()] });
+    const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-D1' } }), env);
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: 'google-auth' });
+    expect(env.KOMPAS.data.has('google:d1')).toBe(true);
+  }
+});
+
+test("a refused refresh deletes only that member's approval", async () => {
+  const env = await seededEnv();
+  let refused = false;
+  const f = fakeFetch(graph, (url) => (refused && url === TOKEN_URL ? { status: 400, body: {} } : undefined), tokenOk, calList);
+  let now = 0;
+  const handler = createHandler({ fetch: f, now: () => now, routes: [createGoogleRoute()] });
+  const as = (drive: string) => handler(new Request(BASE + '/calendars', { headers: { Authorization: `Bearer good-${drive}` } }), env);
+  expect((await as('d1')).status).toBe(200);
+  expect((await as('d2')).status).toBe(200);
+  refused = true;
+  now += 3600_000;
+  expect((await as('d1')).status).toBe(502);
+  expect(env.KOMPAS.data.has('google:d1')).toBe(false);
+  expect(env.KOMPAS.data.has('google:d2')).toBe(true);
 });
 
 test('GET /calendars maps backgroundColor and primary', async () => {
@@ -65,7 +167,7 @@ test('GET /calendars maps backgroundColor and primary', async () => {
     { id: 'me@x.cz', summary: 'Samuel', backgroundColor: '#9fe1e7', primary: true },
     { id: 'w#cz', summary: 'Work', backgroundColor: '#ff0000' },
   ];
-  const { call } = setup((url) => (url.startsWith(`${API}/users/me/calendarList`) ? { body: { items } } : undefined));
+  const { call } = setup(await ownerEnv(), (url) => (url.startsWith(`${API}/users/me/calendarList`) ? { body: { items } } : undefined));
   const res = await call('/calendars');
   expect(await res.json()).toEqual({
     calendars: [
@@ -76,7 +178,7 @@ test('GET /calendars maps backgroundColor and primary', async () => {
 });
 
 test('GET /events lists both calendars, follows nextPageToken, adds calendarId', async () => {
-  const { f, call } = setup((url) => {
+  const { f, call } = setup(await ownerEnv(), (url) => {
     if (url.startsWith(`${API}/calendars/${enc('a@x')}/events`)) {
       return new URL(url).searchParams.get('pageToken') === 'p2'
         ? { body: { items: [{ id: 'e2', start: { date: '2026-12-02' }, end: { date: '2026-12-03' } }] } }
@@ -100,7 +202,7 @@ test('GET /events lists both calendars, follows nextPageToken, adds calendarId',
 });
 
 test('GET /events asks for Prague midnights, winter and summer', async () => {
-  const { f, call } = setup((url) => (url.includes('/events?') ? { body: { items: [] } } : undefined));
+  const { f, call } = setup(await ownerEnv(), (url) => (url.includes('/events?') ? { body: { items: [] } } : undefined));
   const asked = (i: number) => new URL(google(f)[i].url).searchParams;
   await call('/events?from=2026-12-01&to=2027-01-01&calendars=a');
   expect(asked(0).get('timeMin')).toBe('2026-12-01T00:00:00+01:00');
@@ -113,7 +215,7 @@ test('GET /events asks for Prague midnights, winter and summer', async () => {
 });
 
 test('POST /events creates in the given calendar', async () => {
-  const { f, call } = setup((url, init) =>
+  const { f, call } = setup(await ownerEnv(), (url, init) =>
     url === `${API}/calendars/${enc('a@x')}/events` && init.method === 'POST'
       ? { body: { id: 'new1', summary: 'Dentist', start: {}, end: {} } }
       : undefined,
@@ -146,7 +248,7 @@ const series: Route = (url, init) => {
 };
 
 test('PATCH scope this patches the instance; scope all patches recurringEventId', async () => {
-  const { f, call } = setup(series);
+  const { f, call } = setup(await ownerEnv(), series);
   await call('/events/c/abc_20261213', 'PATCH', { scope: 'this', event: { summary: 'Moved' } });
   await call('/events/c/abc_20261213', 'PATCH', { scope: 'all', event: { summary: 'Renamed' } });
   const patches = google(f).filter((c) => c.method === 'PATCH');
@@ -155,7 +257,7 @@ test('PATCH scope this patches the instance; scope all patches recurringEventId'
 });
 
 test("PATCH scope all with new times keeps the series' first day and applies the new times", async () => {
-  const { f, call } = setup(series);
+  const { f, call } = setup(await ownerEnv(), series);
   const res = await call('/events/c/abc_20261213', 'PATCH', {
     scope: 'all',
     event: {
@@ -172,7 +274,7 @@ test("PATCH scope all with new times keeps the series' first day and applies the
 });
 
 test('DELETE scope all deletes the series; scope this the instance', async () => {
-  const { f, call } = setup(series);
+  const { f, call } = setup(await ownerEnv(), series);
   expect((await call('/events/c/abc_20261213?scope=all', 'DELETE')).status).toBe(204);
   expect((await call('/events/c/abc_20261213?scope=this', 'DELETE')).status).toBe(204);
   expect(
@@ -183,7 +285,7 @@ test('DELETE scope all deletes the series; scope this the instance', async () =>
 });
 
 test('an event gone in Google → 404 gone (404 and 410)', async () => {
-  const { call } = setup((url) =>
+  const { call } = setup(await ownerEnv(), (url) =>
     url.endsWith('/events/x404') ? { status: 404 } : url.endsWith('/events/x410') ? { status: 410 } : undefined,
   );
   for (const id of ['x404', 'x410']) {
@@ -195,7 +297,7 @@ test('an event gone in Google → 404 gone (404 and 410)', async () => {
 
 test('series of 52 → { title, count: 52 }; a nextPageToken → count null', async () => {
   let more = false;
-  const { call } = setup(series, (url) =>
+  const { call } = setup(await ownerEnv(), series, (url) =>
     url.startsWith(`${API}/calendars/c/events/abc/instances`)
       ? { body: { items: Array.from({ length: 52 }, (_, i) => ({ id: `i${i}` })), ...(more ? { nextPageToken: 'n' } : {}) } }
       : undefined,
@@ -206,7 +308,7 @@ test('series of 52 → { title, count: 52 }; a nextPageToken → count null', as
 });
 
 test('another Google error → 502 google with its status', async () => {
-  const { call } = setup((url) => (url.includes('/calendarList') ? { status: 500 } : undefined));
+  const { call } = setup(await ownerEnv(), (url) => (url.includes('/calendarList') ? { status: 500 } : undefined));
   const res = await call('/calendars');
   expect(res.status).toBe(502);
   expect(await res.json()).toEqual({ error: 'google', status: 500 });

@@ -1,5 +1,5 @@
 // Google Calendar for Kompas (spec section 6): the calendar list and events, read and edited with the
-// owner's one-time approval (a refresh token kept as a Worker secret).
+// caller's own one-time approval (a refresh token kept encrypted in KV, one per OneDrive).
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 
@@ -26,10 +26,10 @@ const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const ZONE = 'Europe/Prague';
 const PAGE = '2500';
 
-/** Why a call to Google failed: the approval is gone, the event is gone, or something else. */
+/** Why a call to Google failed: no approval, the approval is refused, the event is gone, or something else. */
 class GoogleError extends Error {
   constructor(
-    readonly kind: 'google-auth' | 'gone' | 'google',
+    readonly kind: 'not-connected' | 'google-auth' | 'gone' | 'google',
     readonly status = 0,
   ) {
     super(kind);
@@ -62,25 +62,41 @@ function onDay(t: GoogleTime, day: string): GoogleTime {
 }
 
 export function createGoogleRoute() {
-  let cached: { token: string; until: number } | null = null;
+  // access tokens per OneDrive id, so one person's token is never used for another
+  const cached = new Map<string, { token: string; until: number }>();
 
   async function accessToken(ctx: Ctx, env: Env): Promise<string> {
-    if (cached && cached.until > ctx.now()) return cached.token;
-    if (!env.GOOGLE_REFRESH_TOKEN || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new GoogleError('google-auth');
-    const res = await ctx.fetch(TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
-        refresh_token: env.GOOGLE_REFRESH_TOKEN,
-        grant_type: 'refresh_token',
-      }).toString(),
-    });
-    if (!res.ok) throw new GoogleError('google-auth');
+    const hit = cached.get(ctx.driveId);
+    if (hit && hit.until > ctx.now()) return hit.token;
+    const refresh = await ctx.store.googleToken(ctx.driveId);
+    if (!refresh) throw new GoogleError('not-connected');
+    if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new GoogleError('google-auth');
+    let res: Response;
+    try {
+      res = await ctx.fetch(TOKEN_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: env.GOOGLE_CLIENT_ID,
+          client_secret: env.GOOGLE_CLIENT_SECRET,
+          refresh_token: refresh,
+          grant_type: 'refresh_token',
+        }).toString(),
+      });
+    } catch {
+      throw new GoogleError('google-auth'); // network failure: not the approval's fault
+    }
+    if (!res.ok) {
+      // 400/401 (invalid_grant): the approval is dead, forget it. A 5xx is an outage: keep it.
+      if (res.status === 400 || res.status === 401) {
+        cached.delete(ctx.driveId);
+        await ctx.store.deleteGoogleToken(ctx.driveId);
+      }
+      throw new GoogleError('google-auth');
+    }
     const body = (await res.json()) as { access_token: string; expires_in: number };
-    cached = { token: body.access_token, until: ctx.now() + body.expires_in * 1000 - 60_000 };
-    return cached.token;
+    cached.set(ctx.driveId, { token: body.access_token, until: ctx.now() + body.expires_in * 1000 - 60_000 });
+    return body.access_token;
   }
 
   async function call<T>(ctx: Ctx, env: Env, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
@@ -90,7 +106,7 @@ export function createGoogleRoute() {
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
     if (res.status === 401) {
-      cached = null;
+      cached.delete(ctx.driveId);
       throw new GoogleError('google-auth');
     }
     if (res.status === 404 || res.status === 410) throw new GoogleError('gone');
@@ -206,6 +222,7 @@ export function createGoogleRoute() {
       return null;
     } catch (e) {
       if (!(e instanceof GoogleError)) throw e;
+      if (e.kind === 'not-connected') return json({ error: 'google-not-connected' }, 409, origin);
       if (e.kind === 'gone') return json({ error: 'gone' }, 404, origin);
       if (e.kind === 'google-auth') return json({ error: 'google-auth' }, 502, origin);
       return json({ error: 'google', status: e.status }, 502, origin);
