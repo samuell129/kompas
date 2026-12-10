@@ -3,7 +3,7 @@
 // Below them, iCal calendars added by their address (spec 2026-12-10), read only.
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCalendarList, useEventsActions, useIcalStatus, useMonthEvents } from '../calendar/EventsProvider';
 import { HelperError } from '../calendar/helperClient';
 import { icalName } from '../calendar/ical';
@@ -76,7 +76,11 @@ export function CalendarSettings() {
   const connect = async () => {
     setError(null);
     try {
-      await Linking.openURL(await client!.connectGoogle());
+      const url = await client!.connectGoogle();
+      // On the web a new window opened after an await is blocked (Safari, Home-Screen apps): use this tab.
+      // The helper's success page links back to Kompas, and Settings reads the status again on load.
+      if (Platform.OS === 'web') window.location.assign(url);
+      else await Linking.openURL(url);
       setWaiting(true);
       setTried(false);
     } catch {

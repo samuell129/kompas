@@ -1,4 +1,4 @@
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
@@ -116,6 +116,28 @@ describe('Google connection', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(await screen.findByText('Connected — calendars may take a minute to appear')).toBeTruthy();
     expect(calendars).toHaveBeenCalledTimes(2);
+  });
+
+  test('on the web, Connect opens Google in the same tab (Safari blocks a new window after an await)', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockClear().mockResolvedValue(undefined);
+    const assign = jest.fn();
+    const os = Platform.OS;
+    const hadLocation = Object.prototype.hasOwnProperty.call(window, 'location');
+    const location = (window as { location?: unknown }).location;
+    Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+    Object.defineProperty(window, 'location', { value: { assign }, configurable: true, writable: true });
+    try {
+      const calendars = rejecting('google-not-connected');
+      await open(fakeClient({ calendars, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('https://accounts.example/auth'));
+      expect(openURL).not.toHaveBeenCalledWith('https://accounts.example/auth');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      if (hadLocation) Object.defineProperty(window, 'location', { value: location, configurable: true, writable: true });
+      else delete (window as { location?: unknown }).location;
+      openURL.mockRestore();
+    }
   });
 
   test('google-auth: says access needs renewing and offers Connect again', async () => {
