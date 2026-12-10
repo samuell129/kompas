@@ -125,6 +125,36 @@ describe('Google connection', () => {
     expect(screen.queryByText('Do step 5 of the setup guide again.')).toBeNull();
   });
 
+  test('google-auth: Connect opens the address, then Done reloads the calendars', async () => {
+    const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calendars = rejecting('google-auth');
+    await open(fakeClient({ calendars, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith('https://accounts.example/auth'));
+    expect(await screen.findByText('Approve in the browser, then come back.')).toBeTruthy();
+    const before = calendars.mock.calls.length;
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(calendars.mock.calls.length).toBeGreaterThan(before));
+    expect(await screen.findByText('Not connected yet.')).toBeTruthy();
+  });
+
+  test('Disconnect after connecting does not show the approve step again', async () => {
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calendars = jest.fn().mockRejectedValueOnce(new HelperError('google-not-connected'));
+    calendars.mockResolvedValueOnce([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
+    let disconnected = false; // the helper then refuses events for this person
+    const events = jest.fn(async () => (disconnected ? Promise.reject(new HelperError('google-not-connected')) : []));
+    const disconnectGoogle = jest.fn(async () => void (disconnected = true));
+    await open(fakeClient({ calendars, events, disconnectGoogle, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Done' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Disconnect Google Calendar' }));
+    (confirmAction as jest.Mock).mock.calls[0][3]();
+    expect(await screen.findByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
+    expect(screen.queryByText('Approve in the browser, then come back.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+  });
+
   test('live: Disconnect asks first; confirming disconnects', async () => {
     const client = fakeClient();
     await open(client);

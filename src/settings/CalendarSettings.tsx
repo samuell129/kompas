@@ -94,11 +94,22 @@ export function CalendarSettings() {
       'Disconnect',
       () =>
         void client!.disconnectGoogle().then(
-          () => refresh([month]),
+          () => {
+            setWaiting(false);
+            setTried(false);
+            return refresh([month]);
+          },
           () => setError("Couldn't reach the helper."),
         ),
     );
 
+  const approveStep = waiting && (
+    <>
+      <Text style={{ color: t.mute }}>Approve in the browser, then come back.</Text>
+      <Button label="Done" variant="secondary" onPress={() => void done()} />
+      {tried && <Text style={{ color: t.mute }}>Not connected yet.</Text>}
+    </>
+  );
   const connectButton = <Button label="Connect Google Calendar" onPress={() => void connect()} />;
 
   const guide = <Button label="How to set it up" variant="secondary" onPress={() => void Linking.openURL(SETUP_GUIDE_URL)} />;
@@ -130,18 +141,13 @@ export function CalendarSettings() {
         <>
           <Text style={{ color: t.danger }}>Google access needs renewing.</Text>
           {connectButton}
+          {approveStep}
         </>
       )}
       {client && status === 'google-not-connected' && (
         <>
           {connectButton}
-          {waiting && (
-            <>
-              <Text style={{ color: t.mute }}>Approve in the browser, then come back.</Text>
-              <Button label="Done" variant="secondary" onPress={() => void done()} />
-              {tried && <Text style={{ color: t.mute }}>Not connected yet.</Text>}
-            </>
-          )}
+          {approveStep}
         </>
       )}
       {client && showId && (
