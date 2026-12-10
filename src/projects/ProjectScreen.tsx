@@ -8,6 +8,7 @@ import { recordTitle } from '../records/RecordPicker';
 import { UndoToast } from '../ui/UndoToast';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { isRealDate } from '../days/dates';
+import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
@@ -28,6 +29,7 @@ import { useTheme } from '../ui/useTheme';
 import {
   budgetOf,
   budgetTotals,
+  changeRow,
   milestonesOf,
   money,
   parsePrice,
@@ -37,6 +39,7 @@ import {
   type BudgetItem,
   type Milestone,
   type Project,
+  withIds,
 } from './project';
 import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
@@ -53,11 +56,8 @@ const BUDGET_STATUSES = [
   { value: 'Paid', label: 'Paid' },
 ] as const;
 
-/** Removes the first item equal to `item` (by content, so a list changed meanwhile loses the right row). */
-function without<T>(list: T[], item: T): T[] {
-  const i = list.findIndex((x) => JSON.stringify(x) === JSON.stringify(item));
-  return i < 0 ? list : [...list.slice(0, i), ...list.slice(i + 1)];
-}
+/** A row's key on screen: its id, or for a row from an older file (no id yet) its place and content. */
+const rowKey = (x: { id?: string }, i: number) => x.id ?? `${i}:${JSON.stringify(x)}`;
 
 type TaskGroup = 'overdue' | 'blocked' | 'upcoming' | 'nodate' | 'done';
 const GROUPS: { key: TaskGroup; title: string }[] = [
@@ -104,9 +104,11 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
   const [goal, setGoal, goalGuard] = useTyped(p.goal ?? '');
   const [notes, setNotes, notesGuard] = useTyped(p.body);
 
+  // Rows are changed by their id in the file's latest copy (rows without one get one on writing).
   const setMilestones = (fn: (items: Milestone[]) => Milestone[]) =>
-    writer.change((f) => ({ ...f, milestones: fn(milestonesOf(f.milestones)) }));
-  const setBudget = (fn: (items: BudgetItem[]) => BudgetItem[]) => writer.change((f) => ({ ...f, budget: fn(budgetOf(f.budget)) }));
+    writer.change((f) => ({ ...f, milestones: withIds(fn(milestonesOf(f.milestones))) }));
+  const setBudget = (fn: (items: BudgetItem[]) => BudgetItem[]) =>
+    writer.change((f) => ({ ...f, budget: withIds(fn(budgetOf(f.budget))) }));
 
   const records = useRecords();
   // Notes moved here from the Inbox (Move to) or given this project.
@@ -321,42 +323,38 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
     setError(false);
     setName('');
     setDate('');
-    void change((list) => [...list, { name: n, ...(d ? { date: d } : {}), done: false }]);
+    void change((list) => [...list, { id: newUlid(), name: n, ...(d ? { date: d } : {}), done: false }]);
   };
 
   return (
     <Section title="Milestones">
       {items.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No milestones yet</Text>}
       {items.map((m, i) => {
-        const rowId = `${i}:${JSON.stringify(m)}`;
+        const rowId = rowKey(m, i);
+        const edit = (fn: (x: Milestone) => Milestone | null) => void change((list) => changeRow(list, m, fn));
         if (removals.removing(rowId)) return <RemovedRow key={rowId} label={m.name} onUndo={() => removals.undo(rowId)} />;
         return (
-          <View key={i} style={styles.item}>
+          <View key={rowId} style={styles.item}>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityLabel={m.name}
               accessibilityState={{ checked: m.done }}
               hitSlop={6}
-              onPress={() => void change((list) => list.map((x, j) => (j === i ? { ...x, done: !x.done } : x)))}
+              onPress={() => edit((x) => ({ ...x, done: !x.done }))}
             >
               <TickCircle color={t.fill} checked={m.done} size={22} />
             </Pressable>
-            <ChecklistText
-              value={m.name}
-              onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, name: text } : x)))}
-            />
+            <ChecklistText value={m.name} onSave={(text) => edit((x) => ({ ...x, name: text }))} />
             <DateText
               label={`Date of ${m.name}`}
               value={m.date}
-              onSave={(d) =>
-                void change((list) => list.map((x, j) => (j === i ? { name: x.name, ...(d ? { date: d } : {}), done: x.done } : x)))
-              }
+              onSave={(d) => edit((x) => ({ ...(x.id ? { id: x.id } : {}), name: x.name, ...(d ? { date: d } : {}), done: x.done }))}
             />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Remove ${m.name}`}
               hitSlop={8}
-              onPress={() => removals.remove(rowId, () => void change((list) => without(list, m)))}
+              onPress={() => removals.remove(rowId, () => edit(() => null))}
             >
               <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
             </Pressable>
@@ -408,32 +406,30 @@ function Budget({
     if (!name || !Number.isFinite(value)) return;
     setItem('');
     setPrice('');
-    void change((list) => [...list, { item: name, price: value, status: 'Planned' }]);
+    void change((list) => [...list, { id: newUlid(), item: name, price: value, status: 'Planned' }]);
   };
 
   return (
     <Section title="Budget">
       {items.map((b, i) => {
-        const rowId = `${i}:${JSON.stringify(b)}`;
+        const rowId = rowKey(b, i);
+        const edit = (fn: (x: BudgetItem) => BudgetItem | null) => void change((list) => changeRow(list, b, fn));
         if (removals.removing(rowId)) return <RemovedRow key={rowId} label={b.item} onUndo={() => removals.undo(rowId)} />;
         return (
-          <View key={i} style={{ gap: 4 }}>
+          <View key={rowId} style={{ gap: 4 }}>
             <View style={styles.item}>
-              <ChecklistText
-                value={b.item}
-                onSave={(text) => void change((list) => list.map((x, j) => (j === i ? { ...x, item: text } : x)))}
-              />
+              <ChecklistText value={b.item} onSave={(text) => edit((x) => ({ ...x, item: text }))} />
               <PriceText
                 label={`Price of ${b.item}`}
                 value={b.price}
                 parse={parsePrice}
-                onSave={(n) => void change((list) => list.map((x, j) => (j === i ? { ...x, price: n } : x)))}
+                onSave={(n) => edit((x) => ({ ...x, price: n }))}
               />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${b.item}`}
                 hitSlop={8}
-                onPress={() => removals.remove(rowId, () => void change((list) => without(list, b)))}
+                onPress={() => removals.remove(rowId, () => edit(() => null))}
               >
                 <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
               </Pressable>
@@ -443,7 +439,7 @@ function Budget({
               accessibilityLabel={`Status of ${b.item}`}
               options={BUDGET_STATUSES}
               value={b.status}
-              onChange={(s) => void change((list) => list.map((x, j) => (j === i ? { ...x, status: s } : x)))}
+              onChange={(s) => edit((x) => ({ ...x, status: s }))}
             />
           </View>
         );

@@ -49,3 +49,25 @@ test('budgetTotals: 1000 Paid + 500 Ordered + 250 Planned → total 1750, paid 1
   );
   expect(budgetTotals(p)).toEqual({ total: 1750, paid: 1000, left: 750 });
 });
+
+test('milestone and budget rows keep their id; rows from older files without one load as before', () => {
+  const p = toProject(
+    entry({
+      id: 'P',
+      name: 'Kitchen',
+      milestones: [{ id: 'M1', name: 'Order', done: true }, { name: 'Fit' }],
+      budget: [
+        { id: 'B1', item: 'Oven', price: 900, status: 'Paid' },
+        { item: 'Tap', price: 50 },
+      ],
+    }),
+  );
+  expect(p.milestones).toEqual([
+    { id: 'M1', name: 'Order', done: true },
+    { name: 'Fit', done: false },
+  ]);
+  expect(p.budget).toEqual([
+    { id: 'B1', item: 'Oven', price: 900, status: 'Paid' },
+    { item: 'Tap', price: 50, status: 'Planned' },
+  ]);
+});

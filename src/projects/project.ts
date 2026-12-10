@@ -3,22 +3,27 @@
 // A project is projects/<slug of the name>.md with `type: project` and these fields:
 //   id (ULID) · name · status: active | on hold | done · area: personal | work | god
 //   start, due ("YYYY-MM-DD") · goal (text)
-//   milestones (list of {name, date, done}) · budget (list of {item, price, status: Planned | Ordered | Paid})
+//   milestones (list of {id, name, date, done}) · budget (list of {id, item, price, status: Planned | Ordered | Paid})
+//   A row's id (ULID) keeps a change on the right row when another device changed the list meanwhile;
+//   rows from older files have none until the list is next written, and are found by their content.
 //   currency (default "Kč")
 // The notes are the file's body. A task belongs to a project by its `project` field (the project's id).
 import type { IndexEntry } from '../data/fileIndex';
+import { newUlid } from '../model/note';
 import { isOverdue, type Task } from '../tasks/task';
 
 export type ProjectStatus = 'active' | 'on hold' | 'done';
 export type BudgetStatus = 'Planned' | 'Ordered' | 'Paid';
 
 export interface Milestone {
+  id?: string;
   name: string;
   date?: string;
   done: boolean;
 }
 
 export interface BudgetItem {
+  id?: string;
   item: string;
   price: number;
   status: BudgetStatus;
@@ -43,14 +48,37 @@ const str = (v: unknown): string | undefined => (v === undefined || v === null |
 const objects = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : [];
 const BUDGET_STATUSES: BudgetStatus[] = ['Planned', 'Ordered', 'Paid'];
+const idOf = (o: Record<string, unknown>): { id?: string } => (str(o.id) ? { id: str(o.id) } : {});
+
+/** Every row with an id: rows from older files get one when the list is written. */
+export const withIds = <T extends { id?: string }>(list: T[]): T[] => list.map((x) => (x.id ? x : { id: newUlid(), ...x }));
+
+/**
+ * Changes the row `row` (as shown on screen) in the list as it is now: found by its id, or for a
+ * row without one by its content, so a row added or removed meanwhile never shifts the change onto
+ * another. A row that is gone is left gone; `fn` returning null removes the row.
+ */
+export function changeRow<T extends { id?: string }>(list: T[], row: T, fn: (x: T) => T | null): T[] {
+  const content = (x: T) => JSON.stringify({ ...x, id: undefined });
+  const i = row.id ? list.findIndex((x) => x.id === row.id) : list.findIndex((x) => content(x) === content(row));
+  if (i < 0) return list;
+  const next = fn(list[i]);
+  return next ? list.map((x, j) => (j === i ? next : x)) : [...list.slice(0, i), ...list.slice(i + 1)];
+}
 
 /** The milestones list as stored in a file (anything unreadable is skipped). */
 export const milestonesOf = (v: unknown): Milestone[] =>
-  objects(v).map((m) => ({ name: String(m.name ?? ''), ...(str(m.date) ? { date: str(m.date) } : {}), done: m.done === true }));
+  objects(v).map((m) => ({
+    ...idOf(m),
+    name: String(m.name ?? ''),
+    ...(str(m.date) ? { date: str(m.date) } : {}),
+    done: m.done === true,
+  }));
 
 /** The budget list as stored in a file; an unknown status reads as Planned. */
 export const budgetOf = (v: unknown): BudgetItem[] =>
   objects(v).map((b) => ({
+    ...idOf(b),
     item: String(b.item ?? ''),
     price: typeof b.price === 'number' && Number.isFinite(b.price) ? b.price : Number(b.price) || 0,
     status: BUDGET_STATUSES.includes(b.status as BudgetStatus) ? (b.status as BudgetStatus) : 'Planned',

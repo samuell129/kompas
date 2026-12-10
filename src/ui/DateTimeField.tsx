@@ -51,13 +51,13 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
     const dd = d.trim();
     const tt = tm.trim();
     if (!dd) {
-      // No date, nothing to save; a time typed without a date waits for one. Emptying the date of a
-      // saved value clears the value (its time goes with it).
-      setError(null);
+      // No date, nothing to save. Emptying the date of a saved value clears the value (its time goes
+      // with it); a time typed without a date stays in its box and waits for one, saying so.
       if (value !== undefined) {
+        setError(null);
         setTime('');
         onChange(undefined);
-      }
+      } else setError(tt ? 'Add a date for this time.' : null);
       return;
     }
     if (!isRealDate(dd)) return setError('Not a date');

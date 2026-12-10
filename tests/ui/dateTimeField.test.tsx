@@ -42,3 +42,14 @@ test('a time without a date is not saved', async () => {
   await type(time, '10:00');
   expect(onChange).not.toHaveBeenCalled();
 });
+
+test('a time typed with no date is kept with "Add a date for this time." and saved once a date is set', async () => {
+  const { onChange, date, time, type } = await setup();
+  await type(time, '10:00');
+  expect(screen.getByText('Add a date for this time.')).toBeTruthy();
+  expect(time.props.value).toBe('10:00');
+  expect(onChange).not.toHaveBeenCalled();
+  await type(date, '2026-12-10');
+  expect(onChange).toHaveBeenLastCalledWith('2026-12-10 10:00');
+  expect(screen.queryByText('Add a date for this time.')).toBeNull();
+});
