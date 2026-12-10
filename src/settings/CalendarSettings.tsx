@@ -259,6 +259,7 @@ const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }) => Promise<unknown> }) {
   const t = useTheme();
   const shared = useSharedSettings();
+  const settings = useSettings();
   const { client } = useEventsActions();
   const status = useIcalStatus();
   const [text, setText] = useState('');
@@ -282,11 +283,9 @@ function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }
     if (!url) return setProblem(PASTE);
     if (list.some((c) => c.url === url)) return setProblem('Already added');
     setBusy(true);
+    let ics: string;
     try {
-      const ics = await client!.ical(url);
-      const name = icalName(ics) ?? new URL(url).hostname;
-      await save({ icalCalendars: [...list, { id: newId(), url, name, color: nextIcalColor(list), show: true }] });
-      setText('');
+      ics = await client!.ical(url);
     } catch (e) {
       const kind = e instanceof HelperError ? e.kind : null;
       setProblem(
@@ -296,6 +295,15 @@ function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }
             ? 'That calendar is too large (over 5 MB)'
             : "Couldn't reach that address",
       );
+      return setBusy(false);
+    }
+    const name = icalName(ics) ?? new URL(url).hostname;
+    try {
+      // Not `save`: a failed save is said here, and the address stays to try again.
+      await settings.update({ icalCalendars: [...list, { id: newId(), url, name, color: nextIcalColor(list), show: true }] });
+      setText('');
+    } catch {
+      setProblem("Couldn't save — try again.");
     } finally {
       setBusy(false);
     }

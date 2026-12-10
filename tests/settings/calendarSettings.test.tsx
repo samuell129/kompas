@@ -345,6 +345,15 @@ describe('iCal calendars', () => {
     expect((await settingsIn(store)).icalCalendars).toEqual([]);
   });
 
+  test('the address works but saving fails: says so and keeps the address', async () => {
+    const { store } = await open(fakeClient());
+    jest.spyOn(store, 'put').mockRejectedValue(new Error('disk full'));
+    await add('https://x.example/a.ics');
+    expect(await screen.findByText("Couldn't save — try again.")).toBeTruthy();
+    expect(screen.queryByText("Couldn't reach that address")).toBeNull();
+    expect(screen.getByLabelText('Paste an iCal address (https:// or webcal://)').props.value).toBe('https://x.example/a.ics');
+  });
+
   test('the same address again: Already added, nothing fetched', async () => {
     const client = fakeClient();
     await open(client, [fam]);
