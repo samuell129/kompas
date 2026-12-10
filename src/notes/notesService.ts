@@ -123,11 +123,10 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     const timer = setTimeout(
       () => {
         retrying.delete(localId);
-        // Saved, it also gets the name of its title, as the editor would have done on closing.
+        // Saved, it also gets the name of its title, as the editor would have done on closing. A note
+        // deleted by sync meanwhile comes back as a new note (typed text wins, as in the editor);
+        // one deleted on this device has no retry left (deleteUnlocked cancels it).
         locked(async () => {
-          // A note deleted meanwhile (here or by sync) stays deleted: its text is not brought back.
-          const r = await store.get(localId);
-          if (!r || r.deleted) return;
           if ((await saveBodyUnlocked(localId, body, baseBody)).kind === 'saved') await renameUnlocked(localId);
         }).catch((e) => {
           console.warn('Saving note failed again', e);

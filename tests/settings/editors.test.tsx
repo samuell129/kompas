@@ -193,6 +193,15 @@ describe('a vitamin name that matches another listed one is refused (ticks are k
     expect((await settings.get()).vitamins).toEqual(['💊', 'Omega 3']);
   });
 
+  test('the message goes once the list changes', async () => {
+    const { settings } = await vitamins(['zinek', 'Omega 3', 'Kreatin']);
+    await add('Zinek');
+    expect(await screen.findByText('Already listed as zinek.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Kreatin' }));
+    await waitFor(async () => expect((await settings.get()).vitamins).toEqual(['zinek', 'Omega 3']));
+    await waitFor(() => expect(screen.queryByText('Already listed as zinek.')).toBeNull());
+  });
+
   test('renaming zinek to "Zinek" (same key) is allowed', async () => {
     const { settings } = await vitamins(['zinek', 'Omega 3']);
     await rename('zinek', 'Zinek');

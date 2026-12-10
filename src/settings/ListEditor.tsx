@@ -197,6 +197,12 @@ export function VitaminsEditor() {
   const put = (fn: (now: string[]) => string[]) => save((s) => ({ vitamins: fn(s.vitamins) }));
   // Ticks are kept by a key made from the name: a name that would share another vitamin's key is refused.
   const [clash, setClash] = useState<string | null>(null);
+  // Any change to the list (here or on the other device) makes an earlier refusal old news.
+  const [seenList, setSeenList] = useState(list);
+  if (list.join('\n') !== seenList.join('\n')) {
+    setSeenList(list);
+    setClash(null);
+  }
   const allowed = (name: string, self?: string) => {
     const other = sameVitaminAs(name, list, self);
     setClash(other === undefined ? null : `Already listed as ${other}.`);

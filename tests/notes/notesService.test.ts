@@ -55,17 +55,18 @@ describe('notesService', () => {
     expect(parseNote((await store.get('C'))!.content).type).toBe('note');
   });
 
-  it('a pending retried save of a note deleted meanwhile is dropped, not re-created as a new note', async () => {
+  it('a retried save: a note deleted on this device stays deleted; one deleted by sync comes back with the text', async () => {
     const { svc, store } = setup();
     const a = await svc.createNote();
     const b = uploaded(await svc.createNote());
     await store.put(b);
     svc.keepSaving(a.localId, 'typed in a', '');
     svc.keepSaving(b.localId, 'typed in b', '');
-    await svc.deleteFile(a.localId); // deleted in Kompas: its retry is cancelled
-    await store.put({ ...(await store.get(b.localId))!, deleted: true }); // deleted by sync: skipped when the retry comes
+    await svc.deleteFile(a.localId); // deleted here: its retry is cancelled
+    await store.put({ ...(await store.get(b.localId))!, deleted: true }); // deleted by sync: typed text wins, as in the editor
     await new Promise((r) => setTimeout(r, 1300));
-    expect((await store.getAll()).filter((r) => !r.deleted)).toEqual([]);
+    const live = (await store.getAll()).filter((r) => !r.deleted);
+    expect(live.map((r) => parseNote(r.content).body)).toEqual(['typed in b']);
   });
 
   it('archive hides an idea from the list as a field; unarchive brings it back', async () => {
