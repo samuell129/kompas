@@ -21,7 +21,7 @@ everything about events is covered by automated tests with a fake helper instead
 | Today | — | agenda "2 events · 1 open task", all-day first, timeline of timed events and tasks, a task made into an event not listed, now line on today only; the verse fetched once, saved to the day, never over a typed verse, not on other days, quiet when offline, does not start the day |
 | Home | "No verse yet today"; day labels with holiday names ("Thursday 24 December, Štědrý den") | event mark on days with events; holidays red |
 | Task | — | Make event: planned time + duration (one hour without one, past midnight ends next day), all day without a time, title and description copied, `eventId` + `eventCalendar` saved, "Event created" / Open event, "Plan a day first", offline disabled, later task changes don't touch the event |
-| Settings | "The calendar helper is not set up yet." | Calendar section: Connected, show/hide calendars, areas, new-events calendar, "Show my drive id" |
+| Settings | "The calendar helper is not set up yet." | Calendar section: Connected, show/hide calendars, areas, new-events calendar, the Kompas id and Copy, shown while the helper is not set up ("The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):") |
 
 Found and fixed on the way (each with a test that failed first):
 - On the web every month day was a `<button>` holding the "+" `<button>`, which is invalid HTML (React
@@ -52,22 +52,6 @@ Use test events and tasks for these, and delete them afterwards.
 7. **Risk 3:** 8 days after setup, events still load (the Google approval lasted).
 8. **Risk 4:** the verse still arrives (bible.com still answers the helper).
 
-## A friend's check (second account, spec 2026-12-10 "Kompas for friends")
-
-Use a second Microsoft account (a friend, or a test account) on the web app, with the helper deployed.
-
-9. **Not on the list:** Settings → Calendar says "You are not on this Kompas yet" with the id and Copy;
-   Calendar shows no events.
-10. **Added:** the owner adds that id and a name in People → the friend sees **Connect Google Calendar**.
-11. **Connect:** approve in the browser (Google warns it is unverified: Advanced → Go to Kompas) → press
-    **Done** → "Connected" and the friend's own calendars appear (can take a minute).
-12. **Own events only:** the friend sees their own events, never the owner's, and the owner never sees
-    the friend's.
-13. **Removed:** the owner presses Remove → the friend's next request says "You are not on this Kompas
-    yet" and the app's access is gone at myaccount.google.com/permissions.
-14. **Disconnect:** a connected person presses **Disconnect Google Calendar** → back to **Connect Google
-    Calendar**, events no longer load.
-
 ## iCal calendars (spec 2026-12-10)
 
 Needs the helper redeployed with the `/ical` route (`helper/src/ical.ts`) first.
@@ -79,3 +63,19 @@ Needs the helper redeployed with the `/ical` route (`helper/src/ical.ts`) first.
     says "From an iCal calendar — read only".
 11. Switch it off → its events leave; give it an area → the area filter follows it; Remove → it asks, then it is gone.
 12. Paste a web page address (not a calendar) → "That address is not an iCal calendar", nothing added.
+
+## A friend's check (second account, spec 2026-12-10 "Kompas for friends")
+
+Use a second Microsoft account (a friend, or a test account) on the web app, with the helper deployed.
+
+13. **Not on the list:** Settings → Calendar says "You are not on this Kompas yet" with the id and Copy;
+   Calendar shows no events.
+14. **Added:** the owner adds that id and a name in People → the friend sees **Connect Google Calendar**.
+15. **Connect:** approve in the browser (Google warns it is unverified: Advanced → Go to Kompas) → press
+    **Done** → "Connected" and the friend's own calendars appear (can take a minute).
+16. **Own events only:** the friend sees their own events, never the owner's, and the owner never sees
+    the friend's.
+17. **Removed:** the owner presses Remove → the friend's next request says "You are not on this Kompas
+    yet" and the app's access is gone at myaccount.google.com/permissions.
+18. **Disconnect:** a connected person presses **Disconnect Google Calendar** → back to **Connect Google
+    Calendar**, events no longer load.

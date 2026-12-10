@@ -20,11 +20,23 @@ PowerShell blocks scripts here, so type `npx.cmd` where the steps say `npx`.
 
    A browser opens. Allow access. PowerShell says **Successfully logged in**.
 
-## 2. Put the helper online
+## 2. A place for the approvals, then put the helper online
+
+The helper keeps each person's encrypted Google approval in a small store (a KV namespace). Make it
+first, in the `helper` folder:
+
+```powershell
+npx.cmd wrangler@4 kv namespace create KOMPAS
+```
+
+It prints an `id`. Open `helper/wrangler.toml` and replace `PASTE-THE-ID-HERE` with it. The id is not a
+secret. Then deploy:
 
 ```powershell
 npx.cmd wrangler@4 deploy
 ```
+
+If you already deployed before this step existed, do the KV part now, then deploy again.
 
 At the end it prints an address like `https://kompas-helper.<your-name>.workers.dev`.
 **Tell Claude this address.** It goes into `src/config.ts` as `HELPER_URL`. Call it *the helper address* below.
@@ -67,18 +79,7 @@ npx.cmd wrangler@4 secret put GOOGLE_CLIENT_SECRET
 
 Paste the Client secret. Each command says **Success! Uploaded secret**.
 
-## 5. A place for the approvals (KV namespace)
-
-The helper keeps each person's encrypted Google approval in a small store. In the `helper` folder:
-
-```powershell
-npx.cmd wrangler@4 kv namespace create KOMPAS
-```
-
-It prints an `id`. Open `helper/wrangler.toml` and replace `PASTE-THE-ID-HERE` with it. The id is not a
-secret.
-
-## 6. Two secrets: TOKEN_KEY and OWNER_DRIVE_ID
+## 5. Two secrets: TOKEN_KEY and OWNER_DRIVE_ID
 
 1. **TOKEN_KEY** locks the stored approvals. Make it in your own terminal:
 
@@ -99,10 +100,9 @@ secret.
 
    Paste the id.
 
-## 7. Deploy again, then connect Google
+## 6. Deploy again, then connect Google
 
-The order is: KV namespace, `wrangler.toml` id, secrets `TOKEN_KEY` and `OWNER_DRIVE_ID`, deploy. So
-deploy again now, because the helper needs the KV namespace:
+Deploy again so the helper picks up the KV namespace and secrets:
 
 ```powershell
 npx.cmd wrangler@4 deploy
@@ -112,7 +112,7 @@ Then in Kompas: **Settings → Calendar → Connect Google Calendar**. Approve i
 **Google hasn't verified this app**. Choose **Advanced → Go to Kompas (unsafe)** and allow both
 permissions. Back in Kompas, press **Done**.
 
-## 8. Check
+## 7. Check
 
 **Settings → Calendar** says **Connected** and lists your Google calendars (they can take a minute to
 appear). Open **Calendar**: your events are there. As the owner you also see **People**.
@@ -137,6 +137,6 @@ Friends use the web app. Their notes stay in their own OneDrive.
 - **"You are not on this Kompas yet"** means the owner has not added your id. Send the id shown there to
   the owner, who adds it in **People**.
 - **"Not your account"** means a different Microsoft account is signed in to Kompas than the one that was
-  added (for the owner, the one in step 6).
+  added (for the owner, the one in step 5).
 - The verse of the day comes from bible.com. If it stops arriving, bible.com may be refusing the helper;
   the rest still works.
