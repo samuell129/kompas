@@ -1,0 +1,94 @@
+// Settings → Calendar → People (owner only): who may use this Kompas helper, and inviting or removing them.
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useEventsActions } from '../calendar/EventsProvider';
+import type { HelperMember } from '../calendar/helperClient';
+import { Button, TextField } from '../ui/controls';
+import { confirmAction } from '../ui/confirm';
+import { useTheme } from '../ui/useTheme';
+
+const UNREACHABLE = "Couldn't reach the helper.";
+
+export function PeopleSection() {
+  const t = useTheme();
+  const { client } = useEventsActions();
+  const [people, setPeople] = useState<HelperMember[]>([]);
+  const [driveId, setDriveId] = useState('');
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setPeople(await client!.members());
+    } catch {
+      setProblem(UNREACHABLE);
+    }
+  }, [client]);
+  useEffect(() => {
+    let live = true;
+    client!.members().then(
+      (list) => live && setPeople(list),
+      () => live && setProblem(UNREACHABLE),
+    );
+    return () => {
+      live = false;
+    };
+  }, [client]);
+
+  const add = async () => {
+    setProblem(null);
+    if (!driveId.trim() || !name.trim()) return setProblem('Fill in both the id and the name.');
+    setBusy(true);
+    try {
+      await client!.addMember(driveId.trim(), name.trim());
+      setDriveId('');
+      setName('');
+      await load();
+    } catch {
+      setProblem(UNREACHABLE);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = (m: HelperMember) =>
+    confirmAction(`Remove ${m.name}?`, 'They lose access to this Kompas and their Google approval is deleted.', 'Remove', () => {
+      setProblem(null);
+      client!.removeMember(m.driveId).then(load, () => setProblem(UNREACHABLE));
+    });
+
+  return (
+    <View style={{ gap: t.space.md }}>
+      <Text accessibilityRole="header" style={[t.type.small, { color: t.mute }]}>
+        People
+      </Text>
+      {people.map((m) => (
+        <View key={m.driveId} style={styles.row}>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: t.ink }}>{m.owner ? 'You' : m.name}</Text>
+            <Text style={[t.type.small, { color: t.mute }]}>{m.googleConnected ? 'Google connected' : 'Google not connected'}</Text>
+          </View>
+          {!m.owner && <Button label="Remove" accessibilityLabel={`Remove ${m.name}`} variant="secondary" onPress={() => remove(m)} />}
+        </View>
+      ))}
+      <TextField
+        accessibilityLabel="Kompas id"
+        placeholder="Kompas id"
+        value={driveId}
+        onChangeText={setDriveId}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <View style={styles.row}>
+        <TextField accessibilityLabel="Name" placeholder="Name" value={name} onChangeText={setName} containerStyle={{ flex: 1 }} />
+        <Button label="Add" accessibilityLabel="Add person" onPress={() => void add()} disabled={busy} />
+      </View>
+      {problem && <Text style={{ color: t.danger }}>{problem}</Text>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

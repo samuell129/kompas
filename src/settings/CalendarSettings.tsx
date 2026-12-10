@@ -2,13 +2,14 @@
 // and their area, and the calendar new events go to. The choices are shared settings (both devices).
 // Below them, iCal calendars added by their address (spec 2026-12-10), read only.
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCalendarList, useEventsActions, useIcalStatus, useMonthEvents } from '../calendar/EventsProvider';
 import { HelperError } from '../calendar/helperClient';
 import { icalName } from '../calendar/ical';
 import { useSettings } from '../notes/NotesContext';
 import { Button, Chip, TextField } from '../ui/controls';
+import { PeopleSection } from './PeopleSection';
 import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
@@ -25,10 +26,13 @@ export function CalendarSettings() {
   const shared = useSharedSettings();
   const [month] = useState(thisMonth);
   const { status } = useMonthEvents([month]); // loads the calendar list too
-  const { client } = useEventsActions();
+  const { client, refresh } = useEventsActions();
   const calendars = useCalendarList();
   const [driveId, setDriveId] = useState<string | null>(null);
   const [driveError, setDriveError] = useState<string | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
+  const [waiting, setWaiting] = useState(false); // Connect opened the browser; Done not pressed yet
+  const [tried, setTried] = useState(false); // Done was pressed
   const [error, setError] = useState<string | null>(null);
 
   const save = (patch: Parameters<typeof settings.update>[0]) =>
@@ -43,14 +47,59 @@ export function CalendarSettings() {
 
   const newEventsTo = shared.newEventCalendar || calendars.find((c) => c.primary)?.id || '';
 
-  const showDriveId = async () => {
-    setDriveError(null);
+  const showId = status === 'not-set-up' || status === 'not-member';
+  useEffect(() => {
+    if (!client || !showId) return;
+    let live = true;
+    client.whoami().then(
+      (w) => live && setDriveId(w.driveId),
+      () => live && setDriveError("Couldn't reach the helper."),
+    );
+    return () => {
+      live = false;
+    };
+  }, [client, showId]);
+
+  const knowsOwner = status === 'live' || status === 'google-not-connected' || status === 'google-auth';
+  useEffect(() => {
+    if (!client || !knowsOwner) return;
+    let live = true;
+    client.whoami().then(
+      (w) => live && setIsOwner(w.role === 'owner'),
+      () => live && setIsOwner(false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [client, knowsOwner]);
+
+  const connect = async () => {
+    setError(null);
     try {
-      setDriveId((await client!.whoami()).driveId);
+      await Linking.openURL(await client!.connectGoogle());
+      setWaiting(true);
+      setTried(false);
     } catch {
-      setDriveError('The helper did not answer. OWNER_DRIVE_ID may be set already.');
+      setError("Couldn't reach the helper.");
     }
   };
+  const done = async () => {
+    await refresh([month]);
+    setTried(true);
+  };
+  const disconnect = () =>
+    confirmAction(
+      'Disconnect Google Calendar?',
+      'Kompas stops showing your Google events. Your calendar itself does not change.',
+      'Disconnect',
+      () =>
+        void client!.disconnectGoogle().then(
+          () => refresh([month]),
+          () => setError("Couldn't reach the helper."),
+        ),
+    );
+
+  const connectButton = <Button label="Connect Google Calendar" onPress={() => void connect()} />;
 
   const guide = <Button label="How to set it up" variant="secondary" onPress={() => void Linking.openURL(SETUP_GUIDE_URL)} />;
 
@@ -66,7 +115,13 @@ export function CalendarSettings() {
           {guide}
         </>
       )}
-      {client && status === 'live' && <Text style={{ color: t.ink }}>Connected</Text>}
+      {client && status === 'live' && (
+        <>
+          <Text style={{ color: t.ink }}>Connected</Text>
+          {waiting && tried && <Text style={{ color: t.mute }}>Connected — calendars may take a minute to appear</Text>}
+          <Button label="Disconnect Google Calendar" variant="secondary" onPress={disconnect} />
+        </>
+      )}
       {client && status === 'loading' && <Text style={{ color: t.mute }}>Connecting…</Text>}
       {client && status === 'offline' && <Text style={{ color: t.mute }}>Offline: the helper can not be reached.</Text>}
       {client && status === 'signed-out' && <Text style={{ color: t.mute }}>Sign in with Microsoft first.</Text>}
@@ -74,18 +129,28 @@ export function CalendarSettings() {
       {client && status === 'google-auth' && (
         <>
           <Text style={{ color: t.danger }}>Google access needs renewing.</Text>
-          <Text style={{ color: t.mute }}>Do step 5 of the setup guide again.</Text>
-          {guide}
+          {connectButton}
         </>
       )}
-      {client && (status === 'not-set-up' || status === 'not-member') && (
+      {client && status === 'google-not-connected' && (
+        <>
+          {connectButton}
+          {waiting && (
+            <>
+              <Text style={{ color: t.mute }}>Approve in the browser, then come back.</Text>
+              <Button label="Done" variant="secondary" onPress={() => void done()} />
+              {tried && <Text style={{ color: t.mute }}>Not connected yet.</Text>}
+            </>
+          )}
+        </>
+      )}
+      {client && showId && (
         <>
           <Text style={{ color: t.mute }}>
             {status === 'not-member'
-              ? 'Not your account: this Microsoft account is not the one the helper was set up for.'
-              : 'The helper does not know your OneDrive yet (setup guide, step 6).'}
+              ? 'You are not on this Kompas yet. Send this id to the person who invited you:'
+              : 'The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):'}
           </Text>
-          <Button label="Show my drive id" variant="secondary" onPress={() => void showDriveId()} />
           {driveId && (
             <View style={styles.row}>
               <Text selectable style={{ color: t.ink, flexShrink: 1 }}>
@@ -93,13 +158,14 @@ export function CalendarSettings() {
               </Text>
               <Button
                 label="Copy"
-                accessibilityLabel="Copy drive id"
+                accessibilityLabel="Copy Kompas id"
                 variant="secondary"
                 onPress={() => void Clipboard.setStringAsync(driveId)}
               />
             </View>
           )}
           {driveError && <Text style={{ color: t.danger }}>{driveError}</Text>}
+          {status === 'not-set-up' && guide}
         </>
       )}
 
@@ -142,6 +208,7 @@ export function CalendarSettings() {
           </View>
         </View>
       )}
+      {client && isOwner && knowsOwner && <PeopleSection />}
       {client && <IcalSection save={save} />}
       {error && <Text style={{ color: t.danger }}>{error}</Text>}
     </GlassCard>

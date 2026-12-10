@@ -24,8 +24,8 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     verse: jest.fn(),
     whoami: jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'owner' as const })),
     connectGoogle: jest.fn(),
-    disconnectGoogle: jest.fn(),
-    members: jest.fn(),
+    disconnectGoogle: jest.fn(async () => undefined),
+    members: jest.fn(async () => []),
     addMember: jest.fn(),
     removeMember: jest.fn(),
     ical: jest.fn(async () => FAMILY),
@@ -76,17 +76,69 @@ test('New events go to: picks a calendar', async () => {
   expect(screen.getByRole('button', { name: 'New events go to Work stuff', selected: true })).toBeTruthy();
 });
 
-test('Show my drive id shows the id from the helper', async () => {
-  await open(fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('not-set-up'))) }));
-  await fireEvent.press(await screen.findByRole('button', { name: 'Show my drive id' }));
+const rejecting = (kind: ConstructorParameters<typeof HelperError>[0]) => jest.fn(async () => Promise.reject(new HelperError(kind)));
+
+test('not set up with a helper: shows the guide and the Kompas id from whoami', async () => {
+  await open(fakeClient({ calendars: rejecting('not-set-up') }));
+  expect(await screen.findByText('The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):')).toBeTruthy();
   expect(await screen.findByText('DRIVE-123')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Copy drive id' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Copy Kompas id' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'How to set it up' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Show my drive id' })).toBeNull();
 });
 
-test('google-auth: says Google access needs renewing and how', async () => {
-  await open(fakeClient({ calendars: jest.fn(async () => Promise.reject(new HelperError('google-auth'))) }));
-  expect(await screen.findByText('Google access needs renewing.')).toBeTruthy();
-  expect(screen.getByText('Do step 5 of the setup guide again.')).toBeTruthy();
+test('not set up: whoami failing says the helper can not be reached', async () => {
+  await open(fakeClient({ calendars: rejecting('not-set-up'), whoami: jest.fn(async () => Promise.reject(new HelperError('offline'))) }));
+  expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+});
+
+test('not on the list: says so, shows the id and a Copy button', async () => {
+  await open(fakeClient({ calendars: rejecting('not-member') }));
+  expect(await screen.findByText('You are not on this Kompas yet. Send this id to the person who invited you:')).toBeTruthy();
+  expect(await screen.findByText('DRIVE-123')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Copy Kompas id' })).toBeTruthy();
+});
+
+describe('Google connection', () => {
+  beforeEach(() => (confirmAction as jest.Mock).mockReset());
+
+  test('google-not-connected: Connect opens the address, then Done reloads the calendars', async () => {
+    const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calendars = jest.fn().mockRejectedValueOnce(new HelperError('google-not-connected'));
+    calendars.mockResolvedValue([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
+    const client = fakeClient({ calendars, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') });
+    await open(client);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith('https://accounts.example/auth'));
+    expect(client.connectGoogle).toHaveBeenCalled();
+    expect(await screen.findByText('Approve in the browser, then come back.')).toBeTruthy();
+    expect(calendars).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Connected — calendars may take a minute to appear')).toBeTruthy();
+    expect(calendars).toHaveBeenCalledTimes(2);
+  });
+
+  test('google-auth: says access needs renewing and offers Connect again', async () => {
+    await open(fakeClient({ calendars: rejecting('google-auth') }));
+    expect(await screen.findByText('Google access needs renewing.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
+    expect(screen.queryByText('Do step 5 of the setup guide again.')).toBeNull();
+  });
+
+  test('live: Disconnect asks first; confirming disconnects', async () => {
+    const client = fakeClient();
+    await open(client);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Disconnect Google Calendar' }));
+    expect(confirmAction).toHaveBeenCalledWith(
+      'Disconnect Google Calendar?',
+      'Kompas stops showing your Google events. Your calendar itself does not change.',
+      'Disconnect',
+      expect.any(Function),
+    );
+    expect(client.disconnectGoogle).not.toHaveBeenCalled();
+    (confirmAction as jest.Mock).mock.calls[0][3]();
+    await waitFor(() => expect(client.disconnectGoogle).toHaveBeenCalled());
+  });
 });
 
 describe('iCal calendars', () => {
