@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache, writeMonth } from '../../src/calendar/eventCache';
 import {
@@ -289,4 +289,31 @@ describe('iCal calendars', () => {
     await waitFor(() => expect(probe()).toMatchObject({ status: 'offline', loadedAt: 1000, ical: { a: 'failed' } }));
     expect(probe().ids).toEqual(['old-g', 'old-i']);
   });
+});
+
+test('on the web, a full localStorage does not stop events loading (they are just not cached)', async () => {
+  const os = Platform.OS;
+  const had = Object.prototype.hasOwnProperty.call(globalThis, 'localStorage');
+  const kept = (globalThis as { localStorage?: unknown }).localStorage;
+  const full = {
+    getItem: () => null,
+    setItem: jest.fn(() => {
+      throw Object.assign(new Error('The quota has been exceeded.'), { name: 'QuotaExceededError' });
+    }),
+    removeItem: () => undefined,
+  };
+  Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+  Object.defineProperty(globalThis, 'localStorage', { value: full, configurable: true, writable: true });
+  try {
+    const feed =
+      'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:p@x\r\nDTSTAMP:20261201T000000Z\r\nSUMMARY:Picnic\r\nDTSTART:20261210T120000\r\nDTEND:20261210T130000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n';
+    const ical = [{ id: 'f', url: 'https://x.example/a.ics', name: 'Family', color: '#E8590C', show: true }];
+    await show(fakeClient({ ical: jest.fn(async () => feed) }), { ical });
+    await waitFor(() => expect(probe()).toMatchObject({ ids: ['e1', 'e2', 'p@x'], status: 'live' }));
+    expect(full.setItem).toHaveBeenCalled();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    if (had) Object.defineProperty(globalThis, 'localStorage', { value: kept, configurable: true, writable: true });
+    else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
 });
