@@ -18,6 +18,7 @@ import { HabitRing } from '../ui/HabitRing';
 import { HabitRows, TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/appearance';
 import { DayTimeline } from '../calendar/DayTimeline';
+import { useVerseOfTheDay } from '../calendar/useVerse';
 import { monthsCovering, useEventsActions, useMonthEvents } from '../calendar/EventsProvider';
 import { dayItems, type DayItem } from '../calendar/layout';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -138,7 +139,8 @@ export function HabitsCard({ dateKey, fields, habits, isToday }: DayProps & { ha
   );
 }
 
-export function VerseCard({ fields, writer }: DayProps) {
+export function VerseCard({ dateKey, fields, writer }: DayProps) {
+  useVerseOfTheDay(dateKey, dateKey === dayKey(useNow(60_000)));
   return (
     <Card title="Verse of the day">
       <DayText field="verse" label="Verse of the day" placeholder="Paste today’s verse and its reference" fields={fields} writer={writer} />

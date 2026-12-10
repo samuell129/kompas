@@ -1,5 +1,6 @@
 // Home's cards after the calendar (spec 8.2): Habits, Ongoing, God, Areas and Collections.
 // Links into later stages go to /later, which says which stage brings them.
+import { useVerseOfTheDay } from '../calendar/useVerse';
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -27,7 +28,9 @@ const inArea = (e: IndexEntry, area: string) => String(e.fields.area ?? '').toLo
 
 function Chevron() {
   const t = useTheme();
-  return <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as never} tintColor={t.mute} size={14} />;
+  return (
+    <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as never} tintColor={t.mute} size={14} />
+  );
 }
 
 function Tile({ picture, size = 44 }: { picture: string; size?: number }) {
@@ -42,7 +45,8 @@ function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title:
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, pressed && { opacity: 0.6 }]}
+    >
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]} numberOfLines={1}>
@@ -84,7 +88,12 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   return (
     <Card title="Ongoing" foldKey="home.ongoing">
       <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
-      <LinkRow icon={<Tile picture="PROJECTS.svg" />} title="Projects" line={onHold ? `${projects} active · ${onHold} on hold` : `${projects} active`} onPress={() => onOpen('/projects' as Href)} />
+      <LinkRow
+        icon={<Tile picture="PROJECTS.svg" />}
+        title="Projects"
+        line={onHold ? `${projects} active · ${onHold} on hold` : `${projects} active`}
+        onPress={() => onOpen('/projects' as Href)}
+      />
       <LinkRow
         icon={
           <Surface style={styles.symbolTile}>
@@ -108,6 +117,7 @@ const GOD_TILES = [
 
 export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: boolean; onOpen: Open }) {
   const t = useTheme();
+  useVerseOfTheDay(todayKey, true);
   const verse = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields.verse);
   const text = typeof verse === 'string' ? verse.trim() : '';
   return (
@@ -119,7 +129,8 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
             accessibilityRole="button"
             accessibilityLabel={g.name}
             onPress={() => onOpen(later(g.name, 6))}
-            style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}
+          >
             <Surface style={[styles.godTile, { gap: t.space.sm }]}>
               <Tile picture={g.picture} size={22} />
               <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{g.name}</Text>
@@ -129,7 +140,7 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
       </View>
       <View style={[styles.divider, { backgroundColor: t.line, marginVertical: t.space.md }]} />
       <Text style={[t.type.small, { color: t.mute, marginBottom: 4 }]}>Verse of the day</Text>
-      <Text style={[t.type.body, { color: text ? t.ink : t.mute }]}>{text || 'Verse of the day arrives in stage 3.'}</Text>
+      <Text style={[t.type.body, { color: text ? t.ink : t.mute }]}>{text || 'No verse yet today'}</Text>
     </Card>
   );
 }
@@ -175,7 +186,8 @@ export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open 
             accessibilityRole="button"
             accessibilityLabel={c.name}
             onPress={() => onOpen(later(c.name, COLLECTION_STAGE[c.id] ?? 7))}
-            style={({ pressed }) => [styles.collection, { width: wide ? '12.5%' : '25%' }, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [styles.collection, { width: wide ? '12.5%' : '25%' }, pressed && { opacity: 0.6 }]}
+          >
             <Tile picture={c.picture} size={wide ? 64 : 56} />
             <Text style={[styles.collectionName, { color: t.ink }]} numberOfLines={2}>
               {c.name}
