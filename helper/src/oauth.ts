@@ -3,7 +3,7 @@
 // encrypted in KV. The refresh token is never shown, logged or sent to Kompas.
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
-import { createStore } from './store';
+import { createStore, normalizeDrive } from './store';
 
 const SCOPES = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -66,6 +66,11 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
   const granted = (body.scope ?? '').split(' ');
   if (!SCOPES.every((s) => granted.includes(s))) return page(NO_SCOPE, 400);
 
+  // Removed from the list while Google was asking: drop the new approval instead of keeping it unseen.
+  if (drive !== normalizeDrive(OWNER_DRIVE_ID) && !(await store.member(drive))) {
+    await revokeGoogle(fetchFn, body.refresh_token);
+    return page(EXPIRED, 400);
+  }
   await store.setGoogleToken(drive, body.refresh_token);
   return page(DONE);
 }

@@ -88,6 +88,27 @@ test('callback stores the approval for the member, never shows it, and works onc
   expect(tokenCalls(f)).toHaveLength(1);
 });
 
+test('callback for a member removed meanwhile revokes the new approval, stores nothing, and says expired', async () => {
+  const env = newEnv();
+  const { f, get, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`), (u) => (u === REVOKE_URL ? { body: {} } : undefined));
+  await store(env).removeMember('d2');
+  const res = await get(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`);
+  expect(res.status).toBe(400);
+  expect(await res.text()).toContain('<h1>This link has expired</h1>');
+  expect(await store(env).googleToken('d2')).toBeNull();
+  const revoke = f.calls.find((c) => c.url === REVOKE_URL)!;
+  expect(new URLSearchParams(revoke.body).get('token')).toBe('R2');
+});
+
+test('callback for the owner stores the approval (OWNER_DRIVE_ID in any case)', async () => {
+  const env = { ...newEnv(), OWNER_DRIVE_ID: ' D1 ' };
+  const { get, post } = setup(env, tokenReply(`${EVENTS} ${LIST}`));
+  const { url } = (await (await post('/google/connect', 'd1')).json()) as { url: string };
+  const res = await get(`/oauth/callback?code=CODE&state=${new URL(url).searchParams.get('state')}`);
+  expect(res.status).toBe(200);
+  expect(await store(env).googleToken('d1')).toBe('R2');
+});
+
 test('callback with only one scope stores nothing', async () => {
   const env = newEnv();
   const { get, url } = await started(env, tokenReply(EVENTS));
