@@ -75,32 +75,8 @@ test('an untick on one device merges: base has habit-workout, local deletes it, 
   expect(parseNote(m.content).extra).toEqual({ 'habit-bible': true });
 });
 
-describe('vitamin keys that would be shared', () => {
-  const list = ['Vitamin D', 'Zinek', 'Železo', 'zinek', 'Zelezo', '💊', '🐟'];
-  const keys = list.map((v) => vitaminKey(v, list));
-
-  test('a vitamin that shares its key with no other keeps the key it always had', () => {
-    expect(vitaminKey('Vitamin D', list)).toBe('vitamin-vitamin-d');
-    expect(vitaminKey('Omega 3', ['Omega 3', 'Zinek'])).toBe('vitamin-omega-3');
-    expect(vitaminKey('Železo', ['Železo'])).toBe('vitamin-zelezo');
-  });
-
-  test('names differing only by case or accent get keys of their own; one of them keeps the old key', () => {
-    expect(new Set(keys).size).toBe(list.length);
-    expect(vitaminKey('Zinek', list)).toBe('vitamin-zinek'); // the first by name keeps it
-    expect(vitaminKey('zinek', list)).toMatch(/^vitamin-zinek-[a-z0-9]+$/);
-    expect(vitaminKey('Zelezo', list)).toBe('vitamin-zelezo');
-    expect(vitaminKey('Železo', list)).toMatch(/^vitamin-zelezo-[a-z0-9]+$/);
-  });
-
-  test('the keys do not depend on the order of the list (moving a vitamin keeps its ticks)', () => {
-    const moved = [...list].reverse();
-    expect(list.map((v) => vitaminKey(v, moved))).toEqual(keys);
-  });
-
-  test('an all-emoji name gets a key of its own, not "vitamin-"', () => {
-    expect(vitaminKey('💊', list)).toMatch(/^vitamin-[a-z0-9]+$/);
-    expect(vitaminKey('💊', list)).not.toBe(vitaminKey('🐟', list));
-    expect(vitaminKey('💊', ['💊'])).toBe(vitaminKey('💊', list));
-  });
+test('a vitamin key is "vitamin-" + its slug, whatever else is listed; an emoji-only name keeps "vitamin-"', () => {
+  expect(vitaminKey('zinek')).toBe('vitamin-zinek');
+  expect(vitaminKey('Zinek')).toBe('vitamin-zinek');
+  expect(vitaminKey('💊')).toBe('vitamin-');
 });

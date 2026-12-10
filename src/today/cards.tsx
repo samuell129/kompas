@@ -275,7 +275,7 @@ export function HabitCard({ fields, writer, habit }: DayProps & { habit: Habit }
 
 export function VitaminsCard({ fields, writer, habit, vitamins }: DayProps & { habit: Habit | undefined; vitamins: string[] }) {
   const t = useTheme();
-  const taken = vitamins.filter((v) => fields?.[vitaminKey(v, vitamins)] === true).length;
+  const taken = vitamins.filter((v) => fields?.[vitaminKey(v)] === true).length;
   return (
     <Card
       title="Vitamins"
@@ -291,14 +291,14 @@ export function VitaminsCard({ fields, writer, habit, vitamins }: DayProps & { h
       ) : (
         <View style={styles.vitamins}>
           {vitamins.map((v) => {
-            const checked = fields?.[vitaminKey(v, vitamins)] === true;
+            const checked = fields?.[vitaminKey(v)] === true;
             return (
               <Pressable
                 key={v}
                 accessibilityRole="checkbox"
                 accessibilityLabel={v}
                 accessibilityState={{ checked }}
-                onPress={() => writer.set(vitaminKey(v, vitamins), !checked)}
+                onPress={() => writer.set(vitaminKey(v), !checked)}
                 style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, pressed && { opacity: 0.6 }]}
               >
                 <TickCircle color={habit?.color ?? t.fill} checked={checked} size={20} />

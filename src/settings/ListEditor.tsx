@@ -4,7 +4,7 @@
 // saves when the field loses focus.
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { slug, uniqueId } from '../days/dayFields';
+import { sameVitaminAs, slug, uniqueId } from '../days/dayFields';
 import { newUlid } from '../model/note';
 import { useSettings } from '../notes/NotesContext';
 import { Button, TextField } from '../ui/controls';
@@ -39,7 +39,8 @@ export function EditText({
   value: string;
   label: string;
   placeholder?: string;
-  onSave: (text: string) => void;
+  /** Returning false refuses the text: the box goes back to the saved value. */
+  onSave: (text: string) => boolean | void;
   style?: object;
   multiline?: boolean;
 }) {
@@ -52,8 +53,8 @@ export function EditText({
   }
   const commit = () => {
     const next = text.trim();
-    if (next && next !== value) onSave(next);
-    else setText(value); // an emptied box goes back: removing is its own button
+    if (next && next !== value && onSave(next) !== false) return;
+    setText(value); // an emptied box goes back: removing is its own button
   };
   return (
     <TextField
@@ -114,13 +115,13 @@ export function EditorCard({ title, hint, error, children }: { title: string; hi
   );
 }
 
-/** Text entry plus an Add button; clears after adding. */
-export function AddRow({ label, button, onAdd }: { label: string; button: string; onAdd: (text: string) => void }) {
+/** Text entry plus an Add button; clears after adding (onAdd returning false keeps the text). */
+export function AddRow({ label, button, onAdd }: { label: string; button: string; onAdd: (text: string) => boolean | void }) {
   const [text, setText] = useState('');
   const add = () => {
     const next = text.trim();
     if (!next) return;
-    onAdd(next);
+    if (onAdd(next) === false) return;
     setText('');
   };
   return (
@@ -194,15 +195,22 @@ export function VitaminsEditor() {
   const { vitamins: list } = useSharedSettings();
   const { save, error } = useSaveSettings();
   const put = (fn: (now: string[]) => string[]) => save((s) => ({ vitamins: fn(s.vitamins) }));
+  // Ticks are kept by a key made from the name: a name that would share another vitamin's key is refused.
+  const [clash, setClash] = useState<string | null>(null);
+  const allowed = (name: string, self?: string) => {
+    const other = sameVitaminAs(name, list, self);
+    setClash(other === undefined ? null : `Already listed as ${other}.`);
+    return other === undefined;
+  };
   return (
-    <EditorCard title="Vitamins" hint="Ticks are kept by name: a renamed vitamin starts with empty days." error={error}>
+    <EditorCard title="Vitamins" hint="Ticks are kept by name: a renamed vitamin starts with empty days." error={clash ?? error}>
       {list.map((v, i) => (
         <View key={`${v}-${i}`} style={styles.row}>
           <EditText
             value={v}
             label={`Vitamin ${v}`}
             style={{ flex: 1 }}
-            onSave={(text) => put((now) => (now.includes(text) ? now : now.map((x) => (x === v ? text : x))))}
+            onSave={(text) => allowed(text, v) && put((now) => (sameVitaminAs(text, now, v) ? now : now.map((x) => (x === v ? text : x))))}
           />
           <IconButton
             label={`Move ${v} up`}
@@ -219,7 +227,11 @@ export function VitaminsEditor() {
           <IconButton label={`Remove ${v}`} glyph="×" onPress={() => put((now) => now.filter((x) => x !== v))} />
         </View>
       ))}
-      <AddRow label="New vitamin" button="Add vitamin" onAdd={(text) => put((now) => (now.includes(text) ? now : [...now, text]))} />
+      <AddRow
+        label="New vitamin"
+        button="Add vitamin"
+        onAdd={(text) => allowed(text) && put((now) => (sameVitaminAs(text, now) ? now : [...now, text]))}
+      />
     </EditorCard>
   );
 }

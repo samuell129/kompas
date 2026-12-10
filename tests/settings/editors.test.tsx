@@ -6,6 +6,7 @@ import { createSettingsService } from '../../src/settings/sharedSettings';
 import { HabitsEditor } from '../../src/settings/HabitsEditor';
 import { JournalQuestionsEditor, VitaminsEditor } from '../../src/settings/ListEditor';
 import { HabitRows } from '../../src/ui/HabitRows';
+import { vitaminKey } from '../../src/days/dayFields';
 
 async function setup(children: React.ReactNode) {
   const store = createMemoryStore();
@@ -151,4 +152,51 @@ test('two quick vitamin removals both stay', async () => {
   await waitFor(async () =>
     expect((await settings.get()).vitamins).toEqual(['Vitamin D', 'Omega 3', 'Železo', 'Vitamin K', 'Ashwagandha', 'Kreatin', 'Magnesium']),
   );
+});
+
+describe('a vitamin name that matches another listed one is refused (ticks are kept by its key)', () => {
+  async function vitamins(list: string[]) {
+    const out = await setup(<VitaminsEditor />);
+    await out.settings.update({ vitamins: list });
+    await screen.findByLabelText(`Vitamin ${list[0]}`);
+    return out;
+  }
+  const add = async (name: string) => {
+    await fireEvent.changeText(screen.getByLabelText('New vitamin'), name);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add vitamin' }));
+  };
+  const rename = async (from: string, to: string) => {
+    const box = screen.getByLabelText(`Vitamin ${from}`);
+    await fireEvent.changeText(box, to);
+    await fireEvent(box, 'blur');
+  };
+
+  test('adding "Zinek" to zinek is refused; zinek keeps its key', async () => {
+    const { settings } = await vitamins(['zinek', 'Omega 3']);
+    await add('Zinek');
+    expect(await screen.findByText('Already listed as zinek.')).toBeTruthy();
+    expect((await settings.get()).vitamins).toEqual(['zinek', 'Omega 3']);
+    expect(vitaminKey('zinek')).toBe('vitamin-zinek');
+  });
+
+  test('renaming another vitamin to "ZINEK" is refused', async () => {
+    const { settings } = await vitamins(['zinek', 'Omega 3']);
+    await rename('Omega 3', 'ZINEK');
+    expect(await screen.findByText('Already listed as zinek.')).toBeTruthy();
+    expect((await settings.get()).vitamins).toEqual(['zinek', 'Omega 3']);
+  });
+
+  test('a second emoji-only name is refused', async () => {
+    const { settings } = await vitamins(['💊', 'Omega 3']);
+    await add('🐟');
+    expect(await screen.findByText('Already listed as 💊.')).toBeTruthy();
+    expect((await settings.get()).vitamins).toEqual(['💊', 'Omega 3']);
+  });
+
+  test('renaming zinek to "Zinek" (same key) is allowed', async () => {
+    const { settings } = await vitamins(['zinek', 'Omega 3']);
+    await rename('zinek', 'Zinek');
+    await waitFor(async () => expect((await settings.get()).vitamins).toEqual(['Zinek', 'Omega 3']));
+    expect(screen.queryByText(/Already listed/)).toBeNull();
+  });
 });
