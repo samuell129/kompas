@@ -66,8 +66,9 @@ export function createGoogleRoute() {
   async function accessToken(ctx: Ctx, env: Env): Promise<string> {
     const hit = ctx.access.get(ctx.driveId, ctx.now());
     if (hit) return hit;
-    const refresh = await ctx.store.googleToken(ctx.driveId);
-    if (!refresh) return notConnected(ctx);
+    const state = await ctx.store.googleTokenState(ctx.driveId);
+    if (typeof state !== 'object') return notConnected(ctx, state);
+    const refresh = state.token;
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new GoogleError('google-auth');
     let res: Response;
     try {
@@ -101,9 +102,12 @@ export function createGoogleRoute() {
     return body.access_token;
   }
 
-  /** No usable approval: a stored one that can not be read is deleted, so People says "Google not connected" too. */
-  async function notConnected(ctx: Ctx): Promise<never> {
-    await ctx.store.deleteGoogleToken(ctx.driveId);
+  /**
+   * No usable approval. Only one that exists but can not be read is deleted (so People says "Google not connected" too):
+   * a 'missing' read may be stale KV right after Connect, and deleting then would destroy the fresh approval.
+   */
+  async function notConnected(ctx: Ctx, state: 'missing' | 'unreadable'): Promise<never> {
+    if (state === 'unreadable') await ctx.store.deleteGoogleToken(ctx.driveId);
     throw new GoogleError('not-connected');
   }
 
@@ -122,7 +126,8 @@ export function createGoogleRoute() {
     if (res.status === 401) {
       ctx.access.forget(ctx.driveId);
       // Disconnected in another isolate, which could not forget this isolate's access token: not connected.
-      if ((await ctx.store.googleToken(ctx.driveId)) === null) return notConnected(ctx);
+      const state = await ctx.store.googleTokenState(ctx.driveId);
+      if (typeof state !== 'object') return notConnected(ctx, state);
       throw new GoogleError('google-auth');
     }
     if (res.status === 404 || res.status === 410) throw new GoogleError('gone');

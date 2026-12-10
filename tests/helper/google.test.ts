@@ -80,6 +80,37 @@ test('an undecryptable stored approval → 409 google-not-connected', async () =
   expect(env.KOMPAS.data.has('google:d1')).toBe(false); // People then says "Google not connected" too
 });
 
+test('a missing approval → 409 and nothing is deleted (a stale KV read must not destroy a fresh approval)', async () => {
+  const env = newEnv();
+  const del = jest.spyOn(env.KOMPAS, 'delete');
+  const res = await setup(env, calList).call('/calendars');
+  expect(res.status).toBe(409);
+  expect(del).not.toHaveBeenCalledWith('google:d1');
+});
+
+test('a 401 with the approval missing → 409 and nothing is deleted', async () => {
+  const env = await ownerEnv();
+  let revoked = false;
+  const { call } = setup(env, (url) => (revoked && url.includes('/calendarList') ? { status: 401 } : undefined), calList);
+  expect((await call('/calendars')).status).toBe(200);
+  env.KOMPAS.data.delete('google:d1');
+  revoked = true;
+  const del = jest.spyOn(env.KOMPAS, 'delete');
+  expect((await call('/calendars')).status).toBe(409);
+  expect(del).not.toHaveBeenCalledWith('google:d1');
+});
+
+test('a 401 with an unreadable approval → 409 and it is deleted', async () => {
+  const env = await ownerEnv();
+  let revoked = false;
+  const { call } = setup(env, (url) => (revoked && url.includes('/calendarList') ? { status: 401 } : undefined), calList);
+  expect((await call('/calendars')).status).toBe(200);
+  env.KOMPAS.data.set('google:d1', 'garbage');
+  revoked = true;
+  expect((await call('/calendars')).status).toBe(409);
+  expect(env.KOMPAS.data.has('google:d1')).toBe(false);
+});
+
 test('a 401 after Disconnect in another isolate (cached access token, approval gone) → 409 google-not-connected', async () => {
   const env = await ownerEnv();
   let revoked = false;

@@ -52,6 +52,14 @@ export function createStore(kv: Kv, tokenKey: string) {
     }
   }
 
+  /** A stored approval, or why there is none: 'missing' (maybe only a stale KV read) or 'unreadable'. */
+  async function googleTokenState(drive: string): Promise<{ token: string } | 'missing' | 'unreadable'> {
+    const stored = await kv.get(`google:${normalizeDrive(drive)}`);
+    if (!stored) return 'missing';
+    const token = await decrypt(stored);
+    return token === null ? 'unreadable' : { token };
+  }
+
   return {
     async member(drive: string): Promise<Member | null> {
       return parseMember(await kv.get(`member:${normalizeDrive(drive)}`));
@@ -76,9 +84,10 @@ export function createStore(kv: Kv, tokenKey: string) {
     async removeMember(drive: string): Promise<void> {
       await kv.delete(`member:${normalizeDrive(drive)}`);
     },
+    googleTokenState,
     async googleToken(drive: string): Promise<string | null> {
-      const stored = await kv.get(`google:${normalizeDrive(drive)}`);
-      return stored ? decrypt(stored) : null;
+      const state = await googleTokenState(drive);
+      return typeof state === 'object' ? state.token : null;
     },
     async setGoogleToken(drive: string, token: string): Promise<void> {
       await kv.put(`google:${normalizeDrive(drive)}`, await encrypt(token));

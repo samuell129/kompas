@@ -62,3 +62,13 @@ test('a connect state keeps the origin that started it', async () => {
   await store.putConnect('s2', 'd3', 'http://localhost:8081');
   expect(await store.takeConnect('s2')).toEqual({ drive: 'd3', origin: 'http://localhost:8081' });
 });
+
+test('googleTokenState tells a missing approval from an unreadable one', async () => {
+  const kv = fakeKv();
+  const store = createStore(kv, key(1));
+  expect(await store.googleTokenState('d1')).toBe('missing');
+  await store.setGoogleToken('d1', 'refresh-1');
+  expect(await store.googleTokenState('D1')).toEqual({ token: 'refresh-1' });
+  kv.data.set('google:d1', 'garbage');
+  expect(await store.googleTokenState('d1')).toBe('unreadable');
+});
