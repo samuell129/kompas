@@ -100,6 +100,18 @@ test('whoami saying the helper is not set up shows the not-set-up copy and the g
   expect(screen.queryByText('You are not on this Kompas yet. Send this id to the person who invited you:')).toBeNull();
 });
 
+test('after not-set-up (setUp false), a move to not-member asks whoami again and says not on the list', async () => {
+  let phase = 0;
+  const calendars = jest.fn(async () => Promise.reject(new HelperError(phase === 0 ? 'not-set-up' : 'not-member')));
+  const whoami = jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'not-member' as const, setUp: phase !== 0 }));
+  await open(fakeClient({ calendars, whoami }));
+  expect(await screen.findByText('The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):')).toBeTruthy();
+  phase = 1; // adding an iCal calendar loads the month again: the helper is now set up
+  await fireEvent.changeText(screen.getByLabelText('Paste an iCal address (https:// or webcal://)'), 'https://x.example/a.ics');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByText('You are not on this Kompas yet. Send this id to the person who invited you:')).toBeTruthy();
+});
+
 test('a later whoami that works clears the old "Couldn\'t reach the helper."', async () => {
   let phase = 0;
   const calendars = jest.fn(async () =>

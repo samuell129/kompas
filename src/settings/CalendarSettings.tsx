@@ -66,7 +66,7 @@ export function CalendarSettings() {
     return () => {
       live = false;
     };
-  }, [client, showId]);
+  }, [client, showId, status]); // asked again on every status change, so setUp stays current
 
   const knowsOwner = status === 'live' || status === 'google-not-connected' || status === 'google-auth';
   useEffect(() => {
