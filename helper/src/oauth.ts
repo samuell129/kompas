@@ -1,11 +1,14 @@
-// The owner's one-time Google approval (spec section 6). /oauth/start sends the owner to Google;
-// /oauth/callback shows the refresh token once, to be stored with wrangler as a Worker secret.
-// Both close for good once GOOGLE_REFRESH_TOKEN is set, so nobody else can use them.
+// Each person's Google Calendar approval (spec section 6). A signed-in member asks /google/connect for a Google URL;
+// Google sends the browser back to /oauth/callback (no Kompas token there), which stores that person's refresh token
+// encrypted in KV. The refresh token is never shown, logged or sent to Kompas.
 import type { Env } from './env';
+import { cors, json, type Ctx } from './http';
+import { createStore } from './store';
 
 const SCOPES = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
-
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 
 const page = (body: string, status = 200) =>
   new Response(
@@ -14,50 +17,92 @@ const page = (body: string, status = 200) =>
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 
-/** Answers /oauth/start and /oauth/callback; null for any other path. */
+const EXPIRED = '<h1>This link has expired</h1><p>Start again from Kompas Settings.</p>';
+const NO_SCOPE = '<h1>Calendar access was not granted</h1><p>Approve both calendar permissions. Start again from Kompas Settings.</p>';
+const DONE = '<h1>Google Calendar connected</h1><p><a href="https://samuell129.github.io/kompas/">Go back to Kompas</a></p>';
+const NOT_SET_UP = '<h1>The helper is not set up</h1>';
+
+/** Tells Google to drop a refresh token. Best effort: a refusal or a network error is ignored. */
+export async function revokeGoogle(fetchFn: typeof fetch, refresh: string): Promise<void> {
+  try {
+    await fetchFn(REVOKE_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ token: refresh }).toString(),
+    });
+  } catch {
+    // the caller deletes its copy anyway
+  }
+}
+
+/** Answers /oauth/* before any Kompas token check: only /oauth/callback exists. Null for any other path. */
 export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch): Promise<Response | null> {
   const url = new URL(req.url);
   if (!url.pathname.startsWith('/oauth/')) return null;
-  if (env.GOOGLE_REFRESH_TOKEN) return new Response('Not found', { status: 404 });
-  const redirect = `${url.origin}/oauth/callback`;
+  if (url.pathname !== '/oauth/callback' || req.method !== 'GET') return new Response('Not found', { status: 404 });
 
-  if (url.pathname === '/oauth/start') {
-    if (!env.GOOGLE_CLIENT_ID) return page('<p>Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET first (setup guide, step 4).</p>', 400);
-    const to = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    to.search = new URLSearchParams({
-      client_id: env.GOOGLE_CLIENT_ID,
-      redirect_uri: redirect,
-      response_type: 'code',
-      access_type: 'offline',
-      prompt: 'consent',
-      scope: SCOPES.join(' '),
-    }).toString();
-    return Response.redirect(to.toString(), 302);
-  }
+  const { OWNER_DRIVE_ID, KOMPAS, TOKEN_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env;
+  if (!OWNER_DRIVE_ID || !KOMPAS || !TOKEN_KEY || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return page(NOT_SET_UP, 400);
+  const store = createStore(KOMPAS, TOKEN_KEY);
 
-  if (url.pathname === '/oauth/callback') {
-    const code = url.searchParams.get('code');
-    if (!code || !env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
-      return page('<p>Google did not send a code. Start again at /oauth/start.</p>', 400);
-    const res = await fetchFn('https://oauth2.googleapis.com/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        code,
+  const state = url.searchParams.get('state');
+  const code = url.searchParams.get('code');
+  const drive = state ? await store.takeConnect(state) : null;
+  if (!drive || !code) return page(EXPIRED, 400);
+
+  const res = await fetchFn(TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: GOOGLE_CLIENT_ID,
+      client_secret: GOOGLE_CLIENT_SECRET,
+      redirect_uri: `${url.origin}/oauth/callback`,
+      grant_type: 'authorization_code',
+    }).toString(),
+  });
+  const body = (await res.json().catch(() => ({}))) as { refresh_token?: string; scope?: string };
+  if (!res.ok || !body.refresh_token) return page(NO_SCOPE, 400);
+  const granted = (body.scope ?? '').split(' ');
+  if (!SCOPES.every((s) => granted.includes(s))) return page(NO_SCOPE, 400);
+
+  await store.setGoogleToken(drive, body.refresh_token);
+  return page(DONE);
+}
+
+function randomState(): string {
+  return [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** The member routes: start and end a person's Google approval. */
+export function createConnectRoute() {
+  return async (ctx: Ctx, env: Env): Promise<Response | null> => {
+    const { req, url, origin, store } = ctx;
+    if (req.method !== 'POST') return null;
+
+    if (url.pathname === '/google/connect') {
+      if (!env.GOOGLE_CLIENT_ID) return json({ error: 'not-set-up' }, 403, origin);
+      const state = randomState();
+      await store.putConnect(state, ctx.driveId);
+      const to = new URL(AUTH_URL);
+      to.search = new URLSearchParams({
         client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
-        redirect_uri: redirect,
-        grant_type: 'authorization_code',
-      }).toString(),
-    });
-    const body = (await res.json()) as { refresh_token?: string };
-    if (!res.ok || !body.refresh_token) return page('<p>Google gave no refresh token. Start again at /oauth/start.</p>', 502);
-    return page(
-      `<h1>Google access approved</h1>` +
-        `<p>In the <code>helper</code> folder run:</p><pre>npx wrangler@4 secret put GOOGLE_REFRESH_TOKEN</pre>` +
-        `<p>and paste this when it asks. It is shown only now; keep it private.</p>` +
-        `<pre style="white-space: pre-wrap; word-break: break-all; background: #eee; padding: 1rem">${escape(body.refresh_token)}</pre>`,
-    );
-  }
-  return new Response('Not found', { status: 404 });
+        redirect_uri: `${url.origin}/oauth/callback`,
+        response_type: 'code',
+        access_type: 'offline',
+        prompt: 'consent',
+        scope: SCOPES.join(' '),
+        state,
+      }).toString();
+      return json({ url: to.toString() }, 200, origin);
+    }
+
+    if (url.pathname === '/google/disconnect') {
+      const refresh = await store.googleToken(ctx.driveId);
+      if (refresh) await revokeGoogle(ctx.fetch, refresh);
+      await store.deleteGoogleToken(ctx.driveId);
+      return new Response(null, { status: 204, headers: cors(origin) });
+    }
+    return null;
+  };
 }

@@ -1,46 +1,146 @@
 /** @jest-environment node */
+import type { Env } from '../../helper/src/env';
 import { createHandler } from '../../helper/src/index';
-import { fakeFetch, graph } from './fakeFetch';
+import { createConnectRoute } from '../../helper/src/oauth';
+import { createStore } from '../../helper/src/store';
+import { fakeFetch, graph, type Route } from './fakeFetch';
+import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
 
 const BASE = 'https://kompas-helper.example.workers.dev';
-const SETUP = { GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'secret' };
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
+const EVENTS = 'https://www.googleapis.com/auth/calendar.events';
+const LIST = 'https://www.googleapis.com/auth/calendar.calendarlist.readonly';
 
-test('start redirects to Google with both scopes, offline access and consent', async () => {
-  const handler = createHandler({ fetch: fakeFetch(graph), now: () => 0 });
-  const res = await handler(new Request(BASE + '/oauth/start'), SETUP);
-  expect(res.status).toBe(302);
-  const to = new URL(res.headers.get('Location')!);
-  expect(to.origin + to.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
-  expect(to.searchParams.get('client_id')).toBe('cid');
-  expect(to.searchParams.get('redirect_uri')).toBe(BASE + '/oauth/callback');
-  expect(to.searchParams.get('response_type')).toBe('code');
-  expect(to.searchParams.get('access_type')).toBe('offline');
-  expect(to.searchParams.get('prompt')).toBe('consent');
-  expect(to.searchParams.get('scope')).toBe(
-    'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  );
+function newEnv(): Env & { KOMPAS: ReturnType<typeof fakeKv> } {
+  return { OWNER_DRIVE_ID: 'd1', KOMPAS: fakeKv(), TOKEN_KEY: TEST_TOKEN_KEY, GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'secret' };
+}
+const store = (env: Env) => createStore(env.KOMPAS!, TEST_TOKEN_KEY);
+
+function setup(env: Env, ...routes: Route[]) {
+  const f = fakeFetch(graph, ...routes);
+  const handler = createHandler({ fetch: f, now: () => 0, routes: [createConnectRoute()] });
+  const post = (path: string, drive = 'd2') =>
+    handler(new Request(BASE + path, { method: 'POST', headers: { Authorization: `Bearer good-${drive}` } }), env);
+  const get = (path: string) => handler(new Request(BASE + path), env);
+  return { f, post, get };
+}
+
+const tokenReply =
+  (scope: string): Route =>
+  (url) =>
+    url === TOKEN_URL ? { body: { refresh_token: 'R2', access_token: 'AT', scope } } : undefined;
+const tokenCalls = (f: ReturnType<typeof fakeFetch>) => f.calls.filter((c) => c.url === TOKEN_URL);
+
+async function started(env: Env, ...routes: Route[]) {
+  await store(env).addMember('d2', 'Friend', 1);
+  const s = setup(env, ...routes);
+  const res = await s.post('/google/connect');
+  const { url } = (await res.json()) as { url: string };
+  return { ...s, res, url: new URL(url) };
+}
+
+test('connect gives a Google URL with both scopes and remembers the state for the member', async () => {
+  const env = newEnv();
+  const { res, url } = await started(env);
+  expect(res.status).toBe(200);
+  expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
+  expect(url.searchParams.get('client_id')).toBe('cid');
+  expect(url.searchParams.get('redirect_uri')).toBe(BASE + '/oauth/callback');
+  expect(url.searchParams.get('response_type')).toBe('code');
+  expect(url.searchParams.get('access_type')).toBe('offline');
+  expect(url.searchParams.get('prompt')).toBe('consent');
+  expect(url.searchParams.get('scope')).toBe(`${EVENTS} ${LIST}`);
+  const state = url.searchParams.get('state')!;
+  expect(state).toMatch(/^[0-9a-f]{64}$/);
+  expect((env.KOMPAS as ReturnType<typeof fakeKv>).data.get(`connect:${state}`)).toContain('d2');
+  expect((env.KOMPAS as ReturnType<typeof fakeKv>).ttl.get(`connect:${state}`)).toBe(600);
 });
 
-test('callback exchanges the code and shows the refresh token once, with the wrangler command', async () => {
-  const f = fakeFetch(graph, (url) =>
-    url === 'https://oauth2.googleapis.com/token' ? { body: { refresh_token: '1//abc<x>', access_token: 'AT' } } : undefined,
-  );
-  const handler = createHandler({ fetch: f, now: () => 0 });
-  const res = await handler(new Request(BASE + '/oauth/callback?code=CODE'), SETUP);
+test('connect without a Google client id is refused', async () => {
+  const env = { ...newEnv(), GOOGLE_CLIENT_ID: undefined };
+  await store(env).addMember('d2', 'Friend', 1);
+  const res = await setup(env).post('/google/connect');
+  expect(res.status).toBe(403);
+  expect(await res.json()).toEqual({ error: 'not-set-up' });
+});
+
+test('callback stores the approval for the member, never shows it, and works once', async () => {
+  const env = newEnv();
+  const { f, get, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`));
+  const state = url.searchParams.get('state')!;
+  const res = await get(`/oauth/callback?code=CODE&state=${state}`);
   expect(res.status).toBe(200);
   expect(res.headers.get('Content-Type')).toContain('text/html');
   const html = await res.text();
-  expect(html).toContain('npx wrangler@4 secret put GOOGLE_REFRESH_TOKEN');
-  expect(html).toContain('1//abc&lt;x&gt;');
-  const form = new URLSearchParams(f.calls.find((c) => c.url.includes('oauth2'))!.body);
+  expect(html).toContain('<h1>Google Calendar connected</h1>');
+  expect(html).toContain('<a href="https://samuell129.github.io/kompas/">Go back to Kompas</a>');
+  expect(html).not.toContain('R2');
+  expect(await store(env).googleToken('d2')).toBe('R2');
+  const form = new URLSearchParams(tokenCalls(f)[0].body);
   expect(form.get('grant_type')).toBe('authorization_code');
   expect(form.get('code')).toBe('CODE');
   expect(form.get('redirect_uri')).toBe(BASE + '/oauth/callback');
+
+  const again = await get(`/oauth/callback?code=CODE&state=${state}`);
+  expect(again.status).toBe(400);
+  expect(await again.text()).toContain('<h1>This link has expired</h1><p>Start again from Kompas Settings.</p>');
+  expect(tokenCalls(f)).toHaveLength(1);
 });
 
-test('both answer 404 once GOOGLE_REFRESH_TOKEN is set', async () => {
-  const handler = createHandler({ fetch: fakeFetch(graph), now: () => 0 });
-  const env = { ...SETUP, GOOGLE_REFRESH_TOKEN: 'set' };
-  expect((await handler(new Request(BASE + '/oauth/start'), env)).status).toBe(404);
-  expect((await handler(new Request(BASE + '/oauth/callback?code=x'), env)).status).toBe(404);
+test('callback with only one scope stores nothing', async () => {
+  const env = newEnv();
+  const { get, url } = await started(env, tokenReply(EVENTS));
+  const res = await get(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`);
+  expect(res.status).toBe(400);
+  expect(await res.text()).toContain(
+    '<h1>Calendar access was not granted</h1><p>Approve both calendar permissions. Start again from Kompas Settings.</p>',
+  );
+  expect(await store(env).googleToken('d2')).toBeNull();
+});
+
+test('callback with an unknown state does not call Google', async () => {
+  const env = newEnv();
+  const { f, get } = setup(env, tokenReply(`${EVENTS} ${LIST}`));
+  const res = await get('/oauth/callback?code=CODE&state=nope');
+  expect(res.status).toBe(400);
+  expect(await res.text()).toContain('<h1>This link has expired</h1>');
+  expect(tokenCalls(f)).toHaveLength(0);
+});
+
+test('callback on a helper that is not set up answers 400 without calling Google', async () => {
+  const env = { ...newEnv(), TOKEN_KEY: undefined };
+  const { f, get } = setup(env, tokenReply(`${EVENTS} ${LIST}`));
+  const res = await get('/oauth/callback?code=CODE&state=x');
+  expect(res.status).toBe(400);
+  expect(await res.text()).toContain('<h1>The helper is not set up</h1>');
+  expect(f.calls).toHaveLength(0);
+});
+
+test('disconnect revokes the refresh token and deletes it', async () => {
+  const env = newEnv();
+  await store(env).addMember('d2', 'Friend', 1);
+  await store(env).setGoogleToken('d2', 'R2');
+  const { f, post } = setup(env, (url) => (url === REVOKE_URL ? { body: {} } : undefined));
+  const res = await post('/google/disconnect');
+  expect(res.status).toBe(204);
+  const call = f.calls.find((c) => c.url === REVOKE_URL)!;
+  expect(call.method).toBe('POST');
+  expect(new URLSearchParams(call.body).get('token')).toBe('R2');
+  expect(await store(env).googleToken('d2')).toBeNull();
+});
+
+test('disconnect deletes the token even when Google refuses the revoke', async () => {
+  const env = newEnv();
+  await store(env).addMember('d2', 'Friend', 1);
+  await store(env).setGoogleToken('d2', 'R2');
+  const { post } = setup(env, (url) => (url === REVOKE_URL ? { status: 400, body: {} } : undefined));
+  expect((await post('/google/disconnect')).status).toBe(204);
+  expect(await store(env).googleToken('d2')).toBeNull();
+});
+
+test('the old one-time owner pages are gone', async () => {
+  const { get } = setup(newEnv());
+  expect((await get('/oauth/start')).status).toBe(404);
+  expect((await get('/oauth/other')).status).toBe(404);
 });

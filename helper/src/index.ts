@@ -3,7 +3,7 @@
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
-import { oauthRoute } from './oauth';
+import { createConnectRoute, oauthRoute } from './oauth';
 import { createMemberCheck, driveOf } from './members';
 import { createStore, normalizeDrive } from './store';
 import { icalRoute } from './ical';
@@ -27,7 +27,7 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
 
     try {
-      // The one-time Google approval has no Kompas token (the owner opens it in a browser).
+      // Google sends the browser back here after a person approves; there is no Kompas token on that request.
       const setup = await oauthRoute(req, env, fetchFn);
       if (setup) return setup;
 
@@ -75,5 +75,5 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler({ routes: [createGoogleRoute(), verseRoute, icalRoute] });
+const handle = createHandler({ routes: [createConnectRoute(), createGoogleRoute(), verseRoute, icalRoute] });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };
