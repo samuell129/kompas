@@ -119,6 +119,8 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   const fallback = newEventCalendarOf(calendars, settings.newEventCalendar);
   // An iCal calendar's event: shown, never edited (spec 2026-12-10), even once it is no longer loaded.
   const fromIcal = !!event?.readOnly || (calendarId ?? '').startsWith(ICAL_PREFIX);
+  // A new event needs a calendar to go to; with none listed it can't be saved.
+  const noCalendar = isNew && !(draft?.calendarId || fallback);
   const editable = canEdit && !busy && !fromIcal;
 
   if (!draft) {
@@ -157,7 +159,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   };
 
   const save = (scope?: Scope) => {
-    if (!client) return;
+    if (!client || noCalendar) return;
     const c = checked(draft);
     if ('problem' in c) return setProblem(c.problem);
     if (isNew) {
@@ -196,7 +198,13 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
     else void remove(scope);
   };
 
-  const note = fromIcal ? 'From an iCal calendar — read only' : canEdit ? null : readOnlyNote(status);
+  const note = fromIcal
+    ? 'From an iCal calendar — read only'
+    : !canEdit
+      ? readOnlyNote(status)
+      : noCalendar
+        ? 'No calendar to save to.'
+        : null;
   const field = (label: string, value: string, key: keyof Draft, extra: object = {}) => (
     <TextField
       accessibilityLabel={label}
@@ -256,7 +264,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
 
       {!fromIcal && (
         <View style={styles.row}>
-          <Button label={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save" disabled={!editable} onPress={() => save()} />
+          <Button label={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save" disabled={!editable || noCalendar} onPress={() => save()} />
           {!isNew && <Button label="Delete" variant="danger" disabled={!editable} onPress={() => void remove()} />}
         </View>
       )}

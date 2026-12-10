@@ -114,3 +114,26 @@ test('offline: Make event disabled with "Editing events needs a connection"', as
   expect(await screen.findByText('Editing events needs a connection')).toBeTruthy();
   expect(makeButton().props.accessibilityState).toMatchObject({ disabled: true });
 });
+
+test('Make event copies the description still being typed, not only what was saved', async () => {
+  const { client } = await open({ planned: '2026-12-10 09:00' }, fakeClient(), 'Bathroom wall');
+  await ready();
+  await fireEvent.changeText(screen.getByLabelText('Description'), 'Bathroom wall, grey grout');
+  await fireEvent.press(makeButton()); // before the typing pause has saved the body
+  await waitFor(() => expect(client.create).toHaveBeenCalled());
+  expect((client.create as jest.Mock).mock.calls[0][1].description).toBe('Bathroom wall, grey grout');
+});
+
+test('the event is made but linking it fails: says so, and pressing again only links it', async () => {
+  const { client, store, id, records } = await open({ planned: '2026-12-10 09:00' });
+  await ready();
+  const update = jest.spyOn(records, 'update').mockRejectedValueOnce(new Error('disk full'));
+  await fireEvent.press(makeButton());
+  expect(await screen.findByText('Event made, but not linked — try again.')).toBeTruthy();
+  update.mockRestore();
+  await ready();
+  await fireEvent.press(makeButton());
+  expect(await screen.findByText('Event created')).toBeTruthy();
+  expect(client.create).toHaveBeenCalledTimes(1);
+  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ eventId: 'ev1', eventCalendar: 'B' }));
+});

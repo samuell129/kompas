@@ -29,10 +29,13 @@ export function taskEvent(task: Task): Pick<CalEvent, 'title' | 'start' | 'end' 
 
 export function MakeEvent({
   task,
+  body,
   onMade,
   onOpenEvent,
 }: {
   task: Task;
+  /** The description as it is in the box now (may not be saved yet); the task's saved body without it. */
+  body?: string;
   /** Saves the event's id and calendar on the task. */
   onMade: (calendarId: string, eventId: string) => Promise<void>;
   onOpenEvent?: (calendarId: string, eventId: string) => void;
@@ -45,6 +48,8 @@ export function MakeEvent({
   const settings = useSharedSettings();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // The event made when saving its link on the task failed: pressing again only saves the link.
+  const [made, setMade] = useState<{ cal: string; id: string } | null>(null);
 
   if (task.eventId) {
     return (
@@ -62,13 +67,23 @@ export function MakeEvent({
   const note = !event ? 'Plan a day first' : canEdit ? null : readOnlyNote(status);
   const make = async () => {
     if (!event) return;
-    const cal = newEventCalendarOf(calendars, settings.newEventCalendar);
     setBusy(true);
     setProblem(null);
+    let link = made;
     try {
-      const created = await client.create(cal, toGoogle({ ...event, description: task.body.trim() || undefined }));
-      await onMade(cal, created.id);
-      void refresh(monthsCovering(event.start.slice(0, 10), event.end.slice(0, 10)));
+      if (!link) {
+        const cal = newEventCalendarOf(calendars, settings.newEventCalendar);
+        const description = (body ?? task.body).trim() || undefined;
+        const created = await client.create(cal, toGoogle({ ...event, description }));
+        link = { cal, id: created.id };
+        setMade(link);
+        void refresh(monthsCovering(event.start.slice(0, 10), event.end.slice(0, 10)));
+      }
+      try {
+        await onMade(link.cal, link.id);
+      } catch {
+        setProblem('Event made, but not linked — try again.');
+      }
     } catch (e) {
       setProblem(errorText(e));
     } finally {

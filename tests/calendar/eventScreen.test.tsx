@@ -261,3 +261,11 @@ test('an iCal event stays read only after it drops out of the loaded months', as
   expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 });
+
+test('a new event with no calendar to go to: Save disabled, "No calendar to save to."', async () => {
+  const client = await open({ date: '2026-12-10' }, fakeClient({ calendars: jest.fn(async () => []) }));
+  expect(await screen.findByText('No calendar to save to.')).toBeTruthy();
+  expect(save().props.accessibilityState).toMatchObject({ disabled: true });
+  await fireEvent.press(save());
+  expect(client.create).not.toHaveBeenCalled();
+});

@@ -280,8 +280,12 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { tas
           <Section title="Calendar">
             <MakeEvent
               task={task}
+              body={description}
               onOpenEvent={onOpenEvent}
-              onMade={(eventCalendar, eventId) => writer.change((f) => ({ ...f, eventId, eventCalendar }))}
+              onMade={async (eventCalendar, eventId) => {
+                await writer.flush();
+                await records.update(task.id, (f) => ({ ...f, eventId, eventCalendar })); // a failure reaches Make event
+              }}
             />
           </Section>
         )}

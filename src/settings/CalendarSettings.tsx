@@ -13,12 +13,14 @@ import { PeopleSection } from './PeopleSection';
 import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { dayKey } from '../days/dates';
 import { AREAS, nextIcalColor, normalizeIcalUrl, type CalendarChoice, type IcalCalendar } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
 
 export const SETUP_GUIDE_URL = 'https://github.com/samuell129/kompas/blob/main/docs/calendar-helper-setup.md';
 
-const thisMonth = () => new Date().toISOString().slice(0, 7);
+/** The local month ('YYYY-MM'), like the rest of the calendar; not UTC, which is a month behind just after midnight on the 1st. */
+export const thisMonth = () => dayKey(new Date()).slice(0, 7);
 
 export function CalendarSettings() {
   const t = useTheme();
