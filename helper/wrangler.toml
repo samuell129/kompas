@@ -8,4 +8,4 @@ compatibility_date = "2026-12-01"
 # and paste the id it prints. The id is not a secret.
 [[kv_namespaces]]
 binding = "KOMPAS"
-id = "PASTE-THE-ID-HERE"
+id = "c92855b848d2484aa8dd25da09509c12"
