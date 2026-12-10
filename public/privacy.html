@@ -33,27 +33,31 @@
   </head>
   <body>
     <h1>Kompas — Privacy</h1>
-    <p>Kompas is a personal notes, tasks and calendar app. It is made for and used by one person, its owner. It is not offered to anyone else.</p>
+    <p>Kompas is a personal notes, tasks and calendar app. It is made for its owner and for the friends the owner invites. It is not offered to anyone else.</p>
 
     <h2>What Kompas reads from Google</h2>
     <p>
-      With the owner's permission, Kompas reads the owner's list of Google calendars and reads, creates, changes and deletes events in
+      With each person's permission, Kompas reads that person's list of Google calendars and reads, creates, changes and deletes events in
       them (scopes <code>calendar.events</code> and <code>calendar.calendarlist.readonly</code>). It does this through a small helper
-      that runs on the owner's own Cloudflare account and only answers the owner's own Microsoft sign-in.
+      that runs on the owner's own Cloudflare account and only answers people the owner has invited, after they sign in with their
+      Microsoft account.
     </p>
 
-    <h2>Where the data goes</h2>
+    <h2>What is stored, and where</h2>
     <ul>
-      <li>Events are shown in the app and kept on the owner's devices so they can be seen offline.</li>
-      <li>The owner's notes and settings are stored in the owner's own OneDrive (folder <code>Apps/Kompas</code>).</li>
+      <li>On the helper, in the owner's Cloudflare account: each member's Google approval, stored encrypted, and the name the owner gave that member.</li>
+      <li>Events are never stored on the server. They pass through the helper and are kept only on the person's own devices so they can be seen offline.</li>
+      <li>Each person's notes and settings are stored in that person's own OneDrive (folder <code>Apps/Kompas</code>).</li>
       <li>Nothing is sold, shared with anyone else, used for advertising, or sent to analytics services.</li>
-      <li>Google user data is used only to show and edit the owner's calendar in Kompas.</li>
+      <li>Google user data is used only to show and edit that person's own calendar in Kompas.</li>
     </ul>
 
     <h2>Removing access</h2>
     <p>
-      Access can be removed at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events
-      kept on a device are removed with the app's site data (web) or by removing the app.
+      A person can press <strong>Disconnect Google Calendar</strong> in Kompas Settings, or the owner can remove them from the invite list.
+      Either deletes the stored approval and revokes it at Google. Access can also be removed at any time at
+      <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Events kept on a device are removed with the
+      app's site data (web) or by removing the app.
     </p>
 
     <p><a href="./">Back to Kompas</a></p>

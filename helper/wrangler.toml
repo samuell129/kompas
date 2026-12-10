@@ -2,3 +2,10 @@
 name = "kompas-helper"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
+
+# Where each person's encrypted Google approval is kept. Create it with
+# `npx.cmd wrangler@4 kv namespace create KOMPAS` (docs/calendar-helper-setup.md, step 5)
+# and paste the id it prints. The id is not a secret.
+[[kv_namespaces]]
+binding = "KOMPAS"
+id = "PASTE-THE-ID-HERE"

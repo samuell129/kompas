@@ -52,6 +52,22 @@ Use test events and tasks for these, and delete them afterwards.
 7. **Risk 3:** 8 days after setup, events still load (the Google approval lasted).
 8. **Risk 4:** the verse still arrives (bible.com still answers the helper).
 
+## A friend's check (second account, spec 2026-12-10 "Kompas for friends")
+
+Use a second Microsoft account (a friend, or a test account) on the web app, with the helper deployed.
+
+9. **Not on the list:** Settings → Calendar says "You are not on this Kompas yet" with the id and Copy;
+   Calendar shows no events.
+10. **Added:** the owner adds that id and a name in People → the friend sees **Connect Google Calendar**.
+11. **Connect:** approve in the browser (Google warns it is unverified: Advanced → Go to Kompas) → press
+    **Done** → "Connected" and the friend's own calendars appear (can take a minute).
+12. **Own events only:** the friend sees their own events, never the owner's, and the owner never sees
+    the friend's.
+13. **Removed:** the owner presses Remove → the friend's next request says "You are not on this Kompas
+    yet" and the app's access is gone at myaccount.google.com/permissions.
+14. **Disconnect:** a connected person presses **Disconnect Google Calendar** → back to **Connect Google
+    Calendar**, events no longer load.
+
 ## iCal calendars (spec 2026-12-10)
 
 Needs the helper redeployed with the `/ical` route (`helper/src/ical.ts`) first.

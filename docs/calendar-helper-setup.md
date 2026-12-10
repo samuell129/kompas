@@ -1,7 +1,8 @@
 # Setting up the calendar helper
 
 Kompas shows and edits your Google Calendar through a small helper of your own: a Cloudflare Worker
-(free plan) in the `helper/` folder. Only you can use it. It checks every request against your OneDrive.
+(free plan) in the `helper/` folder. Only you and the friends you invite can use it. It checks every
+request against your OneDrive and against the invite list.
 You do these steps yourself, typing every password and key; Claude never enters them.
 
 You need about 30 minutes, a PowerShell window in the project folder, and your Google account.
@@ -32,11 +33,18 @@ At the end it prints an address like `https://kompas-helper.<your-name>.workers.
 
 1. Open <https://console.cloud.google.com/>, then **Select a project → New project**. Name: `Kompas`. **Create**.
 2. **APIs & Services → Library**. Search **Google Calendar API**, then **Enable**.
-3. **APIs & Services → OAuth consent screen** (Google may call it **Google Auth Platform → Branding**):
-   - User type **External**. App name `Kompas`. Your e-mail as support and developer contact.
-   - Scopes: add `.../auth/calendar.events` and `.../auth/calendar.calendarlist.readonly`.
-   - **Audience → Publish app → In production.** Without this, Google ends the approval after 7 days.
-     Google says the app is not verified. That is expected for a personal app.
+3. **APIs & Services → OAuth consent screen**. Google now calls it **Google Auth Platform**, with
+   **Branding**, **Audience**, **Data Access** and **Clients** in its left menu:
+   - **Branding:** app name `Kompas`, your e-mail as support and developer contact. Also set
+     **Application home page** `https://samuell129.github.io/kompas/`, **Application privacy policy link**
+     `https://samuell129.github.io/kompas/privacy.html` and **Authorized domain** `samuell129.github.io`.
+     Google refuses **Publish app** without these, and the privacy page must already be online (it goes
+     online with the next web deploy).
+   - **Audience:** user type **External**.
+   - **Data Access → Add or remove scopes:** add `.../auth/calendar.events` and
+     `.../auth/calendar.calendarlist.readonly`.
+   - **Audience → Publish app → In production.** Without this, Google ends each approval after 7 days.
+     Google says the app is not verified. That is expected for a small private app.
 4. **APIs & Services → Credentials → Create credentials → OAuth client ID**:
    - Type **Web application**, name `Kompas helper`.
    - **Authorized redirect URIs:** the helper address plus `/oauth/callback`, for example
@@ -59,23 +67,31 @@ npx.cmd wrangler@4 secret put GOOGLE_CLIENT_SECRET
 
 Paste the Client secret. Each command says **Success! Uploaded secret**.
 
-## 5. Approve Google access once
+## 5. A place for the approvals (KV namespace)
 
-1. Open the helper address plus `/oauth/start` in your browser.
-2. Pick your Google account. Google warns **Google hasn't verified this app**. Choose **Advanced → Go to
-   Kompas (unsafe)**. It is your own app. Allow both permissions.
-3. A page **Google access approved** shows a long code and a command. Run the command:
+The helper keeps each person's encrypted Google approval in a small store. In the `helper` folder:
+
+```powershell
+npx.cmd wrangler@4 kv namespace create KOMPAS
+```
+
+It prints an `id`. Open `helper/wrangler.toml` and replace `PASTE-THE-ID-HERE` with it. The id is not a
+secret.
+
+## 6. Two secrets: TOKEN_KEY and OWNER_DRIVE_ID
+
+1. **TOKEN_KEY** locks the stored approvals. Make it in your own terminal:
 
    ```powershell
-   npx.cmd wrangler@4 secret put GOOGLE_REFRESH_TOKEN
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   npx.cmd wrangler@4 secret put TOKEN_KEY
    ```
 
-   Paste the code. From now on `/oauth/start` no longer works, for anyone.
-
-## 6. Tell the helper which OneDrive is yours
-
-1. In Kompas (signed in): **Settings → Calendar → Show my drive id**. Press **Copy**.
-2. In PowerShell:
+   Paste the line the first command printed. Keep it private and never paste it into a chat. If you
+   change it later, everyone is disconnected and has to connect again.
+2. **OWNER_DRIVE_ID** says which OneDrive is yours. In Kompas (signed in): **Settings → Calendar**. While
+   the helper is not set up it shows `The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):`
+   and the id. Press **Copy**, then:
 
    ```powershell
    npx.cmd wrangler@4 secret put OWNER_DRIVE_ID
@@ -83,16 +99,44 @@ Paste the Client secret. Each command says **Success! Uploaded secret**.
 
    Paste the id.
 
-## 7. Check
+## 7. Deploy again, then connect Google
 
-**Settings → Calendar** says **Connected** and lists your Google calendars. Open **Calendar**: your
-events are there.
+The order is: KV namespace, `wrangler.toml` id, secrets `TOKEN_KEY` and `OWNER_DRIVE_ID`, deploy. So
+deploy again now, because the helper needs the KV namespace:
+
+```powershell
+npx.cmd wrangler@4 deploy
+```
+
+Then in Kompas: **Settings → Calendar → Connect Google Calendar**. Approve in the browser. Google warns
+**Google hasn't verified this app**. Choose **Advanced → Go to Kompas (unsafe)** and allow both
+permissions. Back in Kompas, press **Done**.
+
+## 8. Check
+
+**Settings → Calendar** says **Connected** and lists your Google calendars (they can take a minute to
+appear). Open **Calendar**: your events are there. As the owner you also see **People**.
+
+## Inviting a friend
+
+1. The friend opens Kompas on the web, signs in with their Microsoft account and goes to
+   **Settings → Calendar**. It says `You are not on this Kompas yet. Send this id to the person who invited
+   you:` with their id and **Copy**. They send you that id.
+2. In **Settings → Calendar → People**, paste the id, type their name and press **Add**.
+3. The friend reopens **Settings → Calendar**, presses **Connect Google Calendar**, approves in the
+   browser (same Google warning, same **Advanced → Go to Kompas (unsafe)**), then presses **Done**.
+4. To remove someone, press **Remove** next to their name. That also deletes and revokes their Google
+   approval. They can also press **Disconnect Google Calendar** themselves.
+
+Friends use the web app. Their notes stay in their own OneDrive.
 
 ## If it stops working
 
-- **"Google access needs renewing"** in Kompas means Google ended the approval. To fix it:
-  1. Remove the old token with `npx.cmd wrangler@4 secret delete GOOGLE_REFRESH_TOKEN`.
-  2. Do step 5 again.
-- **"Not your account"** means a different Microsoft account is signed in to Kompas than the one in step 6.
+- **"Google access needs renewing"** in Kompas means Google ended the approval. Go to **Settings →
+  Calendar → Connect Google Calendar** and approve again.
+- **"You are not on this Kompas yet"** means the owner has not added your id. Send the id shown there to
+  the owner, who adds it in **People**.
+- **"Not your account"** means a different Microsoft account is signed in to Kompas than the one that was
+  added (for the owner, the one in step 6).
 - The verse of the day comes from bible.com. If it stops arriving, bible.com may be refusing the helper;
   the rest still works.
