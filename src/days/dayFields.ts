@@ -5,6 +5,7 @@
 //   habit-<habitId>: true          a habit ticked (absent = not ticked)
 //   how-<habitId>: "text"          "how I completed it" (Bible's is "Text I read")
 //   vitamin-<slug>: true           a vitamin taken; slug = name lower-cased, no diacritics, "-" for the rest
+//                                  (names that slug alike, or not at all, get a code added: vitaminKey)
 //   journal-<questionId>: "text"   a journal answer, by question id (rewording keeps answers)
 //   weight: 80.5 (kg) · sleep: 7.5 (h) · steps: 9000
 //   verse: "text"                  the verse of the day as saved (does not start the day)
@@ -28,7 +29,26 @@ export function slug(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export const vitaminKey = (name: string) => `vitamin-${slug(name)}`;
+/** A short, fixed code for a text (FNV-1a, base 36). */
+function shortHash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(36);
+}
+
+/**
+ * A vitamin's tick field, `vitamin-<slug>`. Day files keep ticks by it, so it never changes for a
+ * vitamin whose slug is its own. Names that slug alike ("Zinek" and "zinek") would share one tick:
+ * the first of them by name keeps the plain key and the others add a code made from their exact
+ * name; a name with no letters or digits (all emoji) always gets that code. Neither depends on the
+ * order of `all` (the vitamins list), so moving a vitamin keeps its ticks.
+ */
+export function vitaminKey(name: string, all: string[] = [name]): string {
+  const s = slug(name);
+  if (!s) return `vitamin-${shortHash(name)}`;
+  const first = all.filter((v) => slug(v) === s).sort()[0] ?? name;
+  return name === first || first > name ? `vitamin-${s}` : `vitamin-${s}-${shortHash(name)}`;
+}
 
 /** `base`, or `base-2`, `base-3`… — the first one not in `taken`. */
 export function uniqueId(base: string, taken: string[]): string {

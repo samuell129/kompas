@@ -193,9 +193,19 @@ export function createSettingsService(store: Store, now: () => Date = () => new 
       return readSettings(r ? parseNote(r.content).extra : null);
     },
 
-    /** Writes only the given settings, so the other device's changes to other settings merge. */
-    update(patch: Partial<SharedSettings>): Promise<void> {
-      return updateFixedFile(store, SETTINGS_PATH, 'settings', (f) => ({ ...f, ...patch }), now);
+    /**
+     * Writes only the given settings, so the other device's changes to other settings merge. Given a
+     * function, it gets the settings as saved right now (not as a screen last showed them), so two
+     * quick changes to one list both stay.
+     */
+    update(patch: Partial<SharedSettings> | ((now: SharedSettings) => Partial<SharedSettings>)): Promise<void> {
+      return updateFixedFile(
+        store,
+        SETTINGS_PATH,
+        'settings',
+        (f) => ({ ...f, ...(typeof patch === 'function' ? patch(readSettings(f)) : patch) }),
+        now,
+      );
     },
   };
 }

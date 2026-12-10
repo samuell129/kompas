@@ -1,9 +1,11 @@
 // Editors for the shared lists in Settings: journal questions and vitamins (habits have their own,
-// HabitsEditor). Each change saves the whole list through settings.update; a failed save says so
-// under the card. Text saves when the field loses focus.
+// HabitsEditor). Each change is made to the list as saved at that moment (by id or name, never by
+// a stale copy) and saves it through settings.update; a failed save says so under the card. Text
+// saves when the field loses focus.
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { slug, uniqueId } from '../days/dayFields';
+import { newUlid } from '../model/note';
 import { useSettings } from '../notes/NotesContext';
 import { Button, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
@@ -15,7 +17,7 @@ import { useSharedSettings } from './useSharedSettings';
 export function useSaveSettings() {
   const settings = useSettings();
   const [error, setError] = useState<string | null>(null);
-  const save = (patch: Partial<SharedSettings>) => {
+  const save = (patch: Parameters<typeof settings.update>[0]) => {
     setError(null);
     settings.update(patch).catch((e: unknown) => {
       console.warn('Saving settings failed', e);
@@ -136,10 +138,27 @@ export function AddRow({ label, button, onAdd }: { label: string; button: string
   );
 }
 
+/** Moves the item `at` finds by one place (in the list as it is now). */
+const moveWhere = <T,>(list: T[], at: (x: T) => boolean, by: number): T[] => {
+  const i = list.findIndex(at);
+  return i < 0 ? list : move(list, i, by);
+};
+
+/**
+ * A new question's id: from its text, plus a short random part, so it never is the id of a question
+ * removed earlier (whose answers are still in the day files). Ids already given never change.
+ */
+const ids = (list: { id: string }[]) => list.map((x) => x.id);
+
+export const newQuestionId = (text: string, taken: string[]): string =>
+  uniqueId(`${slug(text).slice(0, 24) || 'q'}-${newUlid().slice(-6).toLowerCase()}`, taken);
+
 export function JournalQuestionsEditor() {
   const { journalQuestions: list } = useSharedSettings();
   const { save, error } = useSaveSettings();
-  const put = (journalQuestions: typeof list) => save({ journalQuestions });
+  type Questions = SharedSettings['journalQuestions'];
+  const put = (fn: (now: Questions) => Questions) => save((s) => ({ journalQuestions: fn(s.journalQuestions) }));
+  const add = (text: string) => put((now) => [...now, { id: newQuestionId(text, ids(now)), text }]);
   return (
     <EditorCard title="Journal questions" hint="Answers stay with their question when you reword it." error={error}>
       {list.map((q, i) => (
@@ -149,18 +168,24 @@ export function JournalQuestionsEditor() {
             label={`Question ${i + 1}`}
             multiline
             style={{ flex: 1 }}
-            onSave={(text) => put(list.map((x) => (x.id === q.id ? { ...x, text } : x)))}
+            onSave={(text) => put((now) => now.map((x) => (x.id === q.id ? { ...x, text } : x)))}
           />
-          <IconButton label={`Move question ${i + 1} up`} glyph="↑" disabled={i === 0} onPress={() => put(move(list, i, -1))} />
-          <IconButton label={`Move question ${i + 1} down`} glyph="↓" disabled={i === list.length - 1} onPress={() => put(move(list, i, 1))} />
-          <IconButton label={`Remove question ${i + 1}`} glyph="×" onPress={() => put(list.filter((x) => x.id !== q.id))} />
+          <IconButton
+            label={`Move question ${i + 1} up`}
+            glyph="↑"
+            disabled={i === 0}
+            onPress={() => put((now) => moveWhere(now, (x) => x.id === q.id, -1))}
+          />
+          <IconButton
+            label={`Move question ${i + 1} down`}
+            glyph="↓"
+            disabled={i === list.length - 1}
+            onPress={() => put((now) => moveWhere(now, (x) => x.id === q.id, 1))}
+          />
+          <IconButton label={`Remove question ${i + 1}`} glyph="×" onPress={() => put((now) => now.filter((x) => x.id !== q.id))} />
         </View>
       ))}
-      <AddRow
-        label="New question"
-        button="Add question"
-        onAdd={(text) => put([...list, { id: uniqueId(slug(text).slice(0, 24), list.map((x) => x.id)), text }])}
-      />
+      <AddRow label="New question" button="Add question" onAdd={add} />
     </EditorCard>
   );
 }
@@ -168,18 +193,33 @@ export function JournalQuestionsEditor() {
 export function VitaminsEditor() {
   const { vitamins: list } = useSharedSettings();
   const { save, error } = useSaveSettings();
-  const put = (vitamins: string[]) => save({ vitamins });
+  const put = (fn: (now: string[]) => string[]) => save((s) => ({ vitamins: fn(s.vitamins) }));
   return (
     <EditorCard title="Vitamins" hint="Ticks are kept by name: a renamed vitamin starts with empty days." error={error}>
       {list.map((v, i) => (
         <View key={`${v}-${i}`} style={styles.row}>
-          <EditText value={v} label={`Vitamin ${v}`} style={{ flex: 1 }} onSave={(text) => put(list.map((x, j) => (j === i ? text : x)))} />
-          <IconButton label={`Move ${v} up`} glyph="↑" disabled={i === 0} onPress={() => put(move(list, i, -1))} />
-          <IconButton label={`Move ${v} down`} glyph="↓" disabled={i === list.length - 1} onPress={() => put(move(list, i, 1))} />
-          <IconButton label={`Remove ${v}`} glyph="×" onPress={() => put(list.filter((_, j) => j !== i))} />
+          <EditText
+            value={v}
+            label={`Vitamin ${v}`}
+            style={{ flex: 1 }}
+            onSave={(text) => put((now) => (now.includes(text) ? now : now.map((x) => (x === v ? text : x))))}
+          />
+          <IconButton
+            label={`Move ${v} up`}
+            glyph="↑"
+            disabled={i === 0}
+            onPress={() => put((now) => moveWhere(now, (x) => x === v, -1))}
+          />
+          <IconButton
+            label={`Move ${v} down`}
+            glyph="↓"
+            disabled={i === list.length - 1}
+            onPress={() => put((now) => moveWhere(now, (x) => x === v, 1))}
+          />
+          <IconButton label={`Remove ${v}`} glyph="×" onPress={() => put((now) => now.filter((x) => x !== v))} />
         </View>
       ))}
-      <AddRow label="New vitamin" button="Add vitamin" onAdd={(text) => !list.includes(text) && put([...list, text])} />
+      <AddRow label="New vitamin" button="Add vitamin" onAdd={(text) => put((now) => (now.includes(text) ? now : [...now, text]))} />
     </EditorCard>
   );
 }

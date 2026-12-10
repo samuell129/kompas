@@ -11,7 +11,16 @@ async function setup(children: React.ReactNode) {
   const store = createMemoryStore();
   const settings = createSettingsService(store);
   await render(<NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>{children}</NotesProvider>);
-  return { settings };
+  return { settings, store };
+}
+
+/** Every write to the store takes a moment, so a second tap comes before the screen shows the first. */
+function slowWrites(store: ReturnType<typeof createMemoryStore>) {
+  const put = store.put.bind(store);
+  jest.spyOn(store, 'put').mockImplementation(async (r) => {
+    await new Promise((done) => setTimeout(done, 30));
+    return put(r);
+  });
 }
 
 test('renaming a habit keeps its id', async () => {
@@ -109,4 +118,37 @@ test('a colour code that is not a colour is not saved', async () => {
   await fireEvent(hex, 'blur');
   await new Promise((r) => setTimeout(r, 50));
   expect((await settings.get()).habits[1].color).toBe('#AF52DE');
+});
+
+test('a new journal question never gets the id of a removed one, so old answers do not reattach', async () => {
+  const { settings } = await setup(<JournalQuestionsEditor />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove question 3' })); // id joy
+  await waitFor(async () => expect((await settings.get()).journalQuestions.map((q) => q.id)).not.toContain('joy'));
+  await fireEvent.changeText(screen.getByLabelText('New question'), 'Joy');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add question' }));
+  await waitFor(async () => expect((await settings.get()).journalQuestions).toHaveLength(6));
+  const ids = (await settings.get()).journalQuestions.map((q) => q.id);
+  expect(ids.slice(0, 5)).toEqual(['happened', 'felt', 'grateful', 'learned', 'tomorrow']); // kept as they were
+  expect(ids[5]).not.toBe('joy');
+  expect(ids[5]).toMatch(/^joy-[a-z0-9]+$/);
+});
+
+test('two quick changes to journal questions both stay (each is made to the latest saved list)', async () => {
+  const { settings, store } = await setup(<JournalQuestionsEditor />);
+  slowWrites(store);
+  await fireEvent.press(screen.getByRole('button', { name: 'Move question 1 down' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove question 6' })); // the list on screen is not updated yet
+  await waitFor(async () =>
+    expect((await settings.get()).journalQuestions.map((q) => q.id)).toEqual(['felt', 'happened', 'joy', 'grateful', 'learned']),
+  );
+});
+
+test('two quick vitamin removals both stay', async () => {
+  const { settings, store } = await setup(<VitaminsEditor />);
+  slowWrites(store);
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove Psyllium' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove Zinek' }));
+  await waitFor(async () =>
+    expect((await settings.get()).vitamins).toEqual(['Vitamin D', 'Omega 3', 'Železo', 'Vitamin K', 'Ashwagandha', 'Kreatin', 'Magnesium']),
+  );
 });
