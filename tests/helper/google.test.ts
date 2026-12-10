@@ -113,21 +113,35 @@ test('the access token comes from the refresh token and is reused until 60 s bef
 });
 
 const refuse =
-  (status: number): Route =>
+  (status: number, error = 'invalid_grant'): Route =>
   (url) =>
-    url === TOKEN_URL ? { status, body: { error: 'invalid_grant' } } : undefined;
+    url === TOKEN_URL ? { status, body: { error } } : undefined;
 
-test('Google refusing the refresh token (400/401) → 502 google-auth and the approval is deleted', async () => {
-  for (const status of [400, 401]) {
-    const env = await ownerEnv();
-    const f = fakeFetch(graph, refuse(status));
-    const handler = createHandler({ fetch: f, now: () => 0, routes: [createGoogleRoute()] });
-    expect(env.KOMPAS.data.has('google:d1')).toBe(true);
-    const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-D1' } }), env);
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: 'google-auth' });
-    expect(env.KOMPAS.data.has('google:d1')).toBe(false);
-  }
+async function refreshWith(route: Route) {
+  const env = await ownerEnv();
+  const handler = createHandler({ fetch: fakeFetch(graph, route), now: () => 0, routes: [createGoogleRoute()] });
+  const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-D1' } }), env);
+  return { res, env };
+}
+
+test('Google answering invalid_grant (400) → 502 google-auth and the approval is deleted', async () => {
+  const { res, env } = await refreshWith(refuse(400, 'invalid_grant'));
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'google-auth' });
+  expect(env.KOMPAS.data.has('google:d1')).toBe(false);
+});
+
+test('Google answering invalid_client (401, a wrong client secret) → 502 google-auth but the approval stays', async () => {
+  const { res, env } = await refreshWith(refuse(401, 'invalid_client'));
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'google-auth' });
+  expect(env.KOMPAS.data.has('google:d1')).toBe(true);
+});
+
+test('a token refusal without a JSON body keeps the approval', async () => {
+  const { res, env } = await refreshWith((url) => (url === TOKEN_URL ? { status: 400, body: 'nope' } : undefined));
+  expect(res.status).toBe(502);
+  expect(env.KOMPAS.data.has('google:d1')).toBe(true);
 });
 
 test('a Google outage (5xx or network failure) → 502 google-auth but the approval stays', async () => {
@@ -149,7 +163,7 @@ test('a Google outage (5xx or network failure) → 502 google-auth but the appro
 test("a refused refresh deletes only that member's approval", async () => {
   const env = await seededEnv();
   let refused = false;
-  const f = fakeFetch(graph, (url) => (refused && url === TOKEN_URL ? { status: 400, body: {} } : undefined), tokenOk, calList);
+  const f = fakeFetch(graph, (url) => (refused && url === TOKEN_URL ? { status: 400, body: { error: 'invalid_grant' } } : undefined), tokenOk, calList);
   let now = 0;
   const handler = createHandler({ fetch: f, now: () => now, routes: [createGoogleRoute()] });
   const as = (drive: string) => handler(new Request(BASE + '/calendars', { headers: { Authorization: `Bearer good-${drive}` } }), env);

@@ -87,8 +87,10 @@ export function createGoogleRoute() {
       throw new GoogleError('google-auth'); // network failure: not the approval's fault
     }
     if (!res.ok) {
-      // 400/401 (invalid_grant): the approval is dead, forget it. A 5xx is an outage: keep it.
-      if (res.status === 400 || res.status === 401) {
+      // Only invalid_grant means the approval is dead: forget it. invalid_client (a wrong client secret) or a 5xx
+      // is the helper's or Google's trouble, so the approval stays.
+      const refusal = (await res.json().catch(() => null)) as { error?: unknown } | null;
+      if ((res.status === 400 || res.status === 401) && refusal?.error === 'invalid_grant') {
         cached.delete(ctx.driveId);
         await ctx.store.deleteGoogleToken(ctx.driveId);
       }
