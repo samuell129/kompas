@@ -4,6 +4,7 @@ import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
 import { createConnectRoute, oauthRoute } from './oauth';
+import { createMembersRoute } from './membersRoute';
 import { createMemberCheck, driveOf } from './members';
 import { createStore, normalizeDrive } from './store';
 import { icalRoute } from './ical';
@@ -75,5 +76,5 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler({ routes: [createConnectRoute(), createGoogleRoute(), verseRoute, icalRoute] });
+const handle = createHandler({ routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute(), verseRoute, icalRoute] });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };

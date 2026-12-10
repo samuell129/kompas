@@ -21,7 +21,7 @@ test("OPTIONS from the app's origin gets CORS headers", async () => {
   const res = await call('/events', { method: 'OPTIONS' });
   expect(res.status).toBe(204);
   expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
-  expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PATCH, DELETE, OPTIONS');
+  expect(res.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PUT, PATCH, DELETE, OPTIONS');
   expect(res.headers.get('Access-Control-Allow-Headers')).toBe('Authorization, Content-Type');
 });
 
