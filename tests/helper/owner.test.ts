@@ -35,3 +35,8 @@ test('a checked token is not checked again for 10 minutes', async () => {
   await check('good-D1', env);
   expect(f.calls).toHaveLength(2);
 });
+
+test('Graph failing (503) is not a bad token', async () => {
+  const check = createOwnerCheck(fakeFetch(graph), () => 0);
+  expect(await check('graph-down', env)).toBe('graph-down');
+});

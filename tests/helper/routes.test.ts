@@ -5,7 +5,11 @@ import { fakeFetch, graph } from './fakeFetch';
 const APP = 'https://samuell129.github.io';
 const BASE = 'https://kompas-helper.example.workers.dev';
 
-function call(path: string, init: { method?: string; token?: string; origin?: string } = {}, env: Record<string, string> = { OWNER_DRIVE_ID: 'D1' }) {
+function call(
+  path: string,
+  init: { method?: string; token?: string; origin?: string } = {},
+  env: Record<string, string> = { OWNER_DRIVE_ID: 'D1' },
+) {
   const handler = createHandler({ fetch: fakeFetch(graph), now: () => 0 });
   const headers: Record<string, string> = { Origin: init.origin ?? APP };
   if (init.token) headers.Authorization = `Bearer ${init.token}`;
@@ -70,4 +74,10 @@ test('an unknown path → 404 not-found', async () => {
   const res = await call('/nope', { token: 'good-D1' });
   expect(res.status).toBe(404);
   expect(await res.json()).toEqual({ error: 'not-found' });
+});
+
+test('Microsoft Graph failing → 502 graph (not a bad token)', async () => {
+  const res = await call('/calendars', { token: 'graph-down' });
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'graph' });
 });

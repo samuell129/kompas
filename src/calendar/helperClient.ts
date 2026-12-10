@@ -66,7 +66,8 @@ export function createHelperClient(
         throw new HelperError('signed-out');
       }
       res = await send(token, path, method, body);
-      if (res.status === 401) throw new HelperError('not-owner');
+      // Refused twice: the Microsoft sign-in itself no longer works (another account is a 403).
+      if (res.status === 401) throw new HelperError('signed-out');
     }
     if (res.status === 204) return undefined as T;
     const data = (await res.json().catch(() => ({}))) as { error?: string };

@@ -37,11 +37,13 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
       if (url.pathname === '/whoami') {
         if (env.OWNER_DRIVE_ID) return json({ error: 'not-found' }, 404, origin);
         const driveId = await driveOf(fetchFn, token);
+        if (driveId === 'graph-down') return json({ error: 'graph' }, 502, origin);
         return driveId ? json({ driveId }, 200, origin) : json({ error: 'bad-token' }, 401, origin);
       }
 
       const who = await isOwner(token, env);
       if (who === 'bad-token') return json({ error: 'bad-token' }, 401, origin);
+      if (who === 'graph-down') return json({ error: 'graph' }, 502, origin); // Microsoft's trouble, not the owner's
       if (who !== 'owner') return json({ error: who }, 403, origin);
 
       for (const route of routes) {

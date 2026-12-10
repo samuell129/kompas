@@ -69,7 +69,7 @@ export function dayItems(day: string, events: CalEvent[], tasks: Task[], f: DayF
 }
 
 /** An event drawn as a bar across days (all-day or multi-day) rather than as a line in a day. */
-export const isBarEvent = (e: CalEvent) => e.allDay || dateOf(e.start) !== dateOf(e.end);
+export const isBarEvent = (e: CalEvent) => e.allDay || eventDays(e).length > 1; // 20:00–00:00 stays a line in its day
 
 export interface Bar {
   event: CalEvent;

@@ -41,9 +41,9 @@ test('a 401 gets a fresh token once and retries', async () => {
   expect(new Headers(f.calls[1].init.headers).get('Authorization')).toBe('Bearer fresh');
 });
 
-test('a second 401 → not-owner', async () => {
+test('a second 401 (the token refused twice) → signed-out, not "another account"', async () => {
   const f = fetcher(res(401, { error: 'bad-token' }), res(401, { error: 'bad-token' }));
-  expect(await kindOf(createHelperClient(BASE, async () => 'T', f.fn).calendars())).toBe('not-owner');
+  expect(await kindOf(createHelperClient(BASE, async () => 'T', f.fn).calendars())).toBe('signed-out');
 });
 
 test('error kinds: google-auth, not-owner, gone, offline, failed', async () => {
@@ -64,9 +64,13 @@ test('empty baseUrl → not-set-up without a request', async () => {
 
 test('signed out → signed-out without a request', async () => {
   const f = fetcher();
-  const client = createHelperClient(BASE, async () => {
-    throw new Error('Unauthorized');
-  }, f.fn);
+  const client = createHelperClient(
+    BASE,
+    async () => {
+      throw new Error('Unauthorized');
+    },
+    f.fn,
+  );
   expect(await kindOf(client.calendars())).toBe('signed-out');
   expect(f.calls).toHaveLength(0);
 });

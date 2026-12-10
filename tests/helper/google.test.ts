@@ -106,7 +106,9 @@ test('GET /events asks for Prague midnights, winter and summer', async () => {
 
 test('POST /events creates in the given calendar', async () => {
   const { f, call } = setup((url, init) =>
-    url === `${API}/calendars/${enc('a@x')}/events` && init.method === 'POST' ? { body: { id: 'new1', summary: 'Dentist', start: {}, end: {} } } : undefined,
+    url === `${API}/calendars/${enc('a@x')}/events` && init.method === 'POST'
+      ? { body: { id: 'new1', summary: 'Dentist', start: {}, end: {} } }
+      : undefined,
   );
   const res = await call('/events', 'POST', { calendarId: 'a@x', event: { summary: 'Dentist' } });
   expect(res.status).toBe(200);
@@ -165,14 +167,17 @@ test('DELETE scope all deletes the series; scope this the instance', async () =>
   const { f, call } = setup(series);
   expect((await call('/events/c/abc_20261213?scope=all', 'DELETE')).status).toBe(204);
   expect((await call('/events/c/abc_20261213?scope=this', 'DELETE')).status).toBe(204);
-  expect(google(f).filter((c) => c.method === 'DELETE').map((c) => c.url)).toEqual([
-    `${API}/calendars/c/events/abc`,
-    `${API}/calendars/c/events/abc_20261213`,
-  ]);
+  expect(
+    google(f)
+      .filter((c) => c.method === 'DELETE')
+      .map((c) => c.url),
+  ).toEqual([`${API}/calendars/c/events/abc`, `${API}/calendars/c/events/abc_20261213`]);
 });
 
 test('an event gone in Google → 404 gone (404 and 410)', async () => {
-  const { call } = setup((url) => (url.endsWith('/events/x404') ? { status: 404 } : url.endsWith('/events/x410') ? { status: 410 } : undefined));
+  const { call } = setup((url) =>
+    url.endsWith('/events/x404') ? { status: 404 } : url.endsWith('/events/x410') ? { status: 410 } : undefined,
+  );
   for (const id of ['x404', 'x410']) {
     const res = await call(`/events/c/${id}?scope=this`, 'DELETE');
     expect(res.status).toBe(404);

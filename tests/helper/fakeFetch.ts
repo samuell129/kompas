@@ -24,10 +24,11 @@ export function fakeFetch(...routes: Route[]) {
 
 export const APPROOT = 'https://graph.microsoft.com/v1.0/me/drive/special/approot';
 
-/** Graph answers the app folder for token "good-<driveId>"; anything else is a bad token. */
+/** Graph answers the app folder for token "good-<driveId>", 503 for "graph-down"; anything else is a bad token. */
 export const graph: Route = (url, init) => {
   if (!url.startsWith(APPROOT)) return undefined;
   const auth = new Headers(init.headers).get('Authorization') ?? '';
+  if (auth === 'Bearer graph-down') return { status: 503, body: {} };
   const m = /^Bearer good-(.+)$/.exec(auth);
   return m ? { body: { parentReference: { driveId: m[1] } } } : { status: 401, body: { error: { code: 'InvalidAuthenticationToken' } } };
 };

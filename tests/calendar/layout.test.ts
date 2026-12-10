@@ -1,5 +1,5 @@
 import type { CalEvent } from '../../src/calendar/event';
-import { dayItems, hourRange, overlapColumns, weekBars } from '../../src/calendar/layout';
+import { dayItems, hourRange, isBarEvent, overlapColumns, weekBars } from '../../src/calendar/layout';
 import type { IndexEntry } from '../../src/data/fileIndex';
 import { weekDays } from '../../src/days/dates';
 import { toTask, type Task } from '../../src/tasks/task';
@@ -104,4 +104,10 @@ test('hourRange is 7–21, grows to 6–23 for a 06:30 and a 22:15 event', () =>
   expect(
     hourRange([ev('a', '2026-12-10 06:30', '2026-12-10 07:00'), ev('b', '2026-12-10 22:15', '2026-12-10 22:45')], '2026-12-10'),
   ).toEqual({ from: 6, to: 23 });
+});
+
+test('a timed event ending at 00:00 the next day is a line in its day, not a bar', () => {
+  const e: CalEvent = { id: 'late', calendarId: 'A', title: 'Late', start: '2026-12-08 20:00', end: '2026-12-09 00:00', allDay: false };
+  expect(isBarEvent(e)).toBe(false);
+  expect(isBarEvent({ ...e, end: '2026-12-09 01:00' })).toBe(true);
 });

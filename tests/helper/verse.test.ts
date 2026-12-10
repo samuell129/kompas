@@ -40,7 +40,13 @@ test('a range reads each verse, at most six, and writes the range', async () => 
   expect(asked).toHaveLength(3);
 
   const long = pages({ 'https://www.bible.com/cs/verse-of-the-day': '<a href="/bible/509/PSA.23.1-20.CSP">' });
-  await verseOfTheDay('509', async (url) => (long.asked.push(url), url.includes('verse-of-the-day') ? '<a href="/bible/509/PSA.23.1-20.CSP">' : page('Žalm 23:1 (CSP)', 't')));
+  await verseOfTheDay(
+    '509',
+    async (url) => (
+      long.asked.push(url),
+      url.includes('verse-of-the-day') ? '<a href="/bible/509/PSA.23.1-20.CSP">' : page('Žalm 23:1 (CSP)', 't')
+    ),
+  );
   expect(long.asked.filter((u) => u.includes('PSA.23.'))).toHaveLength(6);
 });
 
@@ -60,7 +66,9 @@ test('GET /verse: requests say who they are, and the owner gets the verse', asyn
     return undefined;
   });
   const handler = createHandler({ fetch: f, now: () => 0, routes: [verseRoute] });
-  const res = await handler(new Request('https://h.example/verse?version=15', { headers: { Authorization: 'Bearer good-D1' } }), { OWNER_DRIVE_ID: 'D1' });
+  const res = await handler(new Request('https://h.example/verse?version=15', { headers: { Authorization: 'Bearer good-D1' } }), {
+    OWNER_DRIVE_ID: 'D1',
+  });
   expect(await res.json()).toEqual({ verse: '„Bůh tak miloval svět“ Jan 3:16', url: 'https://www.bible.com/bible/15/JHN.3.16' });
   const bible = f.calls.filter((c) => c.url.includes('bible.com'));
   expect(bible.every((c) => c.headers['user-agent'] === 'Kompas/1.0 (personal notes app)')).toBe(true);
@@ -69,7 +77,9 @@ test('GET /verse: requests say who they are, and the owner gets the verse', asyn
 test('GET /verse when bible.com fails → 502 verse', async () => {
   const f = fakeFetch(graph, (url) => (url.includes('bible.com') ? { status: 403, body: 'no' } : undefined));
   const handler = createHandler({ fetch: f, now: () => 0, routes: [verseRoute] });
-  const res = await handler(new Request('https://h.example/verse', { headers: { Authorization: 'Bearer good-D1' } }), { OWNER_DRIVE_ID: 'D1' });
+  const res = await handler(new Request('https://h.example/verse', { headers: { Authorization: 'Bearer good-D1' } }), {
+    OWNER_DRIVE_ID: 'D1',
+  });
   expect(res.status).toBe(502);
   expect(await res.json()).toEqual({ error: 'verse', message: 'bible.com answered 403' });
 });

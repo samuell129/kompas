@@ -22,7 +22,9 @@ test('start redirects to Google with both scopes, offline access and consent', a
 });
 
 test('callback exchanges the code and shows the refresh token once, with the wrangler command', async () => {
-  const f = fakeFetch(graph, (url) => (url === 'https://oauth2.googleapis.com/token' ? { body: { refresh_token: '1//abc<x>', access_token: 'AT' } } : undefined));
+  const f = fakeFetch(graph, (url) =>
+    url === 'https://oauth2.googleapis.com/token' ? { body: { refresh_token: '1//abc<x>', access_token: 'AT' } } : undefined,
+  );
   const handler = createHandler({ fetch: f, now: () => 0 });
   const res = await handler(new Request(BASE + '/oauth/callback?code=CODE'), SETUP);
   expect(res.status).toBe(200);

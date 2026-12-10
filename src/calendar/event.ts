@@ -1,7 +1,7 @@
 // A Google Calendar event as Kompas shows it (spec section 6). Times use the tasks' format:
 // "YYYY-MM-DD" for an all-day event, "YYYY-MM-DD HH:mm" (this device's time) for a timed one.
 // An all-day event's `end` is its last day (Google's end date is the day after).
-import { addDays, dayKey } from '../days/dates';
+import { addDays } from '../days/dates';
 
 // The helper's shapes (helper/src/google.ts), copied: the app never imports from helper/.
 export interface GoogleTime {
@@ -38,10 +38,20 @@ export interface CalEvent {
 /** New events are made in this zone, so 09:00 stays 09:00 in Prague across the clock changes. */
 export const EVENT_ZONE = 'Europe/Prague';
 
-const p2 = (n: number) => String(n).padStart(2, '0');
+// Times read in Prague, the zone events are saved in, not the device's: saving an event unchanged
+// from a device in another zone must not move it (final review I-2).
+const PRAGUE = new Intl.DateTimeFormat('en-GB', {
+  timeZone: EVENT_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 const local = (iso: string) => {
-  const d = new Date(iso);
-  return `${dayKey(d)} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  const part = Object.fromEntries(PRAGUE.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${part.year}-${part.month}-${part.day} ${part.hour}:${part.minute}`;
 };
 
 export function fromGoogle(g: GoogleEvent, color?: string): CalEvent {
