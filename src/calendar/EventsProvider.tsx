@@ -119,7 +119,8 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
   const keyRef = useRef(hiddenKey);
   const requested = useRef(new Set<string>());
   const loaded = useRef(new Map<string, string>()); // month -> hiddenKey it was loaded with
-  const inflight = useRef(new Map<string, { job: Promise<void>; key: string }>());
+  const inflight = useRef(new Map<string, { job: Promise<void>; key: string; gen: number }>());
+  const generation = useRef(0); // bumped by refresh: a load started before it is not joined
   const calendarsLoad = useRef<Promise<HelperCalendar[]> | null>(null);
 
   const monthsRef = useRef(months);
@@ -150,9 +151,10 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
     function loadMonth(month: string): Promise<void> {
       if (!client) return Promise.resolve();
       const key = keyRef.current;
+      const gen = generation.current;
       const running = inflight.current.get(month);
-      // A load started with other settings (e.g. before they were read) is followed by one with these.
-      if (running) return running.key === key ? running.job : running.job.then(() => loadMonth(month));
+      // A load started with other settings (e.g. before they were read), or before a refresh, is followed by a new one.
+      if (running) return running.key === key && running.gen === gen ? running.job : running.job.then(() => loadMonth(month));
       const feeds = feedsRef.current;
       const job = (async () => {
         try {
@@ -193,7 +195,7 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
           inflight.current.delete(month);
         }
       })();
-      inflight.current.set(month, { job, key });
+      inflight.current.set(month, { job, key, gen });
       return job;
     },
     [client, loadCalendars, feedCache],
@@ -220,6 +222,7 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
   const refresh = useCallback(
     async (wanted: string[]) => {
       calendarsLoad.current = null; // the calendar list is loaded again too (e.g. after Connect or Disconnect)
+      generation.current += 1;
       await Promise.all(
         wanted.map((m) => {
           loaded.current.delete(m);

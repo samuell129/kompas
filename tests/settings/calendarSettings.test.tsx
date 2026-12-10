@@ -22,7 +22,7 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     remove: jest.fn(),
     series: jest.fn(),
     verse: jest.fn(),
-    whoami: jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'owner' as const })),
+    whoami: jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'owner' as const, setUp: true })),
     connectGoogle: jest.fn(),
     disconnectGoogle: jest.fn(async () => undefined),
     members: jest.fn(async () => []),
@@ -90,6 +90,40 @@ test('not set up with a helper: shows the guide and the Kompas id from whoami', 
 test('not set up: whoami failing says the helper can not be reached', async () => {
   await open(fakeClient({ calendars: rejecting('not-set-up'), whoami: jest.fn(async () => Promise.reject(new HelperError('offline'))) }));
   expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+});
+
+test('whoami saying the helper is not set up shows the not-set-up copy and the guide', async () => {
+  const whoami = jest.fn(async () => ({ driveId: 'DRIVE-123', role: 'not-member' as const, setUp: false }));
+  await open(fakeClient({ calendars: rejecting('not-member'), whoami }));
+  expect(await screen.findByText('The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'How to set it up' })).toBeTruthy();
+  expect(screen.queryByText('You are not on this Kompas yet. Send this id to the person who invited you:')).toBeNull();
+});
+
+test('a later whoami that works clears the old "Couldn\'t reach the helper."', async () => {
+  let phase = 0;
+  const calendars = jest.fn(async () =>
+    phase === 0
+      ? Promise.reject(new HelperError('not-set-up'))
+      : [
+          { id: 'A', name: 'Mine', color: '#111111', primary: true },
+          { id: 'B', name: 'Work stuff', color: '#222222', primary: false },
+        ],
+  );
+  const events = jest.fn(async () => (phase === 2 ? Promise.reject(new HelperError('not-member')) : []));
+  const whoami = jest.fn(async () =>
+    phase === 0 ? Promise.reject(new HelperError('offline')) : { driveId: 'DRIVE-123', role: 'not-member' as const, setUp: true },
+  );
+  await open(fakeClient({ calendars, events, whoami }));
+  expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+  phase = 1; // adding an iCal calendar loads the month again: now it works
+  await fireEvent.changeText(screen.getByLabelText('Paste an iCal address (https:// or webcal://)'), 'https://x.example/a.ics');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+  expect(await screen.findByText('Connected')).toBeTruthy();
+  phase = 2; // hiding a calendar loads it again: now this person is not on the list
+  await fireEvent(screen.getByLabelText('Show Work stuff'), 'valueChange', false);
+  expect(await screen.findByText('DRIVE-123')).toBeTruthy();
+  expect(screen.queryByText("Couldn't reach the helper.")).toBeNull();
 });
 
 test('not on the list: says so, shows the id and a Copy button', async () => {
@@ -176,6 +210,59 @@ describe('Google connection', () => {
     expect(await screen.findByRole('button', { name: 'Connect Google Calendar' })).toBeTruthy();
     expect(screen.queryByText('Approve in the browser, then come back.')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+  });
+
+  test('after connecting, a later google-auth offers Connect without the Done step', async () => {
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calendars = jest.fn().mockRejectedValueOnce(new HelperError('google-not-connected'));
+    calendars.mockResolvedValue([
+      { id: 'A', name: 'Mine', color: '#111111', primary: true },
+      { id: 'B', name: 'Work stuff', color: '#222222', primary: false },
+    ]);
+    let expired = false;
+    const events = jest.fn(async () => (expired ? Promise.reject(new HelperError('google-auth')) : []));
+    await open(fakeClient({ calendars, events, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Done' }));
+    expect(await screen.findByText('Connected — calendars may take a minute to appear')).toBeTruthy();
+    expired = true; // hiding a calendar loads the month again: Google now refuses
+    await fireEvent(screen.getByLabelText('Show Work stuff'), 'valueChange', false);
+    expect(await screen.findByText('Google access needs renewing.')).toBeTruthy();
+    expect(screen.queryByText('Approve in the browser, then come back.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+  });
+
+  test('native: a browser that does not open says so, not that the helper is unreachable', async () => {
+    const spy = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+    try {
+      const connectGoogle = jest.fn(async () => 'https://accounts.example/auth');
+      await open(fakeClient({ calendars: rejecting('google-not-connected'), connectGoogle }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+      expect(await screen.findByText("Couldn't open the browser.")).toBeTruthy();
+      expect(screen.queryByText("Couldn't reach the helper.")).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('Connect failing at the helper says so', async () => {
+    const connectGoogle = jest.fn(async () => Promise.reject(new HelperError('offline')));
+    await open(fakeClient({ calendars: rejecting('google-not-connected'), connectGoogle }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
+    expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+  });
+
+  test('Disconnect failing says so; Disconnect working loads the calendars again', async () => {
+    const disconnectGoogle = jest.fn().mockRejectedValueOnce(new HelperError('offline')).mockResolvedValue(undefined);
+    const client = fakeClient({ disconnectGoogle });
+    await open(client);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Disconnect Google Calendar' }));
+    (confirmAction as jest.Mock).mock.calls[0][3]();
+    expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+    const before = (client.calendars as jest.Mock).mock.calls.length;
+    await fireEvent.press(screen.getByRole('button', { name: 'Disconnect Google Calendar' }));
+    (confirmAction as jest.Mock).mock.calls[1][3]();
+    await waitFor(() => expect((client.calendars as jest.Mock).mock.calls.length).toBeGreaterThan(before));
   });
 
   test('live: Disconnect asks first; confirming disconnects', async () => {

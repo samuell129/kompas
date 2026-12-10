@@ -35,7 +35,7 @@ export interface HelperCalendar {
 export interface HelperMember {
   driveId: string;
   name: string;
-  addedAt: string;
+  addedAt: number; // ms since 1970, as the helper stores it
   googleConnected: boolean;
   owner: boolean;
 }
@@ -48,7 +48,8 @@ export interface HelperClient {
   remove(calendarId: string, id: string, scope: 'this' | 'all'): Promise<void>;
   series(calendarId: string, id: string): Promise<{ title: string; count: number | null }>;
   verse(version: string): Promise<string>;
-  whoami(): Promise<{ driveId: string; role: 'owner' | 'member' | 'not-member' }>;
+  /** `setUp` false: the helper is missing a secret or its storage (the id is still this person's). */
+  whoami(): Promise<{ driveId: string; role: 'owner' | 'member' | 'not-member'; setUp: boolean }>;
   /** The address to send this person to so Google can ask for their approval. */
   connectGoogle(): Promise<string>;
   disconnectGoogle(): Promise<void>;

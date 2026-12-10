@@ -31,8 +31,10 @@ export function CalendarSettings() {
   const [driveId, setDriveId] = useState<string | null>(null);
   const [driveError, setDriveError] = useState<string | null>(null);
   const [isOwner, setIsOwner] = useState(false);
-  const [waiting, setWaiting] = useState(false); // Connect opened the browser; Done not pressed yet
+  const [setUp, setSetUp] = useState(true); // whoami: false when the helper lacks a secret or its storage
+  const [waiting, setWaiting] = useState(false); // Connect opened the browser; not live yet
   const [tried, setTried] = useState(false); // Done was pressed
+  const [connected, setConnected] = useState(false); // live after Connect: the "may take a minute" note
   const [error, setError] = useState<string | null>(null);
 
   const save = (patch: Parameters<typeof settings.update>[0]) =>
@@ -48,11 +50,17 @@ export function CalendarSettings() {
   const newEventsTo = shared.newEventCalendar || calendars.find((c) => c.primary)?.id || '';
 
   const showId = status === 'not-set-up' || status === 'not-member';
+  const notSetUp = status === 'not-set-up' || !setUp;
   useEffect(() => {
     if (!client || !showId) return;
     let live = true;
     client.whoami().then(
-      (w) => live && setDriveId(w.driveId),
+      (w) => {
+        if (!live) return;
+        setDriveId(w.driveId);
+        setSetUp(w.setUp !== false);
+        setDriveError(null);
+      },
       () => live && setDriveError("Couldn't reach the helper."),
     );
     return () => {
@@ -73,19 +81,38 @@ export function CalendarSettings() {
     };
   }, [client, knowsOwner]);
 
+  // Live after Connect: the approve step ends and a note says the calendars may take a minute. (Adjusted while
+  // rendering, when the status changes, rather than in an effect.)
+  const [seenStatus, setSeenStatus] = useState(status);
+  if (status !== seenStatus) {
+    setSeenStatus(status);
+    setConnected(status === 'live' && waiting);
+    if (status === 'live') {
+      setWaiting(false);
+      setTried(false);
+    }
+  }
+
   const connect = async () => {
     setError(null);
+    let url: string;
     try {
-      const url = await client!.connectGoogle();
-      // On the web a new window opened after an await is blocked (Safari, Home-Screen apps): use this tab.
-      // The helper's success page links back to Kompas, and Settings reads the status again on load.
-      if (Platform.OS === 'web') window.location.assign(url);
-      else await Linking.openURL(url);
-      setWaiting(true);
-      setTried(false);
+      url = await client!.connectGoogle();
     } catch {
-      setError("Couldn't reach the helper.");
+      return setError("Couldn't reach the helper.");
     }
+    // On the web a new window opened after an await is blocked (Safari, Home-Screen apps): use this tab.
+    // The helper's success page links back to Kompas, and Settings reads the status again on load.
+    if (Platform.OS === 'web') window.location.assign(url);
+    else {
+      try {
+        await Linking.openURL(url);
+      } catch {
+        return setError("Couldn't open the browser.");
+      }
+    }
+    setWaiting(true);
+    setTried(false);
   };
   const done = async () => {
     await refresh([month]);
@@ -101,6 +128,7 @@ export function CalendarSettings() {
           () => {
             setWaiting(false);
             setTried(false);
+            setConnected(false);
             return refresh([month]);
           },
           () => setError("Couldn't reach the helper."),
@@ -133,7 +161,7 @@ export function CalendarSettings() {
       {client && status === 'live' && (
         <>
           <Text style={{ color: t.ink }}>Connected</Text>
-          {waiting && tried && <Text style={{ color: t.mute }}>Connected — calendars may take a minute to appear</Text>}
+          {connected && <Text style={{ color: t.mute }}>Connected — calendars may take a minute to appear</Text>}
           <Button label="Disconnect Google Calendar" variant="secondary" onPress={disconnect} />
         </>
       )}
@@ -157,9 +185,9 @@ export function CalendarSettings() {
       {client && showId && (
         <>
           <Text style={{ color: t.mute }}>
-            {status === 'not-member'
-              ? 'You are not on this Kompas yet. Send this id to the person who invited you:'
-              : 'The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):'}
+            {notSetUp
+              ? 'The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):'
+              : 'You are not on this Kompas yet. Send this id to the person who invited you:'}
           </Text>
           {driveId && (
             <View style={styles.row}>
@@ -175,7 +203,7 @@ export function CalendarSettings() {
             </View>
           )}
           {driveError && <Text style={{ color: t.danger }}>{driveError}</Text>}
-          {status === 'not-set-up' && guide}
+          {notSetUp && guide}
         </>
       )}
 

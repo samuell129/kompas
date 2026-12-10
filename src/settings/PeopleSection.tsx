@@ -1,5 +1,5 @@
 // Settings → Calendar → People (owner only): who may use this Kompas helper, and inviting or removing them.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { HelperError, type HelperMember } from '../calendar/helperClient';
@@ -26,23 +26,30 @@ export function PeopleSection() {
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setPeople(await client!.members());
-    } catch {
-      setProblem(UNREACHABLE);
-    }
-  }, [client]);
+  const mounted = useRef(true); // no state is set after the screen is left
+  const removing = useRef(false); // a second Remove press while one runs is ignored
   useEffect(() => {
-    let live = true;
-    client!.members().then(
-      (list) => live && setPeople(list),
-      () => live && setProblem(UNREACHABLE),
-    );
+    mounted.current = true;
     return () => {
-      live = false;
+      mounted.current = false;
     };
-  }, [client]);
+  }, []);
+
+  const load = useCallback(
+    () =>
+      client!.members().then(
+        (list) => {
+          if (mounted.current) setPeople(list);
+        },
+        () => {
+          if (mounted.current) setProblem(UNREACHABLE);
+        },
+      ),
+    [client],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const add = async () => {
     setProblem(null);
@@ -50,21 +57,31 @@ export function PeopleSection() {
     setBusy(true);
     try {
       await client!.addMember(driveId.trim(), name.trim());
+      if (!mounted.current) return;
       setDriveId('');
       setName('');
       await load();
     } catch (e) {
-      setProblem(addProblem(e));
+      if (mounted.current) setProblem(addProblem(e));
     } finally {
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   };
 
-  const remove = (m: HelperMember) =>
+  const remove = (m: HelperMember) => {
+    if (removing.current) return;
     confirmAction(`Remove ${m.name}?`, 'They lose access to this Kompas and their Google approval is deleted.', 'Remove', () => {
+      if (removing.current) return;
+      removing.current = true;
       setProblem(null);
-      client!.removeMember(m.driveId).then(load, () => setProblem(UNREACHABLE));
+      client!
+        .removeMember(m.driveId)
+        .then(load, () => {
+          if (mounted.current) setProblem(UNREACHABLE);
+        })
+        .finally(() => (removing.current = false));
     });
+  };
 
   return (
     <View style={{ gap: t.space.md }}>

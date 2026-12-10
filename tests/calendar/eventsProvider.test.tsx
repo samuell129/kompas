@@ -161,6 +161,22 @@ describe('the calendar list follows the Google connection', () => {
     expect(list()).toEqual({ names: ['New'], status: 'live' });
   });
 
+  test('a refresh while a load is running loads again instead of joining it', async () => {
+    let release!: (list: unknown) => void;
+    const calendars = jest.fn();
+    calendars.mockImplementationOnce(() => new Promise((r) => (release = r)));
+    calendars.mockResolvedValue([{ id: 'A', name: 'New', color: '#111111', primary: true }]);
+    await mount(fakeClient({ calendars }));
+    await waitFor(() => expect(calendars).toHaveBeenCalledTimes(1)); // the first load is waiting for the list
+    await act(async () => {
+      const again = refresh!(['2026-12']);
+      release([{ id: 'A', name: 'Old', color: '#111111', primary: true }]);
+      await again;
+    });
+    expect(calendars).toHaveBeenCalledTimes(2);
+    expect(list()).toEqual({ names: ['New'], status: 'live' });
+  });
+
   test('after Disconnect (google-not-connected) the old calendar list is gone', async () => {
     const calendars = jest.fn();
     calendars.mockResolvedValueOnce([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
