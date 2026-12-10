@@ -99,9 +99,11 @@ appears in a request URL (Cloudflare's own request logs and analytics record URL
 - Only `https:` addresses (the app turns `webcal:` into `https:`); anything else → 400 `{error:'bad-url'}`.
 - Follows redirects (Google's feeds redirect), but only to `https:` addresses. No blocking of private hosts: the route is
   owner-only and a Worker cannot reach a home network.
-- Fetches with a timeout (10 s) and a size cap (5 MB); answers `{ics: "<the file's text>"}` (200, JSON like every other
-  route), or 502 `{error:'ical', reason:'unreachable'}` when the address fails, times out or is too large, and 502
-  `{error:'ical', reason:'not-calendar'}` when the text does not start with `BEGIN:VCALENDAR` (after whitespace).
+- Fetches with a timeout (10 s) and a size cap (5 MB); streams the file through unchanged as `text/calendar` (200), so the
+  Worker spends almost no CPU on it (final review, 2026-12-10). 502 `{error:'ical', reason:'not-calendar'}` when the text
+  does not start with `BEGIN:VCALENDAR` (after whitespace), `reason:'too-large'` when its Content-Length is over 5 MB (and the
+  stream is cut past 5 MB without one), `reason:'unreachable'` for any other failure. The app says "That calendar is too
+  large (over 5 MB)" for too-large.
 - Never logs the address; error bodies never contain it.
 
 ### App: loading and parsing

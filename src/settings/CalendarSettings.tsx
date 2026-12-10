@@ -183,8 +183,13 @@ function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }
       await save({ icalCalendars: [...list, { id: newId(), url, name, color: nextIcalColor(list), show: true }] });
       setText('');
     } catch (e) {
+      const kind = e instanceof HelperError ? e.kind : null;
       setProblem(
-        e instanceof HelperError && e.kind === 'not-calendar' ? 'That address is not an iCal calendar' : "Couldn't reach that address",
+        kind === 'not-calendar'
+          ? 'That address is not an iCal calendar'
+          : kind === 'too-large'
+            ? 'That calendar is too large (over 5 MB)'
+            : "Couldn't reach that address",
       );
     } finally {
       setBusy(false);

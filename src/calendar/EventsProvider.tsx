@@ -74,7 +74,7 @@ const monthRange = (month: string): [string, string] => {
 
 function statusOf(e: unknown): EventsStatus {
   if (!(e instanceof HelperError)) return 'failed';
-  if (e.kind === 'gone' || e.kind === 'not-calendar' || e.kind === 'unreachable') return 'failed';
+  if (e.kind === 'gone' || e.kind === 'not-calendar' || e.kind === 'unreachable' || e.kind === 'too-large') return 'failed';
   return e.kind;
 }
 

@@ -11,7 +11,8 @@ export type HelperErrorKind =
   | 'gone'
   | 'failed'
   | 'not-calendar' // an iCal address that is not a calendar
-  | 'unreachable'; // an iCal address that could not be fetched
+  | 'unreachable' // an iCal address that could not be fetched
+  | 'too-large'; // an iCal file over the helper's 5 MB
 
 export class HelperError extends Error {
   constructor(readonly kind: HelperErrorKind) {
@@ -60,7 +61,7 @@ export function createHelperClient(
     }
   }
 
-  async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  async function request<T>(path: string, method = 'GET', body?: unknown, raw = false): Promise<T> {
     if (!baseUrl) throw new HelperError('not-set-up');
     let token: string;
     try {
@@ -81,12 +82,22 @@ export function createHelperClient(
       if (res.status === 401) throw new HelperError('signed-out');
     }
     if (res.status === 204) return undefined as T;
+    if (raw && res.ok) {
+      // The helper streams an iCal file through; a stream cut short (over 5 MB, or the connection) fails here.
+      try {
+        return (await res.text()) as T;
+      } catch {
+        throw new HelperError('unreachable');
+      }
+    }
     const data = (await res.json().catch(() => ({}))) as { error?: string; reason?: string };
     if (res.ok) return data as T;
     if (data.error === 'google-auth') throw new HelperError('google-auth');
     if (data.error === 'gone') throw new HelperError('gone');
     if (data.error === 'not-set-up') throw new HelperError('not-set-up');
-    if (data.error === 'ical') throw new HelperError(data.reason === 'not-calendar' ? 'not-calendar' : 'unreachable');
+    if (data.error === 'ical') {
+      throw new HelperError(data.reason === 'not-calendar' ? 'not-calendar' : data.reason === 'too-large' ? 'too-large' : 'unreachable');
+    }
     if (res.status === 403) throw new HelperError('not-owner');
     throw new HelperError('failed');
   }
@@ -105,6 +116,6 @@ export function createHelperClient(
     series: (cal, id) => request(`/events/${enc(cal)}/${enc(id)}/series`),
     verse: async (version) => (await request<{ verse: string }>(`/verse?version=${enc(version)}`)).verse,
     whoami: async () => (await request<{ driveId: string }>('/whoami')).driveId,
-    ical: async (url) => (await request<{ ics: string }>('/ical', 'POST', { url })).ics,
+    ical: (url) => request<string>('/ical', 'POST', { url }, true),
   };
 }

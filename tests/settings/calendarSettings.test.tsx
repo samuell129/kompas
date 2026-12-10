@@ -128,6 +128,7 @@ describe('iCal calendars', () => {
     ['not-calendar', 'That address is not an iCal calendar'],
     ['unreachable', "Couldn't reach that address"],
     ['offline', "Couldn't reach that address"],
+    ['too-large', 'That calendar is too large (over 5 MB)'],
   ] as const)('%s: says so and saves nothing', async (kind, message) => {
     const { store } = await open(fakeClient({ ical: jest.fn(async () => Promise.reject(new HelperError(kind))) }));
     await add('https://x.example/a.ics');

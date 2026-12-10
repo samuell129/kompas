@@ -106,7 +106,7 @@ test('events, create, update, remove, series, verse and whoami use the helper ro
 });
 
 test('ical posts the address in the body, never in the URL, and returns the text', async () => {
-  const f = fetcher(res(200, { ics: 'BEGIN:VCALENDAR' }));
+  const f = fetcher(new Response('BEGIN:VCALENDAR', { status: 200, headers: { 'Content-Type': 'text/calendar; charset=utf-8' } }));
   const c = createHelperClient(BASE, async () => 'T1', f.fn);
   expect(await c.ical('https://x.example/secret/a.ics')).toBe('BEGIN:VCALENDAR');
   expect(f.calls[0].url).toBe(`${BASE}/ical`);
@@ -114,9 +114,20 @@ test('ical posts the address in the body, never in the URL, and returns the text
   expect(JSON.parse(String(f.calls[0].init.body))).toEqual({ url: 'https://x.example/secret/a.ics' });
 });
 
-test('ical failures: not-calendar and unreachable', async () => {
-  const f = fetcher(res(502, { error: 'ical', reason: 'not-calendar' }), res(502, { error: 'ical', reason: 'unreachable' }));
+test('ical failures: not-calendar, unreachable, too-large, and a stream cut short', async () => {
+  const cut = new Response(new ReadableStream({ start: (c) => c.error(new Error('cut')) }), {
+    status: 200,
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8' },
+  });
+  const f = fetcher(
+    res(502, { error: 'ical', reason: 'not-calendar' }),
+    res(502, { error: 'ical', reason: 'unreachable' }),
+    res(502, { error: 'ical', reason: 'too-large' }),
+    cut,
+  );
   const c = createHelperClient(BASE, async () => 'T1', f.fn);
   expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('not-calendar');
+  expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('unreachable');
+  expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('too-large');
   expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('unreachable');
 });

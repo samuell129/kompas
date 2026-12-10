@@ -1,3 +1,4 @@
+import ICAL from 'ical.js';
 import { icalEvents, icalName } from '../../src/calendar/ical';
 
 const cal = (...lines: string[]) =>
@@ -118,5 +119,63 @@ describe('icalEvents', () => {
   test('garbage → []', () => {
     expect(read('<html>nope</html>')).toEqual([]);
     expect(read('')).toEqual([]);
+  });
+});
+
+describe('final review fixes', () => {
+  test('a moved occurrence belongs only to its own series (two series in the same slot)', () => {
+    const text = cal(
+      ...ev('UID:a', 'SUMMARY:Standup', 'DTSTART:20261207T090000', 'DTEND:20261207T091500', 'RRULE:FREQ=DAILY;COUNT=10'),
+      ...ev('UID:b', 'SUMMARY:Sync', 'DTSTART:20261207T090000', 'DTEND:20261207T100000', 'RRULE:FREQ=WEEKLY;COUNT=3'),
+      ...ev('UID:b', 'SUMMARY:Sync moved', 'RECURRENCE-ID:20261214T090000', 'DTSTART:20261214T110000', 'DTEND:20261214T120000'),
+    );
+    const on14 = read(text).filter((e) => e.start.startsWith('2026-12-14'));
+    expect(on14.map((e) => [e.start, e.title])).toEqual([
+      ['2026-12-14 09:00', 'Standup'],
+      ['2026-12-14 11:00', 'Sync moved'],
+    ]);
+  });
+
+  test('a feed of 10 000 events reads in under 2 seconds', () => {
+    const many: string[] = [];
+    for (let i = 0; i < 10000; i++) {
+      const d = new Date(Date.UTC(2020, 0, 1) + i * 3600_000 * 7);
+      const z = d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+      many.push(...ev(`UID:n${i}`, `SUMMARY:E${i}`, `DTSTART:${z}`, `DTEND:${z}`));
+    }
+    const t0 = Date.now();
+    read(cal(...many));
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+
+  test('a TZID without its VTIMEZONE still converts from that zone', () => {
+    const [e] = read(cal(...ev('UID:ny', 'DTSTART;TZID=America/New_York:20261215T090000', 'DTEND;TZID=America/New_York:20261215T100000')));
+    expect([e.start, e.end]).toEqual(['2026-12-15 15:00', '2026-12-15 16:00']);
+  });
+
+  test('cancelled events and cancelled occurrences are not shown', () => {
+    const text = cal(
+      ...ev('UID:c', 'SUMMARY:Canceled: Review', 'STATUS:CANCELLED', 'DTSTART:20261210T090000', 'DTEND:20261210T100000'),
+      ...ev('UID:r', 'SUMMARY:Choir', 'DTSTART:20261201T180000', 'DTEND:20261201T190000', 'RRULE:FREQ=WEEKLY;COUNT=3'),
+      ...ev(
+        'UID:r',
+        'SUMMARY:Choir',
+        'STATUS:CANCELLED',
+        'RECURRENCE-ID:20261208T180000',
+        'DTSTART:20261208T180000',
+        'DTEND:20261208T190000',
+      ),
+    );
+    expect(read(text).map((e) => e.id)).toEqual(['r~2026-12-01 18:00', 'r~2026-12-15 18:00']);
+  });
+
+  test('the same text is parsed once for several months', () => {
+    const text = cal(...ev('UID:x', 'DTSTART:20261215T090000'));
+    const spy = jest.spyOn(ICAL, 'parse');
+    read(text, '2026-11-01', '2026-12-01');
+    read(text, '2026-12-01', '2027-01-01');
+    read(text, '2027-01-01', '2027-02-01');
+    expect(spy).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
   });
 });

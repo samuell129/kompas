@@ -35,11 +35,13 @@ function setup(map: Record<string, Reply | (() => Reply)>) {
 const logs = () => ['log', 'error', 'warn', 'info'].map((m) => jest.spyOn(console, m as 'log').mockImplementation(() => undefined));
 afterEach(() => jest.restoreAllMocks());
 
-test('returns the calendar text', async () => {
+test('streams the calendar through as text/calendar', async () => {
   const { call, feedCalls } = setup({ [FEED]: { body: ICS } });
   const res = await call({ url: FEED });
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ics: ICS });
+  expect(res.headers.get('Content-Type')).toBe('text/calendar; charset=utf-8');
+  expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+  expect(await res.text()).toBe(ICS);
   expect(feedCalls()).toHaveLength(1);
   expect(feedCalls()[0].method).toBe('GET');
 });
@@ -80,19 +82,23 @@ test('unreachable: an error status or a fetch that throws', async () => {
   }
 });
 
-test('too large, by Content-Length or by the text itself', async () => {
-  for (const reply of [{ body: ICS, headers: { 'Content-Length': '6000000' } }, { body: ICS + 'X'.repeat(5_000_001) }]) {
-    const { call } = setup({ [FEED]: reply });
-    const res = await call({ url: FEED });
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ error: 'ical', reason: 'unreachable' });
-  }
+test('too large by Content-Length: its own reason', async () => {
+  const { call } = setup({ [FEED]: { body: ICS, headers: { 'Content-Length': '6000000' } } });
+  const res = await call({ url: FEED });
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'ical', reason: 'too-large' });
+});
+
+test('too large without Content-Length: the stream stops past 5 MB', async () => {
+  const { call } = setup({ [FEED]: { body: ICS + 'X'.repeat(5_000_001) } });
+  const res = await call({ url: FEED });
+  await expect(res.text()).rejects.toThrow();
 });
 
 test('follows https redirects only, at most 5 hops', async () => {
   const REAL = 'https://calendar.example/real.ics';
   const ok = setup({ [FEED]: { status: 302, headers: { Location: REAL } }, [REAL]: { body: ICS } });
-  expect(await (await ok.call({ url: FEED })).json()).toEqual({ ics: ICS });
+  expect(await (await ok.call({ url: FEED })).text()).toBe(ICS);
 
   const plain = setup({ [FEED]: { status: 302, headers: { Location: 'http://calendar.example/real.ics' } } });
   expect(await (await plain.call({ url: FEED })).json()).toEqual({ error: 'ical', reason: 'unreachable' });

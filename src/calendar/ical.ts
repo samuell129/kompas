@@ -26,7 +26,48 @@ export function icalName(text: string): string | null {
 const pad = (n: number) => String(n).padStart(2, '0');
 const dateOf = (t: ICAL.Time) => `${t.year}-${pad(t.month)}-${pad(t.day)}`;
 const isFloating = (t: ICAL.Time) => !t.zone || t.zone === ICAL.Timezone.localTimezone || t.zone.tzid === 'floating';
-const timeOf = (t: ICAL.Time) => (isFloating(t) ? `${dateOf(t)} ${pad(t.hour)}:${pad(t.minute)}` : pragueTime(t.toJSDate()));
+
+// A TZID the file names but does not define (many generated feeds): its wall time is read in that zone
+// with Intl, when Intl knows the name (final review #2). Unknown names stay floating (Prague).
+const zoneFormats = new Map<string, Intl.DateTimeFormat | null>();
+function zoneFormat(tzid: string): Intl.DateTimeFormat | null {
+  if (!zoneFormats.has(tzid)) {
+    try {
+      const opts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' } as const;
+      zoneFormats.set(tzid, new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: tzid, hourCycle: 'h23' }));
+    } catch {
+      zoneFormats.set(tzid, null);
+    }
+  }
+  return zoneFormats.get(tzid)!;
+}
+function zoneOffsetMs(f: Intl.DateTimeFormat, ms: number): number {
+  const p = Object.fromEntries(f.formatToParts(new Date(ms)).map((x) => [x.type, Number(x.value)]));
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - ms;
+}
+function wallTimeIn(t: ICAL.Time, tzid: string): Date | null {
+  const f = zoneFormat(tzid);
+  if (!f) return null;
+  const wall = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second);
+  const first = wall - zoneOffsetMs(f, wall);
+  return new Date(wall - zoneOffsetMs(f, first));
+}
+
+/** The moment a time stands for (floating times as UTC wall time, close enough for range checks). */
+function momentOf(t: ICAL.Time, tzid?: string): number {
+  if (!isFloating(t)) return t.toJSDate().getTime();
+  return (tzid && wallTimeIn(t, tzid)?.getTime()) || Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute);
+}
+function timeOf(t: ICAL.Time, tzid?: string): string {
+  if (!isFloating(t)) return pragueTime(t.toJSDate());
+  const there = tzid ? wallTimeIn(t, tzid) : null;
+  return there ? pragueTime(there) : `${dateOf(t)} ${pad(t.hour)}:${pad(t.minute)}`;
+}
+const tzidOf = (e: ICAL.Event, prop: 'dtstart' | 'dtend'): string | undefined => {
+  const v = (e.component.getFirstProperty(prop) ?? e.component.getFirstProperty('dtstart'))?.getParameter('tzid');
+  return typeof v === 'string' ? v : undefined;
+};
+const cancelled = (e: ICAL.Event) => String(e.component.getFirstPropertyValue('status') ?? '').toUpperCase() === 'CANCELLED';
 
 /** One occurrence as a CalEvent, or null when it does not touch the days [from, to). */
 function toEvent(
@@ -40,8 +81,8 @@ function toEvent(
   to: string,
 ) {
   const allDay = start.isDate;
-  const s = allDay ? dateOf(start) : timeOf(start);
-  let e = end ? (allDay ? addDays(dateOf(end), -1) : timeOf(end)) : s;
+  const s = allDay ? dateOf(start) : timeOf(start, tzidOf(item, 'dtstart'));
+  let e = end ? (allDay ? addDays(dateOf(end), -1) : timeOf(end, tzidOf(item, 'dtend'))) : s;
   if (e < s) e = s;
   const inRange = allDay ? s < to && e >= from : s < to && (e > `${from} 00:00` || (e === s && s >= from));
   if (!inRange) return null;
@@ -51,41 +92,69 @@ function toEvent(
   return out;
 }
 
+// A file read once serves every month asked of it (final review #3): its events, keyed, ready to expand.
+const parsed = new Map<string, [string, ICAL.Event][]>();
+function eventsOf(text: string): [string, ICAL.Event][] | null {
+  const kept = parsed.get(text);
+  if (kept) return kept;
+  const comp = parse(text);
+  if (!comp) return null;
+  for (const tz of comp.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(tz);
+  const masters = new Map<string, ICAL.Event>();
+  const exceptions: ICAL.Event[] = [];
+  for (const v of comp.getAllSubcomponents('vevent')) {
+    // strictExceptions + no exceptions: ical.js would otherwise scan the whole file for every event and
+    // attach any moved occurrence to any series (final review #1). They are paired by UID below.
+    const e = new ICAL.Event(v, { strictExceptions: true, exceptions: [] });
+    if (v.hasProperty('recurrence-id')) exceptions.push(e);
+    else masters.set(e.uid, e);
+  }
+  for (const x of exceptions) {
+    const master = masters.get(x.uid);
+    if (master) master.relateException(x);
+    else masters.set(`${x.uid}~${x.recurrenceId}`, x); // a moved occurrence without its series: shown on its own
+  }
+  const list = [...masters];
+  parsed.set(text, list);
+  if (parsed.size > 8) parsed.delete(parsed.keys().next().value!);
+  return list;
+}
+
+const DAY_MS = 86_400_000;
+
 /** Every occurrence touching the days [from, to) ('YYYY-MM-DD'); [] for a file that does not read. */
 export function icalEvents(text: string, calendarId: string, color: string, from: string, to: string): CalEvent[] {
-  const comp = parse(text);
-  if (!comp) return [];
+  let masters: [string, ICAL.Event][] | null;
+  try {
+    masters = eventsOf(text);
+  } catch {
+    return [];
+  }
+  if (!masters) return [];
+  // Cheap bounds with two days' margin for zones; the exact check is toEvent's.
+  const lo = Date.parse(`${from}T00:00:00Z`) - 2 * DAY_MS;
+  const hi = Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS;
   const out: CalEvent[] = [];
   try {
-    for (const tz of comp.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(tz);
-
-    const masters = new Map<string, ICAL.Event>();
-    const exceptions: ICAL.Event[] = [];
-    for (const v of comp.getAllSubcomponents('vevent')) {
-      const e = new ICAL.Event(v);
-      if (v.hasProperty('recurrence-id')) exceptions.push(e);
-      else masters.set(e.uid, e);
-    }
-    for (const x of exceptions) {
-      const master = masters.get(x.uid);
-      if (master) master.relateException(x);
-      else masters.set(`${x.uid}~${x.recurrenceId}`, x); // a moved occurrence without its series: shown on its own
-    }
-
     for (const [key, e] of masters) {
-      if (!e.startDate) continue;
+      if (!e.startDate || cancelled(e)) continue;
       if (!e.isRecurring()) {
+        const tz = tzidOf(e, 'dtstart');
+        if (momentOf(e.startDate, tz) >= hi || momentOf(e.endDate ?? e.startDate, tzidOf(e, 'dtend')) < lo) continue;
         const one = toEvent(e, e.startDate, e.endDate, e.uid || key, calendarId, color, from, to);
         if (one) out.push(one);
         continue;
       }
+      const tz = tzidOf(e, 'dtstart');
       const it = e.iterator();
       for (let step = 0, next = it.next(); next && step < MAX_STEPS; step++, next = it.next()) {
+        const at = momentOf(next, tz);
+        if (at >= hi) break; // past the range (a moved one can only come from before; final review #10 noted)
+        if (at < lo - 31 * DAY_MS) continue; // far before: not even a moved occurrence reaches the range
         const d = e.getOccurrenceDetails(next);
+        if (cancelled(d.item)) continue;
         const start = d.startDate;
-        const begins = start.isDate ? dateOf(start) : timeOf(start);
-        const series = next.isDate ? dateOf(next) : timeOf(next);
-        if (begins >= to && series >= to) break; // past the range (a moved one can only come from before)
+        const begins = start.isDate ? dateOf(start) : timeOf(start, tzidOf(d.item, 'dtstart'));
         const one = toEvent(d.item, start, d.endDate, `${e.uid}~${begins}`, calendarId, color, from, to);
         if (one) out.push(one);
       }
