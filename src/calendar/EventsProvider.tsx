@@ -210,6 +210,7 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
 
   const refresh = useCallback(
     async (wanted: string[]) => {
+      calendarsLoad.current = null; // the calendar list is loaded again too (e.g. after Connect or Disconnect)
       await Promise.all(
         wanted.map((m) => {
           loaded.current.delete(m);
@@ -219,6 +220,14 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
     },
     [load],
   );
+
+  // Without a Google approval or a place on the list, the last calendar list is no longer this person's.
+  useEffect(() => {
+    if (status !== 'google-not-connected' && status !== 'not-member') return;
+    calendarsLoad.current = null;
+    writeCalendars([]);
+    setCalendars([]);
+  }, [status]);
 
   // Showing, hiding, adding or removing a calendar loads the months on screen again.
   useEffect(() => {

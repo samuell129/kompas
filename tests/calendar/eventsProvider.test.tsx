@@ -1,10 +1,11 @@
 import { Text } from 'react-native';
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache, writeMonth } from '../../src/calendar/eventCache';
 import {
   EventsProvider,
   mergeMonth,
   monthsCovering,
+  useCalendarList,
   useEventsActions,
   useIcalStatus,
   useMonthEvents,
@@ -130,6 +131,55 @@ test('an event spanning two months is shown once', async () => {
 test('no helper: not-set-up and nothing is asked', async () => {
   await show(null);
   expect(probe()).toMatchObject({ ids: [], status: 'not-set-up', canEdit: false });
+});
+
+describe('the calendar list follows the Google connection', () => {
+  let refresh: ((months: string[]) => Promise<void>) | null = null;
+  function ListProbe() {
+    const list = useCalendarList();
+    const { status } = useMonthEvents(['2026-12']);
+    refresh = useEventsActions().refresh;
+    return <Text testID="list">{JSON.stringify({ names: list.map((c) => c.name), status })}</Text>;
+  }
+  const list = () => JSON.parse(String(screen.getByTestId('list').props.children));
+  const mount = (client: HelperClient) =>
+    withRecords(
+      async () => undefined,
+      <EventsProvider client={client}>
+        <ListProbe />
+      </EventsProvider>,
+    );
+
+  test('refresh loads the calendar list again', async () => {
+    const calendars = jest.fn();
+    calendars.mockResolvedValueOnce([{ id: 'A', name: 'Old', color: '#111111', primary: true }]);
+    calendars.mockResolvedValue([{ id: 'A', name: 'New', color: '#111111', primary: true }]);
+    await mount(fakeClient({ calendars }));
+    await waitFor(() => expect(list()).toEqual({ names: ['Old'], status: 'live' }));
+    await act(() => refresh!(['2026-12']));
+    expect(calendars).toHaveBeenCalledTimes(2);
+    expect(list()).toEqual({ names: ['New'], status: 'live' });
+  });
+
+  test('after Disconnect (google-not-connected) the old calendar list is gone', async () => {
+    const calendars = jest.fn();
+    calendars.mockResolvedValueOnce([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
+    calendars.mockRejectedValue(new HelperError('google-not-connected'));
+    await mount(fakeClient({ calendars }));
+    await waitFor(() => expect(list()).toEqual({ names: ['Mine'], status: 'live' }));
+    await act(() => refresh!(['2026-12']));
+    expect(list()).toEqual({ names: [], status: 'google-not-connected' });
+  });
+
+  test('not-member clears the calendar list too', async () => {
+    const calendars = jest.fn();
+    calendars.mockResolvedValueOnce([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
+    calendars.mockRejectedValue(new HelperError('not-member'));
+    await mount(fakeClient({ calendars }));
+    await waitFor(() => expect(list()).toEqual({ names: ['Mine'], status: 'live' }));
+    await act(() => refresh!(['2026-12']));
+    expect(list()).toEqual({ names: [], status: 'not-member' });
+  });
 });
 
 describe('iCal calendars', () => {

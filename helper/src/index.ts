@@ -1,5 +1,6 @@
 // Kompas's calendar helper (spec section 6): a Cloudflare Worker that the owner and invited friends can use. It reads
 // and edits Google Calendar for Kompas and fetches the verse of the day.
+import { createAccessCache } from './accessCache';
 import type { Env } from './env';
 import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
@@ -21,6 +22,7 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   const now = deps.now ?? Date.now;
   const checkMember = createMemberCheck(fetchFn, now);
   const routes = deps.routes ?? [];
+  const access = createAccessCache();
 
   return async (req: Request, env: Env): Promise<Response> => {
     const origin = req.headers.get('Origin');
@@ -63,6 +65,7 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
         driveId: who.driveId,
         role: who.role,
         store: createStore(env.KOMPAS!, env.TOKEN_KEY!),
+        access,
       };
 
       for (const route of routes) {

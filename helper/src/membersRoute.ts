@@ -42,6 +42,7 @@ export function createMembersRoute() {
       const refresh = await store.googleToken(id);
       if (refresh) await revokeGoogle(ctx.fetch, refresh);
       await store.deleteGoogleToken(id);
+      ctx.access.forget(id);
       await store.removeMember(id);
     }
     return new Response(null, { status: 204, headers: cors(origin) });

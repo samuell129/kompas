@@ -164,6 +164,7 @@ describe('Google connection', () => {
     jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const calendars = jest.fn().mockRejectedValueOnce(new HelperError('google-not-connected'));
     calendars.mockResolvedValueOnce([{ id: 'A', name: 'Mine', color: '#111111', primary: true }]);
+    calendars.mockRejectedValue(new HelperError('google-not-connected')); // after Disconnect the list is asked for again
     let disconnected = false; // the helper then refuses events for this person
     const events = jest.fn(async () => (disconnected ? Promise.reject(new HelperError('google-not-connected')) : []));
     const disconnectGoogle = jest.fn(async () => void (disconnected = true));

@@ -101,6 +101,7 @@ export function createConnectRoute() {
       const refresh = await store.googleToken(ctx.driveId);
       if (refresh) await revokeGoogle(ctx.fetch, refresh);
       await store.deleteGoogleToken(ctx.driveId);
+      ctx.access.forget(ctx.driveId);
       return new Response(null, { status: 204, headers: cors(origin) });
     }
     return null;

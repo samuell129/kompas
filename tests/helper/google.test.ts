@@ -1,6 +1,8 @@
 /** @jest-environment node */
 import { createHandler } from '../../helper/src/index';
 import { createGoogleRoute } from '../../helper/src/google';
+import { createMembersRoute } from '../../helper/src/membersRoute';
+import { createConnectRoute } from '../../helper/src/oauth';
 import { fakeFetch, graph, type Route } from './fakeFetch';
 import { createStore } from '../../helper/src/store';
 import { fakeKv, TEST_TOKEN_KEY } from './fakeKv';
@@ -174,6 +176,46 @@ test("a refused refresh deletes only that member's approval", async () => {
   expect((await as('d1')).status).toBe(502);
   expect(env.KOMPAS.data.has('google:d1')).toBe(false);
   expect(env.KOMPAS.data.has('google:d2')).toBe(true);
+});
+
+describe('a forgotten approval also forgets its cached access token', () => {
+  const revoke: Route = (url) => (url === 'https://oauth2.googleapis.com/revoke' ? { body: {} } : undefined);
+  function full(env: TestEnv) {
+    const f = fakeFetch(graph, tokenOk, revoke, calList);
+    const handler = createHandler({ fetch: f, now: () => 0, routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute()] });
+    const as = (drive: string, path: string, method = 'GET', body?: unknown) =>
+      handler(
+        new Request(BASE + path, {
+          method,
+          headers: { Authorization: `Bearer good-${drive}` },
+          body: body === undefined ? undefined : JSON.stringify(body),
+        }),
+        env,
+      );
+    return { f, as };
+  }
+
+  test('after Disconnect, /calendars → 409 google-not-connected without calling Google', async () => {
+    const { f, as } = full(await seededEnv());
+    expect((await as('d2', '/calendars')).status).toBe(200);
+    expect((await as('d2', '/google/disconnect', 'POST')).status).toBe(204);
+    const before = google(f).length;
+    const res = await as('d2', '/calendars');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: 'google-not-connected' });
+    expect(google(f)).toHaveLength(before);
+  });
+
+  test('after the owner removes a member (and invites them again), /calendars → 409 google-not-connected', async () => {
+    const { f, as } = full(await seededEnv());
+    expect((await as('d2', '/calendars')).status).toBe(200);
+    expect((await as('d1', '/members/d2', 'DELETE')).status).toBe(204);
+    expect((await as('d1', '/members/d2', 'PUT', { name: 'Friend' })).status).toBe(204);
+    const before = google(f).length;
+    const res = await as('d2', '/calendars');
+    expect(res.status).toBe(409);
+    expect(google(f)).toHaveLength(before);
+  });
 });
 
 test('GET /calendars maps backgroundColor and primary', async () => {

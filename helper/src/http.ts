@@ -1,3 +1,4 @@
+import type { AccessCache } from './accessCache';
 import type { createStore } from './store';
 
 export const ALLOWED_ORIGINS = ['https://samuell129.github.io', 'http://localhost:8081'];
@@ -27,4 +28,6 @@ export interface Ctx {
   driveId: string;
   role: 'owner' | 'member';
   store: ReturnType<typeof createStore>;
+  /** Google access tokens per drive, shared by all routes of this helper. */
+  access: AccessCache;
 }

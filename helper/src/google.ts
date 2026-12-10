@@ -62,12 +62,10 @@ function onDay(t: GoogleTime, day: string): GoogleTime {
 }
 
 export function createGoogleRoute() {
-  // access tokens per OneDrive id, so one person's token is never used for another
-  const cached = new Map<string, { token: string; until: number }>();
-
+  // access tokens live in ctx.access, per OneDrive id, so Disconnect and member removal can forget them
   async function accessToken(ctx: Ctx, env: Env): Promise<string> {
-    const hit = cached.get(ctx.driveId);
-    if (hit && hit.until > ctx.now()) return hit.token;
+    const hit = ctx.access.get(ctx.driveId, ctx.now());
+    if (hit) return hit;
     const refresh = await ctx.store.googleToken(ctx.driveId);
     if (!refresh) throw new GoogleError('not-connected');
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new GoogleError('google-auth');
@@ -91,13 +89,13 @@ export function createGoogleRoute() {
       // is the helper's or Google's trouble, so the approval stays.
       const refusal = (await res.json().catch(() => null)) as { error?: unknown } | null;
       if ((res.status === 400 || res.status === 401) && refusal?.error === 'invalid_grant') {
-        cached.delete(ctx.driveId);
+        ctx.access.forget(ctx.driveId);
         await ctx.store.deleteGoogleToken(ctx.driveId);
       }
       throw new GoogleError('google-auth');
     }
     const body = (await res.json()) as { access_token: string; expires_in: number };
-    cached.set(ctx.driveId, { token: body.access_token, until: ctx.now() + body.expires_in * 1000 - 60_000 });
+    ctx.access.set(ctx.driveId, body.access_token, ctx.now() + body.expires_in * 1000 - 60_000);
     return body.access_token;
   }
 
@@ -108,7 +106,7 @@ export function createGoogleRoute() {
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
     if (res.status === 401) {
-      cached.delete(ctx.driveId);
+      ctx.access.forget(ctx.driveId);
       throw new GoogleError('google-auth');
     }
     if (res.status === 404 || res.status === 410) throw new GoogleError('gone');
