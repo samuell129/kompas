@@ -5,6 +5,7 @@ import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
 import { oauthRoute } from './oauth';
 import { createOwnerCheck, driveOf } from './owner';
+import { icalRoute } from './ical';
 import { verseRoute } from './verse';
 
 export type { Env } from './env';
@@ -57,5 +58,5 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler({ routes: [createGoogleRoute(), verseRoute] });
+const handle = createHandler({ routes: [createGoogleRoute(), verseRoute, icalRoute] });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };

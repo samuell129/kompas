@@ -1,5 +1,5 @@
 // A fake fetch for helper tests: answers by URL (and method) and records every request.
-export type Reply = { status?: number; body?: unknown };
+export type Reply = { status?: number; body?: unknown; headers?: Record<string, string> };
 export type Route = (url: string, init: RequestInit & { body?: string }) => Reply | undefined;
 
 export function fakeFetch(...routes: Route[]) {
@@ -14,7 +14,7 @@ export function fakeFetch(...routes: Route[]) {
       if (reply) {
         const status = reply.status ?? 200;
         const text = typeof reply.body === 'string' ? reply.body : JSON.stringify(reply.body ?? {});
-        return new Response(status === 204 ? null : text, { status });
+        return new Response(status === 204 || (status >= 300 && status < 400) ? null : text, { status, headers: reply.headers });
       }
     }
     return new Response('{"error":"no route in fake"}', { status: 599 });
