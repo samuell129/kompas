@@ -125,6 +125,9 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
         retrying.delete(localId);
         // Saved, it also gets the name of its title, as the editor would have done on closing.
         locked(async () => {
+          // A note deleted meanwhile (here or by sync) stays deleted: its text is not brought back.
+          const r = await store.get(localId);
+          if (!r || r.deleted) return;
           if ((await saveBodyUnlocked(localId, body, baseBody)).kind === 'saved') await renameUnlocked(localId);
         }).catch((e) => {
           console.warn('Saving note failed again', e);
@@ -138,6 +141,9 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
 
   async function deleteUnlocked(localId: string): Promise<void> {
     const r = await mustGet(localId);
+    const pending = retrying.get(localId); // a retried save of a deleted note is dropped
+    if (pending) clearTimeout(pending);
+    retrying.delete(localId);
     if (r.driveItemId === null) await store.remove(localId);
     else await store.put({ ...r, deleted: true });
   }

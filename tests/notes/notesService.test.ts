@@ -55,6 +55,19 @@ describe('notesService', () => {
     expect(parseNote((await store.get('C'))!.content).type).toBe('note');
   });
 
+  it('a pending retried save of a note deleted meanwhile is dropped, not re-created as a new note', async () => {
+    const { svc, store } = setup();
+    const a = await svc.createNote();
+    const b = uploaded(await svc.createNote());
+    await store.put(b);
+    svc.keepSaving(a.localId, 'typed in a', '');
+    svc.keepSaving(b.localId, 'typed in b', '');
+    await svc.deleteFile(a.localId); // deleted in Kompas: its retry is cancelled
+    await store.put({ ...(await store.get(b.localId))!, deleted: true }); // deleted by sync: skipped when the retry comes
+    await new Promise((r) => setTimeout(r, 1300));
+    expect((await store.getAll()).filter((r) => !r.deleted)).toEqual([]);
+  });
+
   it('archive hides an idea from the list as a field; unarchive brings it back', async () => {
     const { svc, store } = setup();
     const r = await svc.createIdea('later');
