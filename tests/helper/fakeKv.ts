@@ -1,6 +1,7 @@
 import type { Kv } from '../../helper/src/env';
 
-export function fakeKv(): Kv & { data: Map<string, string>; ttl: Map<string, number> } {
+/** `pageSize` makes list() answer in pages, like Cloudflare KV does at 1000 keys. */
+export function fakeKv(opts: { pageSize?: number } = {}): Kv & { data: Map<string, string>; ttl: Map<string, number> } {
   const data = new Map<string, string>();
   const ttl = new Map<string, number>();
   return {
@@ -18,8 +19,12 @@ export function fakeKv(): Kv & { data: Map<string, string>; ttl: Map<string, num
       data.delete(key);
       ttl.delete(key);
     },
-    async list({ prefix }) {
-      return { keys: [...data.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) };
+    async list({ prefix, cursor }) {
+      const all = [...data.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const start = cursor ? Number(cursor) : 0;
+      const end = opts.pageSize ? start + opts.pageSize : all.length;
+      const done = end >= all.length;
+      return { keys: all.slice(start, end).map((name) => ({ name })), list_complete: done, ...(done ? {} : { cursor: String(end) }) };
     },
   };
 }

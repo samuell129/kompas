@@ -2,7 +2,7 @@
 // Google sends the browser back to /oauth/callback (no Kompas token there), which stores that person's refresh token
 // encrypted in KV. The refresh token is never shown, logged or sent to Kompas.
 import type { Env } from './env';
-import { cors, json, type Ctx } from './http';
+import { ALLOWED_ORIGINS, cors, json, type Ctx } from './http';
 import { createStore, normalizeDrive } from './store';
 
 const SCOPES = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly'];
@@ -19,10 +19,14 @@ const page = (body: string, status = 200) =>
 
 const EXPIRED = '<h1>This link has expired</h1><p>Start again from Kompas Settings.</p>';
 const NO_SCOPE = '<h1>Calendar access was not granted</h1><p>Approve both calendar permissions. Start again from Kompas Settings.</p>';
-const DONE = '<h1>Google Calendar connected</h1><p><a href="https://samuell129.github.io/kompas/">Go back to Kompas</a></p>';
+const PRODUCTION = 'https://samuell129.github.io';
+/** Links back to the Kompas that started Connect (the dev server too), or the published one. */
+const done = (origin: string | null) =>
+  `<h1>Google Calendar connected</h1><p><a href="${origin ?? PRODUCTION}/kompas/">Go back to Kompas</a></p>`;
 const NOT_SET_UP = '<h1>The helper is not set up</h1>';
 const REFUSED =
-  '<h1>Google refused the helper</h1><p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>';
+  '<h1>Google refused the helper</h1>' +
+  '<p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>';
 const UNREACHABLE = '<h1>Google could not be reached</h1><p>Start again from Kompas Settings.</p>';
 
 /** Tells Google to drop a refresh token. Best effort: a refusal or a network error is ignored. */
@@ -50,8 +54,9 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
 
   const state = url.searchParams.get('state');
   const code = url.searchParams.get('code');
-  const drive = state ? await store.takeConnect(state) : null;
-  if (!drive) return page(EXPIRED, 400);
+  const started = state ? await store.takeConnect(state) : null;
+  if (!started) return page(EXPIRED, 400);
+  const { drive, origin } = started;
   // The person cancelled at Google (?error=access_denied) or Google sent no code.
   if (url.searchParams.has('error') || !code) return page(NO_SCOPE, 400);
 
@@ -74,9 +79,10 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
   // A refused exchange is the helper's setup (e.g. a wrong client secret), not the person's choice.
   if (!res.ok) return page(REFUSED, 502);
   const body = (await res.json().catch(() => ({}))) as { refresh_token?: string; scope?: string };
-  if (!body.refresh_token) return page(NO_SCOPE, 400);
   const granted = (body.scope ?? '').split(' ');
   if (!SCOPES.every((s) => granted.includes(s))) return page(NO_SCOPE, 400);
+  // Both permissions granted but no refresh token: Google did not answer an offline request as it should.
+  if (!body.refresh_token) return page(REFUSED, 502);
 
   // Removed from the list while Google was asking: drop the new approval instead of keeping it unseen.
   if (drive !== normalizeDrive(OWNER_DRIVE_ID) && !(await store.member(drive))) {
@@ -84,7 +90,7 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
     return page(EXPIRED, 400);
   }
   await store.setGoogleToken(drive, body.refresh_token);
-  return page(DONE);
+  return page(done(origin && ALLOWED_ORIGINS.includes(origin) ? origin : null));
 }
 
 function randomState(): string {
@@ -100,7 +106,7 @@ export function createConnectRoute() {
     if (url.pathname === '/google/connect') {
       if (!env.GOOGLE_CLIENT_ID) return json({ error: 'not-set-up' }, 403, origin);
       const state = randomState();
-      await store.putConnect(state, ctx.driveId);
+      await store.putConnect(state, ctx.driveId, origin && ALLOWED_ORIGINS.includes(origin) ? origin : undefined);
       const to = new URL(AUTH_URL);
       to.search = new URLSearchParams({
         client_id: env.GOOGLE_CLIENT_ID,

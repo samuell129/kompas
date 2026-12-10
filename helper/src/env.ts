@@ -3,7 +3,7 @@ export interface Kv {
   get(key: string): Promise<string | null>;
   put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
   delete(key: string): Promise<void>;
-  list(opts: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+  list(opts: { prefix: string; cursor?: string }): Promise<{ keys: { name: string }[]; list_complete?: boolean; cursor?: string }>;
 }
 
 /** The helper's secrets, set by the owner with `npx wrangler@4 secret put <NAME>`. */

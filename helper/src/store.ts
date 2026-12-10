@@ -57,12 +57,17 @@ export function createStore(kv: Kv, tokenKey: string) {
       return parseMember(await kv.get(`member:${normalizeDrive(drive)}`));
     },
     async members(): Promise<(Member & { driveId: string })[]> {
-      const { keys } = await kv.list({ prefix: 'member:' });
       const out: (Member & { driveId: string })[] = [];
-      for (const { name } of keys) {
-        const m = parseMember(await kv.get(name));
-        if (m) out.push({ driveId: name.slice('member:'.length), ...m });
-      }
+      let cursor: string | undefined;
+      do {
+        // KV lists at most 1000 keys a page
+        const page = await kv.list({ prefix: 'member:', cursor });
+        for (const { name } of page.keys) {
+          const m = parseMember(await kv.get(name));
+          if (m) out.push({ driveId: name.slice('member:'.length), ...m });
+        }
+        cursor = page.list_complete === false ? page.cursor : undefined;
+      } while (cursor);
       return out;
     },
     async addMember(drive: string, name: string, now: number): Promise<void> {
@@ -81,16 +86,18 @@ export function createStore(kv: Kv, tokenKey: string) {
     async deleteGoogleToken(drive: string): Promise<void> {
       await kv.delete(`google:${normalizeDrive(drive)}`);
     },
-    async putConnect(state: string, drive: string): Promise<void> {
-      await kv.put(`connect:${state}`, JSON.stringify({ driveId: normalizeDrive(drive) }), { expirationTtl: 600 });
+    /** `origin` is the Kompas page that started Connect, so the Done page can link back to it. */
+    async putConnect(state: string, drive: string, origin?: string): Promise<void> {
+      await kv.put(`connect:${state}`, JSON.stringify({ driveId: normalizeDrive(drive), origin }), { expirationTtl: 600 });
     },
-    async takeConnect(state: string): Promise<string | null> {
+    async takeConnect(state: string): Promise<{ drive: string; origin: string | null } | null> {
       const raw = await kv.get(`connect:${state}`);
       if (!raw) return null;
       await kv.delete(`connect:${state}`);
       try {
         const v = JSON.parse(raw);
-        return typeof v?.driveId === 'string' ? v.driveId : null;
+        if (typeof v?.driveId !== 'string') return null;
+        return { drive: v.driveId, origin: typeof v.origin === 'string' ? v.origin : null };
       } catch {
         return null;
       }

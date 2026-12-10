@@ -6,8 +6,7 @@ import { cors, json, type Ctx } from './http';
 import { createGoogleRoute } from './google';
 import { createConnectRoute, oauthRoute } from './oauth';
 import { createMembersRoute } from './membersRoute';
-import { createMemberCheck, driveOf } from './members';
-import { createStore, normalizeDrive } from './store';
+import { createMemberCheck } from './members';
 import { icalRoute } from './ical';
 import { verseRoute } from './verse';
 
@@ -42,12 +41,11 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
         const who = await checkMember(token, env);
         if (who === 'bad-token') return json({ error: 'bad-token' }, 401, origin);
         if (who === 'graph-down') return json({ error: 'graph' }, 502, origin);
-        if (who !== 'not-set-up') return json(who, 200, origin);
-        const driveId = await driveOf(fetchFn, token);
+        if (who !== 'not-set-up') return json({ driveId: who.driveId, role: who.role, setUp: true }, 200, origin);
+        // Not set up (or a secret is malformed): the owner still needs their drive id to finish setup.
+        const driveId = await checkMember.drive(token);
         if (driveId === 'graph-down') return json({ error: 'graph' }, 502, origin);
-        return driveId
-          ? json({ driveId: normalizeDrive(driveId), role: 'not-member' }, 200, origin)
-          : json({ error: 'bad-token' }, 401, origin);
+        return driveId ? json({ driveId, role: 'not-member', setUp: false }, 200, origin) : json({ error: 'bad-token' }, 401, origin);
       }
 
       const who = await checkMember(token, env);
@@ -55,7 +53,6 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
       if (who === 'graph-down') return json({ error: 'graph' }, 502, origin); // Microsoft's trouble, not the caller's
       if (who === 'not-set-up') return json({ error: 'not-set-up' }, 403, origin);
       if (who.role === 'not-member') return json({ error: 'not-member' }, 403, origin);
-      // checkMember returned a role, so KOMPAS and TOKEN_KEY are set
       const ctx: Ctx = {
         req,
         url,
@@ -64,7 +61,7 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
         now,
         driveId: who.driveId,
         role: who.role,
-        store: createStore(env.KOMPAS!, env.TOKEN_KEY!),
+        store: who.store,
         access,
       };
 

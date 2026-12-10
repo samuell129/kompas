@@ -42,11 +42,23 @@ test('members are stored and listed', async () => {
   expect(await store.member('d2')).toBeNull();
 });
 
+test('members() follows the list pages to the end', async () => {
+  const store = createStore(fakeKv({ pageSize: 2 }), key(1));
+  for (let i = 1; i <= 5; i++) await store.addMember(`d${i}`, `M${i}`, i);
+  expect((await store.members()).map((m) => m.driveId)).toEqual(['d1', 'd2', 'd3', 'd4', 'd5']);
+});
+
 test('a connect state is single-use with a 10 minute ttl', async () => {
   const kv = fakeKv();
   const store = createStore(kv, key(1));
   await store.putConnect('s1', 'D3');
   expect(kv.ttl.get('connect:s1')).toBe(600);
-  expect(await store.takeConnect('s1')).toBe('d3');
+  expect(await store.takeConnect('s1')).toEqual({ drive: 'd3', origin: null });
   expect(await store.takeConnect('s1')).toBeNull();
+});
+
+test('a connect state keeps the origin that started it', async () => {
+  const store = createStore(fakeKv(), key(1));
+  await store.putConnect('s2', 'd3', 'http://localhost:8081');
+  expect(await store.takeConnect('s2')).toEqual({ drive: 'd3', origin: 'http://localhost:8081' });
 });

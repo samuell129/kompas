@@ -67,7 +67,7 @@ export function createGoogleRoute() {
     const hit = ctx.access.get(ctx.driveId, ctx.now());
     if (hit) return hit;
     const refresh = await ctx.store.googleToken(ctx.driveId);
-    if (!refresh) throw new GoogleError('not-connected');
+    if (!refresh) return notConnected(ctx);
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) throw new GoogleError('google-auth');
     let res: Response;
     try {
@@ -94,19 +94,35 @@ export function createGoogleRoute() {
       }
       throw new GoogleError('google-auth');
     }
-    const body = (await res.json()) as { access_token: string; expires_in: number };
+    // A 200 that is not JSON or has no access token is Google's trouble: the approval stays.
+    const body = (await res.json().catch(() => null)) as { access_token?: unknown; expires_in: number } | null;
+    if (typeof body?.access_token !== 'string') throw new GoogleError('google-auth');
     ctx.access.set(ctx.driveId, body.access_token, ctx.now() + body.expires_in * 1000 - 60_000);
     return body.access_token;
   }
 
+  /** No usable approval: a stored one that can not be read is deleted, so People says "Google not connected" too. */
+  async function notConnected(ctx: Ctx): Promise<never> {
+    await ctx.store.deleteGoogleToken(ctx.driveId);
+    throw new GoogleError('not-connected');
+  }
+
   async function call<T>(ctx: Ctx, env: Env, path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-    const res = await ctx.fetch(API + path, {
-      method: init.method ?? 'GET',
-      headers: { Authorization: `Bearer ${await accessToken(ctx, env)}`, 'Content-Type': 'application/json' },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-    });
+    const token = await accessToken(ctx, env);
+    let res: Response;
+    try {
+      res = await ctx.fetch(API + path, {
+        method: init.method ?? 'GET',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      });
+    } catch {
+      throw new GoogleError('google'); // network failure
+    }
     if (res.status === 401) {
       ctx.access.forget(ctx.driveId);
+      // Disconnected in another isolate, which could not forget this isolate's access token: not connected.
+      if ((await ctx.store.googleToken(ctx.driveId)) === null) return notConnected(ctx);
       throw new GoogleError('google-auth');
     }
     if (res.status === 404 || res.status === 410) throw new GoogleError('gone');

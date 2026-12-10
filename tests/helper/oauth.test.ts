@@ -20,8 +20,14 @@ const store = (env: Env) => createStore(env.KOMPAS!, TEST_TOKEN_KEY);
 function setup(env: Env, ...routes: Route[]) {
   const f = fakeFetch(graph, ...routes);
   const handler = createHandler({ fetch: f, now: () => 0, routes: [createConnectRoute()] });
-  const post = (path: string, drive = 'd2') =>
-    handler(new Request(BASE + path, { method: 'POST', headers: { Authorization: `Bearer good-${drive}` } }), env);
+  const post = (path: string, drive = 'd2', origin?: string) =>
+    handler(
+      new Request(BASE + path, {
+        method: 'POST',
+        headers: { Authorization: `Bearer good-${drive}`, ...(origin ? { Origin: origin } : {}) },
+      }),
+      env,
+    );
   const get = (path: string) => handler(new Request(BASE + path), env);
   return { f, post, get };
 }
@@ -33,9 +39,12 @@ const tokenReply =
 const tokenCalls = (f: ReturnType<typeof fakeFetch>) => f.calls.filter((c) => c.url === TOKEN_URL);
 
 async function started(env: Env, ...routes: Route[]) {
+  return startedFrom(undefined, env, ...routes);
+}
+async function startedFrom(origin: string | undefined, env: Env, ...routes: Route[]) {
   await store(env).addMember('d2', 'Friend', 1);
   const s = setup(env, ...routes);
-  const res = await s.post('/google/connect');
+  const res = await s.post('/google/connect', 'd2', origin);
   const { url } = (await res.json()) as { url: string };
   return { ...s, res, url: new URL(url) };
 }
@@ -150,7 +159,8 @@ describe('callback pages when something goes wrong', () => {
     const res = await get(`/oauth/callback?code=CODE&state=${stateOf(url)}`);
     expect(res.status).toBe(502);
     expect(await res.text()).toContain(
-      '<h1>Google refused the helper</h1><p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>',
+      '<h1>Google refused the helper</h1>' +
+        '<p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>',
     );
     expect(await store(env).googleToken('d2')).toBeNull();
   });
@@ -166,6 +176,32 @@ describe('callback pages when something goes wrong', () => {
     expect(res.headers.get('Content-Type')).toContain('text/html');
     expect(await res.text()).toContain('<h1>Google could not be reached</h1><p>Start again from Kompas Settings.</p>');
   });
+});
+
+describe('the Done page links back to where Connect was started', () => {
+  const done = async (origin: string | undefined) => {
+    const env = newEnv();
+    const { get, url } = await startedFrom(origin, env, tokenReply(`${EVENTS} ${LIST}`));
+    return (await get(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`)).text();
+  };
+
+  test('started from the local dev server → back to localhost', async () => {
+    expect(await done('http://localhost:8081')).toContain('<a href="http://localhost:8081/kompas/">Go back to Kompas</a>');
+  });
+
+  test('started from an origin not allowed → the production Kompas', async () => {
+    expect(await done('https://evil.example')).toContain('<a href="https://samuell129.github.io/kompas/">Go back to Kompas</a>');
+  });
+});
+
+test('a token answer with both scopes but no refresh token stores nothing and says Google refused the helper', async () => {
+  const env = newEnv();
+  const noRefresh: Route = (u) => (u === TOKEN_URL ? { body: { access_token: 'AT', scope: `${EVENTS} ${LIST}` } } : undefined);
+  const { get, url } = await started(env, noRefresh);
+  const res = await get(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`);
+  expect(res.status).toBe(502);
+  expect(await res.text()).toContain('<h1>Google refused the helper</h1>');
+  expect(await store(env).googleToken('d2')).toBeNull();
 });
 
 test('callback with an unknown state does not call Google', async () => {
@@ -206,6 +242,18 @@ test('disconnect deletes the token even when Google refuses the revoke', async (
   const { post } = setup(env, (url) => (url === REVOKE_URL ? { status: 400, body: {} } : undefined));
   expect((await post('/google/disconnect')).status).toBe(204);
   expect(await store(env).googleToken('d2')).toBeNull();
+});
+
+test('disconnect deletes the token even when the revoke call fails on the network', async () => {
+  const env = newEnv();
+  await store(env).addMember('d2', 'Friend', 1);
+  await store(env).setGoogleToken('d2', 'R2');
+  const { post } = setup(env, (url) => {
+    if (url === REVOKE_URL) throw new TypeError('network');
+    return undefined;
+  });
+  expect((await post('/google/disconnect')).status).toBe(204);
+  expect(env.KOMPAS.data.has('google:d2')).toBe(false);
 });
 
 test('the old one-time owner pages are gone', async () => {

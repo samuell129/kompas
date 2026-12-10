@@ -5,7 +5,8 @@ import type { Env } from './env';
 import { createStore, normalizeDrive } from './store';
 
 export type Role = 'owner' | 'member' | 'not-member';
-export type MemberResult = { role: Role; driveId: string } | 'bad-token' | 'graph-down' | 'not-set-up';
+export type Store = ReturnType<typeof createStore>;
+export type MemberResult = { role: Role; driveId: string; store: Store } | 'bad-token' | 'graph-down' | 'not-set-up';
 
 const APPROOT = 'https://graph.microsoft.com/v1.0/me/drive/special/approot';
 const REMEMBER_MS = 10 * 60_000;
@@ -36,20 +37,27 @@ function validKey(key: string): boolean {
 export function createMemberCheck(fetchFn: typeof fetch, now: () => number) {
   // token -> drive id, kept 10 minutes so Graph is not asked on every request (membership is never cached)
   const seen = new Map<string, { drive: string; until: number }>();
-  return async (token: string, env: Env): Promise<MemberResult> => {
+
+  /** The (normalized) drive a token opens, remembered for 10 minutes; null for a bad token. */
+  async function drive(token: string): Promise<string | null | 'graph-down'> {
+    const hit = seen.get(token);
+    if (hit && hit.until > now()) return hit.drive;
+    const found = await driveOf(fetchFn, token);
+    if (found === 'graph-down' || !found) return found;
+    if (seen.size > 100) seen.clear();
+    seen.set(token, { drive: normalizeDrive(found), until: now() + REMEMBER_MS });
+    return normalizeDrive(found);
+  }
+
+  const check = async (token: string, env: Env): Promise<MemberResult> => {
     if (!env.OWNER_DRIVE_ID || !env.KOMPAS || !env.TOKEN_KEY || !validKey(env.TOKEN_KEY)) return 'not-set-up';
-    let hit = seen.get(token);
-    if (!hit || hit.until <= now()) {
-      const drive = await driveOf(fetchFn, token);
-      if (drive === 'graph-down') return 'graph-down';
-      if (!drive) return 'bad-token';
-      if (seen.size > 100) seen.clear();
-      hit = { drive: normalizeDrive(drive), until: now() + REMEMBER_MS };
-      seen.set(token, hit);
-    }
-    const driveId = hit.drive;
-    if (driveId === normalizeDrive(env.OWNER_DRIVE_ID)) return { role: 'owner', driveId };
-    const found = await createStore(env.KOMPAS, env.TOKEN_KEY).member(driveId);
-    return { role: found ? 'member' : 'not-member', driveId };
+    const driveId = await drive(token);
+    if (driveId === 'graph-down') return 'graph-down';
+    if (!driveId) return 'bad-token';
+    const store = createStore(env.KOMPAS, env.TOKEN_KEY);
+    if (driveId === normalizeDrive(env.OWNER_DRIVE_ID)) return { role: 'owner', driveId, store };
+    const found = await store.member(driveId);
+    return { role: found ? 'member' : 'not-member', driveId, store };
   };
+  return Object.assign(check, { drive });
 }

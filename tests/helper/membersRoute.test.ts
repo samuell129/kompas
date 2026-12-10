@@ -60,6 +60,13 @@ test('PUT adds a member with a trimmed name and a normalized id', async () => {
   expect(JSON.parse(env.KOMPAS.data.get('member:abc')!)).toEqual({ name: 'Eva', addedAt: 5000 });
 });
 
+test('PUT on an existing member renames them and keeps when they were added', async () => {
+  const env = newEnv();
+  await store(env).addMember('d2', 'Eva', 10);
+  expect((await setup(env).call('PUT', '/members/d2', { body: { name: 'Eva B' } })).status).toBe(204);
+  expect(JSON.parse(env.KOMPAS.data.get('member:d2')!)).toEqual({ name: 'Eva B', addedAt: 10 });
+});
+
 test.each([
   ['empty name', '/members/abc', { name: '   ' }],
   ['missing name', '/members/abc', {}],

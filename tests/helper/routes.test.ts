@@ -53,11 +53,25 @@ test('bad token → 401 bad-token', async () => {
   expect(await res.json()).toEqual({ error: 'bad-token' });
 });
 
-test("GET /whoami before setup still returns that token's drive id and not-member", async () => {
+test("GET /whoami before setup still returns that token's drive id, not-member and setUp false", async () => {
   const res = await call('/whoami', { token: 'good-D1' }, {});
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ driveId: 'd1', role: 'not-member' });
+  expect(await res.json()).toEqual({ driveId: 'd1', role: 'not-member', setUp: false });
   expect(res.headers.get('Access-Control-Allow-Origin')).toBe(APP);
+});
+
+test('GET /whoami with OWNER_DRIVE_ID set but a malformed TOKEN_KEY says setUp false', async () => {
+  const res = await call('/whoami', { token: 'good-D1' }, { OWNER_DRIVE_ID: 'd1', KOMPAS: fakeKv(), TOKEN_KEY: 'not base64!' });
+  expect(await res.json()).toEqual({ driveId: 'd1', role: 'not-member', setUp: false });
+});
+
+test('GET /whoami before setup asks Graph once for two calls (the token is remembered)', async () => {
+  const f = fakeFetch(graph);
+  const handler = createHandler({ fetch: f, now: () => 0 });
+  const who = () => handler(new Request(BASE + '/whoami', { headers: { Authorization: 'Bearer good-D1' } }), {} as never);
+  expect((await who()).status).toBe(200);
+  expect((await who()).status).toBe(200);
+  expect(f.calls).toHaveLength(1);
 });
 
 test('before OWNER_DRIVE_ID is set every other route is refused', async () => {
@@ -69,7 +83,7 @@ test('before OWNER_DRIVE_ID is set every other route is refused', async () => {
 test('GET /whoami once set up tells the owner their role', async () => {
   const res = await call('/whoami', { token: 'good-D1' });
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ driveId: 'd1', role: 'owner' });
+  expect(await res.json()).toEqual({ driveId: 'd1', role: 'owner', setUp: true });
 });
 
 test('GET /whoami with a bad token → 401, with Graph down → 502', async () => {

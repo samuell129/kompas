@@ -77,6 +77,32 @@ test('an undecryptable stored approval → 409 google-not-connected', async () =
   const res = await setup(env, calList).call('/calendars');
   expect(res.status).toBe(409);
   expect(await res.json()).toEqual({ error: 'google-not-connected' });
+  expect(env.KOMPAS.data.has('google:d1')).toBe(false); // People then says "Google not connected" too
+});
+
+test('a 401 after Disconnect in another isolate (cached access token, approval gone) → 409 google-not-connected', async () => {
+  const env = await ownerEnv();
+  let revoked = false;
+  const { call } = setup(env, (url) => (revoked && url.includes('/calendarList') ? { status: 401 } : undefined), calList);
+  expect((await call('/calendars')).status).toBe(200);
+  env.KOMPAS.data.delete('google:d1'); // another isolate disconnected; this one still holds the access token
+  revoked = true;
+  const res = await call('/calendars');
+  expect(res.status).toBe(409);
+  expect(await res.json()).toEqual({ error: 'google-not-connected' });
+});
+
+test('a network failure calling the Calendar API → 502 google', async () => {
+  const env = await ownerEnv();
+  const ok = fakeFetch(graph, tokenOk);
+  const boom = ((url: string, init: RequestInit) => {
+    if (url.startsWith(API)) throw new TypeError('network');
+    return ok(url, init);
+  }) as unknown as typeof fetch;
+  const handler = createHandler({ fetch: boom, now: () => 0, routes: [createGoogleRoute()] });
+  const res = await handler(new Request(BASE + '/calendars', { headers: { Authorization: 'Bearer good-d1' } }), env);
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'google', status: 0 });
 });
 
 test("Google answering 401 clears only that member's cached access token", async () => {
@@ -143,6 +169,16 @@ test('Google answering invalid_client (401, a wrong client secret) → 502 googl
 test('a token refusal without a JSON body keeps the approval', async () => {
   const { res, env } = await refreshWith((url) => (url === TOKEN_URL ? { status: 400, body: 'nope' } : undefined));
   expect(res.status).toBe(502);
+  expect(env.KOMPAS.data.has('google:d1')).toBe(true);
+});
+
+test.each([
+  ['not JSON', 'nope'],
+  ['without access_token', { expires_in: 3600 }],
+])('a token answer (200) %s → 502 google-auth and the approval stays', async (_label, body) => {
+  const { res, env } = await refreshWith((url) => (url === TOKEN_URL ? { body } : undefined));
+  expect(res.status).toBe(502);
+  expect(await res.json()).toEqual({ error: 'google-auth' });
   expect(env.KOMPAS.data.has('google:d1')).toBe(true);
 });
 

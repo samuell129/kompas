@@ -37,7 +37,8 @@ export function createMembersRoute() {
       const body = (await req.json().catch(() => null)) as { name?: unknown } | null;
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       if (!name || name.length > MAX_NAME) return json({ error: 'bad-member' }, 400, origin);
-      await store.addMember(id, name, ctx.now());
+      const existing = await store.member(id); // a rename keeps when they were added
+      await store.addMember(id, name, existing?.addedAt ?? ctx.now());
     } else {
       const refresh = await store.googleToken(id);
       if (refresh) await revokeGoogle(ctx.fetch, refresh);
