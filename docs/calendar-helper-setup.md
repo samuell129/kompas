@@ -81,15 +81,24 @@ Paste the Client secret. Each command says **Success! Uploaded secret**.
 
 ## 5. Two secrets: TOKEN_KEY and OWNER_DRIVE_ID
 
-1. **TOKEN_KEY** locks the stored approvals. Make it in your own terminal:
+1. **TOKEN_KEY** locks the stored approvals. Make it in your own terminal; the first line puts it on the
+   clipboard without showing it:
 
    ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | Set-Clipboard
    npx.cmd wrangler@4 secret put TOKEN_KEY
    ```
 
-   Paste the line the first command printed. Keep it private and never paste it into a chat. If you
-   change it later, everyone is disconnected and has to connect again.
+   When wrangler asks for the value, paste it with **Ctrl+V** and press Enter. Then clear the clipboard:
+
+   ```powershell
+   Set-Clipboard -Value ' '
+   ```
+
+   Always type or paste a secret at wrangler's prompt; never pipe it into `wrangler secret put` (Windows
+   PowerShell 5.1 changes piped text, and the helper then reads the key as not set up). Keep the key
+   private and never paste it into a chat. If you change it later, everyone is disconnected and has to
+   connect again.
 2. **OWNER_DRIVE_ID** says which OneDrive is yours. In Kompas (signed in): **Settings → Calendar**. While
    the helper is not set up it shows `The helper is not set up yet. Your Kompas id (for OWNER_DRIVE_ID):`
    and the id. Press **Copy**, then:
@@ -117,6 +126,15 @@ permissions. Back in Kompas, press **Done**.
 **Settings → Calendar** says **Connected** and lists your Google calendars (they can take a minute to
 appear). Open **Calendar**: your events are there. As the owner you also see **People**.
 
+To check the helper itself, from any terminal (use your helper address):
+
+```powershell
+curl.exe -H "Authorization: Bearer x" https://kompas-helper.<your-name>.workers.dev/calendars
+```
+
+`bad-token` means the helper is set up (it refused the made-up token). `not-set-up` means a secret
+(OWNER_DRIVE_ID or TOKEN_KEY) or the storage binding is missing or wrong: do step 5 again, then deploy.
+
 ## Inviting a friend
 
 1. The friend opens Kompas on the web, signs in with their Microsoft account and goes to
@@ -136,7 +154,8 @@ Friends use the web app. Their notes stay in their own OneDrive.
   Calendar → Connect Google Calendar** and approve again.
 - **"You are not on this Kompas yet"** means the owner has not added your id. Send the id shown there to
   the owner, who adds it in **People**.
-- **"Not your account"** means a different Microsoft account is signed in to Kompas than the one that was
-  added (for the owner, the one in step 5).
+- **"The helper is not set up yet"** after setup means a secret or the storage binding is missing or
+  wrong. Run the check in step 7. If you see **"You are not on this Kompas yet"** as the owner, Kompas is
+  signed in with a different Microsoft account than the one whose id is OWNER_DRIVE_ID.
 - The verse of the day comes from bible.com. If it stops arriving, bible.com may be refusing the helper;
   the rest still works.

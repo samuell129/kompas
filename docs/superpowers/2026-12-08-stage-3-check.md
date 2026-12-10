@@ -69,7 +69,7 @@ Needs the helper redeployed with the `/ical` route (`helper/src/ical.ts`) first.
 Use a second Microsoft account (a friend, or a test account) on the web app, with the helper deployed.
 
 13. **Not on the list:** Settings → Calendar says "You are not on this Kompas yet" with the id and Copy;
-   Calendar shows no events.
+    Calendar shows no events.
 14. **Added:** the owner adds that id and a name in People → the friend sees **Connect Google Calendar**.
 15. **Connect:** approve in the browser (Google warns it is unverified: Advanced → Go to Kompas) → press
     **Done** → "Connected" and the friend's own calendars appear (can take a minute).
