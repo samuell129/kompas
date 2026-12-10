@@ -26,6 +26,35 @@ describe('notesService', () => {
     expect(p.body).toBe('https://a.cz/x');
   });
 
+  it('an Inbox file without a YAML header gets one of type idea (its folder), not note, when saved or archived', async () => {
+    const { svc, store } = setup();
+    const plain = (localId: string, path: string): FileRecord => ({
+      localId,
+      driveItemId: 'D9',
+      path,
+      content: 'Call the plumber',
+      baseContent: 'Call the plumber',
+      remoteETag: 'e',
+      remoteCTag: 'c',
+      dirty: false,
+      pendingRename: null,
+      deleted: false,
+    });
+    await store.put(plain('A', 'inbox/plumber.md'));
+    await svc.saveBody('A', 'Call the plumber today');
+    expect(parseNote((await store.get('A'))!.content)).toMatchObject({
+      type: 'idea',
+      body: 'Call the plumber today',
+      hadFrontmatter: true,
+    });
+    await store.put(plain('B', 'inbox/other.md'));
+    await svc.archive('B');
+    expect(parseNote((await store.get('B'))!.content)).toMatchObject({ type: 'idea', body: 'Call the plumber' });
+    await store.put(plain('C', 'notes/plain.md'));
+    await svc.saveBody('C', 'A plain note');
+    expect(parseNote((await store.get('C'))!.content).type).toBe('note');
+  });
+
   it('archive hides an idea from the list as a field; unarchive brings it back', async () => {
     const { svc, store } = setup();
     const r = await svc.createIdea('later');

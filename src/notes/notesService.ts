@@ -15,7 +15,18 @@ export type SaveResult =
 
 type Folder = 'inbox' | 'notes';
 
+const RETRY_MS = [1000, 5000, 15000, 60000];
+
 const folderOf = (path: string) => path.slice(0, path.indexOf('/'));
+/**
+ * A record's note. A file written without a YAML header (by hand, in Obsidian) gets one when it is
+ * saved; its type then follows its folder: an Inbox file is an idea, as Kompas writes them.
+ */
+function noteOf(r: FileRecord) {
+  const p = parseNote(r.content);
+  if (!p.hadFrontmatter && folderOf(r.path) === 'inbox') p.type = 'idea';
+  return p;
+}
 const fileNameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 export function createNotesService(store: Store, deviceTag: string, now: () => Date = () => new Date()) {
@@ -78,7 +89,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       });
       return { kind: 'recreated', localId: (await create(path, content)).localId };
     }
-    const p = parseNote(r.content);
+    const p = noteOf(r);
     if (p.body === body) return { kind: 'saved' };
     if (baseBody !== undefined && p.body !== baseBody) {
       const mine = serializeNote({ ...p, body, updated: iso });
@@ -91,6 +102,38 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     p.updated = iso;
     await store.put({ ...r, content: serializeNote(p), dirty: true });
     return { kind: 'saved' };
+  }
+
+  async function renameUnlocked(localId: string): Promise<void> {
+    const r = await mustGet(localId);
+    if (r.deleted || folderOf(r.path) !== 'notes') return;
+    const slug = slugify(extractTitle(parseNote(r.content).body));
+    const target = uniqueName('notes', slug, await takenPaths(localId));
+    if (target.toLowerCase() === r.path.toLowerCase()) return;
+    await store.put(withPath(r, target));
+  }
+
+  // Saves handed over by an editor that closed while its save was failing (the local store refused
+  // it): tried again here, later and later, until the text is in the store. One per note; a newer
+  // text for the same note replaces the older one. Sync uploads it from the store as usual.
+  const retrying = new Map<string, ReturnType<typeof setTimeout>>();
+  function keepSaving(localId: string, body: string, baseBody: string | undefined, attempt = 0): void {
+    const before = retrying.get(localId);
+    if (before) clearTimeout(before);
+    const timer = setTimeout(
+      () => {
+        retrying.delete(localId);
+        // Saved, it also gets the name of its title, as the editor would have done on closing.
+        locked(async () => {
+          if ((await saveBodyUnlocked(localId, body, baseBody)).kind === 'saved') await renameUnlocked(localId);
+        }).catch((e) => {
+          console.warn('Saving note failed again', e);
+          if (!retrying.has(localId)) keepSaving(localId, body, baseBody, attempt + 1);
+        });
+      },
+      RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)],
+    );
+    retrying.set(localId, timer);
   }
 
   async function deleteUnlocked(localId: string): Promise<void> {
@@ -123,7 +166,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   async function setArchived(localId: string, on: boolean): Promise<void> {
     const r = await mustGet(localId);
     if (r.deleted) return;
-    const p = parseNote(r.content);
+    const p = noteOf(r);
     if (on) p.extra.archived = true;
     else delete p.extra.archived;
     p.updated = now().toISOString();
@@ -131,7 +174,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   }
 
   async function dropConflictOf(copy: FileRecord): Promise<void> {
-    const p = parseNote(copy.content);
+    const p = noteOf(copy);
     delete p.extra.conflictOf;
     await store.put({ ...copy, content: serializeNote(p), dirty: true });
   }
@@ -172,14 +215,13 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     saveBody: (localId: string, body: string, baseBody?: string): Promise<SaveResult> =>
       locked(() => saveBodyUnlocked(localId, body, baseBody)),
 
-    applyTitleRename: (localId: string): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
-      if (r.deleted || folderOf(r.path) !== 'notes') return;
-      const slug = slugify(extractTitle(parseNote(r.content).body));
-      const target = uniqueName('notes', slug, await takenPaths(localId));
-      if (target.toLowerCase() === r.path.toLowerCase()) return;
-      await store.put(withPath(r, target));
-    }),
+    /**
+     * Keeps trying to save a body whose save failed when its editor closed (same rules as
+     * saveBody, so text changed meanwhile goes to a conflict copy, never over it).
+     */
+    keepSaving: (localId: string, body: string, baseBody?: string): void => keepSaving(localId, body, baseBody),
+
+    applyTitleRename: (localId: string): Promise<void> => locked(() => renameUnlocked(localId)),
 
     makeNote: (localId: string): Promise<void> => locked(() => toNotes(localId, {})),
 

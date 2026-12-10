@@ -284,9 +284,13 @@ function Editor({
   );
   useEffect(
     () => () => {
-      rename().catch(() => undefined);
+      rename().catch(() => {
+        // The save failed and the editor is gone: the notes service keeps trying, so the text is not lost.
+        if (!alive.current && pendingSave.current && !deleted.current)
+          service.keepSaving(idRef.current, bodyRef.current, baseBodyRef.current);
+      });
     },
-    [rename],
+    [rename, service],
   );
 
   const mdStyle = {

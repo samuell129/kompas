@@ -32,6 +32,12 @@ describe('note format', () => {
     expect(extractTitle('\n\nfirst line\nmore')).toBe('first line');
     expect(extractTitle('')).toBe('');
   });
+  it('extractTitle: a "#hashtag" first line is text, not a heading (a heading needs a space after #)', () => {
+    expect(extractTitle('#hashtag and more\nbody')).toBe('#hashtag and more');
+    expect(extractTitle('#idea')).toBe('#idea');
+    expect(extractTitle('## Two words')).toBe('Two words');
+    expect(extractTitle('#\nnext')).toBe('');
+  });
   it('invalid YAML is treated as body', () => {
     const text = '---\n: : bad\n---\nx';
     const p = parseNote(text);

@@ -83,10 +83,11 @@ export function splitFrontmatter(text: string): { fields: Record<string, unknown
   return { fields: data as Record<string, unknown>, body: text.slice(m[0].length) };
 }
 
+/** The first line with text; a heading's #s go (only a heading: "# Title", not "#hashtag"). */
 export function extractTitle(body: string): string {
   for (const line of body.split(/\r?\n/)) {
     const t = line.trim();
-    if (t) return t.replace(/^#+\s*/, '').trim();
+    if (t) return t.replace(/^#+(\s+|$)/, '').trim();
   }
   return '';
 }

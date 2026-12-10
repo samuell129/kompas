@@ -131,3 +131,24 @@ test('Delete of an uploaded note marks it deleted (sync removes it remotely) and
   expect(all.length).toBe(1);
   expect(all[0].deleted).toBe(true);
 });
+
+test('a save that fails as the editor closes is retried, so the typed text is not lost', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'old text');
+  const view = await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('old text')).toBeTruthy());
+  const put = jest.spyOn(store, 'put').mockRejectedValueOnce(new Error('database is locked'));
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await fireEvent.changeText(screen.getByDisplayValue('old text'), 'typed just before closing');
+  await view.unmount(); // the save on closing fails
+  await waitFor(() => expect(put).toHaveBeenCalled());
+  await waitFor(async () => expect(parseNote((await store.get(x.localId))!.content).body).toBe('typed just before closing'), {
+    timeout: 4000,
+  });
+});
