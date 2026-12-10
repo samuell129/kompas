@@ -6,7 +6,7 @@ import { useRecordById } from '../records/useRecords';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { clock, remaining } from './focus';
-import { useFocus } from './FocusProvider';
+import { useFocus, useFocusNow } from './FocusProvider';
 
 /** Where the pill sits on a phone (above the tab bar), and where the Undo toast moves while it shows. */
 export const PILL_BOTTOM = 100;
@@ -15,6 +15,7 @@ export const TOAST_ABOVE_PILL = 164;
 export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
   const t = useTheme();
   const focus = useFocus();
+  const time = useFocusNow();
   const { width } = useWindowDimensions();
   const record = useRecordById(focus?.state?.taskId);
   if (!focus?.state) return null;
@@ -47,7 +48,7 @@ export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
             {title}
           </Text>
         </Pressable>
-        <Text style={[t.type.body, styles.clock, { color: paused ? t.mute : t.ink }]}>{clock(remaining(s, focus.now))}</Text>
+        <Text style={[t.type.body, styles.clock, { color: paused ? t.mute : t.ink }]}>{clock(remaining(s, time))}</Text>
         {paused ? button('Resume', '▶', focus.resume) : button('Pause', '❚❚', focus.pause)}
         {button('5 minutes less', '−5', () => focus.shift(-5))}
         {button('5 minutes more', '+5', () => focus.shift(5))}

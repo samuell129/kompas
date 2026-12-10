@@ -47,11 +47,14 @@ export function TaskRow({
   now,
   onOpen,
   extra,
+  onControlPressIn,
 }: {
   task: Task;
   projectName?: string;
   now: Date;
   onOpen: (id: string) => void;
+  /** A press starts on the tick circle or the play button (a board card then does not start its hold). */
+  onControlPressIn?: () => void;
   /** Shown at the end of the row (the focus button). */
   extra?: ReactNode;
 }) {
@@ -80,6 +83,7 @@ export function TaskRow({
         accessibilityLabel={task.title}
         accessibilityState={{ checked: done }}
         hitSlop={6}
+        onPressIn={onControlPressIn}
         onPress={toggle}>
         <TickCircle color={task.priority === 'high' ? t.danger : t.fill} checked={done} size={22} />
       </Pressable>
@@ -111,7 +115,13 @@ export function TaskRow({
       </Pressable>
       <AreaPicture area={task.area} />
       {focus && !done && focus.state?.taskId !== task.id ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Focus on ${task.title}`} hitSlop={8} onPress={() => focus.start(task.id, task.title)}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Focus on ${task.title}`}
+          hitSlop={8}
+          onPressIn={onControlPressIn}
+          onPress={() => focus.start(task.id, task.title)}
+        >
           <Text style={[t.type.small, { color: t.fill }]}>▶</Text>
         </Pressable>
       ) : null}

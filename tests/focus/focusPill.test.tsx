@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { FocusPill, TOAST_ABOVE_PILL } from '../../src/focus/FocusPill';
 import { start } from '../../src/focus/focus';
 import { UndoToast } from '../../src/ui/UndoToast';
-import { FocusProvider, focusStorage } from '../../src/focus/FocusProvider';
+import { FocusProvider, focusStorage, useFocus } from '../../src/focus/FocusProvider';
 import { TaskRow } from '../../src/tasks/TaskRow';
 import { toTask } from '../../src/tasks/task';
 import { useRecordList } from '../../src/records/useRecords';
@@ -138,4 +138,41 @@ test('two tabs: Stop in one, then Stop in the other adds the minutes once (final
   await waitFor(async () => expect((await fieldsOf(store, id)).focusMinutes).toBe(6));
   await new Promise((r) => setTimeout(r, 50));
   expect((await fieldsOf(store, id)).focusMinutes).toBe(6);
+});
+
+test('a timer that ran out yesterday, noticed today, sets focusLast to the day it ran out', async () => {
+  let id = '';
+  const ran = new Date(2026, 11, 8, 22, 0).getTime();
+  clock = new Date(2026, 11, 9, 7, 30).getTime(); // the app is opened the next morning
+  const { store } = await withRecords(async (r) => {
+    id = await addTask(r, 'Write report');
+    focusStorage.save(start(id, 'Write report', ran)); // ran out at 22:25
+  }, ui);
+  await waitFor(async () => expect((await fieldsOf(store, id)).focusMinutes).toBe(25));
+  expect((await fieldsOf(store, id)).focusLast).toBe('2026-12-08');
+});
+
+test('while a timer runs only the clock moves each second; rows using the timer do not render again', async () => {
+  let renders = 0;
+  function Row() {
+    renders += 1;
+    useFocus();
+    return null;
+  }
+  focusStorage.save(start('x', 'Write report', clock));
+  await withRecords(
+    async () => undefined,
+    <FocusProvider now={now}>
+      <Row />
+      <FocusPill onOpen={() => undefined} />
+    </FocusProvider>,
+  );
+  expect(screen.getByText('25:00')).toBeTruthy();
+  const before = renders;
+  await act(async () => {
+    clock += 3000;
+    await new Promise((r) => setTimeout(r, 2100)); // two ticks
+  });
+  expect(screen.getByText('24:57')).toBeTruthy();
+  expect(renders).toBe(before);
 });

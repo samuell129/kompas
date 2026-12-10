@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { columnAt, DragState, statusForColumn } from '../../src/tasks/drag';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
+import { FocusProvider } from '../../src/focus/FocusProvider';
 import { addTask, fieldsOf, withRecords } from './fixtures';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 12, 0) }));
@@ -22,8 +23,9 @@ test('columnAt finds the column under the point and null outside', () => {
   expect(statusForColumn('todo')).toBe('open');
 });
 
-async function board(seed: Parameters<typeof withRecords>[0]) {
-  const out = await withRecords(seed, <TasksScreen onOpenTask={jest.fn()} />);
+async function board(seed: Parameters<typeof withRecords>[0], withFocus = false) {
+  const tasks = <TasksScreen onOpenTask={jest.fn()} />;
+  const out = await withRecords(seed, withFocus ? <FocusProvider>{tasks}</FocusProvider> : tasks);
   await fireEvent.press(screen.getByRole('radio', { name: 'Board' }));
   return out;
 }
@@ -95,4 +97,40 @@ test('a lift during a real drag is left to the pan responder', () => {
   s.granted = true;
   s.cancelHold();
   expect(end).not.toHaveBeenCalled();
+});
+
+describe('touch: the hold that lifts a card', () => {
+  // fireEvent does not run the responder negotiation, so the touch start is given to the card's
+  // capture handler by hand, the way React Native does before any control inside gets the touch.
+  const touchStart = (card: ReturnType<typeof screen.getByTestId>) =>
+    act(async () => {
+      card.props.onStartShouldSetResponderCapture({
+        nativeEvent: { touches: [], changedTouches: [] },
+        touchHistory: { numberActiveTouches: 1, indexOfSingleActiveTouch: 0, mostRecentTimeStamp: 0, touchBank: [] },
+      });
+    });
+  const lifted = (card: ReturnType<typeof screen.getByTestId>) => JSON.stringify(card.props.style).includes('"opacity":0.9');
+
+  test('a hold on the card lifts it', async () => {
+    let id = '';
+    await board(async (r) => void (id = await addTask(r, 'Order parts')));
+    const card = await waitFor(() => screen.getByTestId(`card-${id}`));
+    await touchStart(card);
+    await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+    await waitFor(() => expect(lifted(screen.getByTestId(`card-${id}`))).toBe(true));
+  });
+
+  test.each([
+    ['tick circle', 'Order parts', 'checkbox'],
+    ['play button', 'Focus on Order parts', 'button'],
+  ])('pressing the %s does not arm the hold', async (_what, name, role) => {
+    let id = '';
+    await board(async (r) => void (id = await addTask(r, 'Order parts')), true);
+    const card = await waitFor(() => screen.getByTestId(`card-${id}`));
+    const control = within(card).getByRole(role as 'button', { name });
+    await touchStart(card);
+    await fireEvent(control, 'pressIn');
+    await act(async () => void (await jest.advanceTimersByTimeAsync(400)));
+    expect(lifted(screen.getByTestId(`card-${id}`))).toBe(false);
+  });
 });

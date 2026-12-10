@@ -1,12 +1,13 @@
-// Keeps the one running focus timer for the whole app, remembers it on this device (so a reload keeps
-// it), and adds the minutes to the task when it ends: when time runs out, on Stop, on Mark done, or
+// Keeps the one running focus timer for the whole app, remembers it on this device (so a reload or
+// closing the app keeps it), and adds the minutes to the task when it ends: when time runs out, on Stop, on Mark done, or
 // when a timer is started on another task. The timer is cleared before the minutes are written, so a
 // second tap or a reload cannot add them twice.
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { dayKey } from '../days/dates';
 import { withValue } from '../records/records';
 import { useRecords } from '../records/useRecords';
+import { deviceStorage } from '../ui/deviceStorage';
 import { withStatus } from '../tasks/task';
 import { minutesToAdd, pause, remaining, resume, shift, start, type FocusState } from './focus';
 
@@ -14,30 +15,23 @@ const KEY = 'kompas.focus';
 
 /** The same timer (not just the same task): it was started at the same moment. */
 const sameTimer = (a: FocusState, b: FocusState) => !!a && !!b && a.taskId === b.taskId && a.since === b.since;
-const onWeb = () => Platform.OS === 'web' && typeof localStorage !== 'undefined';
-let memory: FocusState = null;
 
-/** The timer as stored on this device: localStorage on web, memory elsewhere. Never synced. */
+/** The timer as stored on this device (localStorage on web, expo-sqlite's key-value store on the phone). Never synced. */
 export const focusStorage = {
   load(): FocusState {
-    if (!onWeb()) return memory;
     try {
-      return JSON.parse(localStorage.getItem(KEY) ?? 'null') as FocusState;
+      return JSON.parse(deviceStorage.get(KEY) ?? 'null') as FocusState;
     } catch {
       return null;
     }
   },
   save(s: FocusState) {
-    if (!onWeb()) memory = s;
-    else if (s) localStorage.setItem(KEY, JSON.stringify(s));
-    else localStorage.removeItem(KEY);
+    deviceStorage.set(KEY, s ? JSON.stringify(s) : null);
   },
 };
 
 type FocusApi = {
   state: FocusState;
-  /** The time the screen shows; moves every second while the timer runs. */
-  now: number;
   start: (taskId: string, title: string) => void;
   pause: () => void;
   resume: () => void;
@@ -47,9 +41,14 @@ type FocusApi = {
 };
 
 const FocusContext = createContext<FocusApi | null>(null);
+// The time apart from the timer: it moves every second while the timer runs, and only what shows the
+// time left reads it, so task rows (which only need the timer) do not render again every second.
+const FocusClockContext = createContext<number>(0);
 
 /** The focus timer, or null outside FocusProvider (then no play buttons are shown). */
 export const useFocus = () => useContext(FocusContext);
+/** The time the timer's clock shows; moves every second while the timer runs. */
+export const useFocusNow = () => useContext(FocusClockContext);
 
 export function FocusProvider({ children, now = Date.now }: { children: ReactNode; now?: () => number }) {
   const records = useRecords();
@@ -84,12 +83,14 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
       const minutes = minutesToAdd(s, at);
       if (minutes <= 0 && !done) return;
       const today = dayKey(new Date(at));
+      // The day it last ran: a timer that ran out unnoticed (the app closed) counts on the day it ended.
+      const lastDay = dayKey(new Date(s.endsAt !== null ? Math.min(at, s.endsAt) : at));
       records
         .update(s.taskId, (f) => {
           let next = f;
           if (minutes > 0) {
             next = withValue(next, 'focusMinutes', (Number(f.focusMinutes) || 0) + minutes);
-            next = withValue(next, 'focusLast', today);
+            next = withValue(next, 'focusLast', lastDay);
           }
           return done ? withStatus(next, 'done', today) : next;
         })
@@ -127,25 +128,29 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
     return () => clearInterval(id);
   }, [running, now, finish]);
 
-  const change = (fn: (s: NonNullable<FocusState>, at: number) => FocusState) => {
-    const s = current.current;
-    if (s) set(fn(s, now()));
-  };
+  const api = useMemo<FocusApi>(() => {
+    const change = (fn: (s: NonNullable<FocusState>, at: number) => FocusState) => {
+      const s = current.current;
+      if (s) set(fn(s, now()));
+    };
+    return {
+      state,
+      start: (taskId, title) => {
+        if (current.current?.taskId === taskId) return;
+        finish(false);
+        set(start(taskId, title, now()));
+      },
+      pause: () => change(pause),
+      resume: () => change(resume),
+      shift: (minutes) => change((s, at) => shift(s, minutes, at)),
+      stop: () => finish(false),
+      markDone: () => finish(true),
+    };
+  }, [state, now, set, finish]);
 
-  const api: FocusApi = {
-    state,
-    now: time,
-    start: (taskId, title) => {
-      if (current.current?.taskId === taskId) return;
-      finish(false);
-      set(start(taskId, title, now()));
-    },
-    pause: () => change(pause),
-    resume: () => change(resume),
-    shift: (minutes) => change((s, at) => shift(s, minutes, at)),
-    stop: () => finish(false),
-    markDone: () => finish(true),
-  };
-
-  return <FocusContext.Provider value={api}>{children}</FocusContext.Provider>;
+  return (
+    <FocusContext.Provider value={api}>
+      <FocusClockContext.Provider value={time}>{children}</FocusClockContext.Provider>
+    </FocusContext.Provider>
+  );
 }

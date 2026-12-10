@@ -60,12 +60,13 @@ function Card({
   // Drag bookkeeping that must not re-render, read and written only inside the responder's callbacks.
   const drag = useRef(new DragState()).current;
 
+  // The card lifts at once; where the columns are is measured meanwhile (it is needed only at the drop).
   const begin = async () => {
     drag.active = true;
-    drag.rects = await measure();
     setDragging(true);
     onDragging(true);
     lockTouchScroll(true);
+    drag.rects = await measure();
   };
   const end = (x?: number, y?: number) => {
     const s = drag;
@@ -156,7 +157,13 @@ function Card({
       {...responder.panHandlers}
       style={[{ transform: pan.getTranslateTransform() }, dragging && styles.lifted]}>
       <Surface style={[styles.card, dragging && { borderColor: t.fill }]}>
-        <TaskRow task={task} now={props.now} projectName={props.projectName(task.project)} onOpen={props.onOpen} />
+        <TaskRow
+          task={task}
+          now={props.now}
+          projectName={props.projectName(task.project)}
+          onOpen={props.onOpen}
+          onControlPressIn={cancelHold} // the tick and play buttons are taps, never the start of a drag
+        />
         {waitsFor.map((d) => (
           <Text key={d.id} style={[t.type.small, { color: t.mute }]}>{`Waits for ${d.title}`}</Text>
         ))}
