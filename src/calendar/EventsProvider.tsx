@@ -1,13 +1,17 @@
 // The events every screen shares (Calendar, Today, Home, the Event screen). A month is shown from this
 // device's cache at once, then loaded from Google through the helper; hidden calendars are neither asked
-// for nor shown. Editing is allowed only while the last load worked ('live').
+// for nor shown. Editing is allowed only while the last load worked ('live'). iCal calendars (spec
+// 2026-12-10) load beside Google, each on its own: a failure of one never hides the others' events.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { getAuth } from '../auth';
 import { HELPER_URL } from '../config';
 import { addDays } from '../days/dates';
+import { hiddenCalendarIds, ICAL_PREFIX, icalCalendarId, type IcalCalendar } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { fromGoogle, type CalEvent } from './event';
+import { createFeedCache } from './feedCache';
+import { icalEvents } from './ical';
 import { readCalendars, readMonth, writeCalendars, writeMonth } from './eventCache';
 import { createHelperClient, HelperError, type HelperCalendar, type HelperClient } from './helperClient';
 
@@ -24,6 +28,7 @@ interface Value {
   calendars: HelperCalendar[];
   months: Record<string, MonthData>;
   hidden: Set<string>;
+  icalStatus: Record<string, 'ok' | 'failed'>;
   request(months: string[]): void;
   refresh(months: string[]): Promise<void>;
 }
@@ -35,6 +40,7 @@ const NO_EVENTS: Value = {
   calendars: [],
   months: {},
   hidden: new Set(),
+  icalStatus: {},
   request: () => undefined,
   refresh: async () => undefined,
 };
@@ -68,8 +74,15 @@ const monthRange = (month: string): [string, string] => {
 
 function statusOf(e: unknown): EventsStatus {
   if (!(e instanceof HelperError)) return 'failed';
-  if (e.kind === 'gone') return 'failed';
+  if (e.kind === 'gone' || e.kind === 'not-calendar' || e.kind === 'unreachable') return 'failed';
   return e.kind;
+}
+
+const isIcal = (e: CalEvent) => e.calendarId.startsWith(ICAL_PREFIX);
+
+/** A month's events after a load: each side (Google, iCal) is replaced, or kept from `prev` when null. */
+export function mergeMonth(prev: CalEvent[], google: CalEvent[] | null, ical: CalEvent[] | null): CalEvent[] {
+  return [...(google ?? prev.filter((e) => !isIcal(e))), ...(ical ?? prev.filter(isIcal))];
 }
 
 const defaultClient = () => (HELPER_URL ? createHelperClient(HELPER_URL, (force) => getAuth().getAccessToken(force)) : null);
@@ -78,28 +91,34 @@ const defaultClient = () => (HELPER_URL ? createHelperClient(HELPER_URL, (force)
 export function EventsProvider({ children, client: given }: { children: ReactNode; client?: HelperClient | null }) {
   const [client] = useState<HelperClient | null>(() => (given === undefined ? defaultClient() : given));
   const settings = useSharedSettings();
-  const hiddenKey = settings.calendars
-    .filter((c) => !c.show)
-    .map((c) => c.id)
-    .sort()
-    .join(',');
-  const hidden = useMemo(() => new Set(hiddenKey ? hiddenKey.split(',') : []), [hiddenKey]);
+  const hiddenIds = hiddenCalendarIds(settings).sort().join(',');
+  const hidden = useMemo(() => new Set(hiddenIds ? hiddenIds.split(',') : []), [hiddenIds]);
+  // What a load depends on: hidden calendars and the shown iCal calendars (id, address, colour).
+  const shownFeeds = settings.icalCalendars.filter((c) => c.show);
+  const feedsKey = JSON.stringify(shownFeeds.map((c) => [c.id, c.url, c.color]));
+  const hiddenKey = `${hiddenIds}|${feedsKey}`;
+  const feedsRef = useRef<IcalCalendar[]>(shownFeeds);
+  const [feedCache] = useState(() => (client ? createFeedCache((url) => client.ical(url)) : null));
+  const [icalStatus, setIcalStatus] = useState<Record<string, 'ok' | 'failed'>>({});
 
   const [status, setStatus] = useState<EventsStatus>(client ? 'loading' : 'not-set-up');
   const [calendars, setCalendars] = useState<HelperCalendar[]>(() => readCalendars() ?? []);
   const [months, setMonths] = useState<Record<string, MonthData>>({});
 
   const hiddenRef = useRef(hidden);
+  const keyRef = useRef(hiddenKey);
   const requested = useRef(new Set<string>());
   const loaded = useRef(new Map<string, string>()); // month -> hiddenKey it was loaded with
-  const inflight = useRef(new Map<string, Promise<void>>());
+  const inflight = useRef(new Map<string, { job: Promise<void>; key: string }>());
   const calendarsLoad = useRef<Promise<HelperCalendar[]> | null>(null);
 
   const monthsRef = useRef(months);
   useEffect(() => {
     hiddenRef.current = hidden;
     monthsRef.current = months;
-  }, [hidden, months]);
+    keyRef.current = hiddenKey;
+    feedsRef.current = JSON.parse(feedsKey).map(([id]: [string]) => settings.icalCalendars.find((c) => c.id === id)!);
+  }, [hidden, months, hiddenKey, feedsKey, settings.icalCalendars]);
 
   const loadCalendars = useCallback((): Promise<HelperCalendar[]> => {
     if (!client) return Promise.resolve([]);
@@ -118,33 +137,56 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
   }, [client]);
 
   const load = useCallback(
-    (month: string): Promise<void> => {
+    function loadMonth(month: string): Promise<void> {
       if (!client) return Promise.resolve();
+      const key = keyRef.current;
       const running = inflight.current.get(month);
-      if (running) return running;
-      const key = [...hiddenRef.current].sort().join(',');
+      // A load started with other settings (e.g. before they were read) is followed by one with these.
+      if (running) return running.key === key ? running.job : running.job.then(() => loadMonth(month));
+      const feeds = feedsRef.current;
       const job = (async () => {
         try {
-          const list = await loadCalendars();
-          const ids = list.map((c) => c.id).filter((id) => !hiddenRef.current.has(id));
-          const colour = new Map(list.map((c) => [c.id, c.color]));
           const [from, to] = monthRange(month);
-          const events = ids.length ? (await client.events(from, to, ids)).map((g) => fromGoogle(g, colour.get(g.calendarId))) : [];
-          const at = Date.now();
-          writeMonth(month, events, at);
-          loaded.current.set(month, key);
+          const google = (async () => {
+            const list = await loadCalendars();
+            const ids = list.map((c) => c.id).filter((id) => !hiddenRef.current.has(id));
+            const colour = new Map(list.map((c) => [c.id, c.color]));
+            return ids.length ? (await client.events(from, to, ids)).map((g) => fromGoogle(g, colour.get(g.calendarId))) : [];
+          })();
+          const fetched = feeds.map((c) => feedCache!.get(c.url).then((text) => icalEvents(text, icalCalendarId(c), c.color, from, to)));
+          const [g, ...f] = await Promise.allSettled([google, ...fetched]);
+
+          const prev = monthsRef.current[month] ?? readMonth(month) ?? { events: [], at: null };
+          // A failed feed keeps the events it had; a removed or hidden one is dropped.
+          const ical = feeds.flatMap((c, i) => {
+            const r = f[i];
+            return r.status === 'fulfilled' ? r.value : prev.events.filter((e) => e.calendarId === icalCalendarId(c));
+          });
+          const events = mergeMonth(prev.events, g.status === 'fulfilled' ? g.value : null, ical);
+          const at = g.status === 'fulfilled' ? Date.now() : prev.at;
+          if (at !== null) writeMonth(month, events, at);
           setMonths((all) => ({ ...all, [month]: { events, at } }));
-          setStatus('live');
+          setIcalStatus((all) => {
+            const next = { ...all };
+            feeds.forEach((c, i) => (next[c.id] = f[i].status === 'fulfilled' ? 'ok' : 'failed'));
+            return next;
+          });
+          if (g.status === 'fulfilled') {
+            loaded.current.set(month, key);
+            setStatus('live');
+          } else {
+            setStatus(statusOf(g.reason));
+          }
         } catch (e) {
           setStatus(statusOf(e));
         } finally {
           inflight.current.delete(month);
         }
       })();
-      inflight.current.set(month, job);
+      inflight.current.set(month, { job, key });
       return job;
     },
-    [client, loadCalendars],
+    [client, loadCalendars, feedCache],
   );
 
   const request = useCallback(
@@ -159,7 +201,7 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
           return next;
         });
       }
-      const key = [...hiddenRef.current].sort().join(',');
+      const key = keyRef.current;
       for (const m of wanted) if (loaded.current.get(m) !== key) void load(m);
     },
     [load],
@@ -177,9 +219,9 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
     [load],
   );
 
-  // Showing or hiding a calendar loads the months on screen again.
+  // Showing, hiding, adding or removing a calendar loads the months on screen again.
   useEffect(() => {
-    for (const m of requested.current) if (loaded.current.has(m) && loaded.current.get(m) !== hiddenKey) void load(m);
+    for (const m of requested.current) if (loaded.current.get(m) !== hiddenKey) void load(m);
   }, [hiddenKey, load]);
 
   // Back in the foreground: months older than 5 minutes are loaded again.
@@ -198,8 +240,8 @@ export function EventsProvider({ children, client: given }: { children: ReactNod
   }, [load]);
 
   const value = useMemo<Value>(
-    () => ({ client, status, calendars, months, hidden, request, refresh }),
-    [client, status, calendars, months, hidden, request, refresh],
+    () => ({ client, status, calendars, months, hidden, icalStatus, request, refresh }),
+    [client, status, calendars, months, hidden, icalStatus, request, refresh],
   );
   return <EventsContext.Provider value={value}>{children}</EventsContext.Provider>;
 }
@@ -245,6 +287,11 @@ export function useEventsActions(): {
 } {
   const v = useEventsContext();
   return { client: v.client, refresh: v.refresh, canEdit: v.client !== null && v.status === 'live', status: v.status };
+}
+
+/** Whether each shown iCal calendar's last fetch worked, by IcalCalendar.id. */
+export function useIcalStatus(): Record<string, 'ok' | 'failed'> {
+  return useEventsContext().icalStatus;
 }
 
 /** The owner's Google calendars as last loaded (for Settings, legends and pickers). */

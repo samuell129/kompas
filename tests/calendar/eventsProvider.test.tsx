@@ -1,13 +1,27 @@
 import { Text } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache, writeMonth } from '../../src/calendar/eventCache';
-import { EventsProvider, monthsCovering, useEventsActions, useMonthEvents } from '../../src/calendar/EventsProvider';
+import {
+  EventsProvider,
+  mergeMonth,
+  monthsCovering,
+  useEventsActions,
+  useIcalStatus,
+  useMonthEvents,
+} from '../../src/calendar/EventsProvider';
 import { HelperError, type HelperClient } from '../../src/calendar/helperClient';
 import type { GoogleEvent } from '../../src/calendar/event';
-import { createSettingsService } from '../../src/settings/sharedSettings';
+import { createSettingsService, type IcalCalendar } from '../../src/settings/sharedSettings';
+import type { CalEvent } from '../../src/calendar/event';
 import { withRecords } from '../tasks/fixtures';
 
-const g = (id: string, calendarId = 'A', day = '2026-12-10'): GoogleEvent => ({ id, calendarId, summary: id, start: { date: day }, end: { date: '2026-12-11' } });
+const g = (id: string, calendarId = 'A', day = '2026-12-10'): GoogleEvent => ({
+  id,
+  calendarId,
+  summary: id,
+  start: { date: day },
+  end: { date: '2026-12-11' },
+});
 
 function fakeClient(over: Partial<HelperClient> = {}): HelperClient & { events: jest.Mock } {
   return {
@@ -22,6 +36,7 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient & { events: 
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(async () => Promise.reject(new HelperError('unreachable'))),
     ...over,
   } as unknown as HelperClient & { events: jest.Mock };
 }
@@ -29,15 +44,24 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient & { events: 
 function Probe({ months }: { months: string[] }) {
   const { events, status, loadedAt } = useMonthEvents(months);
   const { canEdit } = useEventsActions();
-  return <Text testID="probe">{JSON.stringify({ ids: events.map((e) => e.id), colors: events.map((e) => e.color), status, loadedAt, canEdit })}</Text>;
+  const ical = useIcalStatus();
+  return (
+    <Text testID="probe">
+      {JSON.stringify({ ids: events.map((e) => e.id), colors: events.map((e) => e.color), status, loadedAt, canEdit, ical })}
+    </Text>
+  );
 }
 const probe = () => JSON.parse(String(screen.getByTestId('probe').props.children));
 
-async function show(client: HelperClient | null, opts: { hide?: string[]; months?: string[]; twice?: boolean } = {}) {
+async function show(
+  client: HelperClient | null,
+  opts: { hide?: string[]; months?: string[]; twice?: boolean; ical?: IcalCalendar[] } = {},
+) {
   const months = opts.months ?? ['2026-12'];
   await withRecords(
     async (_r, store) => {
       if (opts.hide) await createSettingsService(store).update({ calendars: opts.hide.map((id) => ({ id, show: false })) });
+      if (opts.ical) await createSettingsService(store).update({ icalCalendars: opts.ical });
     },
     <EventsProvider client={client}>
       <Probe months={months} />
@@ -86,7 +110,9 @@ test('hidden calendars are not asked for and not shown', async () => {
 test('two screens asking for the same month make one request', async () => {
   const client = fakeClient();
   await show(client, { twice: true });
-  await waitFor(() => expect(screen.getAllByTestId('probe').every((p) => JSON.parse(String(p.props.children)).status === 'live')).toBe(true));
+  await waitFor(() =>
+    expect(screen.getAllByTestId('probe').every((p) => JSON.parse(String(p.props.children)).status === 'live')).toBe(true),
+  );
   expect(client.events).toHaveBeenCalledTimes(1);
 });
 
@@ -99,4 +125,97 @@ test('an event spanning two months is shown once', async () => {
 test('no helper: not-set-up and nothing is asked', async () => {
   await show(null);
   expect(probe()).toMatchObject({ ids: [], status: 'not-set-up', canEdit: false });
+});
+
+describe('iCal calendars', () => {
+  const feed = (id: string, show = true): IcalCalendar => ({ id, url: `https://x.example/${id}.ics`, name: id, color: '#E8590C', show });
+  const ics = (uid: string) =>
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      `UID:${uid}`,
+      'DTSTAMP:20261201T000000Z',
+      'DTSTART;VALUE=DATE:20261210',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+  const feeds = (map: Record<string, string | Error>) =>
+    jest.fn(async (url: string) => {
+      const r = map[url];
+      if (r === undefined || r instanceof Error) throw r ?? new HelperError('unreachable');
+      return r;
+    });
+  const cached = (id: string, calendarId: string): CalEvent => ({
+    id,
+    calendarId,
+    title: id,
+    start: '2026-12-02',
+    end: '2026-12-02',
+    allDay: true,
+  });
+
+  test('mergeMonth: a null side keeps the previous events of that side', () => {
+    const prev = [cached('g', 'A'), cached('i', 'ical:a')];
+    expect(mergeMonth(prev, null, [cached('i2', 'ical:a')]).map((e) => e.id)).toEqual(['g', 'i2']);
+    expect(mergeMonth(prev, [cached('g2', 'A')], null).map((e) => e.id)).toEqual(['g2', 'i']);
+    expect(mergeMonth(prev, null, null)).toEqual(prev);
+  });
+
+  test('iCal events show beside Google events, read only, in the feed colour', async () => {
+    const client = fakeClient({
+      events: jest.fn(async () => [g('e1')]) as never,
+      ical: feeds({ 'https://x.example/a.ics': ics('u1') }) as never,
+    });
+    await show(client, { ical: [feed('a')] });
+    await waitFor(() => expect(probe()).toMatchObject({ ids: ['e1', 'u1'], status: 'live', ical: { a: 'ok' } }));
+    expect(probe().colors).toEqual(['#111111', '#E8590C']);
+  });
+
+  test('Google needing renewal still shows the iCal events, and says google-auth', async () => {
+    const client = fakeClient({
+      events: jest.fn(async () => Promise.reject(new HelperError('google-auth'))) as never,
+      ical: feeds({ 'https://x.example/a.ics': ics('u1') }) as never,
+    });
+    await show(client, { ical: [feed('a')] });
+    await waitFor(() => expect(probe()).toMatchObject({ ids: ['u1'], status: 'google-auth' }));
+  });
+
+  test('one failing feed leaves the other, and keeps its own cached events', async () => {
+    writeMonth('2026-12', [cached('old-a', 'ical:a')], 1000);
+    const client = fakeClient({ events: jest.fn(async () => []) as never, ical: feeds({ 'https://x.example/b.ics': ics('u2') }) as never });
+    await show(client, { ical: [feed('a'), feed('b')] });
+    await waitFor(() => expect(probe()).toMatchObject({ ical: { a: 'failed', b: 'ok' }, status: 'live' }));
+    expect(probe().ids.sort()).toEqual(['old-a', 'u2']);
+  });
+
+  test('a hidden iCal calendar is not fetched and not shown', async () => {
+    writeMonth('2026-12', [cached('old-a', 'ical:a')], 1000);
+    const ical = feeds({ 'https://x.example/a.ics': ics('u1') });
+    await show(fakeClient({ events: jest.fn(async () => []) as never, ical: ical as never }), { ical: [feed('a', false)] });
+    await waitFor(() => expect(probe().status).toBe('live'));
+    expect(probe().ids).toEqual([]);
+    expect(ical).not.toHaveBeenCalled();
+  });
+
+  test('a feed is fetched once for three months', async () => {
+    const ical = feeds({ 'https://x.example/a.ics': ics('u1') });
+    await show(fakeClient({ events: jest.fn(async () => []) as never, ical: ical as never }), {
+      ical: [feed('a')],
+      months: ['2026-11', '2026-12', '2027-01'],
+    });
+    await waitFor(() => expect(probe()).toMatchObject({ ids: ['u1'], status: 'live' }));
+    expect(ical).toHaveBeenCalledTimes(1);
+  });
+
+  test('offline after a good load keeps both kinds of cached events', async () => {
+    writeMonth('2026-12', [cached('old-g', 'A'), cached('old-i', 'ical:a')], 1000);
+    const client = fakeClient({
+      calendars: jest.fn(async () => Promise.reject(new HelperError('offline'))),
+      ical: jest.fn(async () => Promise.reject(new HelperError('offline'))) as never,
+    });
+    await show(client, { ical: [feed('a')] });
+    await waitFor(() => expect(probe()).toMatchObject({ status: 'offline', loadedAt: 1000, ical: { a: 'failed' } }));
+    expect(probe().ids).toEqual(['old-g', 'old-i']);
+  });
 });

@@ -25,6 +25,7 @@ const client = (): HelperClient =>
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(),
   }) as HelperClient;
 
 test('a day with events has an event mark', async () => {

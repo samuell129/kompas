@@ -35,6 +35,7 @@ const client = (): HelperClient =>
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(),
   }) as HelperClient;
 
 async function open(dateKey = '2026-12-08') {

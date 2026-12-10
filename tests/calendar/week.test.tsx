@@ -51,6 +51,7 @@ const client = (): HelperClient =>
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(),
   }) as HelperClient;
 
 const nav = { onOpenTask: jest.fn(), onOpenEvent: jest.fn(), onNewEvent: jest.fn() };

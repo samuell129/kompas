@@ -104,3 +104,19 @@ test('events, create, update, remove, series, verse and whoami use the helper ro
   ]);
   expect(JSON.parse(String(f.calls[2].init.body))).toEqual({ scope: 'all', event: { summary: 'S2' } });
 });
+
+test('ical posts the address in the body, never in the URL, and returns the text', async () => {
+  const f = fetcher(res(200, { ics: 'BEGIN:VCALENDAR' }));
+  const c = createHelperClient(BASE, async () => 'T1', f.fn);
+  expect(await c.ical('https://x.example/secret/a.ics')).toBe('BEGIN:VCALENDAR');
+  expect(f.calls[0].url).toBe(`${BASE}/ical`);
+  expect(f.calls[0].init.method).toBe('POST');
+  expect(JSON.parse(String(f.calls[0].init.body))).toEqual({ url: 'https://x.example/secret/a.ics' });
+});
+
+test('ical failures: not-calendar and unreachable', async () => {
+  const f = fetcher(res(502, { error: 'ical', reason: 'not-calendar' }), res(502, { error: 'ical', reason: 'unreachable' }));
+  const c = createHelperClient(BASE, async () => 'T1', f.fn);
+  expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('not-calendar');
+  expect(await kindOf(c.ical('https://x.example/a.ics'))).toBe('unreachable');
+});

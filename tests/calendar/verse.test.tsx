@@ -20,6 +20,7 @@ function fakeClient(verse: HelperClient['verse'] = jest.fn(async () => VERSE)): 
     series: jest.fn(),
     verse,
     whoami: jest.fn(),
+    ical: jest.fn(),
   } as HelperClient;
 }
 
