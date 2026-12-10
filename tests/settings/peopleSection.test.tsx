@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
-import type { HelperClient, HelperMember } from '../../src/calendar/helperClient';
+import { HelperError, type HelperClient, type HelperMember } from '../../src/calendar/helperClient';
 import { CalendarSettings } from '../../src/settings/CalendarSettings';
 import { confirmAction } from '../../src/ui/confirm';
 import { withRecords } from '../tasks/fixtures';
@@ -96,6 +96,23 @@ test('Add failing says the helper can not be reached', async () => {
   await fireEvent.changeText(screen.getByLabelText('Name'), 'Eva');
   await fireEvent.press(screen.getByRole('button', { name: 'Add person' }));
   expect(await screen.findByText("Couldn't reach the helper.")).toBeTruthy();
+});
+
+test.each([
+  ['owner', 'That is your own id.'],
+  ['bad-member', 'Use a name of up to 60 characters.'],
+] as const)('Add refused as %s says why', async (kind, text) => {
+  await open(fakeClient({ addMember: jest.fn(async () => Promise.reject(new HelperError(kind))) }));
+  await fireEvent.changeText(await screen.findByLabelText('Kompas id'), 'NEW-1');
+  await fireEvent.changeText(screen.getByLabelText('Name'), 'Eva');
+  await fireEvent.press(screen.getByRole('button', { name: 'Add person' }));
+  expect(await screen.findByText(text)).toBeTruthy();
+  expect(screen.queryByText("Couldn't reach the helper.")).toBeNull();
+});
+
+test('the Name field takes up to 60 characters', async () => {
+  await open(fakeClient());
+  expect((await screen.findByLabelText('Name')).props.maxLength).toBe(60);
 });
 
 test('Remove asks first; confirming removes the member', async () => {

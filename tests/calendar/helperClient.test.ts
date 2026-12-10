@@ -59,6 +59,13 @@ test('error kinds: google-auth, not-member, google-not-connected, gone, offline,
   expect(await kind(res(500, { error: 'failed' }))).toBe('failed');
 });
 
+test("the invite list's refusals: owner (your own id) and bad-member (a bad id or name)", async () => {
+  const kind = (r: Response) => kindOf(createHelperClient(BASE, async () => 'T', fetcher(r).fn).addMember('x', 'Eva'));
+  expect(await kind(res(400, { error: 'owner' }))).toBe('owner');
+  expect(await kind(res(400, { error: 'bad-member' }))).toBe('bad-member');
+  expect(await kind(res(400, { error: 'something-else' }))).toBe('failed');
+});
+
 test('empty baseUrl → not-set-up without a request', async () => {
   const f = fetcher();
   expect(await kindOf(createHelperClient('', async () => 'T', f.fn).calendars())).toBe('not-set-up');

@@ -13,7 +13,9 @@ export type HelperErrorKind =
   | 'failed'
   | 'not-calendar' // an iCal address that is not a calendar
   | 'unreachable' // an iCal address that could not be fetched
-  | 'too-large'; // an iCal file over the helper's 5 MB
+  | 'too-large' // an iCal file over the helper's 5 MB
+  | 'owner' // the invite list: that id is the owner's own
+  | 'bad-member'; // the invite list: a bad id, or a name empty or over 60 characters
 
 export class HelperError extends Error {
   constructor(readonly kind: HelperErrorKind) {
@@ -112,6 +114,8 @@ export function createHelperClient(
     if (data.error === 'not-set-up') throw new HelperError('not-set-up');
     if (data.error === 'google-not-connected') throw new HelperError('google-not-connected');
     if (data.error === 'owner-only') throw new HelperError('failed');
+    if (res.status === 400 && data.error === 'owner') throw new HelperError('owner');
+    if (res.status === 400 && data.error === 'bad-member') throw new HelperError('bad-member');
     if (data.error === 'ical') {
       throw new HelperError(data.reason === 'not-calendar' ? 'not-calendar' : data.reason === 'too-large' ? 'too-large' : 'unreachable');
     }

@@ -75,8 +75,17 @@ const monthRange = (month: string): [string, string] => {
 
 function statusOf(e: unknown): EventsStatus {
   if (!(e instanceof HelperError)) return 'failed';
-  if (e.kind === 'gone' || e.kind === 'not-calendar' || e.kind === 'unreachable' || e.kind === 'too-large') return 'failed';
-  return e.kind;
+  switch (e.kind) {
+    case 'gone':
+    case 'not-calendar':
+    case 'unreachable':
+    case 'too-large':
+    case 'owner':
+    case 'bad-member':
+      return 'failed';
+    default:
+      return e.kind;
+  }
 }
 
 const isIcal = (e: CalEvent) => e.calendarId.startsWith(ICAL_PREFIX);

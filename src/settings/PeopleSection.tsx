@@ -2,12 +2,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useEventsActions } from '../calendar/EventsProvider';
-import type { HelperMember } from '../calendar/helperClient';
+import { HelperError, type HelperMember } from '../calendar/helperClient';
 import { Button, TextField } from '../ui/controls';
 import { confirmAction } from '../ui/confirm';
 import { useTheme } from '../ui/useTheme';
 
 const UNREACHABLE = "Couldn't reach the helper.";
+const MAX_NAME = 60; // the helper's limit
+
+/** What a refused Add says: the helper names the owner's own id and a bad id or name. */
+function addProblem(e: unknown): string {
+  if (e instanceof HelperError && e.kind === 'owner') return 'That is your own id.';
+  if (e instanceof HelperError && e.kind === 'bad-member') return `Use a name of up to ${MAX_NAME} characters.`;
+  return UNREACHABLE;
+}
 
 export function PeopleSection() {
   const t = useTheme();
@@ -45,8 +53,8 @@ export function PeopleSection() {
       setDriveId('');
       setName('');
       await load();
-    } catch {
-      setProblem(UNREACHABLE);
+    } catch (e) {
+      setProblem(addProblem(e));
     } finally {
       setBusy(false);
     }
@@ -81,7 +89,14 @@ export function PeopleSection() {
         autoCorrect={false}
       />
       <View style={styles.row}>
-        <TextField accessibilityLabel="Name" placeholder="Name" value={name} onChangeText={setName} containerStyle={{ flex: 1 }} />
+        <TextField
+          accessibilityLabel="Name"
+          placeholder="Name"
+          value={name}
+          onChangeText={setName}
+          maxLength={MAX_NAME}
+          containerStyle={{ flex: 1 }}
+        />
         <Button label="Add" accessibilityLabel="Add person" onPress={() => void add()} disabled={busy} />
       </View>
       {problem && <Text style={{ color: t.danger }}>{problem}</Text>}
