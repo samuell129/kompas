@@ -120,6 +120,54 @@ test('callback with only one scope stores nothing', async () => {
   expect(await store(env).googleToken('d2')).toBeNull();
 });
 
+describe('callback pages when something goes wrong', () => {
+  const NOT_GRANTED = '<h1>Calendar access was not granted</h1>';
+  const stateOf = (url: URL) => url.searchParams.get('state')!;
+
+  test('cancelling at Google (error=access_denied with a valid state) → not granted, Google not asked', async () => {
+    const env = newEnv();
+    const { f, get, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`));
+    const res = await get(`/oauth/callback?error=access_denied&state=${stateOf(url)}`);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toContain(NOT_GRANTED);
+    expect(tokenCalls(f)).toHaveLength(0);
+  });
+
+  test('a valid state without a code → not granted', async () => {
+    const env = newEnv();
+    const { get, url } = await started(env);
+    expect(await (await get(`/oauth/callback?state=${stateOf(url)}`)).text()).toContain(NOT_GRANTED);
+  });
+
+  test('a missing state stays expired', async () => {
+    const { get } = setup(newEnv());
+    expect(await (await get('/oauth/callback?error=access_denied')).text()).toContain('<h1>This link has expired</h1>');
+  });
+
+  test('Google refusing the code exchange (e.g. a wrong client secret) → 502 "Google refused the helper"', async () => {
+    const env = newEnv();
+    const { get, url } = await started(env, (u) => (u === TOKEN_URL ? { status: 401, body: { error: 'invalid_client' } } : undefined));
+    const res = await get(`/oauth/callback?code=CODE&state=${stateOf(url)}`);
+    expect(res.status).toBe(502);
+    expect(await res.text()).toContain(
+      '<h1>Google refused the helper</h1><p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>',
+    );
+    expect(await store(env).googleToken('d2')).toBeNull();
+  });
+
+  test('a network failure of the code exchange → 502 "Google could not be reached"', async () => {
+    const env = newEnv();
+    const { get, url } = await started(env, (u) => {
+      if (u === TOKEN_URL) throw new TypeError('network');
+      return undefined;
+    });
+    const res = await get(`/oauth/callback?code=CODE&state=${stateOf(url)}`);
+    expect(res.status).toBe(502);
+    expect(res.headers.get('Content-Type')).toContain('text/html');
+    expect(await res.text()).toContain('<h1>Google could not be reached</h1><p>Start again from Kompas Settings.</p>');
+  });
+});
+
 test('callback with an unknown state does not call Google', async () => {
   const env = newEnv();
   const { f, get } = setup(env, tokenReply(`${EVENTS} ${LIST}`));

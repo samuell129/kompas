@@ -21,6 +21,9 @@ const EXPIRED = '<h1>This link has expired</h1><p>Start again from Kompas Settin
 const NO_SCOPE = '<h1>Calendar access was not granted</h1><p>Approve both calendar permissions. Start again from Kompas Settings.</p>';
 const DONE = '<h1>Google Calendar connected</h1><p><a href="https://samuell129.github.io/kompas/">Go back to Kompas</a></p>';
 const NOT_SET_UP = '<h1>The helper is not set up</h1>';
+const REFUSED =
+  '<h1>Google refused the helper</h1><p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>';
+const UNREACHABLE = '<h1>Google could not be reached</h1><p>Start again from Kompas Settings.</p>';
 
 /** Tells Google to drop a refresh token. Best effort: a refusal or a network error is ignored. */
 export async function revokeGoogle(fetchFn: typeof fetch, refresh: string): Promise<void> {
@@ -48,21 +51,30 @@ export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch):
   const state = url.searchParams.get('state');
   const code = url.searchParams.get('code');
   const drive = state ? await store.takeConnect(state) : null;
-  if (!drive || !code) return page(EXPIRED, 400);
+  if (!drive) return page(EXPIRED, 400);
+  // The person cancelled at Google (?error=access_denied) or Google sent no code.
+  if (url.searchParams.has('error') || !code) return page(NO_SCOPE, 400);
 
-  const res = await fetchFn(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id: GOOGLE_CLIENT_ID,
-      client_secret: GOOGLE_CLIENT_SECRET,
-      redirect_uri: `${url.origin}/oauth/callback`,
-      grant_type: 'authorization_code',
-    }).toString(),
-  });
+  let res: Response;
+  try {
+    res = await fetchFn(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: `${url.origin}/oauth/callback`,
+        grant_type: 'authorization_code',
+      }).toString(),
+    });
+  } catch {
+    return page(UNREACHABLE, 502);
+  }
+  // A refused exchange is the helper's setup (e.g. a wrong client secret), not the person's choice.
+  if (!res.ok) return page(REFUSED, 502);
   const body = (await res.json().catch(() => ({}))) as { refresh_token?: string; scope?: string };
-  if (!res.ok || !body.refresh_token) return page(NO_SCOPE, 400);
+  if (!body.refresh_token) return page(NO_SCOPE, 400);
   const granted = (body.scope ?? '').split(' ');
   if (!SCOPES.every((s) => granted.includes(s))) return page(NO_SCOPE, 400);
 
