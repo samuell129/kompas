@@ -92,7 +92,16 @@ function toEvent(
   return out;
 }
 
+/** A stable id for an event without a UID: a short hash of its start, title and place in the file. */
+function fallbackUid(v: ICAL.Component, index: number): string {
+  const text = `${v.getFirstPropertyValue('dtstart') ?? ''}|${v.getFirstPropertyValue('summary') ?? ''}|${index}`;
+  let h = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return `nouid-${(h >>> 0).toString(36)}`;
+}
+
 // A file read once serves every month asked of it (final review #3): its events, keyed, ready to expand.
+// The key is the event's UID (or a fallback for an event without one, so each still shows).
 const parsed = new Map<string, [string, ICAL.Event][]>();
 function eventsOf(text: string): [string, ICAL.Event][] | null {
   const kept = parsed.get(text);
@@ -102,13 +111,14 @@ function eventsOf(text: string): [string, ICAL.Event][] | null {
   for (const tz of comp.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(tz);
   const masters = new Map<string, ICAL.Event>();
   const exceptions: ICAL.Event[] = [];
-  for (const v of comp.getAllSubcomponents('vevent')) {
+  comp.getAllSubcomponents('vevent').forEach((v, index) => {
     // strictExceptions + no exceptions: ical.js would otherwise scan the whole file for every event and
     // attach any moved occurrence to any series (final review #1). They are paired by UID below.
     const e = new ICAL.Event(v, { strictExceptions: true, exceptions: [] });
-    if (v.hasProperty('recurrence-id')) exceptions.push(e);
+    if (!e.uid) masters.set(fallbackUid(v, index), e);
+    else if (v.hasProperty('recurrence-id')) exceptions.push(e);
     else masters.set(e.uid, e);
-  }
+  });
   for (const x of exceptions) {
     const master = masters.get(x.uid);
     if (master) master.relateException(x);
@@ -146,18 +156,25 @@ export function icalEvents(text: string, calendarId: string, color: string, from
         continue;
       }
       const tz = tzidOf(e, 'dtstart');
+      const uid = e.uid || key;
+      const far = (at: number) => at >= hi || at < lo - 31 * DAY_MS;
+      const occurrence = (slot: ICAL.Time) => {
+        const d = e.getOccurrenceDetails(slot);
+        if (cancelled(d.item)) return;
+        const start = d.startDate;
+        const begins = start.isDate ? dateOf(start) : timeOf(start, tzidOf(d.item, 'dtstart'));
+        const one = toEvent(d.item, start, d.endDate, `${uid}~${begins}`, calendarId, color, from, to);
+        if (one) out.push(one);
+      };
       const it = e.iterator();
       for (let step = 0, next = it.next(); next && step < MAX_STEPS; step++, next = it.next()) {
         const at = momentOf(next, tz);
-        if (at >= hi) break; // past the range (a moved one can only come from before; final review #10 noted)
-        if (at < lo - 31 * DAY_MS) continue; // far before: not even a moved occurrence reaches the range
-        const d = e.getOccurrenceDetails(next);
-        if (cancelled(d.item)) continue;
-        const start = d.startDate;
-        const begins = start.isDate ? dateOf(start) : timeOf(start, tzidOf(d.item, 'dtstart'));
-        const one = toEvent(d.item, start, d.endDate, `${e.uid}~${begins}`, calendarId, color, from, to);
-        if (one) out.push(one);
+        if (at >= hi) break; // past the range: a moved one from there is read below
+        if (at < lo - 31 * DAY_MS) continue; // far before: likewise
+        occurrence(next);
       }
+      // Moved occurrences whose own slot is far from the range: toEvent keeps those moved into it.
+      for (const x of Object.values(e.exceptions)) if (x.recurrenceId && far(momentOf(x.recurrenceId, tz))) occurrence(x.recurrenceId);
     }
   } catch {
     return out; // a broken event ends the reading; what was read still shows

@@ -107,6 +107,40 @@ describe('icalEvents', () => {
     ]);
   });
 
+  test('an occurrence moved into the month from after it is shown; one moved out of the month is not', () => {
+    const text = cal(
+      ...ev('UID:m', 'SUMMARY:Choir', 'DTSTART:20261201T180000', 'DTEND:20261201T190000', 'RRULE:FREQ=WEEKLY'),
+      ...ev('UID:m', 'SUMMARY:Choir (pulled in)', 'RECURRENCE-ID:20270105T180000', 'DTSTART:20261230T200000', 'DTEND:20261230T210000'),
+      ...ev('UID:m', 'SUMMARY:Choir (pushed out)', 'RECURRENCE-ID:20261229T180000', 'DTSTART:20270112T200000', 'DTEND:20270112T210000'),
+    );
+    expect(read(text).map((e) => [e.start, e.title])).toEqual([
+      ['2026-12-01 18:00', 'Choir'],
+      ['2026-12-08 18:00', 'Choir'],
+      ['2026-12-15 18:00', 'Choir'],
+      ['2026-12-22 18:00', 'Choir'],
+      ['2026-12-30 20:00', 'Choir (pulled in)'],
+    ]);
+    expect(read(text, '2027-01-01', '2027-02-01').map((e) => [e.start, e.title])).toEqual([
+      ['2027-01-12 18:00', 'Choir'],
+      ['2027-01-12 20:00', 'Choir (pushed out)'],
+      ['2027-01-19 18:00', 'Choir'],
+      ['2027-01-26 18:00', 'Choir'],
+    ]);
+  });
+
+  test('events without a UID each show, with ids that stay the same on the next read', () => {
+    const text = cal(
+      ...ev('SUMMARY:Lunch', 'DTSTART:20261210T120000', 'DTEND:20261210T130000'),
+      ...ev('SUMMARY:Lunch', 'DTSTART:20261210T120000', 'DTEND:20261210T130000'),
+      ...ev('SUMMARY:Walk', 'DTSTART:20261211T120000', 'DTEND:20261211T130000'),
+    );
+    const list = read(text);
+    expect(list.map((e) => e.title)).toEqual(['Lunch', 'Lunch', 'Walk']);
+    expect(new Set(list.map((e) => e.id)).size).toBe(3);
+    expect(list.every((e) => e.id.length > 0)).toBe(true);
+    expect(read(text + ' ').map((e) => e.id)).toEqual(list.map((e) => e.id)); // parsed again: the same ids
+  });
+
   test('an event overlapping the start is included; one ending exactly at the start is not', () => {
     const text = cal(
       ...ev('UID:over', 'DTSTART:20261130T200000', 'DTEND:20261202T080000'),
