@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
-import { AREAS } from '../settings/sharedSettings';
+import { AREAS, areaOfCalendar, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
@@ -78,10 +78,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
   const months = useMemo(() => monthsCovering(first, last), [first, last]);
   const { events: all, status, loadedAt } = useMonthEvents(months);
 
-  const areaOf = useMemo(() => {
-    const byId = new Map(settings.calendars.map((c) => [c.id, c.area]));
-    return (id: string) => byId.get(id);
-  }, [settings.calendars]);
+  const areaOf = useMemo(() => (id: string) => areaOfCalendar(settings, id), [settings]);
   const filter: DayFilter = { area, tasks: showTasks, events: showEvents, areaOf };
   const events = showEvents ? all.filter((e) => !area || areaOf(e.calendarId) === area) : [];
   const month = anchor.slice(0, 7);
@@ -103,7 +100,10 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
     setSelected(today);
   };
 
-  const shownCalendars = calendars.filter((c) => settings.calendars.find((x) => x.id === c.id)?.show !== false);
+  const shownCalendars = [
+    ...calendars.filter((c) => settings.calendars.find((x) => x.id === c.id)?.show !== false),
+    ...settings.icalCalendars.filter((c) => c.show).map((c) => ({ id: icalCalendarId(c), name: c.name, color: c.color })),
+  ];
   const note = statusNote(status, loadedAt);
 
   const grid = (

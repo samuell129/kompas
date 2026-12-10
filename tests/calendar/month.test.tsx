@@ -53,16 +53,47 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(async () => ICS),
     ...over,
   } as HelperClient;
 }
+const ICS = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'X-WR-CALNAME:Family',
+  'BEGIN:VEVENT',
+  'UID:uid@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Choir',
+  'DTSTART:20261207T100000',
+  'DTEND:20261207T110000',
+  'RRULE:FREQ=WEEKLY',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:p@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Picnic',
+  'DTSTART:20261210T120000',
+  'DTEND:20261210T130000',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
 
 const nav = { onOpenTask: jest.fn(), onOpenEvent: jest.fn(), onNewEvent: jest.fn() };
 
-async function open(client: HelperClient | null = fakeClient(), ready = '3 events') {
+const FEED = (id: string, extra: object = {}) => ({
+  id,
+  url: `https://x.example/${id}.ics`,
+  name: `Feed ${id}`,
+  color: '#E8590C',
+  show: true,
+  ...extra,
+});
+
+async function open(client: HelperClient | null = fakeClient(), ready = '3 events', icalCalendars: ReturnType<typeof FEED>[] = []) {
   const out = await withRecords(
     async (r, store) => {
-      await createSettingsService(store).update({ calendars: [{ id: 'B', show: true, area: 'work' }] });
+      await createSettingsService(store).update({ calendars: [{ id: 'B', show: true, area: 'work' }], icalCalendars });
       await createDayService(store).update('2026-12-07', (f) => ({ ...f, 'habit-bible': true }));
       await addTask(r, 'Call plumber', { planned: '2026-12-10 11:00', area: 'personal' });
       await addTask(r, 'Send invoice', { planned: '2026-12-10 13:00', area: 'work' });
@@ -176,4 +207,18 @@ test('a day cell is not a button around its "+" button (nested <button> breaks t
   expect(cell.props.accessibilityRole).not.toBe('button');
   expect(cell.props.role).not.toBe('button');
   expect(within(cell).getByRole('button', { name: 'Add task on 2026-12-11' })).toBeTruthy();
+});
+
+test('the legend lists shown iCal calendars; the area filter uses their area', async () => {
+  const client = fakeClient({
+    ical: jest.fn(async (url: string) => (url.endsWith('w.ics') ? ICS : ICS.replace('Picnic', 'Party').replace('Choir', 'Band'))) as never,
+  });
+  await open(client, '13 events', [FEED('w', { area: 'work', name: 'Liga' }), FEED('p', { area: 'personal' }), FEED('h', { show: false })]);
+  expect(within(screen.getByTestId('legend-ical:w')).getByText('Liga')).toBeTruthy();
+  expect(screen.getByTestId('legend-ical:p')).toBeTruthy();
+  expect(screen.queryByTestId('legend-ical:h')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
+  const cell = () => within(screen.getByTestId('day-2026-12-10'));
+  expect(cell().getByText('Picnic')).toBeTruthy();
+  expect(cell().queryByText('Party')).toBeNull();
 });

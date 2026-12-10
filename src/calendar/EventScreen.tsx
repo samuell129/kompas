@@ -113,7 +113,8 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   const [asking, setAsking] = useState<'change' | 'delete' | null>(null);
 
   const fallback = newEventCalendarOf(calendars, settings.newEventCalendar);
-  const editable = canEdit && !busy;
+  const fromIcal = !!event?.readOnly; // an iCal calendar's event: shown, never edited (spec 2026-12-10)
+  const editable = canEdit && !busy && !fromIcal;
 
   if (!draft) {
     return (
@@ -190,7 +191,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
     else void remove(scope);
   };
 
-  const note = canEdit ? null : readOnlyNote(status);
+  const note = fromIcal ? 'From an iCal calendar — read only' : canEdit ? null : readOnlyNote(status);
   const field = (label: string, value: string, key: keyof Draft, extra: object = {}) => (
     <TextField
       accessibilityLabel={label}
@@ -223,7 +224,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
           <View style={{ flex: 1 }}>{field('Ends date', draft.endDate, 'endDate', { placeholder: 'YYYY-MM-DD' })}</View>
           {!draft.allDay && <View style={{ width: 90 }}>{field('Ends time', draft.endTime, 'endTime', { placeholder: 'HH:mm' })}</View>}
         </View>
-        {calendars.length > 0 && (
+        {calendars.length > 0 && !fromIcal && (
           <>
             <Text style={[t.type.small, { color: t.mute }]}>
               {isNew ? 'Calendar' : 'Calendar (moving to another one is done in Google)'}
@@ -248,10 +249,12 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
 
       {problem && <Text style={{ color: t.danger }}>{problem}</Text>}
 
-      <View style={styles.row}>
-        <Button label={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save" disabled={!editable} onPress={() => save()} />
-        {!isNew && <Button label="Delete" variant="danger" disabled={!editable} onPress={() => void remove()} />}
-      </View>
+      {!fromIcal && (
+        <View style={styles.row}>
+          <Button label={busy ? 'Saving…' : 'Save'} accessibilityLabel="Save" disabled={!editable} onPress={() => save()} />
+          {!isNew && <Button label="Delete" variant="danger" disabled={!editable} onPress={() => void remove()} />}
+        </View>
+      )}
 
       <ScopeDialog visible={asking !== null} action={asking ?? 'change'} onPick={pick} onCancel={() => setAsking(null)} />
     </ScrollView>

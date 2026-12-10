@@ -51,3 +51,15 @@ Use test events and tasks for these, and delete them afterwards.
 6. **Today's verse** appears by itself; typing over it keeps your text.
 7. **Risk 3:** 8 days after setup, events still load (the Google approval lasted).
 8. **Risk 4:** the verse still arrives (bible.com still answers the helper).
+
+## iCal calendars (spec 2026-12-10)
+
+Needs the helper redeployed with the `/ical` route (`helper/src/ical.ts`) first.
+
+9. **Settings → Calendar → iCal calendars**: paste a public address, e.g. Google's Czech holidays
+   `webcal://calendar.google.com/calendar/ical/cs.czech%23holiday%40group.v.calendar.google.com/public/basic.ics`
+   → it is added under its own name, and the address is not shown.
+10. Its events appear on Month, Today and Home, on the iPhone and the PC, in the calendar's colour; opening one
+    says "From an iCal calendar — read only".
+11. Switch it off → its events leave; give it an area → the area filter follows it; Remove → it asks, then it is gone.
+12. Paste a web page address (not a calendar) → "That address is not an iCal calendar", nothing added.

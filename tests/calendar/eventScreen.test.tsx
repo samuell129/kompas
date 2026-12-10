@@ -53,14 +53,38 @@ function fakeClient(over: Partial<HelperClient> = {}): HelperClient {
     series: jest.fn(async () => ({ title: 'Sunday service', count: 52 })),
     verse: jest.fn(),
     whoami: jest.fn(),
+    ical: jest.fn(async () => ICS),
     ...over,
   } as HelperClient;
 }
+const ICS = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'X-WR-CALNAME:Family',
+  'BEGIN:VEVENT',
+  'UID:uid@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Choir',
+  'DTSTART:20261207T100000',
+  'DTEND:20261207T110000',
+  'RRULE:FREQ=WEEKLY',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:p@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Picnic',
+  'DTSTART:20261210T120000',
+  'DTEND:20261210T130000',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
+const FAMILY = { id: 'a', url: 'https://x.example/a.ics', name: 'Family', color: '#E8590C', show: true };
 
 async function open(props: { calendarId?: string; id?: string; date?: string }, client = fakeClient(), newEventCalendar = '') {
   await withRecords(
     async (_r, store) => {
       if (newEventCalendar) await createSettingsService(store).update({ newEventCalendar });
+      await createSettingsService(store).update({ icalCalendars: [FAMILY] });
     },
     <EventsProvider client={client}>
       <EventScreen {...props} onDone={onDone} />
@@ -203,4 +227,12 @@ test('an event deleted in Google meanwhile: "This event is gone" after a save at
   await fireEvent.press(save());
   expect(await screen.findByText('This event is gone')).toBeTruthy();
   expect(onDone).not.toHaveBeenCalled();
+});
+
+test('an iCal event is read only, even while Google editing works', async () => {
+  await open({ calendarId: 'ical:a', id: 'uid@x~2026-12-07 10:00' });
+  expect(await screen.findByText('From an iCal calendar — read only')).toBeTruthy();
+  expect(screen.getByDisplayValue('Choir')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 });

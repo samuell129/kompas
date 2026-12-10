@@ -69,7 +69,7 @@ export function icalEvents(text: string, calendarId: string, color: string, from
     for (const x of exceptions) {
       const master = masters.get(x.uid);
       if (master) master.relateException(x);
-      else masters.set(`${x.uid}/${x.recurrenceId}`, x); // a moved occurrence without its series: shown on its own
+      else masters.set(`${x.uid}~${x.recurrenceId}`, x); // a moved occurrence without its series: shown on its own
     }
 
     for (const [key, e] of masters) {
@@ -86,7 +86,7 @@ export function icalEvents(text: string, calendarId: string, color: string, from
         const begins = start.isDate ? dateOf(start) : timeOf(start);
         const series = next.isDate ? dateOf(next) : timeOf(next);
         if (begins >= to && series >= to) break; // past the range (a moved one can only come from before)
-        const one = toEvent(d.item, start, d.endDate, `${e.uid}/${begins}`, calendarId, color, from, to);
+        const one = toEvent(d.item, start, d.endDate, `${e.uid}~${begins}`, calendarId, color, from, to);
         if (one) out.push(one);
       }
     }

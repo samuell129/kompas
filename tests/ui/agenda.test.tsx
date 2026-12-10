@@ -4,6 +4,7 @@ import { EventsProvider } from '../../src/calendar/EventsProvider';
 import type { HelperClient } from '../../src/calendar/helperClient';
 import type { GoogleEvent } from '../../src/calendar/event';
 import { AgendaCard } from '../../src/today/cards';
+import { createSettingsService } from '../../src/settings/sharedSettings';
 import { addTask, withRecords } from '../tasks/fixtures';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }), useFocusEffect: () => undefined }));
@@ -35,12 +36,37 @@ const client = (): HelperClient =>
     series: jest.fn(),
     verse: jest.fn(),
     whoami: jest.fn(),
-    ical: jest.fn(),
+    ical: jest.fn(async () => ICS),
   }) as HelperClient;
+const ICS = [
+  'BEGIN:VCALENDAR',
+  'VERSION:2.0',
+  'X-WR-CALNAME:Family',
+  'BEGIN:VEVENT',
+  'UID:uid@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Choir',
+  'DTSTART:20261207T100000',
+  'DTEND:20261207T110000',
+  'RRULE:FREQ=WEEKLY',
+  'END:VEVENT',
+  'BEGIN:VEVENT',
+  'UID:p@x',
+  'DTSTAMP:20261201T000000Z',
+  'SUMMARY:Picnic',
+  'DTSTART:20261210T120000',
+  'DTEND:20261210T130000',
+  'END:VEVENT',
+  'END:VCALENDAR',
+].join('\r\n');
 
-async function open(dateKey = '2026-12-08') {
+async function open(dateKey = '2026-12-08', ical = false) {
   await withRecords(
-    async (r) => {
+    async (r, store) => {
+      if (ical)
+        await createSettingsService(store).update({
+          icalCalendars: [{ id: 'a', url: 'https://x.example/a.ics', name: 'Family', color: '#E8590C', show: true }],
+        });
       await addTask(r, 'Call plumber', { planned: '2026-12-08 11:00' });
       await addTask(r, 'Made into event', { planned: '2026-12-08 14:00', eventId: 'e9', eventCalendar: 'A' });
     },
@@ -80,4 +106,9 @@ test('another day has no now line', async () => {
   await open('2026-12-10');
   await waitFor(() => expect(screen.getByText(/events? ·/)).toBeTruthy());
   expect(screen.queryByTestId('now-line')).toBeNull();
+});
+
+test('iCal events show in the agenda', async () => {
+  await open('2026-12-10', true);
+  expect(await screen.findByText('Picnic')).toBeTruthy();
 });

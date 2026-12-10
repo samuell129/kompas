@@ -84,7 +84,7 @@ describe('icalEvents', () => {
     const list = read(cal(...ev('UID:w', 'SUMMARY:Gym', 'DTSTART:20200106T100000', 'DTEND:20200106T110000', 'RRULE:FREQ=WEEKLY')));
     expect(Date.now() - t0).toBeLessThan(1000);
     expect(list.map((e) => e.start)).toEqual(['2026-12-07 10:00', '2026-12-14 10:00', '2026-12-21 10:00', '2026-12-28 10:00']);
-    expect(list.map((e) => e.id)).toEqual(['w/2026-12-07 10:00', 'w/2026-12-14 10:00', 'w/2026-12-21 10:00', 'w/2026-12-28 10:00']);
+    expect(list.map((e) => e.id)).toEqual(['w~2026-12-07 10:00', 'w~2026-12-14 10:00', 'w~2026-12-21 10:00', 'w~2026-12-28 10:00']);
   });
 
   test('EXDATE removes an occurrence and RECURRENCE-ID moves one', () => {

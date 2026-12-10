@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
 import type { DayWriter } from '../days/useDay';
-import type { Habit, JournalQuestion } from '../settings/sharedSettings';
+import { areaOfCalendar, type Habit, type JournalQuestion } from '../settings/sharedSettings';
 import { Card } from '../ui/Card';
 import { dayKey } from '../days/dates';
 import { useNewTask } from '../tasks/NewTask';
@@ -187,7 +187,7 @@ export function AgendaCard({
   const settings = useSharedSettings();
   const { client } = useEventsActions();
   const { events } = useMonthEvents(monthsCovering(dateKey, dateKey));
-  const areaOf = (id: string) => settings.calendars.find((c) => c.id === id)?.area;
+  const areaOf = (id: string) => areaOfCalendar(settings, id);
   const items = dayItems(dateKey, events, tasks, { tasks: true, events: true, areaOf });
   const allDay = items.filter((i) => i.kind === 'event' && i.time === null);
   const timed = items.filter((i) => i.time !== null);

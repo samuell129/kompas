@@ -121,7 +121,7 @@ are a shared setting (`icalCalendars` in `.kompas/settings.md`); their events us
   - `icalName(text: string): string | null` — `X-WR-CALNAME`, else `null`; `null` for text that does not parse.
   - `icalEvents(text: string, calendarId: string, color: string, from: string, to: string): CalEvent[]` — every occurrence
     overlapping the days `[from, to)` (`YYYY-MM-DD`), each with `calendarId`, `color`, `readOnly: true`, `title` (SUMMARY, else
-    `'(no title)'`), `location`, `description`; `id` = `UID` for a one-off event, `` `${UID}/${start}` `` for an occurrence of a
+    `'(no title)'`), `location`, `description`; `id` = `UID` for a one-off event, `` `${UID}~${start}` `` for an occurrence of a
     repeating one. Returns `[]` for text that does not parse (never throws).
 
 - [ ] **Step 1: Write the failing tests:**
@@ -133,7 +133,7 @@ are a shared setting (`icalCalendars` in `.kompas/settings.md`); their events us
   - `an all-day event` `DTSTART;VALUE=DATE:20261224`, `DTEND;VALUE=DATE:20261227` → `start '2026-12-24'`, `end '2026-12-26'`,
     `allDay true`; one without DTEND → `end` = `start`.
   - `a weekly event forever` (`RRULE:FREQ=WEEKLY`, starting 2020-01-06) for `from '2026-12-01'`, `to '2027-01-01'` → exactly the
-    5 Mondays of December 2026, ids `'<uid>/2026-12-07 10:00'` …, and the test finishes in under 1 s (Review Focus 1).
+    5 Mondays of December 2026, ids `'<uid>~2026-12-07 10:00'` …, and the test finishes in under 1 s (Review Focus 1).
   - `EXDATE removes an occurrence` and `RECURRENCE-ID moves one` (Review Focus 3).
   - `an event overlapping the range start` (Nov 30 → Dec 2) is included; one ending exactly at `from` 00:00 is not.
   - `garbage → []`.
