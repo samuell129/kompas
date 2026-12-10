@@ -73,7 +73,6 @@ export function MonthView({
                   <Pressable
                     key={day}
                     testID={`day-${day}`}
-                    accessibilityRole="button"
                     accessibilityLabel={day}
                     accessibilityState={{ selected: isToday }}
                     onPress={() => onPressDay(day)}

@@ -169,3 +169,11 @@ test('no helper: tasks and holidays still show, with a note', async () => {
   expect(screen.getByText('Calendar not connected — see Settings')).toBeTruthy();
   expect(within(screen.getByTestId('day-2026-12-10')).getByText('Call plumber')).toBeTruthy();
 });
+
+test('a day cell is not a button around its "+" button (nested <button> breaks the web page)', async () => {
+  await open();
+  const cell = screen.getByTestId('day-2026-12-11');
+  expect(cell.props.accessibilityRole).not.toBe('button');
+  expect(cell.props.role).not.toBe('button');
+  expect(within(cell).getByRole('button', { name: 'Add task on 2026-12-11' })).toBeTruthy();
+});
