@@ -33,6 +33,15 @@ export interface CalendarChoice {
   show: boolean;
   area?: Area['id'];
 }
+/** An iCal calendar added by its address (spec 2026-12-10); read only. Its events use the id `ical:<id>`. */
+export interface IcalCalendar {
+  id: string;
+  url: string; // https:// (a webcal:// address is stored as https://); never shown again after adding
+  name: string;
+  color: string;
+  show: boolean;
+  area?: Area['id'];
+}
 export interface SharedSettings {
   name: string; // the owner's name for the greeting
   habits: Habit[];
@@ -42,6 +51,7 @@ export interface SharedSettings {
   workoutWeeklyGoal: number; // 0 = not set
   calendars: CalendarChoice[];
   newEventCalendar: string; // '' = the primary calendar
+  icalCalendars: IcalCalendar[];
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -112,6 +122,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   workoutWeeklyGoal: 0,
   calendars: [],
   newEventCalendar: '',
+  icalCalendars: [],
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -134,7 +145,45 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     workoutWeeklyGoal: typeof f.workoutWeeklyGoal === 'number' ? f.workoutWeeklyGoal : d.workoutWeeklyGoal,
     calendars: list(f.calendars, (c) => isObj(c) && isStr(c.id) && typeof c.show === 'boolean', d.calendars),
     newEventCalendar: isStr(f.newEventCalendar) ? f.newEventCalendar : d.newEventCalendar,
+    icalCalendars: list(
+      f.icalCalendars,
+      (c) => isObj(c) && isStr(c.id) && isStr(c.url) && isStr(c.name) && isStr(c.color) && typeof c.show === 'boolean',
+      d.icalCalendars,
+    ),
   };
+}
+
+export const ICAL_PREFIX = 'ical:';
+export const icalCalendarId = (c: IcalCalendar): string => ICAL_PREFIX + c.id;
+
+/** A pasted address as stored: trimmed, webcal:// as https://; null unless it is an https:// address. */
+export function normalizeIcalUrl(text: string): string | null {
+  const t = text.trim().replace(/^webcal:\/\//i, 'https://');
+  try {
+    const u = new URL(t);
+    return u.protocol === 'https:' && u.hostname ? t : null;
+  } catch {
+    return null;
+  }
+}
+
+// Colours for iCal calendars, apart from Google's usual blues, readable on light and dark.
+export const ICAL_COLORS: readonly string[] = ['#E8590C', '#2F9E44', '#AE3EC9', '#1098AD', '#D6336C', '#F59F00', '#5C7CFA', '#868E96'];
+
+/** The first colour no iCal calendar uses yet; with all used, they repeat. */
+export function nextIcalColor(used: IcalCalendar[]): string {
+  return ICAL_COLORS.find((c) => !used.some((u) => u.color === c)) ?? ICAL_COLORS[used.length % ICAL_COLORS.length];
+}
+
+/** The area of a calendar's events: an iCal calendar's own, else the Google calendar's choice. */
+export function areaOfCalendar(s: SharedSettings, calendarId: string): Area['id'] | undefined {
+  if (calendarId.startsWith(ICAL_PREFIX)) return s.icalCalendars.find((c) => icalCalendarId(c) === calendarId)?.area;
+  return s.calendars.find((c) => c.id === calendarId)?.area;
+}
+
+/** Calendar ids whose events are hidden: Google calendars switched off and hidden iCal calendars. */
+export function hiddenCalendarIds(s: SharedSettings): string[] {
+  return [...s.calendars.filter((c) => !c.show).map((c) => c.id), ...s.icalCalendars.filter((c) => !c.show).map(icalCalendarId)];
 }
 
 export function createSettingsService(store: Store, now: () => Date = () => new Date()) {
