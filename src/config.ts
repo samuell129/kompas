@@ -7,4 +7,4 @@ export const SCOPES = ['Files.ReadWrite.AppFolder', 'offline_access'];
 
 // The calendar helper (helper/, a Cloudflare Worker of the owner's own). '' until the owner has set it up
 // (docs/calendar-helper-setup.md); the calendar then says it is not set up.
-export const HELPER_URL = '';
+export const HELPER_URL = 'https://kompas-helper.samuell129.workers.dev';
