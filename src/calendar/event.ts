@@ -33,6 +33,7 @@ export interface CalEvent {
   description?: string;
   recurringEventId?: string;
   color?: string;
+  readOnly?: true; // an iCal calendar's event: shown, never edited
 }
 
 /** New events are made in this zone, so 09:00 stays 09:00 in Prague across the clock changes. */
@@ -49,10 +50,12 @@ const PRAGUE = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
-const local = (iso: string) => {
-  const part = Object.fromEntries(PRAGUE.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+/** A moment as Kompas's event time, "YYYY-MM-DD HH:mm" in Prague. */
+export function pragueTime(date: Date): string {
+  const part = Object.fromEntries(PRAGUE.formatToParts(date).map((x) => [x.type, x.value]));
   return `${part.year}-${part.month}-${part.day} ${part.hour}:${part.minute}`;
-};
+}
+const local = (iso: string) => pragueTime(new Date(iso));
 
 export function fromGoogle(g: GoogleEvent, color?: string): CalEvent {
   const allDay = !g.start.dateTime;
