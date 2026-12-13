@@ -6,11 +6,13 @@ import { createFileIndex, type FileIndex } from '../data/fileIndex';
 import { createDayService } from '../days/days';
 import { createSettingsService } from '../settings/sharedSettings';
 import { createRecordService } from '../records/records';
+import { createReviewService } from '../reviews/reviews';
 
 export type NotesService = ReturnType<typeof createNotesService>;
 export type DayService = ReturnType<typeof createDayService>;
 export type SettingsService = ReturnType<typeof createSettingsService>;
 export type RecordService = ReturnType<typeof createRecordService>;
+export type ReviewService = ReturnType<typeof createReviewService>;
 
 export interface NotesContextValue {
   store: Store;
@@ -21,6 +23,7 @@ export interface NotesContextValue {
   days?: DayService;
   settings?: SettingsService;
   records?: RecordService;
+  reviews?: ReviewService;
 }
 
 type FullValue = Required<Omit<NotesContextValue, 'deviceTag'>> & { deviceTag?: string };
@@ -56,6 +59,7 @@ export function NotesProvider({ value, children }: { value?: NotesContextValue; 
         days: ctx.days ?? createDayService(ctx.store),
         settings: ctx.settings ?? createSettingsService(ctx.store),
         records: ctx.records ?? createRecordService(ctx.store),
+        reviews: ctx.reviews ?? createReviewService(ctx.store),
       },
     [ctx],
   );
@@ -82,3 +86,4 @@ export const useFileIndex = () => useCtx().index;
 export const useDays = () => useCtx().days;
 export const useSettings = () => useCtx().settings;
 export const useRecordService = () => useCtx().records;
+export const useReviews = () => useCtx().reviews;
