@@ -6,7 +6,7 @@ import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { longDay } from '../calendar/DayPanel';
 import { eventDays } from '../calendar/event';
-import { addDays, dayKey } from '../days/dates';
+import { addDays, dayKey, parseKey } from '../days/dates';
 import { projectProgress, type Project } from '../projects/project';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -120,34 +120,63 @@ export function AreaEvents({
   const { events, status, loadedAt } = useMonthEvents(monthsCovering(today, addDays(today, 6)));
   const mine = upcomingEvents(events, today, 7, (e) => areaOfCalendar(settings, e.calendarId) === area);
   const note = statusNote(status, loadedAt);
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i)).filter((d) => mine.some((e) => eventDays(e).includes(d)));
+  // Each event once, on its first day in the next 7 (an event that started earlier shows on today).
+  const rows = Array.from({ length: 7 }, (_, i) => addDays(today, i))
+    .flatMap((d) => mine.filter((e) => eventDays(e).includes(d)).map((e) => ({ e, d })))
+    .filter((r, i, all) => all.findIndex((x) => x.e === r.e) === i);
   return (
-    <Card title="Next 7 days" foldKey={foldKey}>
+    <Card
+      title="Next 7 days"
+      foldKey={foldKey}
+      right={rows.length ? <Text style={[t.type.small, { color: t.mute }]}>{String(rows.length)}</Text> : undefined}
+    >
       <View testID={`${area}-events`} style={{ gap: 6 }}>
         {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
-        {!note && days.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No events</Text>}
-        {days.map((d) => (
-          <View key={d} style={{ gap: 2 }}>
-            <Text style={[t.type.small, { color: t.mute, fontWeight: '600' }]}>{d === today ? 'Today' : longDay(d)}</Text>
-            {mine
-              .filter((e) => eventDays(e).includes(d))
-              .map((e) => (
-                <Text
-                  key={`${e.calendarId}/${e.id}`}
-                  accessibilityRole="link"
-                  onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
-                  style={[t.type.body, { color: t.ink }]}
-                >
-                  {e.allDay ? e.title : `${e.start.slice(11, 16)} ${e.title}`}
-                </Text>
-              ))}
-          </View>
-        ))}
+        {!note && rows.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No events</Text>}
+        {rows.slice(0, MAX_EVENTS).map(({ e, d }) => {
+          const color = e.color ?? t.fill;
+          const day = d === today ? 'today' : parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
+          return (
+            <Pressable
+              key={`${e.calendarId}/${e.id}`}
+              accessibilityRole="link"
+              accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
+              onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
+              style={({ pressed }) => [
+                styles.event,
+                { backgroundColor: tint(color, t.glass2), borderRadius: t.radii.inner },
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <View style={[styles.bar, { backgroundColor: color }]} />
+              <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
+                {e.title}
+              </Text>
+              <Text style={[t.type.small, { color: t.mute }]}>{e.allDay ? day : `${day} · ${e.start.slice(11, 16)}`}</Text>
+            </Pressable>
+          );
+        })}
+        {rows.length > MAX_EVENTS && (
+          <Text
+            accessibilityRole="link"
+            onPress={() => onOpen(`/calendar?area=${area}` as Href)}
+            style={[t.type.body, { color: t.link, fontWeight: '600', marginTop: 4 }]}
+          >
+            {`+${rows.length - MAX_EVENTS} more in the calendar`}
+          </Text>
+        )}
       </View>
     </Card>
   );
 }
 
+const MAX_EVENTS = 5;
+
+/** The event's colour, faint, as the plugin's row background; a colour that isn't #rrggbb falls back. */
+const tint = (color: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}2e` : fallback);
+
 const styles = StyleSheet.create({
+  event: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8 },
+  bar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
 });
