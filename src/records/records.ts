@@ -9,7 +9,7 @@ import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/no
 import { slugify, uniqueName } from '../model/naming';
 
 export type RecordFields = Record<string, unknown>;
-export type RecordFolder = 'tasks' | 'projects';
+export type RecordFolder = 'tasks' | 'projects' | 'goals';
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -21,8 +21,7 @@ export function withValue(fields: RecordFields, key: string, value: unknown): Re
   return next;
 }
 
-const clean = (fields: RecordFields): RecordFields =>
-  Object.fromEntries(Object.entries(fields).filter(([, v]) => !isEmpty(v)));
+const clean = (fields: RecordFields): RecordFields => Object.fromEntries(Object.entries(fields).filter(([, v]) => !isEmpty(v)));
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -52,11 +51,26 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
         const taken = new Set((await store.getAll()).filter((r) => !r.deleted).map((r) => r.path));
         const path = uniqueName(folder, slugify(name), taken);
         const content = serializeNote({
-          id, type, created: iso, updated: iso, tags: [], extra: clean(fields), body, hadFrontmatter: true,
+          id,
+          type,
+          created: iso,
+          updated: iso,
+          tags: [],
+          extra: clean(fields),
+          body,
+          hadFrontmatter: true,
         });
         await store.put({
-          localId: newUlid(), driveItemId: null, path, content, baseContent: null,
-          remoteETag: null, remoteCTag: null, dirty: true, pendingRename: null, deleted: false,
+          localId: newUlid(),
+          driveItemId: null,
+          path,
+          content,
+          baseContent: null,
+          remoteETag: null,
+          remoteCTag: null,
+          dirty: true,
+          pendingRename: null,
+          deleted: false,
         });
         return id;
       }),
