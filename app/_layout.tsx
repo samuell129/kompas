@@ -106,41 +106,41 @@ function ThemedStack() {
       {Platform.OS === 'web' && <Wallpaper />}
       <ThemeProvider value={nav}>
         <FocusProvider>
-        <EventsProvider>
-        <NewTaskProvider>
-        {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
+          <EventsProvider>
+            <NewTaskProvider>
+              {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
-        <Stack
-          // The tabs draw their own (one per tab); pushed screens get theirs here.
-          screenLayout={({ route, children }) =>
-            route.name === '(tabs)' ? children : <WallpaperScene>{children}</WallpaperScene>
-          }
-          screenOptions={{
-            headerTransparent: Platform.OS === 'ios',
-            headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
-            headerTintColor: t.link,
-            headerTitleStyle: { color: t.ink },
-            headerShadowVisible: false,
-            contentStyle: { backgroundColor: 'transparent' },
-          }}>
-          {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
-          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
-          <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
-          <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
-          <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
-          <Stack.Screen name="habits" options={{ title: 'Habits' }} />
-          <Stack.Screen name="later" options={{ title: 'Later' }} />
-          <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
-          <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
-          <Stack.Screen name="projects" options={{ title: 'Projects' }} />
-          <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
-          <Stack.Screen name="event/new" options={{ title: 'New event' }} />
-          <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
-        </Stack>
-        {/* The running focus timer floats over every screen. */}
-        <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
-        </NewTaskProvider>
-        </EventsProvider>
+              <Stack
+                // The tabs draw their own (one per tab); pushed screens get theirs here.
+                screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <WallpaperScene>{children}</WallpaperScene>)}
+                screenOptions={{
+                  headerTransparent: Platform.OS === 'ios',
+                  headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
+                  headerTintColor: t.link,
+                  headerTitleStyle: { color: t.ink },
+                  headerShadowVisible: false,
+                  contentStyle: { backgroundColor: 'transparent' },
+                }}
+              >
+                {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
+                <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
+                <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
+                <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
+                <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
+                <Stack.Screen name="habits" options={{ title: 'Habits' }} />
+                <Stack.Screen name="later" options={{ title: 'Later' }} />
+                <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
+                <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
+                <Stack.Screen name="projects" options={{ title: 'Projects' }} />
+                <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
+                <Stack.Screen name="goals" options={{ title: 'Goals' }} />
+                <Stack.Screen name="event/new" options={{ title: 'New event' }} />
+                <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
+              </Stack>
+              {/* The running focus timer floats over every screen. */}
+              <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
+            </NewTaskProvider>
+          </EventsProvider>
         </FocusProvider>
       </ThemeProvider>
     </View>

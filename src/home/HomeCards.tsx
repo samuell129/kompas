@@ -9,6 +9,7 @@ import { dayScore } from '../days/dayFields';
 import { dayPath } from '../days/days';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
+import { toGoal } from '../goals/goal';
 import { isConflictCopy } from '../records/useRecords';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -84,7 +85,10 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const projectEntries = useIndex((ix) => ix.inFolder('projects')).filter((e) => !isConflictCopy(e));
   const projects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active').length;
   const onHold = projectEntries.filter((e) => e.fields.status === 'on hold').length;
-  const goals = useIndex((ix) => ix.inFolder('goals')).filter(isOpen).length;
+  // This year's active goals (spec 8.2).
+  const goals = useIndex((ix) => ix.inFolder('goals')).filter(
+    (e) => !isConflictCopy(e) && (e.fields.status ?? 'active') === 'active' && toGoal(e).year === year,
+  ).length;
   return (
     <Card title="Ongoing" foldKey="home.ongoing">
       <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
@@ -102,7 +106,7 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
         }
         title="Goals"
         line={`${goals} active in ${year}`}
-        onPress={() => onOpen(later('Goals', 4))}
+        onPress={() => onOpen('/goals' as Href)}
       />
     </Card>
   );
