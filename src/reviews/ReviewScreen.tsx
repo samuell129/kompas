@@ -7,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { newUlid } from '../model/note';
 import { addItem, keyedItems, removeItem, renameItem, tickItem } from '../tasks/lists';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
+import { ArrowButton } from '../ui/ArrowButton';
 import { Button, TextField } from '../ui/controls';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { TickCircle } from '../ui/HabitRows';
@@ -49,9 +50,9 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.row, { gap: t.space.sm }]}>
-        <Button label="‹" accessibilityLabel="Previous" variant="secondary" onPress={() => onMove(-1)} />
+        <ArrowButton dir="left" label="Previous" size={36} onPress={() => onMove(-1)} />
         <Text style={[t.type.section, { color: t.onWall, flex: 1, textAlign: 'center' }]}>{p.label}</Text>
-        <Button label="›" accessibilityLabel="Next" variant="secondary" onPress={() => onMove(1)} />
+        <ArrowButton dir="right" label="Next" size={36} onPress={() => onMove(1)} />
       </View>
 
       <CardGrid>

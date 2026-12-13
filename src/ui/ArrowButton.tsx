@@ -1,0 +1,52 @@
+// The round ‹ › button used everywhere: the chevron is drawn, so it sits dead centre in its circle
+// (a typed "‹" rides on the font's baseline and lands low and off to one side).
+import { Pressable, StyleSheet } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { useTheme } from './useTheme';
+
+export function ArrowButton({
+  dir,
+  label,
+  onPress,
+  disabled,
+  size = 28,
+}: {
+  dir: 'left' | 'right';
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  size?: number;
+}) {
+  const t = useTheme();
+  const icon = Math.round(size * 0.46);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => [
+        styles.round,
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
+        (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
+      ]}
+    >
+      <Svg width={icon} height={icon} viewBox="0 0 14 14">
+        <Path
+          d={dir === 'left' ? 'M8.5 2.5 L4 7 L8.5 11.5' : 'M5.5 2.5 L10 7 L5.5 11.5'}
+          stroke={t.ink}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      </Svg>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  round: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+});

@@ -8,6 +8,7 @@ import { AREAS, areaOfCalendar, icalCalendarId } from '../settings/sharedSetting
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
+import { ArrowButton } from '../ui/ArrowButton';
 import { Button, Chip, Segmented } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
@@ -165,9 +166,9 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           <Text style={[t.type.small, { color: t.onWall2 }]}>{count === 1 ? '1 event' : `${count} events`}</Text>
         </View>
         <View style={[styles.buttons, { gap: t.space.xs }]}>
-          <Button label="‹" accessibilityLabel="Previous" variant="secondary" onPress={() => step(-1)} />
+          <ArrowButton dir="left" label="Previous" size={36} onPress={() => step(-1)} />
           <Button label="Today" variant="secondary" onPress={goToday} />
-          <Button label="›" accessibilityLabel="Next" variant="secondary" onPress={() => step(1)} />
+          <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />
           <Segmented
             size="small"
             accessibilityLabel="View"

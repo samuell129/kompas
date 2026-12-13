@@ -1,12 +1,12 @@
 // Today, for any day (spec 8.3): the habits, verse, agenda and one card per habit, saving into
 // days/<date>.md as you tick and type. Opening a day writes nothing; the file appears with the
 // first tick or typed letter. Phone: one column; PC: two columns with the journal across both.
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { activeHabits, dayStarted } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
@@ -26,34 +26,6 @@ function longDate(key: string, todayKey: string): string {
 // Same height and border as the Today pill beside it; the chevron is drawn, so it sits dead centre
 // (a text "‹" rides on the font's baseline and lands low and off to one side).
 const NAV_SIZE = Platform.OS === 'web' ? 38 : 44;
-
-function RoundButton({ label, dir, onPress }: { label: string; dir: 'left' | 'right'; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [
-        styles.round,
-        { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.line },
-        pressed && { opacity: 0.6 },
-      ]}
-    >
-      <Svg width={14} height={14} viewBox="0 0 14 14">
-        <Path
-          d={dir === 'left' ? 'M8.5 2.5 L4 7 L8.5 11.5' : 'M5.5 2.5 L10 7 L5.5 11.5'}
-          stroke={t.ink}
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </Svg>
-    </Pressable>
-  );
-}
 
 export function TodayScreen({
   dateKey,
@@ -101,9 +73,9 @@ export function TodayScreen({
           <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
         </View>
         <View style={[styles.nav, { gap: t.space.xs }]}>
-          <RoundButton label="Previous day" dir="left" onPress={() => onGo(addDays(dateKey, -1))} />
+          <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
-          <RoundButton label="Next day" dir="right" onPress={() => onGo(addDays(dateKey, 1))} />
+          <ArrowButton dir="right" label="Next day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, 1))} />
         </View>
       </View>
 
@@ -147,14 +119,6 @@ const styles = StyleSheet.create({
   titles: { flexShrink: 1, gap: 2 },
   sub: { fontSize: 15, fontWeight: '600' },
   nav: { flexDirection: 'row', alignItems: 'center' },
-  round: {
-    width: NAV_SIZE,
-    height: NAV_SIZE,
-    borderRadius: NAV_SIZE / 2,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   column: { flex: 1, minWidth: 0 },
 });

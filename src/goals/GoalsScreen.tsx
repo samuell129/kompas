@@ -8,6 +8,7 @@ import { AREAS } from '../settings/sharedSettings';
 import { AreaPicture, whenLabel } from '../tasks/TaskRow';
 import { Stat } from '../areas/hubTiles';
 import { dayKey } from '../days/dates';
+import { ArrowButton } from '../ui/ArrowButton';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { ConflictBanner } from '../ui/ConflictBanner';
@@ -70,9 +71,9 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
       )}
 
       <View style={[styles.row, { gap: t.space.sm }]}>
-        <Button label="‹" accessibilityLabel="Previous year" variant="secondary" onPress={() => setYear(year - 1)} />
+        <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(year - 1)} />
         <Text style={[t.type.section, { color: t.onWall }]}>{String(year)}</Text>
-        <Button label="›" accessibilityLabel="Next year" variant="secondary" onPress={() => setYear(year + 1)} />
+        <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(year + 1)} />
       </View>
 
       <View style={styles.chips}>

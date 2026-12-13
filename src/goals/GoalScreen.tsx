@@ -16,6 +16,7 @@ import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
 import { TaskRow } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { dateOf } from '../tasks/task';
+import { ArrowButton } from '../ui/ArrowButton';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { TickCircle } from '../ui/HabitRows';
 import { MissingRecord } from '../ui/MissingRecord';
@@ -117,9 +118,9 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
             </View>
 
             <View style={[styles.row, { gap: t.space.sm }]}>
-              <Button label="‹" accessibilityLabel="Previous year" variant="secondary" onPress={() => setYear(g.year - 1)} />
+              <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(g.year - 1)} />
               <Text style={[t.type.section, { color: t.ink }]}>{String(g.year)}</Text>
-              <Button label="›" accessibilityLabel="Next year" variant="secondary" onPress={() => setYear(g.year + 1)} />
+              <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(g.year + 1)} />
             </View>
             <View style={styles.chips}>
               {['Whole year', 'Q1', 'Q2', 'Q3', 'Q4'].map((label, q) => (

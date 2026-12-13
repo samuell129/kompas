@@ -10,6 +10,7 @@ import { useIndex } from '../data/useIndex';
 import { useDays } from '../notes/NotesContext';
 import type { Habit } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
 import { withAlpha } from '../ui/controls';
@@ -27,27 +28,10 @@ const short = (key: string, opts: Intl.DateTimeFormatOptions) => parseKey(key).t
 const pctText = (p: number | null) => (p === null ? '–' : `${p} %`);
 
 function NavButtons({ what, onMove, canForward = true }: { what: string; onMove: (n: number) => void; canForward?: boolean }) {
-  const t = useTheme();
-  const button = (label: string, glyph: string, n: number, disabled = false) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={6}
-      onPress={() => onMove(n)}
-      style={({ pressed }) => [
-        styles.nav,
-        { backgroundColor: t.glass2, borderColor: t.edge },
-        (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
-      ]}>
-      <Text style={[styles.navGlyph, { color: t.ink }]}>{glyph}</Text>
-    </Pressable>
-  );
   return (
-    <View style={styles.row}>
-      {button(`Previous ${what}`, '‹', -1)}
-      {button(`Next ${what}`, '›', 1, !canForward)}
+    <View style={[styles.row, { gap: 4, marginLeft: 4 }]}>
+      <ArrowButton dir="left" label={`Previous ${what}`} onPress={() => onMove(-1)} />
+      <ArrowButton dir="right" label={`Next ${what}`} onPress={() => onMove(1)} disabled={!canForward} />
     </View>
   );
 }
@@ -84,7 +68,9 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const active = activeHabits(habits);
   // A retired habit still shows on a week where it was ticked, so past ticks stay visible.
   const rows = habits.filter((h) => !h.retired || week.some((d) => isDone(byKey.get(d) ?? null, h.id)));
-  const title = thisWeek ? 'This week' : `${short(week[0], { day: 'numeric', month: 'short' })} – ${short(week[6], { day: 'numeric', month: 'short' })}`;
+  const title = thisWeek
+    ? 'This week'
+    : `${short(week[0], { day: 'numeric', month: 'short' })} – ${short(week[6], { day: 'numeric', month: 'short' })}`;
 
   const toggle = (key: string, h: Habit, done: boolean) => {
     days.update(key, (f) => withField(f, habitKey(h.id), !done)).catch((e) => console.warn('Saving the tick failed', e));
@@ -97,7 +83,8 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
         <Right text={pctText(periodPercent(week, byKey, habits))}>
           <NavButtons what="week" onMove={(n) => setAnchor(addDays(anchor, 7 * n))} />
         </Right>
-      }>
+      }
+    >
       <View style={styles.weekRings}>
         {week.map((d) => {
           const fields = byKey.get(d) ?? null;
@@ -108,14 +95,13 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               accessibilityRole="button"
               accessibilityLabel={`${longDay(d)}: ${s.done} of ${s.total}`}
               onPress={() => onOpenDay(d)}
-              style={[styles.weekDay, d > todayKey && { opacity: 0.45 }]}>
+              style={[styles.weekDay, d > todayKey && { opacity: 0.45 }]}
+            >
               <Text style={[t.type.small, { color: d === todayKey ? t.link : t.mute, fontWeight: '600' }]}>
                 {short(d, { weekday: 'short' })} {Number(d.slice(8))}
               </Text>
               <HabitRing habits={habits} fields={fields} size={40} stroke={5} />
-              <Text style={[t.type.small, { color: t.ink, fontWeight: '700' }]}>
-                {s.percent === null ? '–' : `${s.done}/${s.total}`}
-              </Text>
+              <Text style={[t.type.small, { color: t.ink, fontWeight: '700' }]}>{s.percent === null ? '–' : `${s.done}/${s.total}`}</Text>
             </Pressable>
           );
         })}
@@ -140,7 +126,8 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                       accessibilityState={{ checked: done, disabled: future }}
                       disabled={future}
                       onPress={() => toggle(d, h, done)}
-                      style={styles.cellHit}>
+                      style={styles.cellHit}
+                    >
                       <View
                         style={[
                           styles.cell,
@@ -190,7 +177,8 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
         <Right text={pctText(periodPercent(monthDays, byKey, habits))}>
           <NavButtons what="month" onMove={move} canForward={isPastOrNow} />
         </Right>
-      }>
+      }
+    >
       <View style={styles.monthRow}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
           <Text key={i} style={[t.type.small, styles.monthCell, { color: t.mute, textAlign: 'center' }]}>
@@ -207,7 +195,8 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 accessibilityRole="button"
                 accessibilityLabel={`${longDay(d)}: ${dayScore(byKey.get(d) ?? null, habits).done} of ${activeHabits(habits).length}`}
                 onPress={() => onOpenDay(d)}
-                style={[styles.monthCell, d > todayKey && { opacity: 0.4 }]}>
+                style={[styles.monthCell, d > todayKey && { opacity: 0.4 }]}
+              >
                 <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={30} stroke={4} />
                 <Text style={[styles.monthNum, { color: d === todayKey ? t.link : t.mute }]}>{Number(d.slice(8))}</Text>
               </Pressable>
@@ -251,7 +240,8 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
         <Right text={`${pctText(periodPercent(days, byKey, habits))} · ${started} days`}>
           <NavButtons what="year" onMove={(n) => setYear(year + n)} canForward={year < parseKey(todayKey).getFullYear()} />
         </Right>
-      }>
+      }
+    >
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={[styles.row, { gap: 3, alignItems: 'flex-start' }]}>
           {columns.map((col, w) => (
@@ -348,16 +338,6 @@ const styles = StyleSheet.create({
   wideCol: { flex: 2, minWidth: 0 },
   center: { alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  nav: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 4,
-  },
-  navGlyph: { fontSize: 20, lineHeight: 22, fontWeight: '500' },
   weekRings: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDay: { alignItems: 'center', gap: 4, flex: 1 },
   habitName: { flex: 1, minWidth: 0, fontWeight: '600' },

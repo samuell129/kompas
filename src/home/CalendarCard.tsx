@@ -10,6 +10,7 @@ import { dayScore, dayStarted } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
@@ -21,27 +22,6 @@ import { holidayOn } from '../calendar/holidays';
 const TODAY_RED = '#E30000';
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-
-function Arrow({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !!disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [
-        styles.arrow,
-        { backgroundColor: t.glass2, borderColor: t.edge },
-        (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
-      ]}
-    >
-      <Text style={[styles.arrowGlyph, { color: t.ink }]}>{glyph}</Text>
-    </Pressable>
-  );
-}
 
 export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -81,8 +61,10 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
         >
           <Text style={[t.type.section, { color: t.ink }]}>{monthName}</Text>
         </Pressable>
-        <Arrow label="Previous month" glyph="‹" onPress={() => move(-1)} />
-        <Arrow label="Next month" glyph="›" onPress={() => move(1)} />
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <ArrowButton dir="left" label="Previous month" onPress={() => move(-1)} />
+          <ArrowButton dir="right" label="Next month" onPress={() => move(1)} />
+        </View>
       </View>
 
       <View style={styles.row}>
@@ -145,13 +127,15 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
       <View style={[styles.row, { gap: 4, marginBottom: t.space.sm }]}>
         <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>Last 7 days</Text>
         <Text style={[t.type.small, { color: t.ink, fontWeight: '700', marginRight: 4 }]}>{pct === null ? '–' : `${pct}%`}</Text>
-        <Arrow label="Previous week" glyph="‹" onPress={() => setEnd(addDays(end, -7))} />
-        <Arrow
-          label="Next week"
-          glyph="›"
-          onPress={() => setEnd(addDays(end, 7) > todayKey ? todayKey : addDays(end, 7))}
-          disabled={end >= todayKey}
-        />
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <ArrowButton dir="left" label="Previous week" onPress={() => setEnd(addDays(end, -7))} />
+          <ArrowButton
+            dir="right"
+            label="Next week"
+            onPress={() => setEnd(addDays(end, 7) > todayKey ? todayKey : addDays(end, 7))}
+            disabled={end >= todayKey}
+          />
+        </View>
       </View>
       <View style={styles.row}>
         {strip.map((d) => {
@@ -186,16 +170,6 @@ const styles = StyleSheet.create({
   week: { fontSize: 11, fontWeight: '600' },
   dayDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   day: { fontSize: 15 },
-  arrow: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 6,
-  },
-  arrowGlyph: { fontSize: 20, lineHeight: 22, fontWeight: '500' },
   divider: { height: StyleSheet.hairlineWidth },
   eventMark: { width: 4, height: 4, borderRadius: 2, marginTop: 1 },
   stripDay: { flex: 1, alignItems: 'center', gap: 3 },
