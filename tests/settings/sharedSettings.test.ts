@@ -21,9 +21,9 @@ import {
 const T0 = new Date(2026, 11, 8, 8, 26);
 const live = async (s: ReturnType<typeof createMemoryStore>) => (await s.getAll()).filter((r) => !r.deleted);
 
-test('AREAS are exactly personal, work, god; COLLECTIONS are the eight in order', () => {
-  expect(AREAS.map((a) => a.id)).toEqual(['personal', 'work', 'god']);
-  expect(AREAS.map((a) => a.picture)).toEqual(['PERSONAL.webp', 'WORK.webp', 'BIBLE VERSES.svg']);
+test('AREAS are exactly personal and work; COLLECTIONS are the eight in order', () => {
+  expect(AREAS.map((a) => a.id)).toEqual(['personal', 'work']);
+  expect(AREAS.map((a) => a.picture)).toEqual(['PERSONAL.webp', 'WORK.webp']);
   expect(COLLECTIONS.map((c) => c.id)).toEqual(['food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting']);
   expect(COLLECTIONS.map((c) => c.name)).toEqual([
     'Food',
@@ -159,9 +159,9 @@ describe('iCal calendars', () => {
     const s = {
       ...DEFAULT_SETTINGS,
       calendars: [{ id: 'g1', show: true, area: 'work' as const }],
-      icalCalendars: [ical('a', { area: 'god' })],
+      icalCalendars: [ical('a', { area: 'work' })],
     };
-    expect(areaOfCalendar(s, 'ical:a')).toBe('god');
+    expect(areaOfCalendar(s, 'ical:a')).toBe('work');
     expect(areaOfCalendar(s, 'g1')).toBe('work');
     expect(areaOfCalendar(s, 'zzz')).toBeUndefined();
     expect(areaOfCalendar(s, 'ical:zzz')).toBeUndefined();

@@ -2,7 +2,7 @@
 //
 // A task is tasks/<slug of the title>.md with `type: task` and these fields:
 //   id (ULID) · title · status: open | active ("In progress") | waiting | done
-//   priority: high | normal | low · area: personal | work | god
+//   priority: high | normal | low · area: personal | work (old records may say god)
 //   due, planned: "YYYY-MM-DD" or "YYYY-MM-DD HH:mm" (local time) · duration (minutes)
 //   completed: "YYYY-MM-DD" (set when done) · project (id) · linked (id of any record)
 //   dependsOn (list of task ids) · checklist: one field per item, check-<ulid>: text and checked-<ulid>: true

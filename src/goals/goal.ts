@@ -1,7 +1,7 @@
 // Goals (spec 8.1, 8.15): what a goal file holds and the sums the goal screens show.
 //
 // A goal is goals/<slug of the name>.md with `type: goal` and these fields:
-//   id (ULID) · name · area: personal | work | god · year (2026) · quarter ("2026-Q4"; none = whole year)
+//   id (ULID) · name · area: personal | work (old records may say god) · year (2026) · quarter ("2026-Q4"; none = whole year)
 //   status: active | done | dropped · deadline ("YYYY-MM-DD") · why · measure
 //   key results as keyed pairs `kr-<key>: text`, `krDone-<key>: true` (so two devices merge)
 //   progress (0–100, used only when there are no key results) · achieved ("YYYY-MM-DD", set when done)

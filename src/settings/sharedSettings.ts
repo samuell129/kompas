@@ -1,6 +1,7 @@
 // Settings shared by both devices, kept in .kompas/settings.md (spec 8.0). Each setting is one
 // frontmatter field, so two devices changing different settings merge without a conflict.
-// Areas and collections are fixed in code (owner, 2026-12-08): they match Home exactly.
+// Areas and collections are fixed in code (owner, 2026-12-08): they match Home exactly. God is not
+// an area (owner, 2026-12-14): it keeps its own Home card; old records with area god stay readable.
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
 import { findByPath, updateFixedFile } from '../model/fixedFile';
@@ -18,7 +19,7 @@ export interface JournalQuestion {
   text: string;
 }
 export interface Area {
-  id: 'personal' | 'work' | 'god';
+  id: 'personal' | 'work';
   name: string;
   picture: string; // a file in assets/home/
 }
@@ -59,7 +60,6 @@ export const SETTINGS_PATH = '.kompas/settings.md';
 export const AREAS: readonly Area[] = [
   { id: 'personal', name: 'Personal', picture: 'PERSONAL.webp' },
   { id: 'work', name: 'Work', picture: 'WORK.webp' },
-  { id: 'god', name: 'God', picture: 'BIBLE VERSES.svg' }, // obsidian_glass has no God picture
 ];
 
 export const COLLECTIONS: readonly Collection[] = [

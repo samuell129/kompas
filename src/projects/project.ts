@@ -1,7 +1,7 @@
 // Projects (spec 8.6): what a project file holds and the sums every project screen shows.
 //
 // A project is projects/<slug of the name>.md with `type: project` and these fields:
-//   id (ULID) · name · status: active | on hold | done · area: personal | work | god
+//   id (ULID) · name · status: active | on hold | done · area: personal | work (old records may say god)
 //   start, due ("YYYY-MM-DD") · goal (text)
 //   milestones (list of {id, name, date, done}) · budget (list of {id, item, price, status: Planned | Ordered | Paid})
 //   A row's id (ULID) keeps a change on the right row when another device changed the list meanwhile;

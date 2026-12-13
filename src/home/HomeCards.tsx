@@ -149,8 +149,8 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
   );
 }
 
-/** Where each area opens: Personal and Work hubs (stage 4); God comes in stage 6. */
-export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href, god: later('God', 6) };
+/** Where each area opens: the Personal and Work hubs. */
+export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href };
 
 export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {
   const t = useTheme();
@@ -161,7 +161,6 @@ export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; 
   const lines: Record<string, string> = {
     personal: `${plural(count(notes, 'personal'), 'note')} · ${plural(count(projects, 'personal'), 'project')}`,
     work: `${plural(count(projects, 'work'), 'project')} · ${plural(count(tasks, 'work'), 'task')}`,
-    god: 'Verses · Sbor · Worship',
   };
   return (
     <View style={{ gap: t.space.sm }}>

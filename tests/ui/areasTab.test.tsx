@@ -13,14 +13,13 @@ const wrap = (ui: React.ReactElement) => {
   return render(<NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>{ui}</NotesProvider>);
 };
 
-test('Areas tab: Personal opens /personal, Work opens /work, God opens the stage 6 page', async () => {
+test('Areas tab: Personal opens /personal, Work opens /work, and God is not an area', async () => {
   await wrap(<AreasTab />);
   await fireEvent.press(screen.getByText('Personal'));
   expect(mockPush).toHaveBeenLastCalledWith('/personal');
   await fireEvent.press(screen.getByText('Work'));
   expect(mockPush).toHaveBeenLastCalledWith('/work');
-  await fireEvent.press(screen.getByText('God'));
-  expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/later', params: { title: 'God', stage: '6' } });
+  expect(screen.queryByText('God')).toBeNull();
   expect(screen.queryByText('Coming in stage 4')).toBeNull();
 });
 
