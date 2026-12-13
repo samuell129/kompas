@@ -23,7 +23,7 @@ check was still open).
 - **Journal archive** (`/journal`): Today / This week / This month, the started days, the last 8 weeks
   and 6 months.
 - A project now records the day it is marked Done (`finished`), so the quarter and year reviews can
-  count finished projects. Projects finished before this change are not counted.
+  count finished projects. A project marked done before this change counts by the day its file was last changed.
 
 ## Files in OneDrive
 
@@ -36,7 +36,7 @@ check was still open).
 
 ## Automated checks
 
-`npx jest`: 102 suites, 939/939 passed. `npx tsc --noEmit` and `npx expo lint` are clean.
+`npx jest`: 102 suites, 941/941 passed. `npx tsc --noEmit` and `npx expo lint` are clean.
 
 ## Seen on the PC (local web app, not signed in, 13 December 2026)
 

@@ -115,3 +115,10 @@ test('Next 7 days shows a Personal-calendar event and not a Work one', async () 
   await waitFor(() => expect(card.getByText(/Family lunch/)).toBeTruthy());
   expect(card.queryByText(/Standup/)).toBeNull();
 });
+
+test('7-day rings: a day with no file shows – instead of a grey ring (spec 8.1)', async () => {
+  await open();
+  const card = within(await screen.findByTestId('personal-journal'));
+  expect(card.getByLabelText('Sunday 13 December: no day file')).toBeTruthy();
+  expect(card.getByLabelText('Saturday 12 December: 14 %')).toBeTruthy();
+});

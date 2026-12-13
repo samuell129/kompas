@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { addDays, dayKey } from '../days/dates';
+import { dayScore } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { goalsOfYear } from '../goals/goal';
@@ -110,8 +111,19 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <Text style={[t.type.small, { color: t.mute }]}>{`Habits, last 30 days: ${pct30 === null ? '–' : `${pct30} %`}`}</Text>
           <View style={[styles.row, { justifyContent: 'space-between' }]}>
             {last7.map((d) => (
-              <View key={d} accessible accessibilityLabel={longDay(d)} style={{ alignItems: 'center', gap: 2 }}>
-                <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
+              <View
+                key={d}
+                accessible
+                accessibilityLabel={`${longDay(d)}: ${dayScore(byKey.get(d) ?? null, habits).percent === null ? 'no day file' : `${dayScore(byKey.get(d) ?? null, habits).percent} %`}`}
+                style={{ alignItems: 'center', gap: 2 }}
+              >
+                {dayScore(byKey.get(d) ?? null, habits).percent === null ? (
+                  <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={[t.type.body, { color: t.mute }]}>–</Text>
+                  </View>
+                ) : (
+                  <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
+                )}
                 <Text style={[t.type.small, { color: t.mute }]}>{d.slice(8)}</Text>
               </View>
             ))}

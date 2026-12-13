@@ -38,6 +38,8 @@ export interface Project {
   start?: string;
   due?: string;
   finished?: string;
+  /** The day the file was last changed (YYYY-MM-DD). */
+  updated?: string;
   goal?: string;
   milestones: Milestone[];
   budget: BudgetItem[];
@@ -126,6 +128,7 @@ export function toProject(e: IndexEntry): Project {
     start: str(f.start),
     due: str(f.due),
     finished: str(f.finished),
+    updated: str(f.updated)?.slice(0, 10),
     goal: str(f.goal),
     milestones: milestonesOf(f.milestones),
     budget: budgetOf(f.budget),

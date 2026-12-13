@@ -54,7 +54,7 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
       {adding && (
         <NewGoal
           area={area}
-          year={now.getFullYear()}
+          year={year}
           onCancel={() => setAdding(false)}
           onCreated={(id) => {
             setAdding(false);

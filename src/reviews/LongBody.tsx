@@ -17,6 +17,7 @@ import { useTheme } from '../ui/useTheme';
 import { monthsOf, type Period } from './period';
 import { periodTasks, usePeriodEvents } from './ReviewParts';
 
+// A project marked done before Stage 4 has no finished date; the day its file last changed stands in.
 const within = (p: Period, day?: string) => !!day && day.slice(0, 10) >= p.start && day.slice(0, 10) <= p.end;
 
 export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href: Href) => void }) {
@@ -35,7 +36,7 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
     { label: 'Days started', value: String(p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length) },
     { label: 'Habits', value: percent === null ? '–' : `${percent} %` },
     { label: 'Tasks done', value: String(periodTasks(tasks, p).done.length) },
-    { label: 'Projects finished', value: String(projects.filter((x) => x.status === 'done' && within(p, x.finished)).length) },
+    { label: 'Projects finished', value: String(projects.filter((x) => x.status === 'done' && within(p, x.finished ?? x.updated)).length) },
     { label: 'Events', value: events.complete ? String(events.events.length) : '–' },
     { label: 'Goals achieved', value: String(goals.filter((g) => g.status === 'done' && within(p, g.achieved)).length) },
   ];

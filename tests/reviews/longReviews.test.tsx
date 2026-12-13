@@ -96,7 +96,7 @@ test('quarter: In numbers counts tasks completed and projects finished inside Q4
   expect(await screen.findByText('Q4 2026')).toBeTruthy();
   expect(within(number('Days started')).getByText('3')).toBeTruthy();
   expect(within(number('Tasks done')).getByText('2')).toBeTruthy(); // Paint walls, Fix bike
-  expect(within(number('Projects finished')).getByText('1')).toBeTruthy(); // Kitchen
+  expect(within(number('Projects finished')).getByText('2')).toBeTruthy(); // Kitchen, and Old one by the day it was last changed (8 Dec)
   expect(within(number('Goals achieved')).getByText('1')).toBeTruthy();
   expect(within(number('Habits')).getByText('48 %')).toBeTruthy(); // (14 + 100 + 29) / 3
   expect(screen.getByText('Wins')).toBeTruthy();

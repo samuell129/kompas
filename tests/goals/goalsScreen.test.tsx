@@ -64,3 +64,13 @@ test('New goal creates a goal with the chosen area and this year, then opens it'
   expect(f).toMatchObject({ type: 'goal', name: 'Hire a designer', area: 'work', year: 2026, status: 'active' });
   expect((await store.getAll()).some((x) => x.path === 'goals/hire-a-designer.md')).toBe(true);
 });
+
+test('New goal while browsing 2025 lands in 2025', async () => {
+  const { store } = await withRecords(async () => undefined, ui());
+  await fireEvent.press(screen.getByRole('button', { name: 'Previous year' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'New goal' }));
+  await fireEvent.changeText(screen.getByLabelText('Goal name'), 'Look back');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create goal' }));
+  await waitFor(() => expect(opened.length).toBeGreaterThan(0));
+  expect((await fieldsOf(store, opened[opened.length - 1])).year).toBe(2025);
+});
