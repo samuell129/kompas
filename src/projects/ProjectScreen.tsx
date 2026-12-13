@@ -275,7 +275,7 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
 }
 
 /** A typed date ("YYYY-MM-DD") saved when the box is left; an empty box clears it, a wrong one goes back. */
-function DateText({ label, value, onSave }: { label: string; value?: string; onSave: (date: string | undefined) => void }) {
+export function DateText({ label, value, onSave }: { label: string; value?: string; onSave: (date: string | undefined) => void }) {
   const t = useTheme();
   const [text, setText, guard] = useTyped(value ?? '');
   /** Saves a cleared box or a real date; false for anything else. */

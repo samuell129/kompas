@@ -8,7 +8,7 @@ import { useTheme } from './useTheme';
 
 export const GONE_AFTER_MS = 1000;
 
-export function MissingRecord({ what, onBack }: { what: 'task' | 'project'; onBack: () => void }) {
+export function MissingRecord({ what, onBack }: { what: 'task' | 'project' | 'goal'; onBack: () => void }) {
   const t = useTheme();
   const [gone, setGone] = useState(false);
   useEffect(() => {
