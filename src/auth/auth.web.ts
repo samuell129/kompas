@@ -1,9 +1,4 @@
-import {
-  BrowserAuthError,
-  InteractionRequiredAuthError,
-  PublicClientApplication,
-  type AccountInfo,
-} from '@azure/msal-browser';
+import { BrowserAuthError, InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from '@azure/msal-browser';
 import { AUTHORITY, CLIENT_ID, DEV_REDIRECT, SCOPES, WEB_REDIRECT } from '../config';
 import { Offline } from '../graph/GraphClient';
 import { Auth, Unauthorized } from './types';
@@ -49,8 +44,9 @@ export const auth: Auth = {
   },
 
   async signIn() {
-    await init();
-    await msal.loginRedirect({ scopes: SCOPES });
+    const a = await account();
+    // A remembered account goes straight to it: no account picker.
+    await msal.loginRedirect({ scopes: SCOPES, ...(a ? { account: a } : {}) });
   },
 
   async signOut() {
@@ -79,7 +75,33 @@ export const auth: Auth = {
   },
 };
 
+// Microsoft ends a web app's sign-in 24 hours after it began (not configurable), and Safari blocks the
+// hidden renewal. So at start, if the sign-in has ended, go to Microsoft once and come straight back:
+// while Microsoft still knows the person, no password is asked. At most once per 5 minutes, so a
+// sign-in that still fails after the round trip can't loop; it then shows "signed out" as before.
+const RENEW_KEY = 'kompas.signInRenewedAt';
+const RENEW_GAP_MS = 5 * 60_000;
+
+async function renewIfEnded(a: AccountInfo): Promise<void> {
+  try {
+    await msal.acquireTokenSilent({ scopes: SCOPES, account: a });
+    return;
+  } catch (e) {
+    if (!(e instanceof InteractionRequiredAuthError)) return; // offline or other: sync reports it
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RENEW_KEY) ?? 0) < RENEW_GAP_MS) return;
+    sessionStorage.setItem(RENEW_KEY, String(Date.now()));
+  } catch {
+    return; // no session storage: can't guard against a loop, so don't redirect
+  }
+  await msal.acquireTokenRedirect({ scopes: SCOPES, account: a });
+}
+
 // Call once at app start, before the router can rewrite the URL hash holding the sign-in response.
 export function initAuth(): void {
-  init().catch(() => undefined);
+  init()
+    .then((a) => (a ? renewIfEnded(a) : undefined))
+    .catch(() => undefined);
 }
