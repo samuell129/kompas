@@ -61,7 +61,7 @@ export function goalProgress(g: Goal): number {
 
 /** Sets the status; done records today as achieved (once), any other status clears it. */
 export function withGoalStatus(fields: RecordFields, status: GoalStatus, today: string): RecordFields {
-  const next = { ...fields, status };
+  const next: RecordFields = { ...fields, status };
   if (status === 'done') return next.achieved ? next : { ...next, achieved: today };
   return withValue(next, 'achieved', undefined);
 }
