@@ -46,3 +46,25 @@ test('a conflict copy of a project is not listed as a second project (final revi
   await waitFor(() => expect(screen.getAllByText('Kitchen')).toHaveLength(1));
   expect(screen.getByText('1 active · 0 open tasks · 0 overdue')).toBeTruthy();
 });
+
+test('opens with the Work chip selected when initialArea is work', async () => {
+  await withRecords(
+    async (r) => {
+      await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
+      await r.create('projects', 'project', 'Website', { name: 'Website', status: 'active', area: 'work' });
+    },
+    <ProjectsScreen onOpenProject={() => undefined} onOpenTask={() => undefined} initialArea="work" />,
+  );
+  expect(await screen.findByText('Website')).toBeTruthy();
+  expect(screen.queryByText('Kitchen')).toBeNull();
+});
+
+test('an unknown initialArea on Projects shows All', async () => {
+  await withRecords(
+    async (r) => {
+      await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
+    },
+    <ProjectsScreen onOpenProject={() => undefined} onOpenTask={() => undefined} initialArea="nope" />,
+  );
+  expect(await screen.findByText('Kitchen')).toBeTruthy();
+});

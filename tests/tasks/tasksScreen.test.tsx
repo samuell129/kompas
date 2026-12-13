@@ -9,20 +9,23 @@ const onOpen = jest.fn();
 
 async function seeded() {
   let ids: Record<string, string> = {};
-  const out = await withRecords(async (r) => {
-    const kitchen = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
-    const site = await r.create('projects', 'project', 'Website', { name: 'Website', status: 'active', area: 'work' });
-    ids = {
-      kitchen,
-      site,
-      late: await addTask(r, 'Pay invoice', { due: '2026-12-07', area: 'work', project: site, priority: 'high' }),
-      today: await addTask(r, 'Call plumber', { due: '2026-12-08', area: 'personal', project: kitchen }),
-      week: await addTask(r, 'Buy tiles', { due: '2026-12-12', area: 'personal', project: kitchen }),
-      later: await addTask(r, 'Paint walls', { due: '2026-12-20', area: 'personal' }),
-      none: await addTask(r, 'Read manual', { area: 'work' }),
-      done: await addTask(r, 'Measure room', { status: 'done', completed: '2026-12-07', area: 'personal' }),
-    };
-  }, <TasksScreen onOpenTask={onOpen} />);
+  const out = await withRecords(
+    async (r) => {
+      const kitchen = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
+      const site = await r.create('projects', 'project', 'Website', { name: 'Website', status: 'active', area: 'work' });
+      ids = {
+        kitchen,
+        site,
+        late: await addTask(r, 'Pay invoice', { due: '2026-12-07', area: 'work', project: site, priority: 'high' }),
+        today: await addTask(r, 'Call plumber', { due: '2026-12-08', area: 'personal', project: kitchen }),
+        week: await addTask(r, 'Buy tiles', { due: '2026-12-12', area: 'personal', project: kitchen }),
+        later: await addTask(r, 'Paint walls', { due: '2026-12-20', area: 'personal' }),
+        none: await addTask(r, 'Read manual', { area: 'work' }),
+        done: await addTask(r, 'Measure room', { status: 'done', completed: '2026-12-07', area: 'personal' }),
+      };
+    },
+    <TasksScreen onOpenTask={onOpen} />,
+  );
   await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
   return { ...out, ids };
 }
@@ -89,10 +92,13 @@ test('Quick tasks and To buy cards are at the bottom', async () => {
 });
 
 test('a conflict copy of a task is not listed as a second task (final review I-7)', async () => {
-  await withRecords(async (r) => {
-    const id = await addTask(r, 'Order parts', { due: '2026-12-10' });
-    await addTask(r, 'Order parts', { due: '2026-12-10', conflictOf: id });
-  }, <TasksScreen onOpenTask={onOpen} />);
+  await withRecords(
+    async (r) => {
+      const id = await addTask(r, 'Order parts', { due: '2026-12-10' });
+      await addTask(r, 'Order parts', { due: '2026-12-10', conflictOf: id });
+    },
+    <TasksScreen onOpenTask={onOpen} />,
+  );
   await waitFor(() => expect(screen.getAllByText('Order parts')).toHaveLength(1));
   expect(screen.getByLabelText('Open: 1')).toBeTruthy();
 });
@@ -110,4 +116,30 @@ test('"across N projects" counts only projects that exist', async () => {
   const { records, ids } = await seeded();
   await records.remove(ids.site);
   await waitFor(() => expect(screen.getByText('5 open across 1 project · 1 overdue')).toBeTruthy());
+});
+
+test('opens with the Personal chip selected when initialArea is personal', async () => {
+  await withRecords(
+    async (r) => {
+      await addTask(r, 'Call plumber', { area: 'personal' });
+      await addTask(r, 'Send invoice', { area: 'work' });
+    },
+    <TasksScreen onOpenTask={onOpen} initialArea="personal" />,
+  );
+  expect(await screen.findByText('Call plumber')).toBeTruthy();
+  expect(screen.queryByText('Send invoice')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Personal' }).props.accessibilityState).toMatchObject({ selected: true });
+  await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+  expect(screen.getByText('Send invoice')).toBeTruthy();
+});
+
+test('an unknown initialArea on Tasks shows All', async () => {
+  await withRecords(
+    async (r) => {
+      await addTask(r, 'Send invoice', { area: 'work' });
+    },
+    <TasksScreen onOpenTask={onOpen} initialArea="nope" />,
+  );
+  expect(await screen.findByText('Send invoice')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'All' }).props.accessibilityState).toMatchObject({ selected: true });
 });

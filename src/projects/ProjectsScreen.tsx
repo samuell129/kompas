@@ -1,5 +1,6 @@
 // Projects (spec 8.6): the header line, New project, area and status filters, and a card per
 // project with its progress ring, the next 3 tasks and Add task.
+import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../days/dates';
@@ -33,14 +34,14 @@ export function useProjects(): Project[] {
   return useMemo(() => entries.map(toProject), [entries]);
 }
 
-type Nav = { onOpenProject: (id: string) => void; onOpenTask: (id: string) => void };
+type Nav = { onOpenProject: (id: string) => void; onOpenTask: (id: string) => void; initialArea?: string };
 
-export function ProjectsScreen({ onOpenProject, onOpenTask }: Nav) {
+export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const projects = useProjects();
   const tasks = useTasks();
-  const [area, setArea] = useState<string | undefined>();
+  const [area, setArea] = useAreaParam(initialArea);
   const [status, setStatus] = useState<StatusFilter>('active');
   const [adding, setAdding] = useState(false);
 
@@ -119,7 +120,14 @@ function NewProject({ today, onCancel, onCreated }: { today: string; onCancel: (
   return (
     <Card title="New project">
       <View style={{ gap: t.space.sm }}>
-        <TextField accessibilityLabel="Project name" placeholder="Name" value={name} onChangeText={setName} onSubmitEditing={create} autoFocus />
+        <TextField
+          accessibilityLabel="Project name"
+          placeholder="Name"
+          value={name}
+          onChangeText={setName}
+          onSubmitEditing={create}
+          autoFocus
+        />
         <View style={styles.chips}>
           {AREAS.map((a) => (
             <Chip
@@ -158,7 +166,8 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
             accessibilityRole="button"
             accessibilityLabel={`Open ${p.name}`}
             onPress={() => onOpenProject(p.id)}
-            style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
+          >
             <Text numberOfLines={2} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
               {p.name}
             </Text>
@@ -181,7 +190,8 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${x.title}`}
                 onPress={() => onOpenTask(x.id)}
-                style={({ pressed }) => [styles.next, pressed && { opacity: 0.6 }]}>
+                style={({ pressed }) => [styles.next, pressed && { opacity: 0.6 }]}
+              >
                 <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>
                   {x.title}
                 </Text>
@@ -195,7 +205,12 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
 
         {p.status !== 'done' && (
           <View style={styles.chips}>
-            <Button label="Add task" variant="secondary" accessibilityLabel={`Add task to ${p.name}`} onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)} />
+            <Button
+              label="Add task"
+              variant="secondary"
+              accessibilityLabel={`Add task to ${p.name}`}
+              onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)}
+            />
           </View>
         )}
       </View>

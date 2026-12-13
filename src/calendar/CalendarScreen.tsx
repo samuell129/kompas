@@ -1,5 +1,6 @@
 // The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
 // kind filters, a legend of the shown calendars, and the chosen day's panel.
+import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
@@ -54,7 +55,7 @@ function statusNote(status: EventsStatus, loadedAt: number | null): string | nul
   }
 }
 
-export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: CalendarNav) {
+export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialArea }: CalendarNav & { initialArea?: string }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -63,7 +64,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent }: Calendar
   const [view, setView] = useState<View_>('month');
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
-  const [area, setArea] = useState<string | undefined>();
+  const [area, setArea] = useAreaParam(initialArea);
   const [showTasks, setShowTasks] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const settings = useSharedSettings();

@@ -1,5 +1,6 @@
 // Tasks (spec 8.5): the header line, four count tiles, filters, the tasks grouped by when they
 // are due (List), and the Quick tasks and To buy lists at the bottom.
+import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { dayKey } from '../days/dates';
@@ -58,7 +59,7 @@ function Tile({ label, value, warn }: { label: string; value: number; warn?: boo
   );
 }
 
-export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }) {
+export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: string) => void; initialArea?: string }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -66,7 +67,7 @@ export function TasksScreen({ onOpenTask }: { onOpenTask: (id: string) => void }
   const tasks = useTasks();
   const projects = useProjectNames();
   const projectEntries = useRecordList('projects');
-  const [area, setArea] = useState<string | undefined>();
+  const [area, setArea] = useAreaParam(initialArea);
   const [pickedProject, setProject] = useState<string | undefined>();
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');

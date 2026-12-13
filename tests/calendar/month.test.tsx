@@ -95,7 +95,12 @@ const FEED = (id: string, extra: object = {}) => ({
   ...extra,
 });
 
-async function open(client: HelperClient | null = fakeClient(), ready = '3 events', icalCalendars: ReturnType<typeof FEED>[] = []) {
+async function open(
+  client: HelperClient | null = fakeClient(),
+  ready = '3 events',
+  icalCalendars: ReturnType<typeof FEED>[] = [],
+  initialArea?: string,
+) {
   const out = await withRecords(
     async (r, store) => {
       await createSettingsService(store).update({ calendars: [{ id: 'B', show: true, area: 'work' }], icalCalendars });
@@ -105,7 +110,7 @@ async function open(client: HelperClient | null = fakeClient(), ready = '3 event
       await addTask(r, 'Buy tiles', { planned: '2026-12-10', area: 'personal' });
     },
     <EventsProvider client={client}>
-      <CalendarScreen {...nav} />
+      <CalendarScreen {...nav} initialArea={initialArea} />
     </EventsProvider>,
   );
   if (client) await waitFor(() => expect(screen.getByText(ready)).toBeTruthy());
@@ -240,4 +245,18 @@ test('the legend lists shown iCal calendars; the area filter uses their area', a
   const cell = () => within(screen.getByTestId('day-2026-12-10'));
   expect(cell().getByText('Picnic')).toBeTruthy();
   expect(cell().queryByText('Party')).toBeNull();
+});
+
+test('opens with the Work chip selected when initialArea is work', async () => {
+  await open(fakeClient(), '1 event', [], 'work');
+  expect(screen.getByRole('button', { name: 'Only Work' }).props.accessibilityState).toMatchObject({ selected: true });
+  const cell = within(screen.getByTestId('day-2026-12-10'));
+  expect(cell.getByText('Standup')).toBeTruthy();
+  expect(cell.queryByText('Dentist')).toBeNull();
+  expect(cell.queryByText('Call plumber')).toBeNull();
+});
+
+test('an unknown initialArea on the calendar shows every area', async () => {
+  await open(fakeClient(), '3 events', [], 'nope');
+  expect(screen.getByRole('button', { name: 'Only Work' }).props.accessibilityState).toMatchObject({ selected: false });
 });
