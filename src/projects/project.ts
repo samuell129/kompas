@@ -6,10 +6,11 @@
 //   milestones (list of {id, name, date, done}) · budget (list of {id, item, price, status: Planned | Ordered | Paid})
 //   A row's id (ULID) keeps a change on the right row when another device changed the list meanwhile;
 //   rows from older files have none until the list is next written, and are found by their content.
-//   currency (default "Kč")
+//   currency (default "Kč") · finished ("YYYY-MM-DD", set when the status turns done)
 // The notes are the file's body. A task belongs to a project by its `project` field (the project's id).
 import type { IndexEntry } from '../data/fileIndex';
 import { newUlid } from '../model/note';
+import type { RecordFields } from '../records/records';
 import { isOverdue, type Task } from '../tasks/task';
 
 export type ProjectStatus = 'active' | 'on hold' | 'done';
@@ -49,6 +50,14 @@ const objects = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => typeof x === 'object' && x !== null) : [];
 const BUDGET_STATUSES: BudgetStatus[] = ['Planned', 'Ordered', 'Paid'];
 const idOf = (o: Record<string, unknown>): { id?: string } => (str(o.id) ? { id: str(o.id) } : {});
+
+/** Sets the status; done records the day it finished (once), any other status forgets it. */
+export function withProjectStatus(fields: RecordFields, status: ProjectStatus, today: string): RecordFields {
+  const next: RecordFields = { ...fields, status };
+  if (status === 'done') return next.finished ? next : { ...next, finished: today };
+  delete next.finished;
+  return next;
+}
 
 /** Every row with an id: rows from older files get one when the list is written. */
 export const withIds = <T extends { id?: string }>(list: T[]): T[] => list.map((x) => (x.id ? x : { id: newUlid(), ...x }));

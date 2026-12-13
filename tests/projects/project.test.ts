@@ -1,15 +1,30 @@
 import type { IndexEntry } from '../../src/data/fileIndex';
-import { budgetTotals, nextUp, projectProgress, toProject } from '../../src/projects/project';
+import { budgetTotals, nextUp, projectProgress, toProject, withProjectStatus } from '../../src/projects/project';
 import type { Task } from '../../src/tasks/task';
 
-const entry = (fields: Record<string, unknown>): IndexEntry => ({ fields, body: '', path: 'projects/p.md', folder: 'projects' }) as unknown as IndexEntry;
+const entry = (fields: Record<string, unknown>): IndexEntry =>
+  ({ fields, body: '', path: 'projects/p.md', folder: 'projects' }) as unknown as IndexEntry;
 const P = toProject(entry({ id: 'P', name: 'Kitchen', status: 'active' }));
 
 const task = (id: string, x: Partial<Task> = {}): Task =>
-  ({ id, title: id, status: 'open', priority: 'normal', dependsOn: [], checklist: [], focusMinutes: 0, body: '', path: '', project: 'P', ...x }) as Task;
+  ({
+    id,
+    title: id,
+    status: 'open',
+    priority: 'normal',
+    dependsOn: [],
+    checklist: [],
+    focusMinutes: 0,
+    body: '',
+    path: '',
+    project: 'P',
+    ...x,
+  }) as Task;
 
 test('toProject reads the fields with defaults', () => {
-  const p = toProject(entry({ id: 'P', name: 'Kitchen', milestones: [{ name: 'Order', date: '2026-12-20' }], budget: [{ item: 'Oven', price: 900 }] }));
+  const p = toProject(
+    entry({ id: 'P', name: 'Kitchen', milestones: [{ name: 'Order', date: '2026-12-20' }], budget: [{ item: 'Oven', price: 900 }] }),
+  );
   expect(p.status).toBe('active');
   expect(p.currency).toBe('Kč');
   expect(p.milestones).toEqual([{ name: 'Order', date: '2026-12-20', done: false }]);
@@ -17,7 +32,14 @@ test('toProject reads the fields with defaults', () => {
 });
 
 test('progress: 2 done of 5 tasks → 40 %; no tasks → 0 %', () => {
-  const tasks = [task('a', { status: 'done' }), task('b', { status: 'done' }), task('c'), task('d'), task('e'), task('x', { project: 'other' })];
+  const tasks = [
+    task('a', { status: 'done' }),
+    task('b', { status: 'done' }),
+    task('c'),
+    task('d'),
+    task('e'),
+    task('x', { project: 'other' }),
+  ];
   expect(projectProgress(P, tasks)).toEqual({ done: 2, total: 5, percent: 40 });
   expect(projectProgress(P, [])).toEqual({ done: 0, total: 0, percent: 0 });
 });
@@ -70,4 +92,11 @@ test('milestone and budget rows keep their id; rows from older files without one
     { id: 'B1', item: 'Oven', price: 900, status: 'Paid' },
     { item: 'Tap', price: 50, status: 'Planned' },
   ]);
+});
+
+test('withProjectStatus done sets finished once; reopening removes it', () => {
+  const done = withProjectStatus({ name: 'x' }, 'done', '2026-12-13');
+  expect(done).toEqual({ name: 'x', status: 'done', finished: '2026-12-13' });
+  expect(withProjectStatus(done, 'done', '2026-12-20').finished).toBe('2026-12-13');
+  expect(withProjectStatus(done, 'active', '2026-12-20')).toEqual({ name: 'x', status: 'active' });
 });

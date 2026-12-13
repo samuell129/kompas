@@ -7,7 +7,7 @@ import type { IndexEntry } from '../data/fileIndex';
 import { recordTitle } from '../records/RecordPicker';
 import { UndoToast } from '../ui/UndoToast';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { isRealDate } from '../days/dates';
+import { dayKey, isRealDate } from '../days/dates';
 import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
@@ -40,6 +40,7 @@ import {
   type Milestone,
   type Project,
   withIds,
+  withProjectStatus,
 } from './project';
 import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
@@ -153,7 +154,7 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
           accessibilityLabel="Status"
           options={STATUSES}
           value={p.status}
-          onChange={(s) => void writer.change((f) => ({ ...f, status: s }))}
+          onChange={(s) => void writer.change((f) => withProjectStatus(f, s, dayKey(new Date())))}
         />
         <View style={styles.chips}>
           {AREAS.map((a) => (
