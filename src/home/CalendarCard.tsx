@@ -21,7 +21,6 @@ import { holidayOn } from '../calendar/holidays';
 const TODAY_RED = '#E30000';
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
 
 function Arrow({ label, glyph, onPress, disabled }: { label: string; glyph: string; onPress: () => void; disabled?: boolean }) {
   const t = useTheme();
@@ -75,7 +74,11 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
   return (
     <GlassCard>
       <View style={[styles.row, { marginBottom: t.space.md }]}>
-        <Pressable accessibilityRole="button" onPress={() => onOpen(later('Month review', 4))} style={{ flex: 1 }}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onOpen(`/review/${ym.y}-${String(ym.m + 1).padStart(2, '0')}` as Href)}
+          style={{ flex: 1 }}
+        >
           <Text style={[t.type.section, { color: t.ink }]}>{monthName}</Text>
         </Pressable>
         <Arrow label="Previous month" glyph="‹" onPress={() => move(-1)} />

@@ -273,7 +273,8 @@ function useEventsContext(): Value {
 }
 
 /** The events of these months (each event once), from shown calendars only. */
-export function useMonthEvents(months: string[]): { events: CalEvent[]; status: EventsStatus; loadedAt: number | null } {
+/** `loaded`: every month asked for has been fetched at least once (from Google or this device's cache). */
+export function useMonthEvents(months: string[]): { events: CalEvent[]; status: EventsStatus; loadedAt: number | null; loaded: boolean } {
   const v = useEventsContext();
   const key = months.join('|');
   const { request } = v;
@@ -296,7 +297,8 @@ export function useMonthEvents(months: string[]): { events: CalEvent[]; status: 
         events.push(e);
       }
     }
-    return { events, status: v.status, loadedAt };
+    const loaded = !!key && key.split('|').every((m) => v.months[m]?.at != null);
+    return { events, status: v.status, loadedAt, loaded };
   }, [key, v.months, v.hidden, v.status]);
 }
 

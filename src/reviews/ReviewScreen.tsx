@@ -15,6 +15,8 @@ import type { FixedWriter } from '../model/useFixedWriter';
 import { parsePeriod, shiftPeriod, type Period } from './period';
 import { FOCUS_KEYS, REVIEW_CHECKLIST, REVIEW_TEXT } from './reviews';
 import { useReview, useReviewWriter } from './useReview';
+import { LongBody } from './LongBody';
+import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
@@ -52,6 +54,8 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
       </View>
 
       {p.kind === 'week' && <WeekBody period={p} onOpen={onOpen} />}
+      {p.kind === 'month' && <MonthBody period={p} onOpen={onOpen} />}
+      {(p.kind === 'quarter' || p.kind === 'year') && <LongBody period={p} onOpen={onOpen} />}
 
       {REVIEW_TEXT[p.kind].map((f) => (
         <ReviewText key={f.key} label={f.label} value={String(fields?.[f.key] ?? '')} onType={(v) => writer.type(f.key, v)} />

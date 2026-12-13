@@ -40,7 +40,7 @@ test('a week number opens the review of that ISO week and the month name the mon
   await fireEvent.press(screen.getByLabelText('Week 53'));
   expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W53');
   await fireEvent.press(screen.getByText('December 2026'));
-  expect(onOpen).toHaveBeenLastCalledWith({ pathname: '/later', params: { title: 'Month review', stage: '4' } });
+  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-12');
 });
 
 test('› moves the calendar to January 2027', async () => {

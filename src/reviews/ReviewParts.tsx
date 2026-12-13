@@ -65,12 +65,12 @@ export function PeriodTasks({ period: p, onOpen }: { period: Period; onOpen: (hr
   );
 }
 
-/** The period's events; `null` while a month is still loading or the calendar isn't live. */
+/** The period's events; `complete` only when the calendar is live and every month has loaded. */
 export function usePeriodEvents(p: Period): { events: CalEvent[]; complete: boolean; note: string | null } {
   const months = monthsCovering(p.start, p.end);
-  const { events, status, loadedAt } = useMonthEvents(months);
+  const { events, status, loadedAt, loaded } = useMonthEvents(months);
   const mine = events.filter((e) => eventDays(e).some((d) => d >= p.start && d <= p.end));
-  return { events: mine, complete: status === 'live', note: statusNote(status, loadedAt) };
+  return { events: mine, complete: status === 'live' && loaded, note: statusNote(status, loadedAt) };
 }
 
 export function PeriodEvents({ period: p, onOpen }: { period: Period; onOpen: (href: Href) => void }) {

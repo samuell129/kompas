@@ -37,6 +37,7 @@ export interface Project {
   area?: string;
   start?: string;
   due?: string;
+  finished?: string;
   goal?: string;
   milestones: Milestone[];
   budget: BudgetItem[];
@@ -124,6 +125,7 @@ export function toProject(e: IndexEntry): Project {
     area: str(f.area),
     start: str(f.start),
     due: str(f.due),
+    finished: str(f.finished),
     goal: str(f.goal),
     milestones: milestonesOf(f.milestones),
     budget: budgetOf(f.budget),
