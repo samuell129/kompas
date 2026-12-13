@@ -149,7 +149,10 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
   );
 }
 
-export function AreasSection({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
+/** Where each area opens: Personal and Work hubs (stage 4); God comes in stage 6. */
+export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href, god: later('God', 6) };
+
+export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {
   const t = useTheme();
   const notes = useIndex((ix) => ix.inFolder('notes'));
   const projects = useIndex((ix) => ix.inFolder('projects'));
@@ -162,13 +165,15 @@ export function AreasSection({ wide, onOpen }: { wide: boolean; onOpen: Open }) 
   };
   return (
     <View style={{ gap: t.space.sm }}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
-        Areas
-      </Text>
+      {heading && (
+        <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
+          Areas
+        </Text>
+      )}
       <View style={[wide && styles.rowWrap, { gap: t.space.md }]}>
         {AREAS.map((a) => (
           <GlassCard key={a.id} style={[wide && { flex: 1 }, { paddingVertical: t.space.md }]}>
-            <LinkRow icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen('/areas' as Href)} />
+            <LinkRow icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen(AREA_HREF[a.id])} />
           </GlassCard>
         ))}
       </View>
