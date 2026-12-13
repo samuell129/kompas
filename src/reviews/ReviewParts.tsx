@@ -7,7 +7,7 @@ import { longDay } from '../calendar/DayPanel';
 import { eventDays, type CalEvent } from '../calendar/event';
 import { TaskRow } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
-import { dateOf, type Task } from '../tasks/task';
+import { dateOf, isOverdue, type Task } from '../tasks/task';
 import { Section } from '../tasks/TaskScreen';
 import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
@@ -99,6 +99,42 @@ export function PeriodEvents({ period: p, onOpen }: { period: Period; onOpen: (h
             ))}
         </View>
       ))}
+    </Section>
+  );
+}
+
+/** The plugin's Overview card: the period's habit ring beside its numbers. */
+export function Overview({ period: p, percent, extra }: { period: Period; percent: number | null; extra?: string }) {
+  const t = useTheme();
+  const now = useNow(60_000);
+  const { due, done } = periodTasks(useTasks(), p);
+  const { events, complete } = usePeriodEvents(p);
+  const overdue = due.filter((x) => isOverdue(x, now)).length;
+  const kv: [string, string][] = [
+    ['Tasks done', String(done.length)],
+    ['Open', String(due.length)],
+    ...(overdue ? ([['Overdue', String(overdue)]] as [string, string][]) : []),
+    ['Events', complete ? String(events.length) : '–'],
+  ];
+  return (
+    <Section title="Overview">
+      <View testID="review-overview" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <PercentRing percent={percent} size={96} />
+        <View style={{ gap: 4, flex: 1 }}>
+          {kv.map(([label, value]) => (
+            <Text
+              key={label}
+              accessible
+              accessibilityLabel={`${label}: ${value}`}
+              style={[t.type.body, { color: label === 'Overdue' ? t.danger : t.ink }]}
+            >
+              <Text style={{ fontWeight: '700' }}>{value}</Text>
+              {` ${label.toLowerCase()}`}
+            </Text>
+          ))}
+          {extra && <Text style={[t.type.small, { color: t.mute }]}>{extra}</Text>}
+        </View>
+      </View>
     </Section>
   );
 }

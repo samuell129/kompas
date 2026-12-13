@@ -12,6 +12,7 @@ import { useProjects } from '../projects/ProjectsScreen';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
+import { Span } from '../ui/CardGrid';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { monthsOf, type Period } from './period';
@@ -43,49 +44,64 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
 
   return (
     <>
-      <Card title="Habits by month">
-        {monthsOf(p).map((m) => {
-          const pct = periodPercent(m.days, byKey, habits);
-          const name = parseKey(m.start).toLocaleDateString('en-GB', { month: 'long' });
-          return (
-            <View
-              key={m.key}
-              accessible
-              accessibilityLabel={`${name}: ${pct === null ? '–' : `${pct} %`}`}
-              style={[styles.bar, { gap: t.space.sm }]}
-            >
-              <Text style={[t.type.small, { color: t.ink, width: 40 }]}>{name.slice(0, 3)}</Text>
-              <View style={[styles.track, { backgroundColor: t.line, borderRadius: t.radii.pill }]}>
-                {pct !== null && (
-                  <View style={{ width: `${Math.max(pct, 2)}%`, height: '100%', backgroundColor: t.fill, borderRadius: t.radii.pill }} />
-                )}
+      <Span s={7}>
+        <Card
+          title="Habits by month"
+          right={<Text style={[t.type.small, { color: t.mute }]}>{percent === null ? '' : `${percent} % overall`}</Text>}
+        >
+          {monthsOf(p).map((m) => {
+            const pct = periodPercent(m.days, byKey, habits);
+            const name = parseKey(m.start).toLocaleDateString('en-GB', { month: 'long' });
+            return (
+              <View
+                key={m.key}
+                accessible
+                accessibilityLabel={`${name}: ${pct === null ? '–' : `${pct} %`}`}
+                style={[styles.bar, { gap: t.space.sm }]}
+              >
+                <Text style={[t.type.small, { color: t.ink, width: 40 }]}>{name.slice(0, 3)}</Text>
+                <View style={[styles.track, { backgroundColor: t.line, borderRadius: t.radii.pill }]}>
+                  {pct !== null && (
+                    <View style={{ width: `${Math.max(pct, 2)}%`, height: '100%', backgroundColor: t.fill, borderRadius: t.radii.pill }} />
+                  )}
+                </View>
+                <Text style={[t.type.small, { color: t.mute, width: 44, textAlign: 'right' }]}>{pct === null ? '–' : `${pct} %`}</Text>
               </View>
-              <Text style={[t.type.small, { color: t.mute, width: 44, textAlign: 'right' }]}>{pct === null ? '–' : `${pct} %`}</Text>
-            </View>
-          );
-        })}
-      </Card>
+            );
+          })}
+        </Card>
+      </Span>
 
-      <Card title="In numbers">
-        <View style={styles.grid}>
-          {numbers.map((n) => (
-            <View key={n.label} testID={`number-${n.label}`} accessible accessibilityLabel={`${n.label}: ${n.value}`} style={styles.number}>
-              <Text style={[t.type.section, { color: t.ink }]}>{n.value}</Text>
-              <Text style={[t.type.small, { color: t.mute }]}>{n.label}</Text>
-            </View>
-          ))}
-        </View>
-        {events.note && <Text style={[t.type.small, { color: t.mute }]}>{events.note}</Text>}
-      </Card>
+      <Span s={5}>
+        <Card title="In numbers">
+          <View style={styles.grid}>
+            {numbers.map((n) => (
+              <View
+                key={n.label}
+                testID={`number-${n.label}`}
+                accessible
+                accessibilityLabel={`${n.label}: ${n.value}`}
+                style={styles.number}
+              >
+                <Text style={[t.type.section, { color: t.ink }]}>{n.value}</Text>
+                <Text style={[t.type.small, { color: t.mute }]}>{n.label}</Text>
+              </View>
+            ))}
+          </View>
+          {events.note && <Text style={[t.type.small, { color: t.mute }]}>{events.note}</Text>}
+        </Card>
+      </Span>
 
-      <Card title="Goals">
-        <View testID="review-goals" style={{ gap: t.space.sm }}>
-          {shown.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No goals for this period</Text>}
-          {shown.map((g) => (
-            <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
-          ))}
-        </View>
-      </Card>
+      <Span>
+        <Card title="Goals">
+          <View testID="review-goals" style={{ gap: t.space.sm }}>
+            {shown.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No goals for this period</Text>}
+            {shown.map((g) => (
+              <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
+            ))}
+          </View>
+        </Card>
+      </Span>
     </>
   );
 }

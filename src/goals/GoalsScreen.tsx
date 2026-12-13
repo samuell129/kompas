@@ -6,7 +6,10 @@ import { useAreaParam } from '../areas/useAreaParam';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { AreaPicture, whenLabel } from '../tasks/TaskRow';
+import { Stat } from '../areas/hubTiles';
+import { dayKey } from '../days/dates';
 import { Card } from '../ui/Card';
+import { CardGrid, Span } from '../ui/CardGrid';
 import { ConflictBanner } from '../ui/ConflictBanner';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
@@ -41,6 +44,9 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
   const shown = goalsOfYear(goals, year, area);
   const active = shown.filter((g) => g.status === 'active').length;
   const done = shown.filter((g) => g.status === 'done').length;
+  const activeGoals = shown.filter((g) => g.status === 'active');
+  const average = activeGoals.length ? Math.round(activeGoals.reduce((sum, g) => sum + goalProgress(g), 0) / activeGoals.length) : 0;
+  const overdue = activeGoals.filter((g) => !!g.deadline && g.deadline.slice(0, 10) < dayKey(now)).length;
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -76,19 +82,38 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
         ))}
       </View>
 
-      {shown.length === 0 && <Text style={[t.type.body, { color: t.onWall2 }]}>No goals here yet</Text>}
-      {SECTIONS.map((s) => {
-        const list = shown.filter((g) => sectionOf(g) === s.id);
-        if (!list.length) return null;
-        return (
-          <View key={s.id} testID={`goals-${s.id}`} style={{ gap: t.space.sm }}>
-            <Text style={[t.type.small, { color: t.onWall2, fontWeight: '700' }]}>{s.title}</Text>
-            {list.map((g) => (
-              <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpenGoal(g.id)} />
-            ))}
-          </View>
-        );
-      })}
+      <CardGrid>
+        <Span>
+          <Card title={String(year)}>
+            <View testID="goals-summary" style={[styles.row, { gap: t.space.lg }]}>
+              <ProgressRing percent={average} size={96} stroke={10} />
+              <Stat value={String(active)} label="active" />
+              <Stat value={String(done)} label="achieved" />
+              <Stat value={String(overdue)} label="overdue" />
+            </View>
+          </Card>
+        </Span>
+        {shown.length === 0 && (
+          <Span>
+            <Text style={[t.type.body, { color: t.onWall2 }]}>No goals here yet</Text>
+          </Span>
+        )}
+        {SECTIONS.map((s) => {
+          const list = shown.filter((g) => sectionOf(g) === s.id);
+          if (!list.length) return null;
+          return (
+            <Span key={s.id} s={6}>
+              <Card title={s.title} right={<Text style={[t.type.small, { color: t.mute }]}>{String(list.length)}</Text>}>
+                <View testID={`goals-${s.id}`} style={{ gap: t.space.sm }}>
+                  {list.map((g) => (
+                    <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpenGoal(g.id)} />
+                  ))}
+                </View>
+              </Card>
+            </Span>
+          );
+        })}
+      </CardGrid>
     </ScrollView>
   );
 }
@@ -186,7 +211,7 @@ export function NewGoal({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center' },

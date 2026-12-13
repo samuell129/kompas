@@ -38,7 +38,7 @@ test('the year switcher shows 2025 goals and hides 2026 ones', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Previous year' }));
   expect(await screen.findByText('Old goal')).toBeTruthy();
   expect(screen.queryByText('Ship v2')).toBeNull();
-  expect(screen.getByText('2025')).toBeTruthy();
+  expect(screen.getAllByText('2025')).toHaveLength(2); // the switcher and the year card
 });
 
 test('area chip Work hides a Personal goal', async () => {
@@ -73,4 +73,13 @@ test('New goal while browsing 2025 lands in 2025', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Create goal' }));
   await waitFor(() => expect(opened.length).toBeGreaterThan(0));
   expect((await fieldsOf(store, opened[opened.length - 1])).year).toBe(2025);
+});
+
+test('the year card: average progress of active goals, with active, achieved and overdue counts', async () => {
+  await seeded();
+  const card = within(screen.getByTestId('goals-summary'));
+  expect(card.getByLabelText('45 % done')).toBeTruthy(); // (50 + 40) / 2
+  expect(card.getByLabelText('active: 2')).toBeTruthy();
+  expect(card.getByLabelText('achieved: 1')).toBeTruthy();
+  expect(card.getByLabelText('overdue: 0')).toBeTruthy();
 });

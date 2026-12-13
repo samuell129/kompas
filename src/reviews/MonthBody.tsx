@@ -10,10 +10,11 @@ import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
+import { Span } from '../ui/CardGrid';
 import { HabitRing } from '../ui/HabitRing';
 import { useTheme } from '../ui/useTheme';
 import { weeksOf, type Period } from './period';
-import { PercentRing, PeriodTasks } from './ReviewParts';
+import { Overview, PeriodTasks } from './ReviewParts';
 import { reviewWritten } from './reviews';
 
 /** Each review file's fields by period key. */
@@ -34,70 +35,73 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
   const reviews = useReviewsByKey();
   const d0 = parseKey(p.start);
   const rows = monthGrid(d0.getFullYear(), d0.getMonth());
+  const started = p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length;
 
   return (
     <>
-      <Card title="Habits">
-        <View style={[styles.row, { gap: t.space.md, marginBottom: t.space.sm }]}>
-          <PercentRing percent={periodPercent(p.days, byKey, habits)} />
-          <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>
-            {`${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days started`}
-          </Text>
-        </View>
-        <View style={styles.row}>
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
-            <Text key={h} style={[styles.cell, t.type.small, { color: t.mute, textAlign: 'center' }]}>
-              {h}
-            </Text>
+      <Span s={7}>
+        <Card title="Habits" right={<Text style={[t.type.small, { color: t.mute }]}>{`${started} of ${p.days.length} days started`}</Text>}>
+          <View style={styles.row}>
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
+              <Text key={h} style={[styles.cell, t.type.small, { color: t.mute, textAlign: 'center' }]}>
+                {h}
+              </Text>
+            ))}
+          </View>
+          {rows.map((r) => (
+            <View key={r.days[0]} style={styles.row}>
+              {r.days.map((d) => {
+                if (d < p.start || d > p.end) return <View key={d} style={styles.cell} />;
+                const fields = byKey.get(d) ?? null;
+                const pct = dayScore(fields, habits).percent;
+                return (
+                  <Pressable
+                    key={d}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${longDay(d)}: ${pct === null ? 'no day file' : `${pct} %`}`}
+                    onPress={() => onOpen(`/day/${d}` as Href)}
+                    style={styles.cell}
+                  >
+                    {pct === null ? (
+                      <Text style={[t.type.small, { color: t.mute }]}>{`${parseKey(d).getDate()} –`}</Text>
+                    ) : (
+                      <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
           ))}
-        </View>
-        {rows.map((r) => (
-          <View key={r.days[0]} style={styles.row}>
-            {r.days.map((d) => {
-              if (d < p.start || d > p.end) return <View key={d} style={styles.cell} />;
-              const fields = byKey.get(d) ?? null;
-              const pct = dayScore(fields, habits).percent;
+        </Card>
+      </Span>
+      <Span s={5}>
+        <View style={{ gap: 14 }}>
+          <Overview period={p} percent={periodPercent(p.days, byKey, habits)} />
+          <Card title="Weeks">
+            {weeksOf(p).map((w) => {
+              const pct = periodPercent(w.days, byKey, habits);
               return (
-                <Pressable
-                  key={d}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${longDay(d)}: ${pct === null ? 'no day file' : `${pct} %`}`}
-                  onPress={() => onOpen(`/day/${d}` as Href)}
-                  style={styles.cell}
-                >
-                  {pct === null ? (
-                    <Text style={[t.type.small, { color: t.mute }]}>{`${parseKey(d).getDate()} –`}</Text>
-                  ) : (
-                    <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
-                  )}
-                </Pressable>
+                <View key={w.key} testID={`week-row-${w.key}`}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${w.label}`}
+                    onPress={() => onOpen(`/review/${w.key}` as Href)}
+                    style={({ pressed }) => [styles.week, pressed && { opacity: 0.6 }]}
+                  >
+                    <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>{w.label.split(' · ')[0]}</Text>
+                    {reviewWritten(reviews.get(w.key) ?? null) && <Text style={[t.type.small, { color: t.link }]}>review written</Text>}
+                    <Text style={[t.type.body, { color: t.mute, width: 56, textAlign: 'right' }]}>{pct === null ? '–' : `${pct} %`}</Text>
+                  </Pressable>
+                </View>
               );
             })}
-          </View>
-        ))}
-      </Card>
+          </Card>
+        </View>
+      </Span>
 
-      <Card title="Weeks">
-        {weeksOf(p).map((w) => {
-          const pct = periodPercent(w.days, byKey, habits);
-          return (
-            <View key={w.key} testID={`week-row-${w.key}`}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${w.label}`}
-                onPress={() => onOpen(`/review/${w.key}` as Href)}
-                style={({ pressed }) => [styles.week, pressed && { opacity: 0.6 }]}
-              >
-                <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>{w.label.split(' · ')[0]}</Text>
-                {reviewWritten(reviews.get(w.key) ?? null) && <Text style={[t.type.small, { color: t.link }]}>review written</Text>}
-                <Text style={[t.type.body, { color: t.mute, width: 56, textAlign: 'right' }]}>{pct === null ? '–' : `${pct} %`}</Text>
-              </Pressable>
-            </View>
-          );
-        })}
-      </Card>
-
-      <PeriodTasks period={p} onOpen={onOpen} />
+      <Span s={7}>
+        <PeriodTasks period={p} onOpen={onOpen} />
+      </Span>
     </>
   );
 }

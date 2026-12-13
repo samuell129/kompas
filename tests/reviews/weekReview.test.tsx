@@ -88,3 +88,13 @@ test('/review/2026-W99 says Not a review period', async () => {
   await withRecords(async () => undefined, <ReviewScreen periodKey="2026-W99" onOpen={onOpen} onBack={jest.fn()} />);
   expect(await screen.findByText('Not a review period')).toBeTruthy();
 });
+
+test('Overview: the habit ring with tasks done, open and overdue, as in the plugin', async () => {
+  await open();
+  const card = within(await screen.findByTestId('review-overview'));
+  expect(card.getByLabelText('48 % done')).toBeTruthy();
+  expect(card.getByLabelText('Tasks done: 1')).toBeTruthy(); // Paint walls
+  expect(card.getByLabelText('Open: 1')).toBeTruthy(); // Buy tiles
+  expect(card.getByLabelText('Overdue: 1')).toBeTruthy(); // Buy tiles, due 10 Dec
+  expect(card.getByLabelText('Events: –')).toBeTruthy(); // calendar not live in tests
+});

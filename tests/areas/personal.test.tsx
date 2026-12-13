@@ -86,7 +86,7 @@ test('Day streak tile shows 3 for three started days ending yesterday', async ()
 test('Journal card: 30-day % leaves out days with no file', async () => {
   await open();
   const card = within(await screen.findByTestId('personal-journal'));
-  expect(card.getByText('Habits, last 30 days: 18 %')).toBeTruthy(); // (14 + 14 + 14 + 29) / 4
+  expect(card.getByLabelText('Habits, 30 days: 18 %')).toBeTruthy(); // (14 + 14 + 14 + 29) / 4
 });
 
 test('quick link This quarter opens /review/2026-Q4; part tile Tasks opens /tasks?area=personal', async () => {

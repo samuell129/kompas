@@ -8,6 +8,7 @@ import { newUlid } from '../model/note';
 import { addItem, keyedItems, removeItem, renameItem, tickItem } from '../tasks/lists';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
 import { Button, TextField } from '../ui/controls';
+import { CardGrid, Span } from '../ui/CardGrid';
 import { TickCircle } from '../ui/HabitRows';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { useTheme } from '../ui/useTheme';
@@ -53,14 +54,20 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
         <Button label="›" accessibilityLabel="Next" variant="secondary" onPress={() => onMove(1)} />
       </View>
 
-      {p.kind === 'week' && <WeekBody period={p} onOpen={onOpen} />}
-      {p.kind === 'month' && <MonthBody period={p} onOpen={onOpen} />}
-      {(p.kind === 'quarter' || p.kind === 'year') && <LongBody period={p} onOpen={onOpen} />}
+      <CardGrid>
+        {p.kind === 'week' && <WeekBody period={p} onOpen={onOpen} />}
+        {p.kind === 'month' && <MonthBody period={p} onOpen={onOpen} />}
+        {(p.kind === 'quarter' || p.kind === 'year') && <LongBody period={p} onOpen={onOpen} />}
 
-      {REVIEW_TEXT[p.kind].map((f) => (
-        <ReviewText key={f.key} label={f.label} value={String(fields?.[f.key] ?? '')} onType={(v) => writer.type(f.key, v)} />
-      ))}
-      <FocusList label={REVIEW_CHECKLIST[p.kind]} fields={fields ?? {}} writer={writer} />
+        {REVIEW_TEXT[p.kind].map((f) => (
+          <Span key={f.key} s={p.kind === 'week' ? 4 : 6}>
+            <ReviewText label={f.label} value={String(fields?.[f.key] ?? '')} onType={(v) => writer.type(f.key, v)} />
+          </Span>
+        ))}
+        <Span>
+          <FocusList label={REVIEW_CHECKLIST[p.kind]} fields={fields ?? {}} writer={writer} />
+        </Span>
+      </CardGrid>
     </ScrollView>
   );
 }
@@ -137,7 +144,7 @@ function FocusList({ label, fields, writer }: { label: string; fields: Record<st
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },

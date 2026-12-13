@@ -5,8 +5,8 @@ import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
-import { addDays, dayKey } from '../days/dates';
-import { dayScore } from '../days/dayFields';
+import { addDays, dayKey, parseKey } from '../days/dates';
+import { dayScore, dayStarted } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { goalsOfYear } from '../goals/goal';
@@ -16,11 +16,13 @@ import { periodOf } from '../reviews/period';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { StatTile, useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
+import { CardGrid, Span } from '../ui/CardGrid';
 import { Button } from '../ui/controls';
 import { HabitRing } from '../ui/HabitRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { areaCounts, dayStreak } from './areaStats';
+import { PartTiles, QuickTiles, Stat, type Part, type Quick } from './hubTiles';
 import { AreaEvents, AreaProjects, byListGroup, next7, TaskGroups } from './hubParts';
 
 const AREA = 'personal';
@@ -47,13 +49,30 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const last7 = last30.slice(-7);
   const pct30 = periodPercent(last30, byKey, habits);
 
-  const parts: { label: string; href: string }[] = [
-    { label: 'Tasks', href: `/tasks?area=${AREA}` },
-    { label: 'Projects', href: `/projects?area=${AREA}` },
-    { label: 'Goals', href: `/goals?area=${AREA}` },
-    { label: 'Journal', href: '/journal' },
-    { label: 'Habits', href: '/habits' },
-    { label: 'Calendar', href: `/calendar?area=${AREA}` },
+  const todayScore = dayScore(byKey.get(today) ?? null, habits);
+  const started = [...byKey.entries()].filter(([, f]) => dayStarted(f)).length;
+  const week = periodOf('week', today);
+  const quarter = periodOf('quarter', today);
+
+  const quick: Quick[] = [
+    { label: 'Today', value: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), href: `/day/${today}` },
+    { label: 'This week', value: week.label.split(' · ')[0], href: `/review/${week.key}` },
+    { label: 'This month', value: now.toLocaleDateString('en-GB', { month: 'long' }), href: `/review/${periodOf('month', today).key}` },
+    { label: 'This quarter', value: quarter.label, href: `/review/${quarter.key}` },
+  ];
+  const parts: Part[] = [
+    {
+      label: 'Tasks',
+      icon: '✅',
+      sub: `${c.openTasks} open${c.overdue ? ` · ${c.overdue} overdue` : ''}`,
+      warn: c.overdue > 0,
+      href: `/tasks?area=${AREA}`,
+    },
+    { label: 'Projects', icon: '📁', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
+    { label: 'Goals', icon: '🎯', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
+    { label: 'Journal', icon: '📔', sub: `${plural(streak, 'day')} streak`, href: '/journal' },
+    { label: 'Habits', icon: '🔁', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
+    { label: 'Calendar', icon: '📅', sub: 'Personal events', href: `/calendar?area=${AREA}` },
   ];
 
   return (
@@ -69,90 +88,107 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <StatTile label="Day streak" value={streak} />
       </View>
 
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        <Button label="This week" variant="secondary" onPress={() => onOpen(`/review/${periodOf('week', today).key}` as Href)} />
-        <Button label="This month" variant="secondary" onPress={() => onOpen(`/review/${periodOf('month', today).key}` as Href)} />
-        <Button label="This quarter" variant="secondary" onPress={() => onOpen(`/review/${periodOf('quarter', today).key}` as Href)} />
-      </View>
+      <QuickTiles tiles={quick} onOpen={onOpen} />
 
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        {parts.map((p) => (
-          <Button key={p.label} label={p.label} variant="secondary" onPress={() => onOpen(p.href as Href)} />
-        ))}
-      </View>
+      <CardGrid>
+        <PartTiles title="Parts of Personal" parts={parts} onOpen={onOpen} />
 
-      <Card title={`Goals ${year}`} foldKey="personal.goals">
-        <View style={{ gap: t.space.sm }}>
-          {activeGoals.length === 0 && !adding && <Text style={[t.type.small, { color: t.mute }]}>No goals yet</Text>}
-          {activeGoals.slice(0, 5).map((g) => (
-            <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
-          ))}
-          {adding ? (
-            <NewGoal
-              area={AREA}
-              year={year}
-              onCancel={() => setAdding(false)}
-              onCreated={(id) => {
-                setAdding(false);
-                onOpen(`/goal/${id}` as Href);
-              }}
-            />
-          ) : (
-            <View style={styles.wrap}>
-              <Button label="New goal" variant="secondary" onPress={() => setAdding(true)} />
+        <Span s={7}>
+          <Card title={`Goals ${year}`} foldKey="personal.goals">
+            <View style={{ gap: t.space.sm }}>
+              {activeGoals.length === 0 && !adding && <Text style={[t.type.small, { color: t.mute }]}>No goals yet</Text>}
+              {activeGoals.slice(0, 5).map((g) => (
+                <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
+              ))}
+              {adding ? (
+                <NewGoal
+                  area={AREA}
+                  year={year}
+                  onCancel={() => setAdding(false)}
+                  onCreated={(id) => {
+                    setAdding(false);
+                    onOpen(`/goal/${id}` as Href);
+                  }}
+                />
+              ) : (
+                <View style={styles.wrap}>
+                  <Button label="New goal" variant="secondary" onPress={() => setAdding(true)} />
+                </View>
+              )}
             </View>
-          )}
-        </View>
-      </Card>
+          </Card>
+        </Span>
 
-      <Card title="Journal" foldKey="personal.journal">
-        <View testID="personal-journal" style={{ gap: t.space.sm }}>
-          <Text style={[t.type.body, { color: t.ink }]}>{`Day streak: ${plural(streak, 'day')}`}</Text>
-          <Text style={[t.type.small, { color: t.mute }]}>{`Habits, last 30 days: ${pct30 === null ? '–' : `${pct30} %`}`}</Text>
-          <View style={[styles.row, { justifyContent: 'space-between' }]}>
-            {last7.map((d) => (
-              <View
-                key={d}
-                accessible
-                accessibilityLabel={`${longDay(d)}: ${dayScore(byKey.get(d) ?? null, habits).percent === null ? 'no day file' : `${dayScore(byKey.get(d) ?? null, habits).percent} %`}`}
-                style={{ alignItems: 'center', gap: 2 }}
-              >
-                {dayScore(byKey.get(d) ?? null, habits).percent === null ? (
-                  <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-                    <Text style={[t.type.body, { color: t.mute }]}>–</Text>
-                  </View>
-                ) : (
-                  <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
-                )}
-                <Text style={[t.type.small, { color: t.mute }]}>{d.slice(8)}</Text>
+        <Span s={5}>
+          <Card title="Journal" foldKey="personal.journal">
+            <View testID="personal-journal" style={{ gap: t.space.md }}>
+              <View style={[styles.row, { gap: t.space.md }]}>
+                <Stat value={String(streak)} label="day streak" />
+                <Stat
+                  value={pct30 === null ? '–' : `${pct30} %`}
+                  label="habits, 30 days"
+                  a11y={`Habits, 30 days: ${pct30 === null ? '–' : `${pct30} %`}`}
+                />
+                <Stat value={String(started)} label="days started" />
               </View>
-            ))}
-          </View>
-        </View>
-      </Card>
+              <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                {last7.map((d) => {
+                  const score = dayScore(byKey.get(d) ?? null, habits);
+                  return (
+                    <View
+                      key={d}
+                      accessible
+                      accessibilityLabel={`${longDay(d)}: ${score.percent === null ? 'no day file' : `${score.percent} %`}`}
+                      style={{ alignItems: 'center', gap: 2 }}
+                    >
+                      <Text style={[t.type.small, { color: t.mute }]}>
+                        {parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}
+                      </Text>
+                      {score.percent === null ? (
+                        <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                          <Text style={[t.type.body, { color: t.mute }]}>–</Text>
+                        </View>
+                      ) : (
+                        <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
+                      )}
+                      <Text style={[t.type.small, { color: t.mute }]}>{score.percent === null ? '–' : String(score.done)}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </Card>
+        </Span>
 
-      <TaskGroups
-        title="Tasks"
-        foldKey="personal.tasks"
-        tasks={tasks}
-        now={now}
-        onOpen={onOpen}
-        groups={[
-          ...byListGroup(now, [
-            ['overdue', 'Overdue'],
-            ['today', 'Today'],
-          ]),
-          { key: 'next7', title: 'Next 7 days', test: next7(now) },
-        ]}
-      />
-      <AreaEvents area={AREA} today={today} foldKey="personal.events" onOpen={onOpen} />
-      <AreaProjects projects={projects} tasks={allTasks} foldKey="personal.projects" onOpen={onOpen} />
+        <Span s={6}>
+          <TaskGroups
+            title="Tasks"
+            foldKey="personal.tasks"
+            tasks={tasks}
+            now={now}
+            onOpen={onOpen}
+            groups={[
+              ...byListGroup(now, [
+                ['overdue', 'Overdue'],
+                ['today', 'Today'],
+              ]),
+              { key: 'next7', title: 'Next 7 days', test: next7(now) },
+            ]}
+          />
+        </Span>
+        <Span s={6}>
+          <AreaEvents area={AREA} today={today} foldKey="personal.events" onOpen={onOpen} />
+        </Span>
+        <Span s={6}>
+          <AreaProjects projects={projects} tasks={allTasks} foldKey="personal.projects" onOpen={onOpen} />
+        </Span>
+      </CardGrid>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center' },

@@ -20,6 +20,8 @@ import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { TickCircle } from '../ui/HabitRows';
 import { MissingRecord } from '../ui/MissingRecord';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
+import { GlassCard } from '../ui/glass';
+import { CardGrid, Span } from '../ui/CardGrid';
 import { ProgressRing } from '../ui/ProgressRing';
 import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
@@ -86,186 +88,202 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
   return (
     <View style={styles.fill}>
       <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-        <View style={[styles.row, { gap: t.space.md }]}>
-          <ProgressRing percent={goalProgress(g)} size={56} stroke={6} />
-          <TextField
-            accessibilityLabel="Name"
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              if (v.trim()) writer.type('name', v.trim());
-            }}
-            onFocus={nameGuard.onFocus}
-            onBlur={() => {
-              nameGuard.onBlur();
-              setName(name.trim() || g.name);
-            }}
-            containerStyle={{ flex: 1 }}
-            style={styles.name}
-          />
-        </View>
-
-        <View style={styles.chips}>
-          {AREAS.map((a) => (
-            <Chip
-              key={a.id}
-              label={a.name}
-              selected={g.area === a.id}
-              onPress={() => void writer.change((f) => ({ ...f, area: g.area === a.id ? undefined : a.id }))}
+        <GlassCard style={[styles.hero, { gap: t.space.lg }]}>
+          <View style={{ flex: 1, minWidth: 260, gap: t.space.md }}>
+            <TextField
+              accessibilityLabel="Name"
+              value={name}
+              onChangeText={(v) => {
+                setName(v);
+                if (v.trim()) writer.type('name', v.trim());
+              }}
+              onFocus={nameGuard.onFocus}
+              onBlur={() => {
+                nameGuard.onBlur();
+                setName(name.trim() || g.name);
+              }}
+              style={styles.name}
             />
-          ))}
-        </View>
 
-        <View style={[styles.row, { gap: t.space.sm }]}>
-          <Button label="‹" accessibilityLabel="Previous year" variant="secondary" onPress={() => setYear(g.year - 1)} />
-          <Text style={[t.type.section, { color: t.onWall }]}>{String(g.year)}</Text>
-          <Button label="›" accessibilityLabel="Next year" variant="secondary" onPress={() => setYear(g.year + 1)} />
-        </View>
-        <View style={styles.chips}>
-          {['Whole year', 'Q1', 'Q2', 'Q3', 'Q4'].map((label, q) => (
-            <Chip key={label} label={label} selected={quarterNo === q} onPress={() => setQuarter(q)} />
-          ))}
-        </View>
-
-        <Segmented
-          accessibilityLabel="Status"
-          options={STATUSES}
-          value={g.status}
-          onChange={(s) => void writer.change((f) => withGoalStatus(f, s, dayKey(new Date())))}
-        />
-
-        <View style={[styles.row, { gap: t.space.md, flexWrap: 'wrap' }]}>
-          <View style={{ gap: 4 }}>
-            <Text style={[t.type.small, { color: t.onWall2 }]}>Deadline</Text>
-            <DateText label="Deadline" value={g.deadline} onSave={(v) => void writer.change((f) => ({ ...f, deadline: v }))} />
-          </View>
-          {g.status === 'done' && (
-            <View style={{ gap: 4 }}>
-              <Text style={[t.type.small, { color: t.onWall2 }]}>Achieved</Text>
-              <DateText label="Achieved" value={g.achieved} onSave={(v) => void writer.change((f) => ({ ...f, achieved: v }))} />
+            <View style={styles.chips}>
+              {AREAS.map((a) => (
+                <Chip
+                  key={a.id}
+                  label={a.name}
+                  selected={g.area === a.id}
+                  onPress={() => void writer.change((f) => ({ ...f, area: g.area === a.id ? undefined : a.id }))}
+                />
+              ))}
             </View>
-          )}
-        </View>
 
-        <Section title="Why">
-          <TextField
-            accessibilityLabel="Why"
-            placeholder="Why does this matter?"
-            multiline
-            value={why}
-            onFocus={whyGuard.onFocus}
-            onBlur={whyGuard.onBlur}
-            onChangeText={(v) => {
-              setWhy(v);
-              writer.type('why', v);
-            }}
-            style={styles.multi}
-          />
-        </Section>
-        <Section title="Measure">
-          <TextField
-            accessibilityLabel="Measure"
-            placeholder="How will you know?"
-            multiline
-            value={measure}
-            onFocus={measureGuard.onFocus}
-            onBlur={measureGuard.onBlur}
-            onChangeText={(v) => {
-              setMeasure(v);
-              writer.type('measure', v);
-            }}
-            style={styles.multi}
-          />
-        </Section>
+            <View style={[styles.row, { gap: t.space.sm }]}>
+              <Button label="‹" accessibilityLabel="Previous year" variant="secondary" onPress={() => setYear(g.year - 1)} />
+              <Text style={[t.type.section, { color: t.ink }]}>{String(g.year)}</Text>
+              <Button label="›" accessibilityLabel="Next year" variant="secondary" onPress={() => setYear(g.year + 1)} />
+            </View>
+            <View style={styles.chips}>
+              {['Whole year', 'Q1', 'Q2', 'Q3', 'Q4'].map((label, q) => (
+                <Chip key={label} label={label} selected={quarterNo === q} onPress={() => setQuarter(q)} />
+              ))}
+            </View>
 
-        <Section
-          title="Key results"
-          right={
-            g.keyResults.length ? (
-              <Text
-                style={[t.type.small, { color: t.mute }]}
-              >{`${g.keyResults.filter((k) => k.done).length} of ${g.keyResults.length}`}</Text>
-            ) : undefined
-          }
-        >
-          {g.keyResults.map((k) =>
-            removals.removing(k.key) ? (
-              <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />
-            ) : (
-              <View key={k.key} style={styles.item}>
-                <Pressable
-                  accessibilityRole="checkbox"
-                  accessibilityLabel={k.text}
-                  accessibilityState={{ checked: k.done }}
-                  onPress={() => void writer.change((f) => tickItem(f, k.key, !k.done, KR_KEYS))}
-                  hitSlop={6}
-                >
-                  <TickCircle color={t.fill} checked={k.done} size={22} />
-                </Pressable>
-                <ChecklistText value={k.text} onSave={(text) => void writer.change((f) => renameItem(f, k.key, text, KR_KEYS))} />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove ${k.text}`}
-                  hitSlop={8}
-                  onPress={() => removals.remove(k.key, () => void writer.change((f) => removeItem(f, k.key, KR_KEYS)))}
-                >
-                  <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-                </Pressable>
+            <Segmented
+              accessibilityLabel="Status"
+              options={STATUSES}
+              value={g.status}
+              onChange={(s) => void writer.change((f) => withGoalStatus(f, s, dayKey(new Date())))}
+            />
+
+            <View style={[styles.row, { gap: t.space.md, flexWrap: 'wrap' }]}>
+              <View style={{ gap: 4 }}>
+                <Text style={[t.type.small, { color: t.mute }]}>Deadline</Text>
+                <DateText label="Deadline" value={g.deadline} onSave={(v) => void writer.change((f) => ({ ...f, deadline: v }))} />
               </View>
-            ),
-          )}
-          <TextField
-            accessibilityLabel="Add a key result"
-            placeholder="Add a key result"
-            value={newKr}
-            onChangeText={setNewKr}
-            onSubmitEditing={addKr}
-            blurOnSubmit={false}
-          />
-        </Section>
-
-        {g.keyResults.length === 0 && (
-          <Section title="Progress">
-            <View style={[styles.row, { gap: 4 }]}>
-              {STEPS.map((p) => {
-                const on = p <= goalProgress(g) && !(p === 0 && goalProgress(g) === 0);
-                return (
-                  <Pressable
-                    key={p}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Progress ${p} %`}
-                    accessibilityState={{ selected: p === goalProgress(g) }}
-                    onPress={() => void writer.change((f) => ({ ...f, progress: p }))}
-                    hitSlop={4}
-                    style={[styles.step, { backgroundColor: on ? t.fill : t.line, borderRadius: t.radii.pill }]}
-                  />
-                );
-              })}
+              {g.status === 'done' && (
+                <View style={{ gap: 4 }}>
+                  <Text style={[t.type.small, { color: t.mute }]}>Achieved</Text>
+                  <DateText label="Achieved" value={g.achieved} onSave={(v) => void writer.change((f) => ({ ...f, achieved: v }))} />
+                </View>
+              )}
             </View>
-            <Text style={[t.type.small, { color: t.mute }]}>Tap how far along you are. Key results, once added, decide instead.</Text>
-          </Section>
-        )}
+          </View>
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <ProgressRing percent={goalProgress(g)} size={120} stroke={12} />
+            <Text style={[t.type.small, { color: t.mute }]}>
+              {g.keyResults.length ? `${g.keyResults.filter((k) => k.done).length} of ${g.keyResults.length} results` : 'progress'}
+            </Text>
+          </View>
+        </GlassCard>
 
-        {(areaTasks.length > 0 || areaProjects.length > 0) && (
-          <Section title="Context">
-            {areaProjects.map((p) => (
-              <Pressable
-                key={p.id}
-                accessibilityRole="button"
-                accessibilityLabel={`Open ${p.name}`}
-                onPress={() => onOpenProject(p.id)}
-                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+        <CardGrid>
+          <Span s={7}>
+            <View style={{ gap: t.space.md }}>
+              <Section
+                title="Key results"
+                right={
+                  g.keyResults.length ? (
+                    <Text
+                      style={[t.type.small, { color: t.mute }]}
+                    >{`${g.keyResults.filter((k) => k.done).length} of ${g.keyResults.length}`}</Text>
+                  ) : undefined
+                }
               >
-                <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
-                  {p.name}
-                </Text>
-              </Pressable>
-            ))}
-            {areaTasks.map((x) => (
-              <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
-            ))}
-          </Section>
-        )}
+                {g.keyResults.map((k) =>
+                  removals.removing(k.key) ? (
+                    <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />
+                  ) : (
+                    <View key={k.key} style={styles.item}>
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={k.text}
+                        accessibilityState={{ checked: k.done }}
+                        onPress={() => void writer.change((f) => tickItem(f, k.key, !k.done, KR_KEYS))}
+                        hitSlop={6}
+                      >
+                        <TickCircle color={t.fill} checked={k.done} size={22} />
+                      </Pressable>
+                      <ChecklistText value={k.text} onSave={(text) => void writer.change((f) => renameItem(f, k.key, text, KR_KEYS))} />
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${k.text}`}
+                        hitSlop={8}
+                        onPress={() => removals.remove(k.key, () => void writer.change((f) => removeItem(f, k.key, KR_KEYS)))}
+                      >
+                        <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+                      </Pressable>
+                    </View>
+                  ),
+                )}
+                <TextField
+                  accessibilityLabel="Add a key result"
+                  placeholder="Add a key result"
+                  value={newKr}
+                  onChangeText={setNewKr}
+                  onSubmitEditing={addKr}
+                  blurOnSubmit={false}
+                />
+              </Section>
+
+              {g.keyResults.length === 0 && (
+                <Section title="Progress">
+                  <View style={[styles.row, { gap: 4 }]}>
+                    {STEPS.map((p) => {
+                      const on = p <= goalProgress(g) && !(p === 0 && goalProgress(g) === 0);
+                      return (
+                        <Pressable
+                          key={p}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Progress ${p} %`}
+                          accessibilityState={{ selected: p === goalProgress(g) }}
+                          onPress={() => void writer.change((f) => ({ ...f, progress: p }))}
+                          hitSlop={4}
+                          style={[styles.step, { backgroundColor: on ? t.fill : t.line, borderRadius: t.radii.pill }]}
+                        />
+                      );
+                    })}
+                  </View>
+                  <Text style={[t.type.small, { color: t.mute }]}>Tap how far along you are. Key results, once added, decide instead.</Text>
+                </Section>
+              )}
+            </View>
+          </Span>
+          <Span s={5}>
+            <View style={{ gap: t.space.md }}>
+              <Section title="Why">
+                <TextField
+                  accessibilityLabel="Why"
+                  placeholder="Why does this matter?"
+                  multiline
+                  value={why}
+                  onFocus={whyGuard.onFocus}
+                  onBlur={whyGuard.onBlur}
+                  onChangeText={(v) => {
+                    setWhy(v);
+                    writer.type('why', v);
+                  }}
+                  style={styles.multi}
+                />
+              </Section>
+              <Section title="Measure">
+                <TextField
+                  accessibilityLabel="Measure"
+                  placeholder="How will you know?"
+                  multiline
+                  value={measure}
+                  onFocus={measureGuard.onFocus}
+                  onBlur={measureGuard.onBlur}
+                  onChangeText={(v) => {
+                    setMeasure(v);
+                    writer.type('measure', v);
+                  }}
+                  style={styles.multi}
+                />
+              </Section>
+            </View>
+          </Span>
+          {(areaTasks.length > 0 || areaProjects.length > 0) && (
+            <Span>
+              <Section title="Context">
+                {areaProjects.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${p.name}`}
+                    onPress={() => onOpenProject(p.id)}
+                    style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+                  >
+                    <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
+                      {p.name}
+                    </Text>
+                  </Pressable>
+                ))}
+                {areaTasks.map((x) => (
+                  <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
+                ))}
+              </Section>
+            </Span>
+          )}
+        </CardGrid>
 
         <Button label="Delete goal" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
       </ScrollView>
@@ -288,8 +306,9 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
 }
 
 const styles = StyleSheet.create({
+  hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   fill: { flex: 1 },
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   name: { fontSize: 22, fontWeight: '700' },

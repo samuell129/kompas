@@ -12,7 +12,8 @@ import { Card } from '../ui/Card';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
 import type { Period } from './period';
-import { PercentRing, PeriodEvents, PeriodTasks } from './ReviewParts';
+import { Span } from '../ui/CardGrid';
+import { Overview, PeriodEvents, PeriodTasks } from './ReviewParts';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -26,44 +27,49 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
 
   return (
     <>
-      <Card title="Habits">
-        <View style={[styles.row, { gap: t.space.md, marginBottom: t.space.sm }]}>
-          <PercentRing percent={percent} />
-          <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>{`${started} of 7 days started`}</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View>
-            <View style={styles.row}>
-              <View style={styles.name} />
-              {p.days.map((d, i) => (
-                <Text key={d} style={[styles.cell, t.type.small, { color: t.mute }]}>{`${WEEKDAYS[i]} ${parseKey(d).getDate()}`}</Text>
+      <Span s={8}>
+        <Card title="Habits" right={<Text style={[t.type.small, { color: t.mute }]}>{`${started} of 7 days started`}</Text>}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View>
+              <View style={styles.row}>
+                <View style={styles.name} />
+                {p.days.map((d, i) => (
+                  <Text key={d} style={[styles.cell, t.type.small, { color: t.mute }]}>{`${WEEKDAYS[i]} ${parseKey(d).getDate()}`}</Text>
+                ))}
+              </View>
+              {habits.map((h) => (
+                <View key={h.id} style={styles.row}>
+                  <Text numberOfLines={1} style={[styles.name, t.type.small, { color: t.ink }]}>{`${h.icon} ${h.name}`}</Text>
+                  {p.days.map((d) => {
+                    const fields = byKey.get(d) ?? null;
+                    const on = dayStarted(fields);
+                    const done = isDone(fields, h.id);
+                    return (
+                      <View
+                        key={d}
+                        accessible
+                        accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
+                        style={styles.cell}
+                      >
+                        {on ? <TickCircle color={h.color} checked={done} size={20} /> : <Text style={{ color: t.mute }}>–</Text>}
+                      </View>
+                    );
+                  })}
+                </View>
               ))}
             </View>
-            {habits.map((h) => (
-              <View key={h.id} style={styles.row}>
-                <Text numberOfLines={1} style={[styles.name, t.type.small, { color: t.ink }]}>{`${h.icon} ${h.name}`}</Text>
-                {p.days.map((d) => {
-                  const fields = byKey.get(d) ?? null;
-                  const on = dayStarted(fields);
-                  const done = isDone(fields, h.id);
-                  return (
-                    <View
-                      key={d}
-                      accessible
-                      accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
-                      style={styles.cell}
-                    >
-                      {on ? <TickCircle color={h.color} checked={done} size={20} /> : <Text style={{ color: t.mute }}>–</Text>}
-                    </View>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      </Card>
-      <PeriodTasks period={p} onOpen={onOpen} />
-      <PeriodEvents period={p} onOpen={onOpen} />
+          </ScrollView>
+        </Card>
+      </Span>
+      <Span s={4}>
+        <Overview period={p} percent={percent} />
+      </Span>
+      <Span s={6}>
+        <PeriodTasks period={p} onOpen={onOpen} />
+      </Span>
+      <Span s={6}>
+        <PeriodEvents period={p} onOpen={onOpen} />
+      </Span>
     </>
   );
 }

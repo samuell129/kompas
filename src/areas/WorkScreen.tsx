@@ -7,6 +7,7 @@ import { dayKey } from '../days/dates';
 import { useGoals } from '../goals/GoalsScreen';
 import { useProjects } from '../projects/ProjectsScreen';
 import { StatTile, useTasks } from '../tasks/TasksScreen';
+import { CardGrid, Span } from '../ui/CardGrid';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { areaCounts } from './areaStats';
@@ -32,27 +33,35 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <StatTile label="Open tasks" value={c.openTasks} />
         <StatTile label="Overdue" value={c.overdue} warn />
       </View>
-      <AreaProjects projects={projects} tasks={allTasks} foldKey="work.projects" onOpen={onOpen} />
-      <TaskGroups
-        title="Tasks"
-        foldKey="work.tasks"
-        tasks={allTasks.filter((x) => x.area === AREA)}
-        now={now}
-        onOpen={onOpen}
-        groups={byListGroup(now, [
-          ['overdue', 'Overdue'],
-          ['today', 'Today'],
-          ['week', 'This week'],
-          ['later', 'Later'],
-          ['nodate', 'No date'],
-        ])}
-      />
-      <AreaEvents area={AREA} today={dayKey(now)} foldKey="work.events" onOpen={onOpen} />
+      <CardGrid>
+        <Span s={6}>
+          <AreaProjects projects={projects} tasks={allTasks} foldKey="work.projects" onOpen={onOpen} />
+        </Span>
+        <Span s={6}>
+          <TaskGroups
+            title="Tasks"
+            foldKey="work.tasks"
+            tasks={allTasks.filter((x) => x.area === AREA)}
+            now={now}
+            onOpen={onOpen}
+            groups={byListGroup(now, [
+              ['overdue', 'Overdue'],
+              ['today', 'Today'],
+              ['week', 'This week'],
+              ['later', 'Later'],
+              ['nodate', 'No date'],
+            ])}
+          />
+        </Span>
+        <Span s={6}>
+          <AreaEvents area={AREA} today={dayKey(now)} foldKey="work.events" onOpen={onOpen} />
+        </Span>
+      </CardGrid>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
 });
