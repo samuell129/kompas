@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Href } from 'expo-router';
+import { periodOf } from '../reviews/period';
 import { addDays, monthGrid, parseKey } from '../days/dates';
 import { dayScore, dayStarted } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
@@ -93,7 +94,7 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Week ${r.week}`}
-            onPress={() => onOpen(later('Week review', 4))}
+            onPress={() => onOpen(`/review/${periodOf('week', r.days[0]).key}` as Href)}
             style={styles.cell}
           >
             <Text style={[styles.week, { color: r.days.includes(todayKey) ? t.link : t.mute }]}>{r.week}</Text>

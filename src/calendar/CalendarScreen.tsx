@@ -31,7 +31,7 @@ type View_ = 'month' | 'week';
 const monthLabel = (day: string) => parseKey(day).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 const p2 = (n: number) => String(n).padStart(2, '0');
 
-function statusNote(status: EventsStatus, loadedAt: number | null): string | null {
+export function statusNote(status: EventsStatus, loadedAt: number | null): string | null {
   switch (status) {
     case 'not-set-up':
       return 'Calendar not connected — see Settings';

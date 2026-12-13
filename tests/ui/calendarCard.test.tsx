@@ -33,10 +33,12 @@ test('the calendar of December 2026 shows weeks 49–53 and 30 Nov, 3 Jan as out
   expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
 });
 
-test('a week number opens the week review and the month name the month review (stage 4)', async () => {
+test('a week number opens the review of that ISO week and the month name the month review', async () => {
   const { onOpen } = await setup();
   await fireEvent.press(screen.getByLabelText('Week 50'));
-  expect(onOpen).toHaveBeenLastCalledWith({ pathname: '/later', params: { title: 'Week review', stage: '4' } });
+  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W50');
+  await fireEvent.press(screen.getByLabelText('Week 53'));
+  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W53');
   await fireEvent.press(screen.getByText('December 2026'));
   expect(onOpen).toHaveBeenLastCalledWith({ pathname: '/later', params: { title: 'Month review', stage: '4' } });
 });
