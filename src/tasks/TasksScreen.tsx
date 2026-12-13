@@ -49,7 +49,7 @@ export function useTasks(): Task[] {
   return useMemo(() => entries.map(toTask), [entries]);
 }
 
-function Tile({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+export function StatTile({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
   const t = useTheme();
   return (
     <Surface accessible accessibilityLabel={`${label}: ${value}`} style={styles.tile}>
@@ -129,10 +129,10 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
       <ConflictBanner />
 
       <View style={[styles.tiles, { gap: t.space.sm }]}>
-        <Tile label="Open" value={counts.open} />
-        <Tile label="Due this week" value={counts.dueThisWeek} />
-        <Tile label="Overdue" value={counts.overdue} warn />
-        <Tile label="Done this week" value={counts.doneThisWeek} />
+        <StatTile label="Open" value={counts.open} />
+        <StatTile label="Due this week" value={counts.dueThisWeek} />
+        <StatTile label="Overdue" value={counts.overdue} warn />
+        <StatTile label="Done this week" value={counts.doneThisWeek} />
       </View>
 
       <View style={{ gap: t.space.sm }}>

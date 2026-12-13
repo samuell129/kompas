@@ -137,6 +137,7 @@ function ThemedStack() {
                 <Stack.Screen name="goal/[id]" options={{ title: 'Goal' }} />
                 <Stack.Screen name="review/[period]" options={{ title: 'Review' }} />
                 <Stack.Screen name="journal" options={{ title: 'Journal' }} />
+                <Stack.Screen name="personal" options={{ title: 'Personal' }} />
                 <Stack.Screen name="event/new" options={{ title: 'New event' }} />
                 <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
               </Stack>
