@@ -16,7 +16,8 @@ export default function ProjectsRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Projects' }} />
+      {/* The page draws its own large title (owner's mockup); the bar keeps only Back. */}
+      <Stack.Screen options={{ title: 'Projects', headerTitle: '' }} />
       <ProjectsScreen
         initialArea={area}
         onOpenProject={(id) => router.push(`/project/${id}` as Href)}

@@ -20,16 +20,14 @@ async function setup(prepare?: (store: ReturnType<typeof createMemoryStore>) => 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 9, 0) })); // Tuesday
 afterEach(() => jest.useRealTimers());
 
-test('the Week grid ticks a past day and refuses a future one', async () => {
+test('the Last 7 days grid ticks a past day and shows no future one', async () => {
   const { days } = await setup();
+  expect(screen.getByText('Last 7 days')).toBeTruthy();
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Bible, Monday 7 December' }));
   await waitFor(async () => expect((await days.get('2026-12-07'))?.fields).toEqual({ 'habit-bible': true }));
-
-  const future = screen.getByRole('checkbox', { name: 'Bible, Wednesday 9 December' });
-  expect(future.props.accessibilityState).toMatchObject({ disabled: true });
-  await fireEvent.press(future);
-  await jest.advanceTimersByTimeAsync(20);
-  expect(await days.get('2026-12-09')).toBeNull();
+  expect(screen.getByRole('checkbox', { name: 'Bible, Wednesday 2 December' })).toBeTruthy();
+  expect(screen.queryByRole('checkbox', { name: 'Bible, Wednesday 9 December' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Next week' }).props.accessibilityState).toMatchObject({ disabled: true });
 });
 
 test("a retired habit's past tick shows in the Week grid", async () => {
@@ -62,12 +60,12 @@ test('‹ moves the week back a week', async () => {
   expect(screen.getByRole('checkbox', { name: 'Bible, Monday 30 November' })).toBeTruthy();
 });
 
-test('left open overnight Sunday → Monday, the Week card moves to the new week', async () => {
+test('left open overnight Sunday → Monday, the Last 7 days card moves on a day', async () => {
   jest.setSystemTime(new Date(2026, 11, 13, 23, 59, 30)); // Sunday
   await setup();
   expect(screen.getByRole('checkbox', { name: 'Bible, Sunday 13 December' })).toBeTruthy();
   await jest.advanceTimersByTimeAsync(60_000);
   await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Bible, Monday 14 December' })).toBeTruthy());
-  expect(screen.getByText('This week')).toBeTruthy();
+  expect(screen.getByText('Last 7 days')).toBeTruthy();
   expect(screen.getByText('December 2026')).toBeTruthy();
 });

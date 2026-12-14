@@ -32,11 +32,14 @@ export function TodayScreen({
   onGo,
   onOpenTask = () => undefined,
   onOpenEvent,
+  onNav,
 }: {
   dateKey: string;
   onGo: (key: string) => void;
   onOpenTask?: (id: string) => void;
   onOpenEvent?: (calendarId: string, id: string) => void;
+  /** Home and Personal journal beside the day buttons (owner's mockup). */
+  onNav?: (href: '/' | '/journal') => void;
 }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
@@ -50,18 +53,27 @@ export function TodayScreen({
 
   const sub = [longDate(dateKey, todayKey), isToday && 'today', !dayStarted(fields) && 'not started yet'].filter(Boolean).join(' · ');
 
-  const habitsCard = <HabitsCard key="habits" {...d} habits={habits} isToday={isToday} />;
-  const verse = <VerseCard key="verse" {...d} />;
-  const agenda = <AgendaCard key="agenda" dateKey={dateKey} onOpenTask={onOpenTask} onOpenEvent={onOpenEvent} />;
-  const workout = byId('workout') ? <WorkoutCard key="workout" {...d} habit={byId('workout')} /> : null;
-  const others = activeHabits(habits)
-    .filter((h) => !OWN_CARDS.has(h.id))
-    .map((h) => <HabitCard key={h.id} {...d} habit={h} />);
-  const vitaminsCard = byId('vitamins') ? <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} /> : null;
-  const journal = byId('journal') ? <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} /> : null;
-
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const gap = { gap: t.space.md };
+
+  const habitsCard = <HabitsCard key="habits" {...d} habits={habits} isToday={isToday} fill={wide} />;
+  const verse = <VerseCard key="verse" {...d} />;
+  const agenda = (
+    <AgendaCard key="agenda" dateKey={dateKey} title={isToday ? 'Today' : 'Agenda'} onOpenTask={onOpenTask} onOpenEvent={onOpenEvent} />
+  );
+  const workout = byId('workout') ? <WorkoutCard key="workout" {...d} habit={byId('workout')} fill={wide} /> : null;
+  const others = activeHabits(habits)
+    .filter((h) => !OWN_CARDS.has(h.id))
+    .map((h) => <HabitCard key={h.id} {...d} habit={h} fill={wide} />);
+  const vitaminsCard = byId('vitamins') ? (
+    <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} fill={wide} />
+  ) : null;
+  const journal = byId('journal') ? (
+    <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} columns={width >= 1100 ? 3 : wide ? 2 : 1} />
+  ) : null;
+  // The habit cards three to a row on a wide window, each row as tall as its tallest card.
+  const habitCards = [workout, ...others, vitaminsCard].filter(Boolean);
+  const perRow = width >= 1100 ? 3 : 2;
 
   return (
     <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
@@ -76,6 +88,12 @@ export function TodayScreen({
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
           <ArrowButton dir="right" label="Next day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, 1))} />
+          {onNav && (
+            <>
+              <Button label="Home" variant="secondary" onPress={() => onNav('/')} />
+              <Button label="Personal journal" variant="secondary" onPress={() => onNav('/journal')} />
+            </>
+          )}
         </View>
       </View>
 
@@ -84,16 +102,18 @@ export function TodayScreen({
         {wide ? (
           <>
             <View style={[styles.columns, gap]}>
-              <View style={[styles.column, gap]}>
-                {habitsCard}
-                {workout}
-                {vitaminsCard}
-              </View>
-              <View style={[styles.column, gap]}>
+              <View style={styles.column}>{habitsCard}</View>
+              <View style={[styles.column, { flex: 2 }, gap]}>
                 {verse}
                 {agenda}
-                {others}
               </View>
+            </View>
+            <View style={styles.grid}>
+              {habitCards.map((c, i) => (
+                <View key={i} style={[styles.cell, { width: `${100 / perRow}%` }]}>
+                  {c}
+                </View>
+              ))}
             </View>
             {journal}
           </>
@@ -114,11 +134,13 @@ export function TodayScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1100, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' },
   titles: { flexShrink: 1, gap: 2 },
   sub: { fontSize: 15, fontWeight: '600' },
-  nav: { flexDirection: 'row', alignItems: 'center' },
-  columns: { flexDirection: 'row', alignItems: 'flex-start' },
+  nav: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  columns: { flexDirection: 'row', alignItems: 'stretch' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -8 },
+  cell: { padding: 8 },
   column: { flex: 1, minWidth: 0 },
 });

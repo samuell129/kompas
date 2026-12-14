@@ -2,17 +2,18 @@
 // project with its progress ring, the next 3 tasks and Add task.
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
-import { AREAS } from '../settings/sharedSettings';
+import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
 import { useNewTask } from '../tasks/NewTask';
-import { AreaPicture, whenLabel } from '../tasks/TaskRow';
+import { whenLabel } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { isOverdue, type Task } from '../tasks/task';
 import { Card } from '../ui/Card';
 import { ConflictBanner } from '../ui/ConflictBanner';
-import { Button, Chip, Segmented, TextField } from '../ui/controls';
+import { Button, Chip, TextField, withAlpha } from '../ui/controls';
+import { FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
 import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
@@ -39,11 +40,14 @@ type Nav = { onOpenProject: (id: string) => void; onOpenTask: (id: string) => vo
 export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) {
   const t = useTheme();
   const now = useNow(60_000);
+  const { width } = useWindowDimensions();
   const projects = useProjects();
   const tasks = useTasks();
   const [area, setArea] = useAreaParam(initialArea);
   const [status, setStatus] = useState<StatusFilter>('active');
   const [adding, setAdding] = useState(false);
+  // Cards side by side on wide windows (owner's mockup: three across).
+  const columns = width >= 1200 ? 3 : width >= 760 ? 2 : 1;
 
   // Header: open projects (active or on hold) and their open tasks.
   const live = new Set(projects.filter((p) => p.status !== 'done').map((p) => p.id));
@@ -60,10 +64,16 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <Text style={[styles.sub, { color: t.onWall2, flexShrink: 1 }]}>
-          {`${active} active · ${plural(openTasks.length, 'open task')} · ${overdue} overdue`}
-        </Text>
-        {!adding && <Button label="New project" onPress={() => setAdding(true)} />}
+        <View style={{ flexShrink: 1, gap: 2 }}>
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+            Projects
+          </Text>
+          <Text style={[styles.sub, { color: t.onWall2 }]}>
+            {`${active} active · ${plural(openTasks.length, 'open task')} · `}
+            <Text style={overdue > 0 ? { color: t.danger } : undefined}>{`${overdue} overdue`}</Text>
+          </Text>
+        </View>
+        {!adding && <LinkButton label="New project" onPress={() => setAdding(true)} />}
       </View>
 
       <ConflictBanner />
@@ -79,21 +89,44 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
         />
       )}
 
-      <View style={{ gap: t.space.sm }}>
-        <View style={styles.chips}>
-          <Chip label="All" selected={!area} onPress={() => setArea(undefined)} />
-          {AREAS.map((a) => (
-            <Chip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
+      <View style={styles.chips}>
+        <FilterChip label="All areas" selected={!area} onPress={() => setArea(undefined)} />
+        {AREAS.map((a) => (
+          <FilterChip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
+        ))}
+        <View style={[styles.divider, { backgroundColor: t.line }]} />
+        <View accessibilityRole="radiogroup" accessibilityLabel="Show" style={styles.chips}>
+          {STATUS_FILTERS.map((f) => (
+            <FilterChip key={f.value} role="radio" label={f.label} selected={status === f.value} onPress={() => setStatus(f.value)} />
           ))}
         </View>
-        <Segmented size="small" accessibilityLabel="Show" options={STATUS_FILTERS} value={status} onChange={setStatus} />
       </View>
 
       {shown.length === 0 && <Text style={[t.type.body, { color: t.onWall2 }]}>No projects here yet</Text>}
-      {shown.map((p) => (
-        <ProjectCard key={p.id} project={p} tasks={tasks} now={now} onOpenProject={onOpenProject} onOpenTask={onOpenTask} />
-      ))}
+      <View style={styles.grid}>
+        {shown.map((p) => (
+          <View key={p.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+            <ProjectCard project={p} tasks={tasks} now={now} onOpenProject={onOpenProject} onOpenTask={onOpenTask} />
+          </View>
+        ))}
+      </View>
     </ScrollView>
+  );
+}
+
+/** A text-only action in the link colour (New project, Add task). */
+function LinkButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [pressed && { opacity: 0.6 }, hovered && { opacity: 0.8 }]}
+    >
+      <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -148,6 +181,25 @@ function NewProject({ today, onCancel, onCreated }: { today: string; onCancel: (
   );
 }
 
+function Pill({ label, color }: { label: string; color: string }) {
+  const t = useTheme();
+  return (
+    <View style={[styles.pill, { backgroundColor: withAlpha(color, t.dark ? 0.26 : 0.18) }]}>
+      <Text style={{ color: t.dark ? lighten(color) : color, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+    </View>
+  );
+}
+
+/** Pill text on the dark theme: the colour mixed toward white, so it reads on its own tint. */
+const lighten = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round(c + (255 - c) * 0.45);
+  return `rgb(${mix((n >> 16) & 255)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+};
+
+const GREY = '#8e8e93';
+const ORANGE = '#FF9500';
+
 function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { project: Project; tasks: Task[]; now: Date } & Nav) {
   const t = useTheme();
   const newTask = useNewTask();
@@ -156,62 +208,75 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
   const overdue = mine.filter((x) => isOverdue(x, now)).length;
   const next = nextUp(p, tasks, now);
   const late = p.status !== 'done' && !!p.due && p.due < dayKey(now);
+  const areaColor = calendarAreaColor(p.area) ?? t.fill;
+  const areaName = AREAS.find((a) => a.id === p.area)?.name;
 
   return (
-    <GlassCard>
-      <View style={{ gap: t.space.sm }}>
-        <View style={[styles.top, { gap: t.space.md }]}>
-          <ProgressRing percent={progress.percent} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${p.name}`}
-            onPress={() => onOpenProject(p.id)}
-            style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
-          >
-            <Text numberOfLines={2} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-              {p.name}
-            </Text>
-            <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-              {STATUS_LABELS[p.status]}
-              {p.due ? <Text style={late ? { color: t.danger } : undefined}>{` · Due ${whenLabel(p.due, now)}`}</Text> : null}
-              {overdue > 0 ? <Text style={{ color: t.danger }}>{` · ${overdue} overdue`}</Text> : null}
-              {` · ${plural(progress.total, 'task')}`}
-            </Text>
-          </Pressable>
-          <AreaPicture area={p.area} size={22} />
-        </View>
+    <GlassCard style={styles.card}>
+      <View style={styles.top}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${p.name}`}
+          onPress={() => onOpenProject(p.id)}
+          style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
+        >
+          <Text numberOfLines={2} style={[styles.name, { color: t.ink }]}>
+            {p.name}
+          </Text>
+          <View style={styles.pills}>
+            {areaName && <Pill label={areaName} color={areaColor} />}
+            {p.status !== 'active' && <Pill label={STATUS_LABELS[p.status]} color={GREY} />}
+            {p.due && <Pill label={`Due ${whenLabel(p.due, now)}`} color={late ? t.danger : GREY} />}
+            {overdue > 0 && <Pill label={`${overdue} overdue`} color={t.danger} />}
+          </View>
+        </Pressable>
+        <ProgressRing percent={progress.percent} size={64} stroke={7} color={areaColor} />
+      </View>
 
-        {next.length > 0 && (
-          <View style={{ gap: 2 }}>
-            <Text style={[t.type.small, { color: t.mute, fontWeight: '600' }]}>Next up</Text>
-            {next.map((x) => (
+      <View style={{ flex: 1 }}>
+        <Text style={[t.type.small, { color: t.mute, fontWeight: '600', paddingBottom: 8 }]}>Next up</Text>
+        {next.length === 0 ? (
+          <Text style={[t.type.body, { color: t.mute, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }]}>
+            {progress.total > 0 ? 'All tasks done.' : 'No tasks yet.'}
+          </Text>
+        ) : (
+          next.map((x) => {
+            const late = isOverdue(x, now);
+            return (
               <Pressable
                 key={x.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${x.title}`}
                 onPress={() => onOpenTask(x.id)}
-                style={({ pressed }) => [styles.next, pressed && { opacity: 0.6 }]}
+                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                  styles.next,
+                  { borderTopColor: t.line },
+                  hovered && { backgroundColor: t.glass2 },
+                  pressed && { opacity: 0.6 },
+                ]}
               >
-                <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>
+                <View style={[styles.circle, { borderColor: late ? t.danger : t.fill }]} />
+                <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
+                  {x.priority === 'high' ? <Text style={{ color: ORANGE, fontWeight: '800' }}>{'! '}</Text> : null}
                   {x.title}
                 </Text>
                 {x.due ? (
-                  <Text style={[t.type.small, { color: isOverdue(x, now) ? t.danger : t.mute }]}>{whenLabel(x.due, now)}</Text>
+                  <Text style={{ color: late ? t.danger : t.mute, fontSize: 12, fontWeight: '600' }}>{`Due ${whenLabel(x.due, now)}`}</Text>
                 ) : null}
               </Pressable>
-            ))}
-          </View>
+            );
+          })
         )}
+      </View>
 
+      <View style={styles.foot}>
+        <Text style={[t.type.small, { color: t.mute }]}>{`${progress.done}/${progress.total} tasks`}</Text>
         {p.status !== 'done' && (
-          <View style={styles.chips}>
-            <Button
-              label="Add task"
-              variant="secondary"
-              accessibilityLabel={`Add task to ${p.name}`}
-              onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)}
-            />
-          </View>
+          <LinkButton
+            label="Add task"
+            accessibilityLabel={`Add task to ${p.name}`}
+            onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)}
+          />
         )}
       </View>
     </GlassCard>
@@ -219,11 +284,20 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 900, width: '100%', alignSelf: 'center' },
-  sub: { fontSize: 15, fontWeight: '600' },
-  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  top: { flexDirection: 'row', alignItems: 'center' },
-  main: { flex: 1, gap: 2, minWidth: 0 },
-  next: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 36 },
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  sub: { fontSize: 15, fontWeight: '500' },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  divider: { width: StyleSheet.hairlineWidth * 2, height: 24, marginHorizontal: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 },
+  cell: { padding: 7 },
+  card: { flex: 1, gap: 14, minHeight: 230 },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  main: { flex: 1, gap: 8, minWidth: 0 },
+  name: { fontSize: 20, fontWeight: '700' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pill: { borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 },
+  next: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderTopWidth: StyleSheet.hairlineWidth, borderRadius: 6 },
+  circle: { width: 20, height: 20, borderRadius: 10, borderWidth: 2 },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
 });

@@ -5,13 +5,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { useFocusEffect } from 'expo-router';
 import { onShortcut } from '../ui/shortcuts';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
+import { addDays, dayKey, isoWeek, monthGrid, parseKey, weekDays } from '../days/dates';
 import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
 import { ArrowButton } from '../ui/ArrowButton';
-import { Button, Chip, Segmented } from '../ui/controls';
+import { Button, Segmented } from '../ui/controls';
+import { CheckCircle, FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
@@ -19,9 +20,9 @@ import { useTheme } from '../ui/useTheme';
 import { DayPanel } from './DayPanel';
 import { eventDays } from './event';
 import { monthsCovering, useCalendarList, useMonthEvents, type EventsStatus } from './EventsProvider';
-import { dayItems, type DayFilter, type DayItem } from './layout';
+import { NOT_WORK, areaMatches, dayItems, type DayFilter, type DayItem } from './layout';
 import { MonthView } from './MonthView';
-import { WeekView, weekLabel } from './WeekView';
+import { WeekView, weekRange } from './WeekView';
 
 export interface CalendarNav {
   onOpenTask: (id: string) => void;
@@ -67,7 +68,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const [view, setView] = useState<View_>('month');
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
-  const [area, setArea] = useAreaParam(initialArea, CALENDAR_AREAS);
+  const [area, setArea] = useAreaParam(initialArea, [...CALENDAR_AREAS, { id: NOT_WORK }]);
   const [showTasks, setShowTasks] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const settings = useSharedSettings();
@@ -86,6 +87,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
 
   const areaOf = useMemo(() => (id: string) => areaOfCalendar(settings, id), [settings]);
   const areaNameOf = (id: string) => CALENDAR_AREAS.find((a) => a.id === areaOf(id))?.name;
+  const areaColorOf = (id: string) => calendarAreaColor(areaOf(id));
   // A calendar with an area shows its events in the area's colour (owner, 2026-12-14); others keep their own.
   const all = useMemo(
     () =>
@@ -95,8 +97,8 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       }),
     [loaded, areaOf],
   );
-  const filter: DayFilter = { area, tasks: showTasks, events: showEvents, areaOf };
-  const events = showEvents ? all.filter((e) => !area || areaOf(e.calendarId) === area) : [];
+  const filter: DayFilter = { area, tasks: showTasks, events: showEvents, areaOf, done: true };
+  const events = showEvents ? all.filter((e) => areaMatches(area, areaOf(e.calendarId))) : [];
   const month = anchor.slice(0, 7);
   const inRange = (e: (typeof all)[number]) =>
     view === 'month' ? eventDays(e).some((d) => d.startsWith(month)) : eventDays(e).some((d) => d >= first && d <= last);
@@ -142,16 +144,22 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
     ...shownCalendars.filter((c) => !areaOf(c.id)),
   ];
   const note = statusNote(status, loadedAt);
+  const taskCount = view === 'week' ? rows[0].days.reduce((n, d) => n + itemsOf(d).filter((i) => i.kind === 'task').length, 0) : 0;
+  const subtitle =
+    view === 'month'
+      ? `${count === 1 ? '1 event' : `${count} events`} this month`
+      : `${weekRange(rows[0].days)} · ${count === 1 ? '1 event' : `${count} events`} · ${taskCount === 1 ? '1 task' : `${taskCount} tasks`}`;
 
   const grid = (
-    <GlassCard style={{ gap: t.space.sm, flex: wide ? 2 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
+    <GlassCard style={{ gap: t.space.sm, flex: wide ? 1 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
       {view === 'month' ? (
         <MonthView
           rows={rows}
-          month={view === 'month' ? month : ''}
+          month={month}
           today={today}
           selected={selected}
           wide={wide}
+          now={now}
           events={events}
           itemsOf={itemsOf}
           onPressDay={setSelected}
@@ -171,19 +179,6 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           onReveal={(y) => scroll.current?.scrollTo({ y: gridY.current + y, animated: true })}
         />
       )}
-      <View style={styles.legend}>
-        {legend.map((c) => (
-          <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: c.color }]} />
-            <Text style={[t.type.small, { color: t.mute }]}>{c.name}</Text>
-          </View>
-        ))}
-        {/* The small grey dot by a day's number. */}
-        <View testID="legend-day-note" style={styles.legendItem}>
-          <View style={[styles.noteDot, { backgroundColor: t.mute }]} />
-          <Text style={[t.type.small, { color: t.mute }]}>Day note</Text>
-        </View>
-      </View>
     </GlassCard>
   );
   const dayPanel = (
@@ -195,35 +190,37 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       onAddTask={addTask}
       onNewEvent={onNewEvent}
       areaName={areaNameOf}
+      areaColor={areaColorOf}
     />
   );
-  // PC: the day panel is exactly as tall as the month or week card beside it and scrolls inside, so
-  // neither card leaves empty space under it (owner, 2026-12-14).
-  const panel = wide ? (
-    <View style={{ flex: 1 }}>
-      <ScrollView style={StyleSheet.absoluteFill} showsVerticalScrollIndicator={false}>
-        {dayPanel}
-      </ScrollView>
+  // PC: the day panel sits beside the month, as tall as its content (owner's mockup); the week fills the width.
+  const legendRow = (
+    <View style={styles.legend}>
+      {legend.map((c) => (
+        <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
+          <View style={[styles.swatch, { backgroundColor: c.color }]} />
+          <Text style={[t.type.small, { color: t.onWall2 }]}>{c.name}</Text>
+        </View>
+      ))}
     </View>
-  ) : (
-    dayPanel
   );
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall }]}>
-            {view === 'month' ? monthLabel(`${month}-01`) : weekLabel(rows[0].days)}
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+            {view === 'month' ? monthLabel(`${month}-01`) : `Week ${isoWeek(parseKey(rows[0].days[0]))}`}
           </Text>
-          <Text style={[t.type.small, { color: t.onWall2 }]}>{count === 1 ? '1 event' : `${count} events`}</Text>
+          <Text style={[styles.subtitle, { color: t.onWall2 }]}>{subtitle}</Text>
         </View>
-        <View style={[styles.buttons, { gap: t.space.xs }]}>
+        <View style={[styles.buttons, { gap: t.space.sm }]}>
           <ArrowButton dir="left" label="Previous" size={36} onPress={() => step(-1)} />
           <Button label="Today" variant="secondary" onPress={goToday} />
           <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />
           <Segmented
             size="small"
+            tone="plain"
             accessibilityLabel="View"
             options={[
               { value: 'month', label: 'Month' },
@@ -232,55 +229,66 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
             value={view}
             onChange={setView}
           />
-          <Button label="New task" onPress={() => addTask(selected)} />
+          <Button label="New task" icon={<CheckCircle color="#ffffff" />} onPress={() => addTask(selected)} />
         </View>
       </View>
 
       {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
 
-      <View style={styles.chips}>
-        {/* Areas pick one (or none); Tasks and Events are on/off, so they sit apart, after a divider. */}
-        {CALENDAR_AREAS.map((a) => (
-          <Chip
-            key={a.id}
-            label={a.name}
-            accessibilityLabel={`Only ${a.name}`}
-            selected={area === a.id}
-            onPress={() => setArea(area === a.id ? undefined : a.id)}
-          />
-        ))}
-        <View style={[styles.divider, { backgroundColor: t.line }]} />
-        <Chip label="Tasks" selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
-        <Chip label="Events" selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
+      <View style={styles.filterRow}>
+        <View style={styles.chips}>
+          {/* Areas pick one view; Tasks and Events are on/off, so they sit apart, after a divider. */}
+          {AREA_FILTERS.map((a) => (
+            <FilterChip
+              key={a.id ?? 'all'}
+              label={a.name}
+              accessibilityLabel={a.id ? `Only ${a.name}` : a.name}
+              selected={area === a.id}
+              onPress={() => setArea(a.id && area === a.id ? undefined : a.id)}
+            />
+          ))}
+          <View style={[styles.divider, { backgroundColor: t.line }]} />
+          <FilterChip label="Tasks" toggle selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
+          <FilterChip label="Events" toggle selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
+        </View>
+        {legendRow}
       </View>
 
-      {wide ? (
+      {wide && view === 'month' ? (
         <View style={[styles.split, { gap: t.space.md }]}>
           {grid}
-          {panel}
+          <View style={styles.panel}>{dayPanel}</View>
         </View>
       ) : (
         <>
           {grid}
-          {view === 'month' && panel}
+          {view === 'month' && dayPanel}
         </>
       )}
     </ScrollView>
   );
 }
 
+/** The area filters (owner: All areas, All but Work, then each calendar area; no Church or Health). */
+const AREA_FILTERS: { id: string | undefined; name: string }[] = [
+  { id: undefined, name: 'All areas' },
+  { id: NOT_WORK, name: 'All but Work' },
+  ...CALENDAR_AREAS.map((a) => ({ id: a.id, name: a.name })),
+];
+
 const styles = StyleSheet.create({
   // maxWidth: on very wide windows the calendar stays compact and centred.
   content: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 1600, alignSelf: 'center' },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap' },
+  subtitle: { fontSize: 15, fontWeight: '500', marginTop: 2 },
   // maxWidth lets the buttons wrap inside the row on a phone instead of running off the screen.
   buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  filterRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', flexShrink: 1, maxWidth: '100%' },
   divider: { width: StyleSheet.hairlineWidth * 2, height: 24, marginHorizontal: 6 },
-  // Stretch: the day panel takes the month or week card's height.
-  split: { flexDirection: 'row', alignItems: 'stretch' },
+  split: { flexDirection: 'row', alignItems: 'flex-start' },
+  panel: { width: 320 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  noteDot: { width: 5, height: 5, borderRadius: 3, marginHorizontal: 2 },
-  swatch: { width: 10, height: 10, borderRadius: 5 },
+  swatch: { width: 7, height: 7, borderRadius: 4 },
 });

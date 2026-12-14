@@ -5,12 +5,17 @@ import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { isoWeek, parseKey } from '../days/dates';
 import { useTheme } from '../ui/useTheme';
-import { DayTimeline, HOUR_H, LABEL_W, timelineRange } from './DayTimeline';
+import { withAlpha } from '../ui/controls';
+import { DayTimeline, timelineRange } from './DayTimeline';
+import { STRIP, tintFill } from './tint';
 import type { CalEvent } from './event';
 import { holidayOn } from './holidays';
 import { isBarEvent, weekBars, type DayItem } from './layout';
 
-const LANE_H = 18;
+const LANE_H = 24;
+/** The week's hour height and label column (taller than a day's timeline, owner's mockup). */
+const W_HOUR = 64;
+const W_LABEL = 56;
 const short = (day: string, withMonth: boolean, withYear: boolean) =>
   parseKey(day).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -18,6 +23,9 @@ const short = (day: string, withMonth: boolean, withYear: boolean) =>
     year: withYear ? 'numeric' : undefined,
   });
 const weekday = (day: string) => parseKey(day).toLocaleDateString('en-GB', { weekday: 'short' });
+
+/** "14 Dec – 20 Dec" (the week's subtitle). */
+export const weekRange = (days: string[]) => `${short(days[0], true, false)} – ${short(days[6], true, false)}`;
 
 /** "Week 50 · 7–13 Dec 2026"; across months "Week 49 · 30 Nov – 6 Dec 2026"; across years with both years. */
 export function weekLabel(days: string[]): string {
@@ -126,55 +134,73 @@ export function WeekView({
   const range = { from: Math.min(...ranges.map((r) => r.from)), to: Math.max(...ranges.map((r) => r.to)) };
 
   return (
-    <View style={{ gap: 4 }}>
-      <View style={[styles.row, { paddingLeft: LABEL_W }]}>
-        {days.map((d) => (
-          <Pressable key={d} accessibilityRole="button" accessibilityLabel={d} onPress={() => onPressDay(d)} style={styles.colHead}>
-            <Text style={{ color: t.mute, fontSize: 11 }}>{weekday(d)}</Text>
-            <View style={[styles.num, d === today && { backgroundColor: t.fill }]}>
-              <Text style={{ color: d === today ? '#ffffff' : holidayOn(d) ? t.danger : t.ink, fontWeight: '600' }}>
+    <View style={{ gap: 6 }}>
+      <View style={[styles.row, { paddingLeft: W_LABEL }]}>
+        {days.map((d) => {
+          const isToday = d === today;
+          return (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              accessibilityLabel={d}
+              onPress={() => onPressDay(d)}
+              style={[styles.colHead, isToday && { borderColor: t.fill, backgroundColor: withAlpha(t.fill, t.dark ? 0.16 : 0.14) }]}
+            >
+              <Text style={{ color: t.mute, fontSize: 11, fontWeight: '700' }}>{weekday(d).toUpperCase()}</Text>
+              <Text style={{ color: isToday || holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '500' }}>
                 {Number(d.slice(8))}
               </Text>
-            </View>
-          </Pressable>
-        ))}
+            </Pressable>
+          );
+        })}
       </View>
-      <View testID="all-day-row" style={{ marginLeft: LABEL_W, height: Math.max(lanes, 1) * LANE_H, position: 'relative' }}>
-        {bars.map((b) => (
-          <Pressable
-            key={`${b.event.calendarId}/${b.event.id}`}
-            testID={`bar-${b.event.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={b.event.title}
-            onPress={() =>
-              onOpen({ kind: 'event', id: b.event.id, title: b.event.title, time: null, calendarId: b.event.calendarId, event: b.event })
-            }
-            style={[
-              styles.bar,
-              {
-                top: b.lane * LANE_H,
-                left: `${(b.col / 7) * 100}%`,
-                width: `${(b.span / 7) * 100}%`,
-                backgroundColor: b.event.color ?? t.fill,
-              },
-            ]}
-          >
-            <Text numberOfLines={1} style={styles.barText}>
-              {b.event.title}
-            </Text>
-          </Pressable>
-        ))}
+      <View style={styles.row}>
+        <Text style={[styles.allDayLabel, { color: t.mute }]}>All day</Text>
+        <View testID="all-day-row" style={{ flex: 1, height: Math.max(lanes, 1) * LANE_H, position: 'relative' }}>
+          {bars.map((b) => {
+            const c = b.event.color ?? t.fill;
+            return (
+              <View
+                key={`${b.event.calendarId}/${b.event.id}`}
+                pointerEvents="box-none"
+                style={[styles.barWrap, { top: b.lane * LANE_H, left: `${(b.col / 7) * 100}%`, width: `${(b.span / 7) * 100}%` }]}
+              >
+                <Pressable
+                  testID={`bar-${b.event.id}`}
+                  accessibilityRole="button"
+                  accessibilityLabel={b.event.title}
+                  onPress={() =>
+                    onOpen({
+                      kind: 'event',
+                      id: b.event.id,
+                      title: b.event.title,
+                      time: null,
+                      calendarId: b.event.calendarId,
+                      event: b.event,
+                    })
+                  }
+                  style={[styles.bar, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
+                >
+                  <Text numberOfLines={1} style={[styles.barText, { color: t.ink }]}>
+                    {b.event.title}
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
       </View>
+      <View style={[styles.rule, { backgroundColor: t.line }]} />
       <View testID="week-grid" style={styles.row}>
-        <View style={{ width: LABEL_W, height: (range.to - range.from) * HOUR_H + 8 }}>
+        <View style={{ width: W_LABEL, height: (range.to - range.from) * W_HOUR + 8 }}>
           {Array.from({ length: range.to - range.from + 1 }, (_, k) => (
-            <Text key={k} style={[styles.hour, { top: k * HOUR_H - 7, color: t.mute }]}>
+            <Text key={k} style={[styles.hour, { top: k * W_HOUR - 7, color: t.mute }]}>
               {`${String(range.from + k).padStart(2, '0')}:00`}
             </Text>
           ))}
         </View>
         {columns.map((c) => (
-          <View key={c.day} testID={`week-col-${c.day}`} style={[styles.col, { borderColor: t.line }]}>
+          <View key={c.day} testID={`week-col-${c.day}`} style={styles.col}>
             <DayTimeline
               day={c.day}
               items={c.items}
@@ -182,6 +208,8 @@ export function WeekView({
               onOpen={onOpen}
               range={range}
               labels={false}
+              hourHeight={W_HOUR}
+              highlight={c.day === today}
               testID={`week-timeline-${c.day}`}
             />
           </View>
@@ -198,10 +226,24 @@ const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 10, gap: 4 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  colHead: { flex: 1, alignItems: 'center', gap: 2 },
+  colHead: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    marginHorizontal: 2,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
   num: { minWidth: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  bar: { position: 'absolute', height: LANE_H - 3, borderRadius: 4, paddingHorizontal: 4, justifyContent: 'center' },
-  barText: { color: '#ffffff', fontSize: 11, fontWeight: '600' },
+  barWrap: { position: 'absolute', height: LANE_H - 4, paddingHorizontal: 3 },
+  bar: { flex: 1, borderRadius: 5, borderLeftWidth: STRIP, paddingHorizontal: 6, justifyContent: 'center' },
+  barText: { fontSize: 11, fontWeight: '600' },
+  allDayLabel: { width: W_LABEL, fontSize: 11, fontWeight: '600', paddingTop: 3 },
+  rule: { height: StyleSheet.hairlineWidth, marginLeft: W_LABEL },
   hour: { position: 'absolute', fontSize: 11 },
-  col: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth },
+  col: { flex: 1 },
 });

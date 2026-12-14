@@ -18,10 +18,12 @@ export default function DayRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Day' }} />
+      {/* The page draws its own large title; the bar keeps only Back. */}
+      <Stack.Screen options={{ title: 'Day', headerTitle: '' }} />
       <TodayScreen
         dateKey={key}
         onGo={(next) => router.setParams({ date: next })}
+        onNav={(href) => router.push(href)}
         onOpenTask={(id) => router.push(`/task/${id}` as Href)}
         onOpenEvent={(cal, id) => router.push(`/event/${encodeURIComponent(cal)}/${encodeURIComponent(id)}` as Href)}
       />

@@ -1,5 +1,5 @@
 import type { CalEvent } from '../../src/calendar/event';
-import { dayItems, hourRange, isBarEvent, overlapColumns, weekBars } from '../../src/calendar/layout';
+import { NOT_WORK, dayItems, durationLabel, hourRange, isBarEvent, overlapColumns, weekBars } from '../../src/calendar/layout';
 import type { IndexEntry } from '../../src/data/fileIndex';
 import { weekDays } from '../../src/days/dates';
 import { toTask, type Task } from '../../src/tasks/task';
@@ -58,6 +58,28 @@ test('filters: Work shows Work calendars and Work tasks only; Tasks off hides ta
   expect(dayItems('2026-12-10', events, tasks, { ...all, area: 'work' }).map((i) => i.id)).toEqual(['job', 'office']);
   expect(dayItems('2026-12-10', events, tasks, { ...all, tasks: false }).map((i) => i.id)).toEqual(['mine', 'job']);
   expect(dayItems('2026-12-10', events, tasks, { ...all, events: false }).map((i) => i.id)).toEqual(['home', 'office']);
+});
+
+test('All but Work: everything except Work calendars and Work tasks', () => {
+  const events = [ev('mine', '2026-12-10', '2026-12-10'), ev('job', '2026-12-10', '2026-12-10', 'W')];
+  const tasks = [
+    task({ id: 'home', planned: '2026-12-10', area: 'personal' }),
+    task({ id: 'office', planned: '2026-12-10', area: 'work' }),
+  ];
+  expect(dayItems('2026-12-10', events, tasks, { ...all, area: NOT_WORK }).map((i) => i.id)).toEqual(['mine', 'home']);
+});
+
+test('done: with the done option, finished dated tasks are drawn too', () => {
+  const tasks = [task({ id: 'open', planned: '2026-12-10' }), task({ id: 'fin', planned: '2026-12-10', status: 'done' })];
+  expect(dayItems('2026-12-10', [], tasks, all).map((i) => i.id)).toEqual(['open']);
+  expect(dayItems('2026-12-10', [], tasks, { ...all, done: true }).map((i) => i.id)).toEqual(['open', 'fin']);
+});
+
+test('durationLabel: minutes under an hour, hours with a decimal comma above', () => {
+  expect(durationLabel('17:00', '17:20')).toBe('20 min');
+  expect(durationLabel('11:00', '12:00')).toBe('1 h');
+  expect(durationLabel('17:00', '18:30')).toBe('1,5 h');
+  expect(durationLabel('17:00', undefined)).toBe('');
 });
 
 test('a 3-day event is one bar of span 3; two overlapping bars take two lanes; a timed one-day event is no bar', () => {

@@ -70,18 +70,20 @@ async function openWeek() {
       <CalendarScreen {...nav} />
     </EventsProvider>,
   );
-  await waitFor(() => expect(screen.getByText('3 events')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('3 events this month')).toBeTruthy());
   await fireEvent.press(screen.getByRole('radio', { name: 'Week' }));
 }
 
-test('week header: "Week 50 · 7–13 Dec 2026", Previous/Next move one week', async () => {
+test('week header: "Week 50" over "7 Dec – 13 Dec · N events · N tasks", Previous/Next move one week', async () => {
   await openWeek();
-  expect(screen.getByText('Week 50 · 7–13 Dec 2026')).toBeTruthy();
+  expect(screen.getByText('Week 50')).toBeTruthy();
+  expect(screen.getByText(/^7 Dec – 13 Dec · \d+ events? · \d+ tasks?$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-  expect(await screen.findByText('Week 51 · 14–20 Dec 2026')).toBeTruthy();
+  expect(await screen.findByText('Week 51')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
-  expect(await screen.findByText('Week 49 · 30 Nov – 6 Dec 2026')).toBeTruthy();
+  expect(await screen.findByText('Week 49')).toBeTruthy();
+  expect(screen.getByText(/^30 Nov – 6 Dec · /)).toBeTruthy();
 });
 
 test('week labels across a year end', () => {

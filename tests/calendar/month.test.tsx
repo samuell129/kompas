@@ -97,7 +97,7 @@ const FEED = (id: string, extra: object = {}) => ({
 
 async function open(
   client: HelperClient | null = fakeClient(),
-  ready = '3 events',
+  ready = '3 events this month',
   icalCalendars: ReturnType<typeof FEED>[] = [],
   initialArea?: string,
 ) {
@@ -130,21 +130,20 @@ test('header: month, event count, Previous / Today / Next, Month / Week, New tas
   expect(await screen.findByText('December 2026')).toBeTruthy();
 });
 
-test('week numbers, today, holidays and day-file dots', async () => {
+test('weekday heads, the chosen day, holiday names', async () => {
   await open();
-  expect(screen.getByLabelText('Week 49')).toBeTruthy();
+  expect(screen.getByText('MON')).toBeTruthy();
   expect(screen.getByTestId('day-2026-12-08').props.accessibilityState).toMatchObject({ selected: true });
   expect(screen.getByTestId('day-2026-12-09').props.accessibilityState).toMatchObject({ selected: false });
   expect(screen.getByText('Štědrý den')).toBeTruthy();
-  expect(screen.getByTestId('day-2026-12-07-file')).toBeTruthy();
-  expect(screen.queryByTestId('day-2026-12-09-file')).toBeNull();
 });
 
-test('more than three items show "+N more"; a multi-day event is one bar', async () => {
+test('a full day folds its tasks into one line; a multi-day event is one bar', async () => {
   await open();
   const cell = within(screen.getByTestId('day-2026-12-10'));
   expect(cell.getByText('Standup')).toBeTruthy();
-  expect(cell.getByText('+2 more')).toBeTruthy(); // Buy tiles (no time), Standup, Dentist shown; Call plumber and Send invoice folded
+  expect(cell.getByText('Dentist')).toBeTruthy();
+  expect(cell.getByText('Call plumber')).toBeTruthy(); // five lines fit a cell with no bar above them
   expect(screen.getAllByTestId('bar-e3')).toHaveLength(1);
 });
 
@@ -155,20 +154,29 @@ test('on a narrow window events are dots', async () => {
   expect(screen.getByTestId('day-2026-12-10-dots')).toBeTruthy();
 });
 
-test('pressing a day opens its panel: events, timeline, untimed tasks, habit ring', async () => {
+test('pressing a day opens its panel: weekday, timed events and tasks, what is due, habit ring', async () => {
   await open();
   await fireEvent.press(screen.getByTestId('day-2026-12-10'));
   const panel = within(screen.getByTestId('day-panel'));
-  expect(panel.getByText('Thursday 10 December')).toBeTruthy();
-  expect(panel.getByTestId('day-timeline')).toBeTruthy();
+  expect(panel.getByText('Thursday')).toBeTruthy();
+  expect(panel.getByText(/^10 December · /)).toBeTruthy();
   expect(panel.getAllByText('Dentist').length).toBeGreaterThan(0);
-  expect(panel.getByText('Buy tiles')).toBeTruthy(); // untimed
+  expect(panel.getByText('Call plumber')).toBeTruthy(); // a timed task
+  expect(panel.getByText('Due')).toBeTruthy();
+  expect(panel.getByText('Buy tiles')).toBeTruthy(); // due that day, no time
   expect(panel.getByTestId('day-ring')).toBeTruthy();
-  expect(panel.queryByTestId('now-line')).toBeNull(); // not today
   await fireEvent.press(panel.getAllByText('Dentist')[0]);
   expect(nav.onOpenEvent).toHaveBeenCalledWith('A', 'e1');
-  await fireEvent.press(screen.getByTestId('day-2026-12-08'));
-  expect(within(screen.getByTestId('day-panel')).getByTestId('now-line')).toBeTruthy();
+});
+
+test('All but Work hides Work calendars and Work tasks', async () => {
+  await open();
+  await fireEvent.press(screen.getByRole('button', { name: 'Only All but Work' }));
+  const cell = within(screen.getByTestId('day-2026-12-10'));
+  expect(cell.queryByText('Standup')).toBeNull(); // calendar B is Work
+  expect(cell.getByText('Dentist')).toBeTruthy();
+  expect(cell.queryByText('Send invoice')).toBeNull();
+  expect(cell.getByText('Call plumber')).toBeTruthy();
 });
 
 test('+ on a day opens New task with that day planned', async () => {
@@ -189,10 +197,10 @@ test('filters: area chips, Tasks and Events switches, and a legend of the shown 
   const cell = () => within(screen.getByTestId('day-2026-12-10'));
   expect(cell().getByText('Standup')).toBeTruthy();
   expect(cell().queryByText('Dentist')).toBeNull();
-  expect(screen.getByText('1 event')).toBeTruthy();
+  expect(screen.getByText('1 event this month')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Events' }));
-  expect(screen.getByText('0 events')).toBeTruthy();
+  expect(screen.getByText('0 events this month')).toBeTruthy();
   expect(cell().queryByText('Standup')).toBeNull();
   expect(cell().getByText('Call plumber')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Tasks' }));
@@ -241,7 +249,11 @@ test('the legend lists shown iCal calendars; the area filter uses their area', a
   const client = fakeClient({
     ical: jest.fn(async (url: string) => (url.endsWith('w.ics') ? ICS : ICS.replace('Picnic', 'Party').replace('Choir', 'Band'))) as never,
   });
-  await open(client, '13 events', [FEED('w', { area: 'work', name: 'Liga' }), FEED('p', { area: 'personal' }), FEED('h', { show: false })]);
+  await open(client, '13 events this month', [
+    FEED('w', { area: 'work', name: 'Liga' }),
+    FEED('p', { area: 'personal' }),
+    FEED('h', { show: false }),
+  ]);
   // Both shown feeds have an area, so the legend lists the areas (Personal before Work) instead.
   const legend = ['legend-area-personal', 'legend-area-work'];
   expect(legend.map((id) => screen.getByTestId(id))).toHaveLength(2);
@@ -258,7 +270,7 @@ test('the legend lists shown iCal calendars; the area filter uses their area', a
 });
 
 test('opens with the Work chip selected when initialArea is work', async () => {
-  await open(fakeClient(), '1 event', [], 'work');
+  await open(fakeClient(), '1 event this month', [], 'work');
   expect(screen.getByRole('button', { name: 'Only Work' }).props.accessibilityState).toMatchObject({ selected: true });
   const cell = within(screen.getByTestId('day-2026-12-10'));
   expect(cell.getByText('Standup')).toBeTruthy();
@@ -267,6 +279,14 @@ test('opens with the Work chip selected when initialArea is work', async () => {
 });
 
 test('an unknown initialArea on the calendar shows every area', async () => {
-  await open(fakeClient(), '3 events', [], 'nope');
+  await open(fakeClient(), '3 events this month', [], 'nope');
   expect(screen.getByRole('button', { name: 'Only Work' }).props.accessibilityState).toMatchObject({ selected: false });
+});
+
+test("today's panel has a red now line among its times; another day's has none", async () => {
+  await open();
+  expect(within(screen.getByTestId('day-panel')).getByTestId('now-line')).toBeTruthy(); // 8 December is today
+  expect(within(screen.getByTestId('day-panel')).getByText('Today')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('day-2026-12-10'));
+  expect(within(screen.getByTestId('day-panel')).queryByTestId('now-line')).toBeNull();
 });

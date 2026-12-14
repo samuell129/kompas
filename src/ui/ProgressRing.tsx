@@ -3,7 +3,18 @@ import { Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from './useTheme';
 
-export function ProgressRing({ percent, size = 44, stroke = 5 }: { percent: number; size?: number; stroke?: number }) {
+export function ProgressRing({
+  percent,
+  size = 44,
+  stroke = 5,
+  color,
+}: {
+  percent: number;
+  size?: number;
+  stroke?: number;
+  /** The arc's colour; default the accent. */
+  color?: string;
+}) {
   const t = useTheme();
   const c = size / 2;
   const r = c - stroke / 2;
@@ -22,7 +33,7 @@ export function ProgressRing({ percent, size = 44, stroke = 5 }: { percent: numb
               cy={c}
               r={r}
               fill="none"
-              stroke={t.fill}
+              stroke={color ?? t.fill}
               strokeWidth={stroke}
               strokeLinecap="round"
               strokeDasharray={`${filled} ${circumference}`}

@@ -16,8 +16,20 @@ export interface DayItem {
   task?: Task;
 }
 
+/** The area filter value for "All but Work". */
+export const NOT_WORK = 'not-work';
+
+/** Whether something in `area` passes the area filter (none, one area, or All but Work). */
+export function areaMatches(filter: string | undefined, area: string | undefined): boolean {
+  if (!filter) return true;
+  if (filter === NOT_WORK) return area !== 'work';
+  return area === filter;
+}
+
 export interface DayFilter {
   area?: string;
+  /** Also draw finished dated tasks (struck through on the month grid). */
+  done?: boolean;
   tasks: boolean;
   events: boolean;
   areaOf: (calendarId: string) => string | undefined;
@@ -53,14 +65,15 @@ export function dayItems(day: string, events: CalEvent[], tasks: Task[], f: DayF
   const out: DayItem[] = [];
   if (f.events) {
     for (const e of events) {
-      if (f.area && f.areaOf(e.calendarId) !== f.area) continue;
+      if (!areaMatches(f.area, f.areaOf(e.calendarId))) continue;
       if (eventDays(e).includes(day)) out.push(eventItem(e, day));
     }
   }
   if (f.tasks) {
     for (const t of tasks) {
-      if (!onCalendar(t) || dateOf(taskWhen(t)!) !== day) continue;
-      if (f.area && t.area !== f.area) continue;
+      const drawn = onCalendar(t) || (!!f.done && t.status === 'done' && !t.eventId && !!taskWhen(t));
+      if (!drawn || dateOf(taskWhen(t)!) !== day) continue;
+      if (!areaMatches(f.area, t.area)) continue;
       out.push(taskItem(t));
     }
   }
@@ -135,4 +148,13 @@ export function hourRange(events: CalEvent[], day: string): { from: number; to: 
     else if (dateOf(e.start) === day) to = 24;
   }
   return { from, to };
+}
+
+/** "20 min", "1 h", "1,5 h" between two "HH:mm" times; "" without an end. */
+export function durationLabel(from: string, to: string | undefined): string {
+  if (!to) return '';
+  const m = Number(to.slice(0, 2)) * 60 + Number(to.slice(3, 5)) - (Number(from.slice(0, 2)) * 60 + Number(from.slice(3, 5)));
+  if (m <= 0) return '';
+  if (m < 60) return `${m} min`;
+  return `${String(Math.round((m / 60) * 10) / 10).replace('.', ',')} h`;
 }

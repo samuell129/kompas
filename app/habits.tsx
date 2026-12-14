@@ -13,9 +13,11 @@ export default function HabitsRoute() {
   return (
     <SafeAreaView
       edges={['left', 'right']}
-      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}>
-      <Stack.Screen options={{ title: 'Habits' }} />
-      <HabitsScreen onOpenDay={(key) => router.push(`/day/${key}`)} />
+      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
+    >
+      {/* The page draws its own large title (owner's mockup); the bar keeps only Back. */}
+      <Stack.Screen options={{ title: 'Habits', headerTitle: '' }} />
+      <HabitsScreen onOpenDay={(key) => router.push(`/day/${key}`)} onGo={(href) => router.push(href)} />
     </SafeAreaView>
   );
 }

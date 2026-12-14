@@ -92,12 +92,11 @@ test('vitamins show "2 of 9" after ticking two', async () => {
   expect((await days.get(TODAY))!.fields).toEqual({ 'vitamin-vitamin-d': true, 'vitamin-zelezo': true });
 });
 
-test('a habit card shows its "how" label inside the text box, not as a line above it', async () => {
+test('a habit card shows its "how" label above the text box (owner\'s mockup 2026-12-14)', async () => {
   await setup();
-  expect(screen.queryByText('Text I read')).toBeNull();
-  expect(screen.getByPlaceholderText('Text I read')).toBeTruthy();
-  expect(screen.queryByText('How I completed it')).toBeNull();
-  expect(screen.getAllByPlaceholderText('How I completed it').length).toBeGreaterThan(0);
+  expect(screen.getByText('Text I read')).toBeTruthy();
+  expect(screen.getByLabelText('Text I read')).toBeTruthy();
+  expect(screen.getAllByText('How I completed it').length).toBeGreaterThan(0);
 });
 
 const seedAgenda = async (r: ReturnType<typeof createRecordService>) => {

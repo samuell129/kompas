@@ -73,13 +73,13 @@ export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: bo
       title="Habits"
       foldKey="home.habits"
       style={fill && { flex: 1 }}
-      right={<Text style={[t.type.small, { color: t.mute }]}>Today</Text>}
+      right={<Text style={{ color: t.mute, fontSize: 15 }}>{`${s.done} of ${s.total}`}</Text>}
     >
       <View style={[styles.center, { gap: 4, marginBottom: t.space.md }]}>
         <HabitRing habits={habits} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
       </View>
-      <HabitRows dateKey={todayKey} />
+      <HabitRows dateKey={todayKey} home />
     </Card>
   );
 }
