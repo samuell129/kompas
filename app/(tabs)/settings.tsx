@@ -14,7 +14,7 @@ import { GlassCard, Surface } from '@/src/ui/glass';
 import { Button } from '@/src/ui/controls';
 import { NameCard } from '@/src/settings/NameCard';
 import { HabitsEditor } from '@/src/settings/HabitsEditor';
-import { JournalQuestionsEditor, VitaminsEditor } from '@/src/settings/ListEditor';
+import { JournalQuestionsEditor, FitnessEditor, VitaminsEditor } from '@/src/settings/ListEditor';
 import Constants from 'expo-constants';
 import { SHORTCUT_LIST } from '@/src/ui/shortcuts';
 import { SettingsPanes, type Pane } from '@/src/settings/SettingsPanes';
@@ -204,6 +204,14 @@ export default function SettingsScreen() {
       color: '#0C817B',
       sub: `${shared.vitamins.length} listed`,
       render: () => <VitaminsEditor />,
+    },
+    {
+      id: 'fitness',
+      label: 'Fitness',
+      icon: 'fitness',
+      color: '#FF2D55',
+      sub: shared.workoutWeeklyGoal > 0 ? `${shared.workoutWeeklyGoal} workouts a week` : 'No weekly goal',
+      render: () => <FitnessEditor />,
     },
     {
       id: 'calendar',

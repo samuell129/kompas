@@ -60,6 +60,7 @@ export interface SharedSettings {
   vitamins: string[];
   verseTranslation: string; // bible.com version id
   workoutWeeklyGoal: number; // 0 = not set
+  trainingWords: string[]; // event titles with these words are training (spec 8.11)
   calendars: CalendarChoice[];
   newEventCalendar: string; // '' = the primary calendar
   icalCalendars: IcalCalendar[];
@@ -96,6 +97,11 @@ const PICTURES: Record<string, number> = {
   'BOOKS.webp': require('../../assets/home/BOOKS.webp'),
   'ENTERTAINMENT.webp': require('../../assets/home/ENTERTAINMENT.webp'),
   'FOOD.webp': require('../../assets/home/FOOD.webp'),
+  'FITNESS.webp': require('../../assets/home/FITNESS.webp'),
+  'HEALTH.webp': require('../../assets/home/HEALTH.webp'),
+  'SUPPLEMENTS.webp': require('../../assets/home/SUPPLEMENTS.webp'),
+  'JIDELNICEK.webp': require('../../assets/home/JIDELNICEK.webp'),
+  'ROUTINES.webp': require('../../assets/home/ROUTINES.webp'),
   'HEALTH AND FITNESS.webp': require('../../assets/home/HEALTH AND FITNESS.webp'),
   'INTERESTING.webp': require('../../assets/home/INTERESTING.webp'),
   'MONEY.webp': require('../../assets/home/MONEY.webp'),
@@ -136,6 +142,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   vitamins: ['Vitamin D', 'Omega 3', 'Psyllium', 'Zinek', 'Železo', 'Vitamin K', 'Ashwagandha', 'Kreatin', 'Magnesium'],
   verseTranslation: '509',
   workoutWeeklyGoal: 0,
+  trainingWords: ['gym', 'workout', 'běh', 'plavání', 'jóga'],
   calendars: [],
   newEventCalendar: '',
   icalCalendars: [],
@@ -159,6 +166,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     vitamins: list(f.vitamins, isStr, d.vitamins),
     verseTranslation: isStr(f.verseTranslation) ? f.verseTranslation : d.verseTranslation,
     workoutWeeklyGoal: typeof f.workoutWeeklyGoal === 'number' ? f.workoutWeeklyGoal : d.workoutWeeklyGoal,
+    trainingWords: list(f.trainingWords, isStr, d.trainingWords),
     calendars: list(f.calendars, (c) => isObj(c) && isStr(c.id) && typeof c.show === 'boolean', d.calendars),
     newEventCalendar: isStr(f.newEventCalendar) ? f.newEventCalendar : d.newEventCalendar,
     icalCalendars: list(

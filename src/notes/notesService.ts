@@ -202,11 +202,12 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     archive: (localId: string): Promise<void> => locked(() => setArchived(localId, true)),
     unarchive: (localId: string): Promise<void> => locked(() => setArchived(localId, false)),
 
-    createNote: (): Promise<FileRecord> => locked(async () => {
+    /** A new empty note; `extra` goes into its frontmatter (a Health section's collection and section). */
+    createNote: (extra: Record<string, unknown> = {}): Promise<FileRecord> => locked(async () => {
       const iso = now().toISOString();
       const path = uniqueName('notes', 'untitled', await takenPaths());
       const content = serializeNote({
-        id: null, type: 'note', created: iso, updated: iso, tags: [], extra: {}, body: '', hadFrontmatter: true,
+        id: null, type: 'note', created: iso, updated: iso, tags: [], extra: { ...extra }, body: '', hadFrontmatter: true,
       });
       return create(path, content);
     }),

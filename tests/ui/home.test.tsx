@@ -88,6 +88,8 @@ describe('home', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/later', params: { title: 'Money', stage: '8' } });
     await fireEvent.press(screen.getByRole('button', { name: 'God' }));
     expect(mockPush).toHaveBeenLastCalledWith('/god');
+    await fireEvent.press(screen.getByRole('button', { name: 'Health & Fitness' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/health');
   });
 
   test('the Today button opens today in the day screen', async () => {

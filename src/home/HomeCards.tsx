@@ -197,9 +197,10 @@ export function AreasCard({ onOpen, fill }: { onOpen: Open; fill?: boolean }) {
   );
 }
 
-const COLLECTION_STAGE: Record<string, number> = { health: 5, money: 8 };
-const collectionHref = (c: { id: string; name: string }): Href =>
-  c.id === 'god' ? ('/god' as Href) : later(c.name, COLLECTION_STAGE[c.id] ?? 7);
+const COLLECTION_STAGE: Record<string, number> = { money: 8 };
+/** The collections with a page of their own; the rest say which stage brings them. */
+const COLLECTION_PAGE: Record<string, Href> = { god: '/god' as Href, health: '/health' as Href };
+const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAGE[c.id] ?? later(c.name, COLLECTION_STAGE[c.id] ?? 7);
 
 export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
   const t = useTheme();

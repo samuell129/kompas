@@ -42,6 +42,11 @@ export interface Task {
   /** After Make event: the Google event's id and its calendar (spec 8.5). */
   eventId?: string;
   eventCalendar?: string;
+  /** A workout task (spec 8.12): its routine's id and, once finished, the session's result. */
+  routine?: string;
+  minutes?: number;
+  rounds?: number;
+  setsLog: string[];
   body: string;
   path: string;
 }
@@ -87,6 +92,10 @@ export function toTask(e: IndexEntry): Task {
     source: str(f.source),
     eventId: str(f.eventId),
     eventCalendar: str(f.eventCalendar),
+    routine: str(f.routine),
+    minutes: num(f.minutes),
+    rounds: num(f.rounds),
+    setsLog: Array.isArray(f.setsLog) ? f.setsLog.map(String) : [],
     body: e.body,
     path: e.path,
   };

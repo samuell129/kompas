@@ -1,7 +1,9 @@
 // The Today screen's cards (spec 8.3), after obsidian_glass views/day.js. Ticks save at once
 // (writer.set); typed text and numbers save once typing pauses (writer.type), and also when the
 // screen closes or moves to another day.
-import { useEffect, useRef, useState } from 'react';
+import { router, type Href } from 'expo-router';
+import { useSession } from '../fitness/SessionProvider';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
 import type { DayWriter } from '../days/useDay';
@@ -11,8 +13,12 @@ import { dayKey } from '../days/dates';
 import { useNewTask } from '../tasks/NewTask';
 import { TaskRow } from '../tasks/TaskRow';
 import { useProjectNames, useTasks } from '../tasks/TasksScreen';
-import { dateOf, listGroup, type Task } from '../tasks/task';
-import { TextField } from '../ui/controls';
+import { dateOf, listGroup, timeOf, type Task } from '../tasks/task';
+import { useRecordList, useRecords } from '../records/useRecords';
+import { Dropdown } from '../ui/Dropdown';
+import { estimateMinutes, toRoutine, type Routine } from '../fitness/routine';
+import { planWorkout, workoutOn } from '../fitness/workoutTask';
+import { Button, TextField } from '../ui/controls';
 import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
@@ -298,10 +304,80 @@ export function AgendaCard({
   );
 }
 
-export function WorkoutCard({ fields, writer, habit, fill }: DayProps & { habit: Habit | undefined; fill?: boolean }) {
+/** The day's routine (spec 8.3 item 4): picking one plans that day's workout task, at the time if one is typed. */
+function RoutinePicker({ dateKey, fields, writer }: DayProps) {
+  const t = useTheme();
+  const records = useRecords();
+  const tasks = useTasks();
+  const entries = useRecordList('routines');
+  const routines = useMemo(() => entries.map(toRoutine).sort((a, b) => a.name.localeCompare(b.name, 'cs')), [entries]);
+  const task = workoutOn(tasks, dateKey);
+  const chosenId = task?.routine ?? text(fields?.routine);
+  const chosen = routines.find((r) => r.id === chosenId);
+  const session = useSession();
+  // The time shown is the task's (it follows the day on screen); only while typing does the field keep its own text.
+  const planned = task?.planned ? (timeOf(task.planned) ?? '') : '';
+  const [typing, setTyping] = useState<string | null>(null);
+  const time = typing ?? planned;
+  const plan = async (r: Routine, at: string) => {
+    await planWorkout(records, tasks, dateKey, r, /^\d{1,2}:\d{2}$/.test(at) ? at.padStart(5, '0') : undefined);
+    await writer.set('routine', r.id);
+  };
+  return (
+    <View style={[styles.metrics, { gap: t.space.sm, marginBottom: t.space.md, alignItems: 'flex-end', zIndex: 10 }]}>
+      <View style={{ gap: 4 }}>
+        <Label>Routine</Label>
+        {routines.length === 0 ? (
+          <Text style={{ color: t.mute }}>No routines yet</Text>
+        ) : (
+          <Dropdown
+            label={chosen?.name ?? 'Choose routine'}
+            active={!!chosen}
+            value={chosen?.id ?? ''}
+            items={routines.map((r) => ({ value: r.id, label: `${r.name} · ${estimateMinutes(r.exercises)} min` }))}
+            onChange={(id) => {
+              const r = routines.find((x) => x.id === id);
+              if (r) void plan(r, time);
+            }}
+          />
+        )}
+      </View>
+      {chosen ? (
+        <View style={[styles.metric, { maxWidth: 110 }]}>
+          <Label>Time</Label>
+          <TextField
+            accessibilityLabel="Workout time"
+            placeholder="HH:mm"
+            value={time}
+            onFocus={() => setTyping(planned)}
+            onChangeText={setTyping}
+            onBlur={() => {
+              setTyping(null);
+              if (time !== planned && (time === '' || /^\d{1,2}:\d{2}$/.test(time))) void plan(chosen, time);
+            }}
+          />
+        </View>
+      ) : null}
+      {chosen && session && task?.status !== 'done' && (session.session || chosen.exercises.some((x) => x.name.trim())) ? (
+        // A workout already running (any routine) is opened, never replaced unsaved.
+        <Button
+          label={session.session ? 'Open timer' : 'Start now'}
+          accessibilityLabel={session.session ? 'Open workout timer' : 'Start workout now'}
+          onPress={() => {
+            if (!session.session) session.start(chosen, dateKey, task?.routine === chosen.id ? task.id : undefined);
+            router.push('/workout' as Href);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export function WorkoutCard({ dateKey, fields, writer, habit, fill }: DayProps & { habit: Habit | undefined; fill?: boolean }) {
   const t = useTheme();
   return (
     <Card title="Work out" style={fill ? { flex: 1 } : undefined} right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
+      <RoutinePicker dateKey={dateKey} fields={fields} writer={writer} />
       <Label>How I completed it</Label>
       <DayText field={howKey('workout')} label="How I completed it" placeholder="Notes" fields={fields} writer={writer} rows={3} />
       <View style={[styles.metrics, { gap: t.space.sm, marginTop: t.space.md }]}>
