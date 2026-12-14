@@ -65,7 +65,8 @@ export function exercisesOf(f: RecordFields): Exercise[] {
 
 export function toRoutine(e: IndexEntry): Routine {
   const f = e.fields;
-  const amrap = /amrap/i.test(str(f.format)) || /amrap/i.test(str(f.routineType));
+  // The Sets / AMRAP switch writes `format`; without it, a type such as "AMRAP" decides.
+  const amrap = str(f.format) ? /amrap/i.test(str(f.format)) : /amrap/i.test(str(f.routineType));
   return {
     id: str(f.id),
     name: str(f.name),

@@ -102,3 +102,11 @@ test('mediaKind: https videos and images only', () => {
   expect(mediaKind('http://x.test/a.gif')).toBeNull();
   expect(mediaKind('')).toBeNull();
 });
+
+test('an explicit format beats a type that says AMRAP (the Sets / AMRAP switch wins)', () => {
+  const e = (fields: Record<string, unknown>) =>
+    ({ fields: { id: 'R', name: 'X', ...fields } }) as unknown as Parameters<typeof toRoutine>[0];
+  expect(toRoutine(e({ routineType: 'AMRAP' })).format).toBe('amrap');
+  expect(toRoutine(e({ routineType: 'AMRAP', format: 'sets' })).format).toBe('sets');
+  expect(toRoutine(e({ format: 'AMRAP' })).format).toBe('amrap');
+});
