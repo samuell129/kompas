@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { ProjectScreen } from '../../src/projects/ProjectScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
 import { watchPageHide } from '../ui/pageHide';
@@ -75,8 +75,8 @@ test('switching status to Done saves status done', async () => {
 
 test('the project task shows under Overdue', async () => {
   await openProject();
-  expect(await screen.findByTestId('project-group-overdue')).toBeTruthy();
-  expect(screen.getByText('Buy tiles')).toBeTruthy();
+  const overdue = await screen.findByTestId('project-group-overdue');
+  expect(within(overdue).getByText('Buy tiles')).toBeTruthy(); // the timeline names it too
 });
 
 test('an unknown id shows "Opening…" first, then "This project is gone"', async () => {

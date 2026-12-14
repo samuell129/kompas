@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { deviceStorage } from '../ui/deviceStorage';
 import { GlassCard } from '../ui/glass';
+import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { SettingsIcon, type SettingsGlyph } from './settingsIcons';
 
@@ -26,7 +27,6 @@ export type Pane = {
 };
 
 const KEY = 'settings.pane';
-const WIDE = 900;
 
 function PaneRow({ pane, selected, onPress, chevron }: { pane: Pane; selected: boolean; onPress: () => void; chevron: boolean }) {
   const t = useTheme();
@@ -95,7 +95,7 @@ function PaneList({
 export function SettingsPanes({ panes }: { panes: Pane[] }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const wide = width >= WIDE;
+  const wide = width >= SIDEBAR_MIN_WIDTH;
   const remembered = deviceStorage.get(KEY);
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);
   // Wide: the last pane, else the first. Phone: the list first, as Settings opens on the phone.
@@ -135,11 +135,11 @@ export function SettingsPanes({ panes }: { panes: Pane[] }) {
 }
 
 const styles = StyleSheet.create({
-  split: { flex: 1, flexDirection: 'row', paddingHorizontal: 16 },
+  split: { flex: 1, flexDirection: 'row', paddingHorizontal: 16, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   side: { width: 280, flexGrow: 0 },
   sidePad: { paddingBottom: 24 },
-  panePad: { paddingBottom: 24, maxWidth: 760, width: '100%' },
-  phonePad: { paddingHorizontal: 16, paddingBottom: 120 },
+  panePad: { paddingBottom: 120 },
+  phonePad: { paddingHorizontal: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   listCard: { padding: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
   label: { fontSize: 16, fontWeight: '600' },

@@ -2,7 +2,6 @@
 // areas and collections cards. PC: three columns of equal height (calendar | habits | ongoing
 // over areas) once the content is at least THREE_COLUMNS wide, two rows of two below that (the
 // calendar's weekday names ran together at 900 px), so no card leaves a gap; phone: one column.
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useNotes } from '@/src/notes/useNotes';
@@ -17,7 +16,7 @@ import { HomeHeader } from '@/src/home/HomeHeader';
 import { CalendarCard } from '@/src/home/CalendarCard';
 import { AreasCard, CollectionsCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
 
-/** Content width (without the sidebar) from which the top row fits three columns. */
+/** Window width from which the top row has three columns, as on the daily note. */
 const THREE_COLUMNS = 1100;
 
 export default function HomeScreen() {
@@ -31,18 +30,13 @@ export default function HomeScreen() {
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const open = (href: Href) => router.push(href);
   const gap = { gap: t.space.md };
-  const [contentWidth, setContentWidth] = useState(0);
-  const three = contentWidth >= THREE_COLUMNS;
+  const three = width >= THREE_COLUMNS;
 
   const ongoing = <OngoingCard year={now.getFullYear()} onOpen={open} />;
 
   return (
     <TabScreen header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} />}>
-      <ScrollView
-        contentContainerStyle={[styles.content, gap]}
-        keyboardShouldPersistTaps="handled"
-        onLayout={(e) => setContentWidth(e.nativeEvent.layout.width)}
-      >
+      <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
         <CaptureBox autoFocus />
         {wide && !three ? (
           <>
@@ -89,7 +83,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 120 },
+  content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, minWidth: 0 },
 });

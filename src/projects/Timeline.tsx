@@ -1,17 +1,24 @@
 // The project timeline (spec 8.6): a column per day, a bar per dated task, diamonds for milestones,
-// a red line on the project's due day, a blue line for today, and arrows from a task to the tasks
-// waiting on it. Wider than the screen, it scrolls sideways.
-import { ScrollView, Text, View } from 'react-native';
+// a red line on the project's due day, a dashed line for today, and arrows from a task to the tasks
+// waiting on it. Wider than the screen, it scrolls sideways and opens with today in view.
+// HIG review (owner, 2026-12-14): a title that doesn't fit its bar goes beside it in ink; every bar is
+// a button (44 pt row) that opens its task and reads its days to VoiceOver; milestones, Today and Due
+// are named; text follows the system text size; the first month name never collides with the next.
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { useTheme } from '../ui/useTheme';
-import type { TimelineData } from './timelineData';
+import type { TimelineData, TimelineRow } from './timelineData';
 
-const DAY_W = 26;
-const HEAD_H = 34; // month and day numbers
-const LANE_H = 22; // the milestone lane
-const ROW_H = 30;
-const BAR_H = 20;
+const ROW_H = 44; // a bar's row is its tap target
+const BAR_H = 24;
+const GAP = 6; // between a bar and a title beside it
+// SVG text doesn't take the page's font on the web (it falls back to Times): give it the system one.
+const SVG_FONT = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  default: undefined,
+});
 
 /** The days of the columns, from `from`: calendar days, so a clock change can't shift them. */
 export function dayColumns(from: string, count: number): Date[] {
@@ -20,21 +27,74 @@ export function dayColumns(from: string, count: number): Date[] {
 
 const daysBetween = (a: string, b: string) => Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 
-export function Timeline({ data, now }: { data: TimelineData; now: Date }) {
-  const t = useTheme();
-  const { range, rows, milestones, arrows } = data;
-  if (rows.length === 0 && milestones.length === 0) {
-    return <Text style={[t.type.small, { color: t.mute }]}>Tasks and milestones with a date show here</Text>;
-  }
+/** A rough text width, enough to choose where a title goes. */
+const textWidth = (title: string, fontSize: number) => title.length * fontSize * 0.56 + 12;
 
-  const count = daysBetween(range.from, range.to) + 1;
+/** Where a bar's title goes: inside if it fits, else after the bar, else (near the end) before it. */
+export function labelSide(barX: number, barW: number, title: string, fontSize: number, total: number): 'inside' | 'after' | 'before' {
+  const w = textWidth(title, fontSize);
+  if (w <= barW) return 'inside';
+  if (barX + barW + GAP + w <= total) return 'after';
+  return 'before';
+}
+
+/** Columns that name their month: every 1st, and the first column unless a 1st follows within 3 days. */
+export function monthLabelColumns(days: Date[]): number[] {
+  const firsts = days.flatMap((d, i) => (d.getDate() === 1 ? [i] : []));
+  const crowded = firsts.some((i) => i > 0 && i <= 3);
+  return firsts[0] === 0 || crowded ? firsts : [0, ...firsts];
+}
+
+/** The opening scroll: today a third of the way in, never past either end. */
+export function firstScroll(todayX: number, viewport: number, content: number): number {
+  return Math.max(0, Math.min(content - viewport, todayX - viewport / 3));
+}
+
+const longDay = (key: string) => parseKey(key).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
+/** What VoiceOver reads for a bar. */
+export function barLabel(r: TimelineRow, waitsOn: string[]): string {
+  const days = r.from === r.to ? longDay(r.from) : `${longDay(r.from)} to ${longDay(r.to)}`;
+  return [r.title, days, r.done ? 'done' : '', waitsOn.length ? `waits on ${waitsOn.join(', ')}` : ''].filter(Boolean).join(', ');
+}
+
+export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: Date; onOpenTask?: (id: string) => void }) {
+  const t = useTheme();
+  const scale = Math.min(Math.max(useWindowDimensions().fontScale || 1, 1), 1.6);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [viewport, setViewport] = useState(0);
+  const { range, rows, milestones, arrows } = data;
+
+  const DAY_W = Math.round(26 * scale);
+  const label = t.type.small.fontSize;
+  const caption = Math.round(11 * scale);
+  const HEAD_H = Math.round(54 * scale); // month, day numbers, then the Today and Due tags
+  const LANE_H = Math.round(30 * scale); // the milestone lane
+  const count = rows.length || milestones.length ? daysBetween(range.from, range.to) + 1 : 0;
   const width = count * DAY_W;
   const height = HEAD_H + LANE_H + rows.length * ROW_H + 6;
   const x = (day: string) => daysBetween(range.from, day) * DAY_W;
-  const rowY = (i: number) => HEAD_H + LANE_H + i * ROW_H + (ROW_H - BAR_H) / 2;
-  const index = new Map(rows.map((r, i) => [r.taskId, i]));
-  const days = dayColumns(range.from, count);
   const today = dayKey(now);
+  const todayIn = today >= range.from && today <= range.to;
+
+  useEffect(() => {
+    if (viewport > 0 && width > 0) scroll.current?.scrollTo({ x: firstScroll(x(today) + DAY_W / 2, viewport, width), animated: false });
+    // Once, when the timeline first knows how wide it is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewport > 0]);
+
+  if (count === 0) {
+    return <Text style={[t.type.small, { color: t.mute }]}>Tasks and milestones with a date show here</Text>;
+  }
+
+  const days = dayColumns(range.from, count);
+  const rowTop = (i: number) => HEAD_H + LANE_H + i * ROW_H;
+  const barTop = (i: number) => rowTop(i) + (ROW_H - BAR_H) / 2;
+  const index = new Map(rows.map((r, i) => [r.taskId, i]));
+  const titleOf = new Map(rows.map((r) => [r.taskId, r.title]));
+  const months = new Set(monthLabelColumns(days));
+  const dueX = data.dueDay ? x(data.dueDay) + DAY_W : null;
+  const todayX = x(today) + DAY_W / 2;
 
   return (
     <View style={{ gap: 4 }}>
@@ -43,109 +103,180 @@ export function Timeline({ data, now }: { data: TimelineData; now: Date }) {
           style={[t.type.small, { color: t.danger }]}
         >{`Some dates are far away (a typo in the year?); the timeline stops at ${range.to}`}</Text>
       )}
-      <ScrollView horizontal showsHorizontalScrollIndicator>
-        <View
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={`Timeline: ${rows.length} tasks with dates, ${milestones.length} milestones`}
-          style={{ width, height }}
-        >
-          <Svg width={width} height={height}>
-            {/* Day columns: weekends shaded, the 1st of a month named. */}
-            {days.map((d, i) => {
-              const weekend = d.getDay() === 0 || d.getDay() === 6;
-              return (
-                <Rect
-                  key={`c${i}`}
-                  x={i * DAY_W}
-                  y={HEAD_H}
-                  width={DAY_W}
-                  height={height - HEAD_H}
-                  fill={weekend ? t.line : 'transparent'}
-                  opacity={0.35}
-                />
-              );
-            })}
-            {days.map((d, i) => (
-              <SvgText key={`d${i}`} x={i * DAY_W + DAY_W / 2} y={HEAD_H - 6} fontSize={11} fill={t.mute} textAnchor="middle">
-                {String(d.getDate())}
-              </SvgText>
-            ))}
-            {days.map((d, i) =>
-              d.getDate() === 1 || i === 0 ? (
-                <SvgText key={`m${i}`} x={i * DAY_W + 2} y={12} fontSize={11} fontWeight="600" fill={t.ink}>
-                  {d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator onLayout={(e) => setViewport(e.nativeEvent.layout.width)}>
+        <View style={{ width, height }}>
+          {/* The drawing: columns, day and month names, lines and arrows. VoiceOver reads the bars instead. */}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={{ position: 'absolute', left: 0, top: 0 }}
+          >
+            <Svg width={width} height={height}>
+              {days.map((d, i) =>
+                d.getDay() === 0 || d.getDay() === 6 ? (
+                  <Rect key={`c${i}`} x={i * DAY_W} y={HEAD_H} width={DAY_W} height={height - HEAD_H} fill={t.line} />
+                ) : null,
+              )}
+              {days.map((d, i) => (
+                <SvgText
+                  key={`d${i}`}
+                  x={i * DAY_W + DAY_W / 2}
+                  y={Math.round(32 * scale)}
+                  fontFamily={SVG_FONT}
+                  fontSize={caption}
+                  fontWeight={dayKey(d) === today ? '700' : '400'}
+                  fill={dayKey(d) === today ? t.ink : t.mute}
+                  textAnchor="middle"
+                >
+                  {String(d.getDate())}
                 </SvgText>
-              ) : null,
-            )}
+              ))}
+              {days.map((d, i) =>
+                months.has(i) ? (
+                  <SvgText
+                    key={`m${i}`}
+                    x={i * DAY_W + 2}
+                    y={Math.round(13 * scale)}
+                    fontFamily={SVG_FONT}
+                    fontSize={label}
+                    fontWeight="600"
+                    fill={t.ink}
+                  >
+                    {d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
+                  </SvgText>
+                ) : null,
+              )}
 
-            {/* Bars. */}
-            {rows.map((r, i) => {
-              const w = (daysBetween(r.from, r.to) + 1) * DAY_W - 4;
-              return (
-                <Rect
-                  key={r.taskId}
-                  x={x(r.from) + 2}
-                  y={rowY(i)}
-                  width={w}
-                  height={BAR_H}
-                  rx={6}
-                  fill={r.done ? t.line : t.fill}
-                  opacity={r.done ? 0.9 : 0.85}
+              {/* Arrows: from the end of the task that must finish to the start of the one waiting on it. */}
+              {arrows.map((a) => {
+                const fi = index.get(a.from)!;
+                const ti = index.get(a.to)!;
+                const x1 = x(rows[fi].to) + DAY_W - 2;
+                const y1 = barTop(fi) + BAR_H / 2;
+                const x2 = x(rows[ti].from) + 2;
+                const y2 = barTop(ti) + BAR_H / 2;
+                return (
+                  <G key={`${a.from}>${a.to}`}>
+                    <Line x1={x1} y1={y1} x2={x2 - 5} y2={y2} stroke={t.ink} strokeWidth={1.5} opacity={0.6} />
+                    <Polygon points={`${x2},${y2} ${x2 - 7},${y2 - 4} ${x2 - 7},${y2 + 4}`} fill={t.ink} opacity={0.6} />
+                  </G>
+                );
+              })}
+
+              {milestones.map((m, i) => {
+                const cx = x(m.date) + DAY_W / 2;
+                const cy = HEAD_H + LANE_H / 2;
+                return (
+                  <Polygon
+                    key={`ms${i}`}
+                    points={`${cx},${cy - 7} ${cx + 7},${cy} ${cx},${cy + 7} ${cx - 7},${cy}`}
+                    fill={m.done ? t.mute : t.ink}
+                  />
+                );
+              })}
+
+              {dueX !== null ? <Line x1={dueX} y1={HEAD_H - 4} x2={dueX} y2={height} stroke={t.danger} strokeWidth={2} /> : null}
+              {todayIn ? (
+                <Line
+                  x1={todayX}
+                  y1={HEAD_H - 4}
+                  x2={todayX}
+                  y2={height}
+                  stroke={t.ink}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  opacity={0.7}
                 />
-              );
-            })}
-            {rows.map((r, i) => (
-              <SvgText key={`l${r.taskId}`} x={x(r.from) + 8} y={rowY(i) + BAR_H / 2 + 4} fontSize={12} fill={r.done ? t.mute : '#ffffff'}>
-                {r.title}
-              </SvgText>
-            ))}
+              ) : null}
+            </Svg>
+          </View>
 
-            {/* Arrows: from the end of the task that must finish to the start of the one waiting on it. */}
-            {arrows.map((a) => {
-              const fi = index.get(a.from)!;
-              const ti = index.get(a.to)!;
-              const from = rows[fi];
-              const to = rows[ti];
-              const x1 = x(from.to) + DAY_W - 2;
-              const y1 = rowY(fi) + BAR_H / 2;
-              const x2 = x(to.from) + 2;
-              const y2 = rowY(ti) + BAR_H / 2;
-              return (
-                <G key={`${a.from}>${a.to}`}>
-                  <Line x1={x1} y1={y1} x2={x2 - 5} y2={y2} stroke={t.ink} strokeWidth={1.5} opacity={0.7} />
-                  <Polygon points={`${x2},${y2} ${x2 - 7},${y2 - 4} ${x2 - 7},${y2 + 4}`} fill={t.ink} opacity={0.7} />
-                </G>
-              );
-            })}
+          {/* Today and Due, named above their lines. */}
+          {todayIn ? <Tag x={todayX} top={Math.round(36 * scale)} text="Today" color={t.ink} size={caption} /> : null}
+          {dueX !== null ? <Tag x={dueX} top={Math.round(36 * scale)} text="Due" color={t.danger} size={caption} /> : null}
 
-            {/* Milestones: diamonds in their own lane. */}
-            {milestones.map((m, i) => {
-              const cx = x(m.date) + DAY_W / 2;
-              const cy = HEAD_H + LANE_H / 2;
-              return (
-                <Polygon
-                  key={`ms${i}`}
-                  points={`${cx},${cy - 7} ${cx + 7},${cy} ${cx},${cy + 7} ${cx - 7},${cy}`}
-                  fill={m.done ? t.mute : t.ink}
+          {/* Milestone names beside their diamonds. */}
+          {milestones.map((m, i) => (
+            <View
+              key={`mn${i}`}
+              accessible
+              accessibilityLabel={`Milestone ${m.name}, ${longDay(m.date)}${m.done ? ', done' : ''}`}
+              style={{ position: 'absolute', left: x(m.date) + DAY_W / 2 + 11, top: HEAD_H, height: LANE_H, justifyContent: 'center' }}
+            >
+              <Text numberOfLines={1} style={{ fontSize: label, fontWeight: '600', color: m.done ? t.mute : t.ink }}>
+                {m.name}
+              </Text>
+            </View>
+          ))}
+
+          {/* Bars: each a button over its whole row, the title inside or beside it. */}
+          {rows.map((r, i) => {
+            const barX = x(r.from) + 2;
+            const barW = (daysBetween(r.from, r.to) + 1) * DAY_W - 4;
+            const side = labelSide(barX, barW, r.title, label, width);
+            const tw = textWidth(r.title, label);
+            const left = side === 'before' ? Math.max(0, barX - GAP - tw) : barX;
+            const right = side === 'after' ? barX + barW + GAP + tw : barX + barW;
+            const boxW = Math.max(right - left, 44);
+            const waitsOn = arrows.filter((a) => a.to === r.taskId).map((a) => titleOf.get(a.from)!);
+            const inkText = r.done ? t.mute : t.ink;
+            return (
+              <Pressable
+                key={r.taskId}
+                accessibilityRole="button"
+                accessibilityLabel={barLabel(r, waitsOn)}
+                accessibilityHint="Opens the task"
+                onPress={onOpenTask ? () => onOpenTask(r.taskId) : undefined}
+                style={({ pressed }) => ({
+                  position: 'absolute',
+                  left,
+                  top: rowTop(i),
+                  width: boxW,
+                  height: ROW_H,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: barX - left,
+                    top: (ROW_H - BAR_H) / 2,
+                    width: barW,
+                    height: BAR_H,
+                    borderRadius: 6,
+                    backgroundColor: r.done ? t.line : t.fill,
+                  }}
                 />
-              );
-            })}
-
-            {/* The project's due day (its end) and today (its middle). */}
-            {data.dueDay ? <Line x1={x(data.dueDay) + DAY_W} y1={HEAD_H} x2={x(data.dueDay) + DAY_W} y2={height} stroke={t.danger} strokeWidth={2} /> : null}
-            <Line
-              x1={x(today) + DAY_W / 2}
-              y1={HEAD_H}
-              x2={x(today) + DAY_W / 2}
-              y2={height}
-              stroke={t.fill}
-              strokeWidth={2}
-              strokeDasharray="4 3"
-            />
-          </Svg>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    position: 'absolute',
+                    top: (ROW_H - BAR_H) / 2 + 3,
+                    fontSize: label,
+                    color: side === 'inside' ? (r.done ? t.mute : '#ffffff') : inkText,
+                    ...(side === 'inside'
+                      ? { left: barX - left + 6, width: barW - 8 }
+                      : side === 'after'
+                        ? { left: barX - left + barW + GAP }
+                        : { right: boxW - (barX - left - GAP), textAlign: 'right' as const }),
+                  }}
+                >
+                  {r.title}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </ScrollView>
+    </View>
+  );
+}
+
+/** A small name centred on a vertical line. */
+function Tag({ x, top, text, color, size }: { x: number; top: number; text: string; color: string; size: number }) {
+  return (
+    <View style={{ position: 'absolute', left: x - 30, width: 60, top, alignItems: 'center' }}>
+      <Text style={{ fontSize: size, fontWeight: '700', color }}>{text}</Text>
     </View>
   );
 }

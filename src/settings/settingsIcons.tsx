@@ -35,7 +35,7 @@ function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
       );
     case 'vitamins':
       return (
-        <G rotation={-45} origin="12, 12">
+        <G transform="rotate(-45 12 12)">
           <Rect x={3.5} y={8} width={17} height={8} rx={4} {...line} />
           <Path d="M12 8v8" {...line} />
         </G>
@@ -81,7 +81,7 @@ export function SettingsIcon({
   size?: number;
 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 30 30" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 30 30">
       <Rect width={30} height={30} rx={8} fill={selected ? '#FFFFFF' : color} />
       <G transform="translate(4 4) scale(0.9167)">
         <Glyph name={name} color={selected ? color : '#FFFFFF'} />

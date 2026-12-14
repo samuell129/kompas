@@ -194,7 +194,7 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
         </Section>
 
         <Section title="Timeline">
-          <Timeline data={timelineRows(p, all, now)} now={now} />
+          <Timeline data={timelineRows(p, all, now)} now={now} onOpenTask={onOpenTask} />
         </Section>
 
         <Section
