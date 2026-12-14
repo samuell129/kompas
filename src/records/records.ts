@@ -9,7 +9,7 @@ import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/no
 import { slugify, uniqueName } from '../model/naming';
 
 export type RecordFields = Record<string, unknown>;
-export type RecordFolder = 'tasks' | 'projects' | 'goals';
+export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines';
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
