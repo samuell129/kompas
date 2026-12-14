@@ -71,15 +71,15 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     {
       label: 'Tasks',
       icon: '✅',
-      picture: 'TO-DO.svg',
+      picture: 'TO-DO.webp',
       sub: `${c.openTasks} open${c.overdue ? ` · ${c.overdue} overdue` : ''}`,
       href: `/tasks?area=${AREA}`,
     },
-    { label: 'Projects', icon: '📁', picture: 'PROJECTS.svg', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
-    { label: 'Goals', icon: '🎯', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
-    { label: 'Journal', icon: '📔', sub: `${streak}-day streak`, href: '/journal' },
-    { label: 'Habits', icon: '🔁', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
-    { label: 'Calendar', icon: '📅', sub: `${plural(weekEvents, 'event')} this week`, href: `/calendar?area=${AREA}` },
+    { label: 'Projects', icon: '📁', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
+    { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
+    { label: 'Journal', icon: '📔', picture: 'JOURNAL.webp', sub: `${streak}-day streak`, href: '/journal' },
+    { label: 'Habits', icon: '🔁', picture: 'HABITS.webp', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
+    { label: 'Calendar', icon: '📅', picture: 'CALENDAR.webp', sub: `${plural(weekEvents, 'event')} this week`, href: `/calendar?area=${AREA}` },
   ];
 
   return (

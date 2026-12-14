@@ -1,6 +1,6 @@
 import { CalendarSettings } from '@/src/settings/CalendarSettings';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { getAuth } from '@/src/auth';
@@ -17,6 +17,13 @@ import { HabitsEditor } from '@/src/settings/HabitsEditor';
 import { JournalQuestionsEditor, VitaminsEditor } from '@/src/settings/ListEditor';
 import Constants from 'expo-constants';
 import { SHORTCUT_LIST } from '@/src/ui/shortcuts';
+import { SettingsPanes, type Pane } from '@/src/settings/SettingsPanes';
+import { useSharedSettings } from '@/src/settings/useSharedSettings';
+import { useAppearance } from '@/src/ui/appearance';
+
+const MODE_TEXT = { auto: 'Auto appearance', light: 'Light', dark: 'Dark' } as const;
+const STATUS_COLOR: Record<string, string> = { ok: '#34C759', syncing: '#0A84FF', offline: '#FF9500', error: '#FF3B30' };
+const version = Constants.expoConfig?.version ?? '';
 
 const STATUS_TEXT: Record<string, string> = {
   idle: 'Not synced yet',
@@ -37,6 +44,8 @@ export default function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const shared = useSharedSettings();
+  const appearance = useAppearance();
 
   const check = useCallback(() => {
     getAuth()
@@ -97,95 +106,182 @@ export default function SettingsScreen() {
     />
   );
 
-  return (
-    <TabScreen title="Settings" back>
-      <ScrollView contentContainerStyle={styles.pad}>
-        <NameCard />
-        <HabitsEditor />
-        <JournalQuestionsEditor />
-        <VitaminsEditor />
-        <CalendarSettings />
-        <GlassCard style={styles.card}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
-            Account
+  const account = (
+    <GlassCard style={styles.card}>
+      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+        Account
+      </Text>
+      {signedIn === null && <ActivityIndicator />}
+      {signedIn === false && !code && (
+        <>
+          <Text style={{ color: t.mute }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
+          {error && <Text style={{ color: t.danger }}>{error}</Text>}
+          {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
+        </>
+      )}
+      {code && Platform.OS !== 'web' && (
+        <Surface style={styles.inner}>
+          <Text style={{ color: t.mute }}>Enter this code on the Microsoft page:</Text>
+          <Text selectable style={[styles.code, { color: t.ink }]}>
+            {code.userCode}
           </Text>
-          {signedIn === null && <ActivityIndicator />}
-          {signedIn === false && !code && (
-            <>
-              <Text style={{ color: t.mute }}>Sign in with Microsoft to sync notes through OneDrive.</Text>
-              {error && <Text style={{ color: t.danger }}>{error}</Text>}
-              {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
-            </>
-          )}
-          {code && Platform.OS !== 'web' && (
-            <Surface style={styles.inner}>
-              <Text style={{ color: t.mute }}>Enter this code on the Microsoft page:</Text>
-              <Text selectable style={[styles.code, { color: t.ink }]}>
-                {code.userCode}
-              </Text>
-              {btn(copied ? 'Copied' : 'Copy code', copy)}
-              {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'), {
-                secondary: true,
-              })}
-              <Text style={{ color: t.mute }}>Waiting for you to finish signing in…</Text>
-            </Surface>
-          )}
-          {signedIn === true && btn('Sign out', signOut, { danger: true })}
-        </GlassCard>
-
-        <GlassCard style={styles.card}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
-            Sync
-          </Text>
-          <Text style={{ color: t.ink }}>{`Status: ${STATUS_TEXT[status] ?? status}`}</Text>
-          {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
-          <Text style={{ color: t.mute }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
-          {btn('Sync now', () => syncNow().catch(() => undefined), {
-            disabled: status === 'syncing' || signedIn === false,
+          {btn(copied ? 'Copied' : 'Copy code', copy)}
+          {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'), {
             secondary: true,
           })}
-          {conflicts > 0 && (
-            <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
-              <Text style={{ color: t.danger, fontSize: 16, fontWeight: '600' }}>
-                {`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}
-              </Text>
-            </Pressable>
-          )}
-        </GlassCard>
+          <Text style={{ color: t.mute }}>Waiting for you to finish signing in…</Text>
+        </Surface>
+      )}
+      {signedIn === true && <Text style={{ color: t.mute }}>Signed in with Microsoft. Notes sync through OneDrive.</Text>}
+      {signedIn === true && btn('Sign out', signOut, { danger: true })}
+    </GlassCard>
+  );
 
-        <GlassCard style={styles.card}>
-          <AppearanceSettings />
-        </GlassCard>
+  const sync = (
+    <GlassCard style={styles.card}>
+      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+        Sync
+      </Text>
+      <View style={styles.statusRow}>
+        <View style={[styles.dot, { backgroundColor: STATUS_COLOR[status] ?? t.mute }]} />
+        <Text style={{ color: t.ink, fontSize: 16, fontWeight: '600' }}>{STATUS_TEXT[status] ?? status}</Text>
+      </View>
+      {status === 'error' && message && <Text style={{ color: t.danger }}>{message}</Text>}
+      <Text style={{ color: t.mute }}>{`Last sync: ${lastSync ? new Date(lastSync).toLocaleString() : 'never'}`}</Text>
+      {btn('Sync now', () => syncNow().catch(() => undefined), {
+        disabled: status === 'syncing' || signedIn === false,
+        secondary: true,
+      })}
+      {conflicts > 0 && (
+        <Pressable accessibilityRole="button" onPress={() => router.push('/conflicts')}>
+          <Text style={{ color: t.danger, fontSize: 16, fontWeight: '600' }}>
+            {`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}
+          </Text>
+        </Pressable>
+      )}
+    </GlassCard>
+  );
 
-        {Platform.OS === 'web' && (
+  const shownCalendars = shared.calendars.filter((c) => c.show).length + shared.icalCalendars.filter((c) => c.show).length;
+  const panes: Pane[] = [
+    {
+      id: 'general',
+      label: 'General',
+      icon: 'general',
+      color: '#8E8E93',
+      sub: `${shared.name || 'No name'} · ${MODE_TEXT[appearance.mode]}`,
+      group: 'You',
+      render: () => (
+        <>
+          <NameCard />
           <GlassCard style={styles.card}>
-            <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
-              Keyboard shortcuts
-            </Text>
-            {SHORTCUT_LIST.map((s) => (
-              <View key={s.keys} style={styles.keyRow}>
-                <Text style={[styles.keys, { color: t.ink, borderColor: t.line }]}>{s.keys}</Text>
-                <Text style={{ color: t.mute, flex: 1 }}>{s.does}</Text>
-              </View>
-            ))}
-            <Text style={[t.type.small, { color: t.mute }]}>On a Mac, use ⌘ for Ctrl.</Text>
+            <AppearanceSettings />
           </GlassCard>
-        )}
-
+        </>
+      ),
+    },
+    {
+      id: 'habits',
+      label: 'Habits',
+      icon: 'habits',
+      color: '#248A3D',
+      sub: `${shared.habits.filter((h) => !h.retired).length} active`,
+      group: 'Every day',
+      render: () => <HabitsEditor />,
+    },
+    {
+      id: 'journal',
+      label: 'Journal questions',
+      icon: 'journal',
+      color: '#C93400',
+      sub: `${shared.journalQuestions.length} questions`,
+      render: () => <JournalQuestionsEditor />,
+    },
+    {
+      id: 'vitamins',
+      label: 'Vitamins',
+      icon: 'vitamins',
+      color: '#0C817B',
+      sub: `${shared.vitamins.length} listed`,
+      render: () => <VitaminsEditor />,
+    },
+    {
+      id: 'calendar',
+      label: 'Calendar',
+      icon: 'calendar',
+      color: '#FF3B30',
+      sub: `${shownCalendars} ${shownCalendars === 1 ? 'calendar' : 'calendars'} shown`,
+      group: 'Connections',
+      render: () => <CalendarSettings />,
+    },
+    {
+      id: 'account',
+      label: 'Account & sync',
+      icon: 'account',
+      color: '#0A84FF',
+      sub: signedIn === false ? 'Signed out' : (STATUS_TEXT[status] ?? status),
+      render: () => (
+        <>
+          {account}
+          {sync}
+        </>
+      ),
+    },
+    ...(Platform.OS === 'web'
+      ? [
+          {
+            id: 'shortcuts',
+            label: 'Keyboard shortcuts',
+            icon: 'shortcuts' as const,
+            color: '#5856D6',
+            group: 'Kompas',
+            render: () => (
+              <GlassCard style={styles.card}>
+                <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+                  Keyboard shortcuts
+                </Text>
+                {SHORTCUT_LIST.map((s) => (
+                  <View key={s.keys} style={styles.keyRow}>
+                    <Text style={[styles.keys, { color: t.ink, borderColor: t.line }]}>{s.keys}</Text>
+                    <Text style={{ color: t.mute, flex: 1 }}>{s.does}</Text>
+                  </View>
+                ))}
+                <Text style={[t.type.small, { color: t.mute }]}>On a Mac, use ⌘ for Ctrl.</Text>
+              </GlassCard>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: 'about',
+      label: 'About',
+      icon: 'about',
+      color: '#636366',
+      sub: `Kompas ${version}`,
+      group: Platform.OS === 'web' ? undefined : 'Kompas',
+      render: () => (
         <GlassCard style={styles.card}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             About
           </Text>
-          <Text style={{ color: t.mute }}>{`Kompas ${Constants.expoConfig?.version ?? ''}`}</Text>
+          <Text style={{ color: t.mute }}>{`Kompas ${version}`}</Text>
+          <Text style={{ color: t.mute }}>Your notes live in your OneDrive, in Apps/Kompas.</Text>
         </GlassCard>
-      </ScrollView>
+      ),
+    },
+  ];
+
+  return (
+    <TabScreen title="Settings" back>
+      <SettingsPanes panes={panes} />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  pad: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
   card: { gap: 12 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5 },
   inner: { padding: 14, gap: 12 },
   keyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   keys: { minWidth: 110, fontWeight: '600', fontVariant: ['tabular-nums'] },

@@ -85,7 +85,6 @@ export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: bo
 }
 
 export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
-  const t = useTheme();
   const tasks = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e)).length;
   // Active and on-hold projects are counted apart; done ones not at all.
   const projectEntries = useIndex((ix) => ix.inFolder('projects')).filter((e) => !isConflictCopy(e));
@@ -97,19 +96,15 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   ).length;
   return (
     <Card title="Ongoing" foldKey="home.ongoing">
-      <LinkRow icon={<Tile picture="TO-DO.svg" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
+      <LinkRow icon={<Tile picture="TO-DO.webp" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
       <LinkRow
-        icon={<Tile picture="PROJECTS.svg" />}
+        icon={<Tile picture="PROJECTS.webp" />}
         title="Projects"
         line={onHold ? `${projects} active · ${onHold} on hold` : `${projects} active`}
         onPress={() => onOpen('/projects' as Href)}
       />
       <LinkRow
-        icon={
-          <Surface style={styles.symbolTile}>
-            <SymbolView name={{ ios: 'scope', android: 'track_changes', web: 'track_changes' } as never} tintColor={t.ink} size={22} />
-          </Surface>
-        }
+        icon={<Tile picture="GOALS.webp" />}
         title="Goals"
         line={`${goals} active in ${year}`}
         onPress={() => onOpen('/goals' as Href)}
@@ -119,10 +114,10 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
 }
 
 const GOD_TILES = [
-  { name: 'Bible verses', picture: 'BIBLE VERSES.svg' },
-  { name: 'Sbor', picture: 'SBOR.svg' },
-  { name: 'Worship', picture: 'WORSHIP.svg' },
-  { name: 'Zamyšlení', picture: 'ZAMYSLENI.svg' },
+  { name: 'Bible verses', picture: 'BIBLE VERSES.webp' },
+  { name: 'Sbor', picture: 'SBOR.webp' },
+  { name: 'Worship', picture: 'WORSHIP.webp' },
+  { name: 'Zamyšlení', picture: 'ZAMYSLENI.webp' },
 ];
 
 export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: boolean; onOpen: Open }) {
@@ -142,7 +137,7 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
             style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}
           >
             <Surface style={[styles.godTile, { gap: t.space.sm }]}>
-              <Tile picture={g.picture} size={22} />
+              <Tile picture={g.picture} size={36} />
               <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{g.name}</Text>
             </Surface>
           </Pressable>
@@ -238,9 +233,8 @@ export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
-  symbolTile: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   godGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, minHeight: 48 },
+  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 56 },
   divider: { height: StyleSheet.hairlineWidth },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   collection: { alignItems: 'center', gap: 6, paddingHorizontal: 2 },

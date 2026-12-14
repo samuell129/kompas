@@ -71,13 +71,13 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     {
       label: 'Tasks',
       icon: '✅',
-      picture: 'TO-DO.svg',
+      picture: 'TO-DO.webp',
       sub: `${c.openTasks} open${c.overdue ? ` · ${c.overdue} overdue` : ''}`,
       href: `/tasks?area=${AREA}`,
     },
-    { label: 'Projects', icon: '📁', picture: 'PROJECTS.svg', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
-    { label: 'Goals', icon: '🎯', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
-    { label: 'Calendar', icon: '📅', sub: `${plural(meetings, 'event')} this week`, href: `/calendar?area=${AREA}` },
+    { label: 'Projects', icon: '📁', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
+    { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
+    { label: 'Calendar', icon: '📅', picture: 'CALENDAR.webp', sub: `${plural(meetings, 'event')} this week`, href: `/calendar?area=${AREA}` },
   ];
 
   return (

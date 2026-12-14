@@ -33,7 +33,15 @@ test('renaming a habit keeps its id', async () => {
     const h = (await settings.get()).habits.find((x) => x.id === 'bible');
     expect(h?.name).toBe('Scripture');
   });
-  expect((await settings.get()).habits.map((h) => h.id)).toEqual(['workout', 'bible', 'journal', 'vitamins', 'learn', 'selfcare', 'family']);
+  expect((await settings.get()).habits.map((h) => h.id)).toEqual([
+    'workout',
+    'bible',
+    'journal',
+    'vitamins',
+    'learn',
+    'selfcare',
+    'family',
+  ]);
 });
 
 test('retiring a habit hides it from today and Restore brings it back', async () => {
@@ -44,6 +52,7 @@ test('retiring a habit hides it from today and Restore brings it back', async ()
     </>,
   );
   expect(screen.getByRole('checkbox', { name: 'Bible' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Retire Bible' }));
   await waitFor(() => expect(screen.queryByRole('checkbox', { name: 'Bible' })).toBeNull());
   expect((await settings.get()).habits.find((h) => h.id === 'bible')?.retired).toBe(true);
@@ -95,24 +104,25 @@ test('removing and adding a vitamin saves the list', async () => {
 
 test('the seven colours stay as recommended swatches and still save on tap', async () => {
   const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Bible green' }));
   await waitFor(async () => expect((await settings.get()).habits[1].color).toBe('#34C759'));
 });
 
 test('a custom colour from the picker saves as an upper-case hex code', async () => {
   const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Bible custom colour' }));
   const hex = screen.getByLabelText('Colour code of Bible');
   await fireEvent.changeText(hex, '1a7f6b');
   await fireEvent(hex, 'blur');
   await waitFor(async () => expect((await settings.get()).habits[1].color).toBe('#1A7F6B'));
-  await waitFor(() =>
-    expect(screen.getByRole('radio', { name: 'Bible custom colour' }).props.accessibilityState.selected).toBe(true),
-  );
+  await waitFor(() => expect(screen.getByRole('radio', { name: 'Bible custom colour' }).props.accessibilityState.selected).toBe(true));
 });
 
 test('a colour code that is not a colour is not saved', async () => {
   const { settings } = await setup(<HabitsEditor />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Bible custom colour' }));
   const hex = screen.getByLabelText('Colour code of Bible');
   await fireEvent.changeText(hex, 'blue-ish');
@@ -208,4 +218,14 @@ describe('a vitamin name that matches another listed one is refused (ticks are k
     await waitFor(async () => expect((await settings.get()).vitamins).toEqual(['Zinek', 'Omega 3']));
     expect(screen.queryByText(/Already listed/)).toBeNull();
   });
+});
+
+test('a habit opens to show its colours and how-label, and closes again', async () => {
+  await setup(<HabitsEditor />);
+  expect(screen.queryByRole('radio', { name: 'Bible green' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
+  expect(screen.getByRole('radio', { name: 'Bible green' })).toBeTruthy();
+  expect(screen.getByLabelText('How label of Bible')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
+  expect(screen.queryByRole('radio', { name: 'Bible green' })).toBeNull();
 });

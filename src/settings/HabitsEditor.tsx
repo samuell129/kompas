@@ -17,6 +17,8 @@ export function HabitsEditor() {
   const { habits } = useSharedSettings();
   const { save, error } = useSaveSettings();
   const [showRetired, setShowRetired] = useState(false);
+  // Each habit is one row; its colour, "how" label and Retire open under it (HIG disclosure-controls.md).
+  const [open, setOpen] = useState<string | null>(null);
   const put = (next: Habit[]) => save({ habits: next });
   const change = (id: string, patch: Partial<Habit>) => put(habits.map((h) => (h.id === id ? { ...h, ...patch } : h)));
 
@@ -37,31 +39,56 @@ export function HabitsEditor() {
   const add = (name: string) => {
     const used = new Set(habits.map((h) => h.color));
     const color = HABIT_COLOURS.find((c) => !used.has(c.hex))?.hex ?? HABIT_COLOURS[habits.length % 7].hex;
-    const id = uniqueId(slug(name), habits.map((h) => h.id));
+    const id = uniqueId(
+      slug(name),
+      habits.map((h) => h.id),
+    );
     put([...habits, { id, name, icon: '⭐', color }]);
   };
 
   return (
-    <EditorCard title="Habits" hint="Retired habits leave Today; their past ticks stay." error={error}>
+    <EditorCard
+      title="Habits"
+      hint="Open a habit to change its colour or how-label, or to retire it. Retired habits leave Today; their past ticks stay."
+      error={error}
+    >
       {active.map((h, i) => (
         <Surface key={h.id} style={[styles.habit, { gap: t.space.sm }]}>
           <View style={styles.row}>
             <EditText value={h.icon} label={`Icon of ${h.name}`} style={{ width: 56 }} onSave={(icon) => change(h.id, { icon })} />
             <EditText value={h.name} label={`Name of ${h.name}`} style={{ flex: 1 }} onSave={(name) => change(h.id, { name })} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Edit ${h.name}`}
+              accessibilityState={{ expanded: open === h.id }}
+              hitSlop={4}
+              onPress={() => setOpen(open === h.id ? null : h.id)}
+              style={[styles.more, { borderColor: t.line, backgroundColor: t.glass2 }]}
+            >
+              <View style={[styles.swatch, { backgroundColor: h.color }]} />
+              <Text style={{ color: t.mute, fontSize: 13, fontWeight: '700' }}>{open === h.id ? '▾' : '▸'}</Text>
+            </Pressable>
             <IconButton label={`Move ${h.name} up`} glyph="↑" disabled={i === 0} onPress={() => moveActive(h.id, -1)} />
             <IconButton label={`Move ${h.name} down`} glyph="↓" disabled={i === active.length - 1} onPress={() => moveActive(h.id, 1)} />
           </View>
-          <ColourPicker value={h.color} name={h.name} onChange={(color) => change(h.id, { color })} />
-          <View style={styles.row}>
-            <EditText
-              value={h.howLabel ?? ''}
-              label={`How label of ${h.name}`}
-              placeholder="How I completed it"
-              style={{ flex: 1 }}
-              onSave={(howLabel) => change(h.id, { howLabel })}
-            />
-            <Button label="Retire" variant="secondary" accessibilityLabel={`Retire ${h.name}`} onPress={() => change(h.id, { retired: true })} />
-          </View>
+          {open === h.id && <ColourPicker value={h.color} name={h.name} onChange={(color) => change(h.id, { color })} />}
+          {open === h.id && (
+            <View style={styles.row}>
+              <EditText
+                value={h.howLabel ?? ''}
+                label={`How label of ${h.name}`}
+                placeholder="How I completed it"
+                style={{ flex: 1 }}
+                onSave={(howLabel) => change(h.id, { howLabel })}
+              />
+              <Button
+                label="Retire"
+                variant="secondary"
+                accessibilityLabel={`Retire ${h.name}`}
+                onPress={() => change(h.id, { retired: true })}
+              />
+            </View>
+          )}
         </Surface>
       ))}
       <AddRow label="New habit" button="Add habit" onAdd={add} />
@@ -71,7 +98,8 @@ export function HabitsEditor() {
             accessibilityRole="button"
             accessibilityLabel={`Retired (${retired.length})`}
             accessibilityState={{ expanded: showRetired }}
-            onPress={() => setShowRetired(!showRetired)}>
+            onPress={() => setShowRetired(!showRetired)}
+          >
             <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>
               {`${showRetired ? '▾' : '▸'} Retired (${retired.length})`}
             </Text>
@@ -80,7 +108,12 @@ export function HabitsEditor() {
             retired.map((h) => (
               <View key={h.id} style={styles.row}>
                 <Text style={[t.type.body, { color: t.mute, flex: 1 }]}>{`${h.icon} ${h.name}`}</Text>
-                <Button label="Restore" variant="secondary" accessibilityLabel={`Restore ${h.name}`} onPress={() => change(h.id, { retired: false })} />
+                <Button
+                  label="Restore"
+                  variant="secondary"
+                  accessibilityLabel={`Restore ${h.name}`}
+                  onPress={() => change(h.id, { retired: false })}
+                />
               </View>
             ))}
         </View>
@@ -91,5 +124,15 @@ export function HabitsEditor() {
 
 const styles = StyleSheet.create({
   habit: { padding: 10 },
+  more: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 36,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  swatch: { width: 16, height: 16, borderRadius: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

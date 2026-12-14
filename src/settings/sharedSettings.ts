@@ -73,7 +73,7 @@ export const AREAS: readonly Area[] = [
 ];
 
 export const COLLECTIONS: readonly Collection[] = [
-  { id: 'god', name: 'God', picture: 'BIBLE VERSES.svg' }, // opens /god, the only collection with a page so far
+  { id: 'god', name: 'God', picture: 'GOD.webp' }, // opens /god, the only collection with a page so far
   { id: 'food', name: 'Food', picture: 'FOOD.webp' },
   { id: 'travel', name: 'Travel', picture: 'TRAVEL.webp' },
   { id: 'entertainment', name: 'Entertainment', picture: 'ENTERTAINMENT.webp' },
@@ -87,7 +87,12 @@ export const COLLECTIONS: readonly Collection[] = [
 // require() needs a literal path, so every picture is listed once here (copied from obsidian_glass
 // craft-anything/icons/vault/home).
 const PICTURES: Record<string, number> = {
-  'BIBLE VERSES.svg': require('../../assets/home/BIBLE VERSES.svg'),
+  'BIBLE VERSES.webp': require('../../assets/home/BIBLE VERSES.webp'),
+  'GOALS.webp': require('../../assets/home/GOALS.webp'),
+  'GOD.webp': require('../../assets/home/GOD.webp'),
+  'CALENDAR.webp': require('../../assets/home/CALENDAR.webp'),
+  'HABITS.webp': require('../../assets/home/HABITS.webp'),
+  'JOURNAL.webp': require('../../assets/home/JOURNAL.webp'),
   'BOOKS.webp': require('../../assets/home/BOOKS.webp'),
   'ENTERTAINMENT.webp': require('../../assets/home/ENTERTAINMENT.webp'),
   'FOOD.webp': require('../../assets/home/FOOD.webp'),
@@ -96,14 +101,14 @@ const PICTURES: Record<string, number> = {
   'MONEY.webp': require('../../assets/home/MONEY.webp'),
   'PERSONAL GROWTH.webp': require('../../assets/home/PERSONAL GROWTH.webp'),
   'PERSONAL.webp': require('../../assets/home/PERSONAL.webp'),
-  'PROJECTS.svg': require('../../assets/home/PROJECTS.svg'),
-  'SBOR.svg': require('../../assets/home/SBOR.svg'),
-  'TO-DO.svg': require('../../assets/home/TO-DO.svg'),
+  'PROJECTS.webp': require('../../assets/home/PROJECTS.webp'),
+  'SBOR.webp': require('../../assets/home/SBOR.webp'),
+  'TO-DO.webp': require('../../assets/home/TO-DO.webp'),
   'TOOLS.webp': require('../../assets/home/TOOLS.webp'),
   'TRAVEL.webp': require('../../assets/home/TRAVEL.webp'),
   'WORK.webp': require('../../assets/home/WORK.webp'),
-  'WORSHIP.svg': require('../../assets/home/WORSHIP.svg'),
-  'ZAMYSLENI.svg': require('../../assets/home/ZAMYSLENI.svg'),
+  'WORSHIP.webp': require('../../assets/home/WORSHIP.webp'),
+  'ZAMYSLENI.webp': require('../../assets/home/ZAMYSLENI.webp'),
 };
 
 /** The bundler's asset for a picture in assets/home/, for <Image source>. */
