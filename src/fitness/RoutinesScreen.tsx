@@ -1,6 +1,8 @@
 // Routines (spec 8.12): each routine with its type, length and difficulty and how often it was
 // done; New routine asks for a name, makes it and opens it.
+import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
+import { homePicture } from '../settings/sharedSettings';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { useTasks } from '../tasks/TasksScreen';
@@ -28,9 +30,12 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <Text style={[t.type.body, { color: t.onWall2, flexShrink: 1 }]}>
-          {routines.length === 1 ? '1 routine' : `${routines.length} routines`}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, flexShrink: 1 }}>
+          <Image source={homePicture('ROUTINES.webp')} style={{ width: 52, height: 52, borderRadius: 13 }} contentFit="cover" />
+          <Text style={[t.type.body, { color: t.onWall2, flexShrink: 1, fontWeight: '600' }]}>
+            {routines.length === 1 ? '1 routine' : `${routines.length} routines`}
+          </Text>
+        </View>
         {!adding && <Button label="New routine" onPress={() => setAdding(true)} />}
       </View>
       <ConflictBanner />

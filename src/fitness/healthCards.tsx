@@ -1,6 +1,8 @@
 // The Health & Fitness hub's cards (spec 8.11): Workouts, Recent workouts, a metric card for Weight,
 // Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
 import type { Href } from 'expo-router';
+import { Image } from 'expo-image';
+import { homePicture } from '../settings/sharedSettings';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
@@ -288,10 +290,10 @@ export function TrainingEventsCard({
 
 /** The notes sections of the Health collection (spec 8.11); a note belongs by its collection and section fields. */
 export const HEALTH_SECTIONS = [
-  { id: 'health', label: 'Health', icon: '🩺' },
-  { id: 'fitness', label: 'Fitness', icon: '🏋️' },
-  { id: 'supplements', label: 'Supplements', icon: '💊' },
-  { id: 'jidelnicek', label: 'Jídelníček', icon: '🥗' },
+  { id: 'health', label: 'Health', picture: 'HEALTH.webp' },
+  { id: 'fitness', label: 'Fitness', picture: 'FITNESS.webp' },
+  { id: 'supplements', label: 'Supplements', picture: 'SUPPLEMENTS.webp' },
+  { id: 'jidelnicek', label: 'Jídelníček', picture: 'JIDELNICEK.webp' },
 ] as const;
 
 export function SectionsCard({ counts, onOpen }: { counts: Record<string, number>; onOpen: (href: Href) => void }) {
@@ -313,7 +315,7 @@ export function SectionsCard({ counts, onOpen }: { counts: Record<string, number
                 pressed && { opacity: 0.6 },
               ]}
             >
-              <Text style={{ fontSize: 24 }}>{s.icon}</Text>
+              <Image source={homePicture(s.picture)} style={styles.picture} contentFit="cover" accessibilityIgnoresInvertColors />
               <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{s.label}</Text>
               <Text style={[t.type.small, { color: t.mute }]}>{`${n} ${n === 1 ? 'note' : 'notes'}`}</Text>
             </Pressable>
@@ -337,5 +339,6 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 56 },
   barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { borderRadius: 2 },
+  picture: { width: 52, height: 52, borderRadius: 13 },
   section: { flexGrow: 1, flexBasis: 140, padding: 12, borderWidth: StyleSheet.hairlineWidth, minHeight: 88 },
 });
