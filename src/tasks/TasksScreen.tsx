@@ -69,6 +69,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const projectEntries = useRecordList('projects');
   const [area, setArea] = useAreaParam(initialArea);
   const [pickedProject, setProject] = useState<string | undefined>();
+  const [picking, setPicking] = useState(false);
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');
   const [showDone, setShowDone] = useState(false);
@@ -143,19 +144,49 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           ))}
         </View>
         {activeProjects.length > 0 && (
-          <View style={styles.chips}>
-            <Chip label="All projects" selected={!project} onPress={() => setProject(undefined)} />
-            {activeProjects.map((e) => {
-              const id = String(e.fields.id);
-              return (
-                <Chip
-                  key={id}
-                  label={String(e.fields.name ?? '')}
-                  selected={project === id}
-                  onPress={() => setProject(project === id ? undefined : id)}
-                />
-              );
-            })}
+          <View style={{ gap: t.space.sm }}>
+            {/* One project at a time (owner, 2026-12-14): All projects, or Filter to pick one from a list. */}
+            <View style={styles.chips}>
+              <Chip
+                label="All projects"
+                selected={!project}
+                onPress={() => {
+                  setProject(undefined);
+                  setPicking(false);
+                }}
+              />
+              <Chip
+                label={project ? `${projects.get(project) ?? 'Project'} ▾` : 'Filter ▾'}
+                selected={!!project || picking}
+                onPress={() => setPicking(!picking)}
+              />
+            </View>
+            {picking && (
+              <Surface style={{ paddingVertical: 4 }}>
+                {activeProjects.map((e) => {
+                  const id = String(e.fields.id);
+                  const name = String(e.fields.name ?? '');
+                  return (
+                    <Pressable
+                      key={id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Show only ${name}`}
+                      accessibilityState={{ selected: project === id }}
+                      onPress={() => {
+                        setProject(id);
+                        setPicking(false);
+                      }}
+                      style={({ pressed }) => [styles.pickRow, pressed && { opacity: 0.6 }]}
+                    >
+                      <Text style={[t.type.body, { color: t.ink, flex: 1 }, project === id && { fontWeight: '700' }]} numberOfLines={1}>
+                        {name}
+                      </Text>
+                      {project === id && <Text style={{ color: t.link, fontWeight: '700' }}>✓</Text>}
+                    </Pressable>
+                  );
+                })}
+              </Surface>
+            )}
           </View>
         )}
         <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
@@ -221,6 +252,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
 }
 
 const styles = StyleSheet.create({
+  pickRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 14 },
   content: {
     padding: 16,
     paddingBottom: 120,

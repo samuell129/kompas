@@ -63,7 +63,11 @@ test('the Work chip shows only work tasks; the project, priority and text filter
   expect(screen.getByText('Pay invoice')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'All' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Any priority' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Kitchen' }));
+  expect(screen.queryByRole('button', { name: 'Kitchen' })).toBeNull(); // projects hide behind Filter
+  await fireEvent.press(screen.getByRole('button', { name: 'Filter ▾' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Show only Kitchen' }));
+  expect(screen.getByRole('button', { name: 'Kitchen ▾', selected: true })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Show only Kitchen' })).toBeNull();
   expect(screen.getByText('Buy tiles')).toBeTruthy();
   expect(screen.queryByText('Paint walls')).toBeNull();
   await fireEvent.changeText(screen.getByLabelText('Search tasks'), 'tiles');
@@ -105,7 +109,8 @@ test('a conflict copy of a task is not listed as a second task (final review I-7
 
 test('a project filter is cleared when that project is no longer active', async () => {
   const { records, ids } = await seeded();
-  await fireEvent.press(screen.getByRole('button', { name: 'Kitchen' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Filter ▾' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Show only Kitchen' }));
   expect(screen.queryByText('Pay invoice')).toBeNull();
   await records.update(ids.kitchen, (f) => ({ ...f, status: 'done' }));
   await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
