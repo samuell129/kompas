@@ -82,6 +82,7 @@ test('month: Highlights and Cíle na další měsíc save to reviews/2026-12.md'
   const { store } = await open('2026-12');
   await fireEvent.changeText(await screen.findByLabelText('Highlights'), 'Kitchen done');
   expect(screen.getByText('Lekce')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add goal' }));
   await fireEvent.changeText(screen.getByLabelText('Add to Cíle na další měsíc'), 'Ski trip');
   await fireEvent(screen.getByLabelText('Add to Cíle na další měsíc'), 'submitEditing');
   await screen.findByRole('checkbox', { name: 'Ski trip' });

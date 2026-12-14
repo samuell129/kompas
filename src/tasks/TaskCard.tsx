@@ -1,0 +1,314 @@
+// One task on the board (owner's mockup 2026-12-14): its project and priority as small pills with
+// the tick circle on the right, the title, then the date (red when overdue), checklist progress and
+// the area's name in its colour. A done task is struck through with a grey filled tick.
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { dayKey } from '../days/dates';
+import { useFocus } from '../focus/FocusProvider';
+import { useRecords } from '../records/useRecords';
+import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
+import { withAlpha } from '../ui/controls';
+import { CheckCircle } from '../ui/FilterChip';
+import { useTheme } from '../ui/useTheme';
+import { OverdueIcon } from './taskIcons';
+import { whenLabel } from './TaskRow';
+import { isOverdue, withStatus, type Task } from './task';
+
+/** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
+export function ProjectPill({ text }: { text: string }) {
+  const t = useTheme();
+  return (
+    <View style={[styles.pill, { backgroundColor: t.glass2, borderWidth: StyleSheet.hairlineWidth, borderColor: t.line }]}>
+      <Text numberOfLines={1} style={{ color: t.mute, fontSize: 11, fontWeight: '600', flexShrink: 1 }}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+export function Pill({ text, color, dot }: { text: string; color: string; dot?: boolean }) {
+  const t = useTheme();
+  return (
+    <View style={[styles.pill, { backgroundColor: withAlpha(color, t.dark ? 0.22 : 0.14) }]}>
+      {dot && <View style={[styles.dot, { backgroundColor: color }]} />}
+      <Text numberOfLines={1} style={{ color: t.dark ? color : darken(color), fontSize: 11, fontWeight: '600', flexShrink: 1 }}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+// Light pills need a darker text than the bright dot colour to stay readable.
+const darken = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.round(v * 0.62);
+  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
+};
+
+export function TaskCard({
+  task,
+  projectName,
+  now,
+  onOpen,
+  onControlPressIn,
+}: {
+  task: Task;
+  projectName?: string;
+  now: Date;
+  onOpen: (id: string) => void;
+  /** A press starts on the tick circle or the play button (the card then does not start its hold). */
+  onControlPressIn?: () => void;
+}) {
+  const t = useTheme();
+  const records = useRecords();
+  const focus = useFocus();
+  const done = task.status === 'done';
+  const overdue = !done && isOverdue(task, now);
+  const ticked = task.checklist.filter((c) => c.done).length;
+  const when = task.due ?? task.planned;
+  const area = AREAS.find((a) => a.id === task.area);
+
+  const toggle = () =>
+    void records
+      .update(task.id, (f) => withStatus(f, done ? 'open' : 'done', dayKey(now)))
+      .catch((e) => console.warn('Saving the task failed', e));
+
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={styles.top}>
+        <View style={styles.pills}>
+          {task.project && projectName ? <ProjectPill text={projectName} /> : null}
+          {task.priority === 'high' && !done ? <Pill text="High" color="#FF9500" /> : null}
+          {task.priority === 'low' && !done ? <Text style={{ color: t.mute, fontSize: 11, fontWeight: '600' }}>Low</Text> : null}
+        </View>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={task.title}
+          accessibilityState={{ checked: done }}
+          hitSlop={8}
+          onPressIn={onControlPressIn}
+          onPress={toggle}
+        >
+          {done ? <CheckCircle color="#8E8E93" size={22} /> : <CheckCircle color={overdue ? t.danger : t.mute} on={false} size={22} />}
+        </Pressable>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${task.title}`}
+        onPress={() => onOpen(task.id)}
+        style={({ pressed }) => pressed && { opacity: 0.6 }}
+      >
+        <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }, done && styles.struck]}>
+          {task.title}
+        </Text>
+      </Pressable>
+      <View style={styles.bottom}>
+        {when ? (
+          <View style={[styles.when, done && { opacity: 0.6 }]}>
+            <OverdueIcon color={overdue ? t.danger : t.mute} size={13} />
+            <Text style={[{ color: overdue ? t.danger : t.mute, fontSize: 12 }, done && styles.struck]}>{whenLabel(when, now)}</Text>
+          </View>
+        ) : null}
+        {task.checklist.length > 0 && (
+          <View style={styles.when}>
+            <View style={[styles.track, { backgroundColor: t.line }]}>
+              <View style={{ width: `${(ticked / task.checklist.length) * 100}%`, height: '100%', backgroundColor: t.fill }} />
+            </View>
+            <Text style={{ color: t.mute, fontSize: 12 }}>{`${ticked}/${task.checklist.length}`}</Text>
+          </View>
+        )}
+        <View style={{ flex: 1 }} />
+        {focus && !done && focus.state?.taskId !== task.id ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Focus on ${task.title}`}
+            hitSlop={8}
+            onPressIn={onControlPressIn}
+            onPress={() => focus.start(task.id, task.title)}
+          >
+            <Text style={{ color: t.fill, fontSize: 11 }}>▶</Text>
+          </Pressable>
+        ) : null}
+        {area ? <Text style={{ color: calendarAreaColor(area.id) ?? t.mute, fontSize: 12, fontWeight: '500' }}>{area.name}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  pills: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', minHeight: 22 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: '100%',
+  },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  title: { fontSize: 15, fontWeight: '500', lineHeight: 20 },
+  struck: { textDecorationLine: 'line-through' },
+  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 },
+  when: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  track: { width: 34, height: 3, borderRadius: 2, overflow: 'hidden' },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 46,
+    paddingVertical: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  colProject: { width: 190, alignItems: 'flex-start' },
+  colPills: { width: 150 },
+  line2: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  colCheck: { width: 70 },
+  colDate: { width: 150 },
+  colArea: { width: 70, alignItems: 'flex-start' },
+  play: { width: 26, height: 26, borderRadius: 13, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+});
+
+/** "Waiting" or "In progress" for a task that is neither open nor done. */
+const STATUS_PILL: Record<string, { text: string; color: string }> = {
+  waiting: { text: 'Waiting', color: '#FF9500' },
+  active: { text: 'In progress', color: '#0A84FF' },
+};
+
+/** One task in the List view (owner's mockup 2026-12-14): tick, title, then columns for the project,
+ * status and priority, checklist, date, the focus button and the area. Narrow screens put the extras
+ * on a second line. */
+export function TaskListRow({
+  task,
+  projectName,
+  now,
+  onOpen,
+  wide,
+}: {
+  task: Task;
+  projectName?: string;
+  now: Date;
+  onOpen: (id: string) => void;
+  wide: boolean;
+}) {
+  const t = useTheme();
+  const records = useRecords();
+  const focus = useFocus();
+  const done = task.status === 'done';
+  const overdue = !done && isOverdue(task, now);
+  const ticked = task.checklist.filter((c) => c.done).length;
+  const when = task.due ?? task.planned;
+  const area = AREAS.find((a) => a.id === task.area);
+  const areaColor = area ? (calendarAreaColor(area.id) ?? t.mute) : t.mute;
+  const status = STATUS_PILL[task.status];
+
+  const toggle = () =>
+    void records
+      .update(task.id, (f) => withStatus(f, done ? 'open' : 'done', dayKey(now)))
+      .catch((e) => console.warn('Saving the task failed', e));
+
+  const project = <View style={wide ? styles.colProject : undefined}>{projectName ? <ProjectPill text={projectName} /> : null}</View>;
+  const pillItems = [
+    status && !done ? <Pill key="s" text={status.text} color={status.color} /> : null,
+    task.priority === 'high' && !done ? <Pill key="h" text="High" color="#FF9500" /> : null,
+    task.priority === 'low' && !done ? <Pill key="l" text="Low" color="#8E8E93" /> : null,
+  ];
+  const pills = <View style={[styles.pills, styles.colPills, { flex: undefined }]}>{pillItems}</View>;
+  const checklist = (
+    <View style={[styles.when, wide && styles.colCheck]}>
+      {task.checklist.length > 0 && (
+        <>
+          <View style={[styles.track, { backgroundColor: t.line }]}>
+            <View style={{ width: `${(ticked / task.checklist.length) * 100}%`, height: '100%', backgroundColor: t.fill }} />
+          </View>
+          <Text style={{ color: t.mute, fontSize: 13 }}>{`${ticked}/${task.checklist.length}`}</Text>
+        </>
+      )}
+    </View>
+  );
+  const date = (
+    <View style={[styles.when, wide && styles.colDate]}>
+      {when ? (
+        <>
+          <OverdueIcon color={overdue ? t.danger : t.mute} size={14} />
+          <Text numberOfLines={1} style={{ color: overdue ? t.danger : t.mute, fontSize: wide ? 14 : 12 }}>
+            {whenLabel(when, now)}
+          </Text>
+        </>
+      ) : null}
+    </View>
+  );
+  const play =
+    focus && !done && focus.state?.taskId !== task.id ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Focus on ${task.title}`}
+        hitSlop={6}
+        onPress={() => focus.start(task.id, task.title)}
+        style={[styles.play, { backgroundColor: t.glass2, borderColor: t.line }]}
+      >
+        <Text style={{ color: t.ink, fontSize: 9 }}>▶</Text>
+      </Pressable>
+    ) : (
+      <View style={{ width: 26 }} />
+    );
+  const areaPill = (
+    <View style={wide ? styles.colArea : undefined}>
+      {area ? (
+        <View style={[styles.pill, { backgroundColor: withAlpha(areaColor, t.dark ? 0.2 : 0.12) }]}>
+          <Text style={{ color: areaColor, fontSize: 11, fontWeight: '600' }}>{area.name}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={[styles.listRow, { borderTopColor: t.line }]}>
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel={task.title}
+        accessibilityState={{ checked: done }}
+        hitSlop={6}
+        onPress={toggle}
+      >
+        {done ? <CheckCircle color="#8E8E93" size={22} /> : <CheckCircle color={overdue ? t.danger : t.fill} on={false} size={22} />}
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Open ${task.title}`}
+        onPress={() => onOpen(task.id)}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          { flex: 1, minWidth: 0, gap: 4, paddingVertical: 2 },
+          hovered && { opacity: 0.75 },
+          pressed && { opacity: 0.6 },
+        ]}
+      >
+        <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }, done && styles.struck]}>
+          {task.title}
+        </Text>
+        {!wide && (projectName || when || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
+          <View style={styles.line2}>
+            {projectName ? <ProjectPill text={projectName} /> : null}
+            {pillItems}
+            {when ? (
+              <View style={styles.when}>
+                <OverdueIcon color={overdue ? t.danger : t.mute} size={12} />
+                <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 12 }}>{whenLabel(when, now)}</Text>
+              </View>
+            ) : null}
+            {task.checklist.length > 0 ? <Text style={{ color: t.mute, fontSize: 12 }}>{`${ticked}/${task.checklist.length}`}</Text> : null}
+          </View>
+        ) : null}
+      </Pressable>
+      {wide && (
+        <>
+          {project}
+          {pills}
+          {checklist}
+          {date}
+        </>
+      )}
+      {play}
+      {areaPill}
+    </View>
+  );
+}

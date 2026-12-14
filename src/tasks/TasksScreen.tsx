@@ -6,11 +6,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } fr
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
-import { Button, Chip, Segmented, TextField } from '../ui/controls';
-import { Card } from '../ui/Card';
+import { Button, Segmented, TextField, withAlpha } from '../ui/controls';
+import { Dropdown } from '../ui/Dropdown';
+import { CheckCircle, FilterChip } from '../ui/FilterChip';
+import { DoneIcon, OpenIcon, OverdueIcon, WeekIcon } from './taskIcons';
 import { ConflictBanner } from '../ui/ConflictBanner';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
-import { Surface } from '../ui/glass';
+import { GlassCard } from '../ui/glass';
 import { useNow } from '../ui/useNow';
 import { usePersistentFlag } from '../ui/usePersistentFlag';
 import { useTheme } from '../ui/useTheme';
@@ -18,13 +20,14 @@ import { Board } from './Board';
 import { statusForColumn } from './drag';
 import { ListCard } from './ListCard';
 import { useNewTask } from './NewTask';
-import { TaskRow } from './TaskRow';
-import { doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
+import { AreaPicture } from './TaskRow';
+import { TaskListRow } from './TaskCard';
+import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
 
-const GROUPS: { key: ListGroup; title: string }[] = [
-  { key: 'overdue', title: 'Overdue' },
-  { key: 'today', title: 'Today' },
-  { key: 'week', title: 'This week' },
+const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
+  { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
+  { key: 'today', title: 'Today', color: '#0A84FF' },
+  { key: 'week', title: 'This week', color: '#FF9500' },
   { key: 'later', title: 'Later' },
   { key: 'nodate', title: 'No date' },
 ];
@@ -35,6 +38,9 @@ const PRIORITIES = [
   { value: 'normal', label: 'Normal' },
   { value: 'low', label: 'Low' },
 ] as const;
+
+/** The area filters (owner's mockup 2026-12-14): All but Work, then each area. */
+const FILTER_AREAS = [{ id: NOT_WORK, name: 'All but Work' }, ...AREAS];
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -49,13 +55,49 @@ export function useTasks(): Task[] {
   return useMemo(() => entries.map(toTask), [entries]);
 }
 
-export function StatTile({ label, value, warn }: { label: string; value: number; warn?: boolean }) {
+export function StatTile({
+  label,
+  value,
+  warn,
+  icon,
+  color,
+}: {
+  label: string;
+  value: number;
+  warn?: boolean;
+  /** A line icon in a tinted square (owner's mockup 2026-12-14). */
+  icon?: (p: { color: string; size?: number }) => React.ReactElement;
+  color?: string;
+}) {
+  const t = useTheme();
+  const Icon = icon;
+  return (
+    <GlassCard accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, Icon && styles.tileRow]}>
+      {Icon && color && (
+        <View style={[styles.tileIcon, { backgroundColor: withAlpha(color, 0.18) }]}>
+          <Icon color={color} size={20} />
+        </View>
+      )}
+      <View style={{ gap: 0 }}>
+        <Text style={[styles.tileValue, { color: warn && value > 0 && !Icon ? t.danger : t.ink }]}>{value}</Text>
+        <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
+      </View>
+    </GlassCard>
+  );
+}
+
+/** A List group's heading (owner's mockup 2026-12-14): a coloured dot, the name and a count badge. */
+function GroupHead({ title, count, color, chevron }: { title: string; count: number; color: string; chevron?: string }) {
   const t = useTheme();
   return (
-    <Surface accessible accessibilityLabel={`${label}: ${value}`} style={styles.tile}>
-      <Text style={[styles.tileValue, { color: warn && value > 0 ? t.danger : t.ink }]}>{value}</Text>
-      <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
-    </Surface>
+    <View style={styles.groupHead}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <Text style={{ color: t.ink, fontSize: 16, fontWeight: '700' }}>{title}</Text>
+      <View style={[styles.count, { backgroundColor: t.glass2 }]}>
+        <Text style={{ color: t.mute, fontSize: 12 }}>{count}</Text>
+      </View>
+      {chevron ? <Text style={{ color: t.mute, marginLeft: 'auto' }}>{chevron}</Text> : null}
+    </View>
   );
 }
 
@@ -67,9 +109,8 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const tasks = useTasks();
   const projects = useProjectNames();
   const projectEntries = useRecordList('projects');
-  const [area, setArea] = useAreaParam(initialArea);
+  const [area, setArea] = useAreaParam(initialArea, FILTER_AREAS);
   const [pickedProject, setProject] = useState<string | undefined>();
-  const [picking, setPicking] = useState(false);
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');
   const [showDone, setShowDone] = useState(false);
@@ -104,97 +145,98 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
       .update(task.id, (f) => withStatus(f, statusForColumn(col), dayKey(now)))
       .catch((e) => console.warn('Moving the task failed', e));
 
+  // A new task takes the filtered area and project (not "All but Work", which is no area).
+  const addNew = () => newTask({ area: area === NOT_WORK ? undefined : area, project }, onOpenTask);
+
   const row = (task: Task) => (
-    <TaskRow key={task.id} task={task} now={now} projectName={task.project ? projects.get(task.project) : undefined} onOpen={onOpenTask} />
+    <TaskListRow
+      key={task.id}
+      task={task}
+      now={now}
+      wide={width >= 900}
+      projectName={task.project ? projects.get(task.project) : undefined}
+      onOpen={onOpenTask}
+    />
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <Text style={[styles.sub, { color: t.onWall2, flexShrink: 1 }]}>
-          {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
-        </Text>
-        <Segmented
-          size="small"
-          accessibilityLabel="View"
-          options={[
-            { value: 'board', label: 'Board' },
-            { value: 'list', label: 'List' },
-          ]}
-          value={board ? 'board' : 'list'}
-          onChange={setView}
-        />
-        <Button label="New task" onPress={() => newTask({ area, project }, onOpenTask)} />
+        <View style={{ flexShrink: 1 }}>
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+            Tasks
+          </Text>
+          <Text style={[styles.sub, { color: t.onWall2 }]}>
+            {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
+          </Text>
+        </View>
+        <View style={[styles.chips, { alignItems: 'center', gap: t.space.sm }]}>
+          <Segmented
+            size="small"
+            accessibilityLabel="View"
+            options={[
+              { value: 'board', label: 'Board' },
+              { value: 'list', label: 'List' },
+            ]}
+            value={board ? 'board' : 'list'}
+            onChange={setView}
+          />
+          <Button label="New task" icon={<CheckCircle color="#ffffff" />} onPress={addNew} />
+        </View>
       </View>
 
       <ConflictBanner />
 
       <View style={[styles.tiles, { gap: t.space.sm }]}>
-        <StatTile label="Open" value={counts.open} />
-        <StatTile label="Due this week" value={counts.dueThisWeek} />
-        <StatTile label="Overdue" value={counts.overdue} warn />
-        <StatTile label="Done this week" value={counts.doneThisWeek} />
+        <StatTile label="Open" value={counts.open} icon={OpenIcon} color="#0A84FF" />
+        <StatTile label="Due this week" value={counts.dueThisWeek} icon={WeekIcon} color="#0A84FF" />
+        <StatTile label="Overdue" value={counts.overdue} icon={OverdueIcon} color="#FF3B30" />
+        <StatTile label="Done this week" value={counts.doneThisWeek} icon={DoneIcon} color="#34C759" />
       </View>
 
-      <View style={{ gap: t.space.sm }}>
-        <View style={styles.chips}>
-          <Chip label="All" selected={!area} onPress={() => setArea(undefined)} />
-          {AREAS.map((a) => (
-            <Chip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
-          ))}
-        </View>
+      {/* One row of filters (owner's mockup 2026-12-14): areas, a project list, priority, and search. */}
+      <View style={[styles.filters, { zIndex: 20 }]}>
+        <FilterChip label="All areas" selected={!area} onPress={() => setArea(undefined)} />
+        {FILTER_AREAS.map((a) => (
+          <FilterChip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
+        ))}
         {activeProjects.length > 0 && (
-          <View style={{ gap: t.space.sm }}>
-            {/* One project at a time (owner, 2026-12-14): All projects, or Filter to pick one from a list. */}
-            <View style={styles.chips}>
-              <Chip
-                label="All projects"
-                selected={!project}
-                onPress={() => {
-                  setProject(undefined);
-                  setPicking(false);
-                }}
-              />
-              <Chip
-                label={project ? `${projects.get(project) ?? 'Project'} ▾` : 'Filter ▾'}
-                selected={!!project || picking}
-                onPress={() => setPicking(!picking)}
-              />
-            </View>
-            {picking && (
-              <Surface style={{ paddingVertical: 4 }}>
-                {activeProjects.map((e) => {
-                  const id = String(e.fields.id);
-                  const name = String(e.fields.name ?? '');
-                  return (
-                    <Pressable
-                      key={id}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Show only ${name}`}
-                      accessibilityState={{ selected: project === id }}
-                      onPress={() => {
-                        setProject(id);
-                        setPicking(false);
-                      }}
-                      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                        styles.pickRow,
-                        hovered && { backgroundColor: t.glass2, borderRadius: 10 },
-                        pressed && { opacity: 0.6 },
-                      ]}
-                    >
-                      <Text style={[t.type.body, { color: t.ink, flex: 1 }, project === id && { fontWeight: '700' }]} numberOfLines={1}>
-                        {name}
-                      </Text>
-                      {project === id && <Text style={{ color: t.link, fontWeight: '700' }}>✓</Text>}
-                    </Pressable>
-                  );
-                })}
-              </Surface>
-            )}
-          </View>
+          <Dropdown
+            label={project ? (projects.get(project) ?? 'Project') : 'All projects'}
+            active={!!project}
+            value={project ?? ''}
+            onChange={(v) => setProject(v || undefined)}
+            items={[
+              { value: '', label: 'All projects' },
+              ...activeProjects.map((e) => {
+                const name = String(e.fields.name ?? '');
+                return {
+                  value: String(e.fields.id),
+                  label: name,
+                  a11y: `Show only ${name}`,
+                  // Personal or Work picture; an empty slot keeps names lined up when a project has neither.
+                  icon: (
+                    <View style={{ width: 20 }}>
+                      <AreaPicture area={String(e.fields.area ?? '').toLowerCase() || undefined} size={20} />
+                    </View>
+                  ),
+                };
+              }),
+            ]}
+          />
         )}
-        <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
-        <TextField accessibilityLabel="Search tasks" placeholder="Search tasks" value={text} onChangeText={setText} />
+        <Dropdown
+          label={PRIORITIES.find((x) => x.value === priority)?.label ?? 'Any priority'}
+          active={priority !== 'any'}
+          role="radio"
+          width={170}
+          value={priority}
+          onChange={setPriority}
+          items={PRIORITIES.map((x) => ({ value: x.value, label: x.label }))}
+        />
+        <View style={styles.search}>
+          <TextField accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
+        </View>
       </View>
 
       {board ? (
@@ -205,6 +247,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           wide={wide}
           projectName={(id) => (id ? projects.get(id) : undefined)}
           onOpen={onOpenTask}
+          onNew={addNew}
           onMove={move}
         />
       ) : (
@@ -215,30 +258,26 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
             if (!items.length) return null;
             return (
               <View key={g.key} testID={`group-${g.key}`}>
-                <Card
-                  title={g.title}
-                  right={<Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute }]}>{items.length}</Text>}
-                >
+                <GlassCard style={styles.group}>
+                  <GroupHead title={g.title} count={items.length} color={g.color ?? t.mute} />
                   {items.map(row)}
-                </Card>
+                </GlassCard>
               </View>
             );
           })}
 
           {done.length > 0 && (
-            <View style={{ gap: t.space.sm }}>
+            <GlassCard style={styles.group}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Done in the last two weeks (${done.length})`}
                 accessibilityState={{ expanded: showDone }}
                 onPress={() => setShowDone(!showDone)}
               >
-                <Text style={[t.type.body, { color: t.onWall, fontWeight: '600' }]}>
-                  {`${showDone ? '▾' : '▸'} Done in the last two weeks (${done.length})`}
-                </Text>
+                <GroupHead title="Done in the last two weeks" count={done.length} color={t.mute} chevron={showDone ? '▾' : '▸'} />
               </Pressable>
-              {showDone && <Card title="Done">{done.map(row)}</Card>}
-            </View>
+              {showDone && done.map(row)}
+            </GlassCard>
           )}
         </>
       )}
@@ -256,11 +295,10 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
 }
 
 const styles = StyleSheet.create({
-  pickRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 14 },
   content: {
     padding: 16,
     paddingBottom: 120,
-    maxWidth: 1100,
+    maxWidth: 1400,
     width: '100%',
     alignSelf: 'center',
   },
@@ -272,9 +310,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { flexGrow: 1, flexBasis: 140, padding: 12, gap: 2 },
+  tile: { flexGrow: 1, flexBasis: 160, padding: 12, gap: 2 },
+  tileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
+  tileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tileValue: { fontSize: 26, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  group: { paddingHorizontal: 14, paddingTop: 0, paddingBottom: 4 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
+  count: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  search: { marginLeft: 'auto', width: 220, maxWidth: '100%' },
   pair: { flexDirection: 'row', alignItems: 'flex-start' },
   half: { flex: 1, minWidth: 0 },
 });

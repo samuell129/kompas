@@ -42,14 +42,14 @@ test('Days lists only started days, newest first, 10 until Show all', async () =
   expect(rows).toHaveLength(10);
   expect(rows[0].props.accessibilityLabel).toBe('Open Saturday 12 December');
   expect(days.queryByText(/Sunday 13 December/)).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Show all' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Show all 12 days' }));
   expect(within(screen.getByTestId('journal-days')).getAllByRole('button', { name: /^Open / })).toHaveLength(12);
 });
 
-test('a day line shows "5/7 · 2/6 journal" and the verse cut to 60 characters', async () => {
+test('a day line shows "5/7 · 2/6 journal" and the verse on one line', async () => {
   await open();
   expect(await screen.findByText('5/7 · 2/6 journal')).toBeTruthy();
-  expect(screen.getByText(`${VERSE.slice(0, 60).trimEnd()}…`)).toBeTruthy();
+  expect(screen.getByText(VERSE)).toBeTruthy();
 });
 
 test('Weeks marks review written only for weeks whose file has text', async () => {

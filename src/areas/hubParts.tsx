@@ -5,18 +5,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { longDay } from '../calendar/DayPanel';
-import { eventDays } from '../calendar/event';
+import { eventDays, type CalEvent } from '../calendar/event';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { projectProgress, type Project } from '../projects/project';
-import { areaOfCalendar } from '../settings/sharedSettings';
+import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
-import { TaskRow } from '../tasks/TaskRow';
-import { dateOf, listGroup, type ListGroup, type Task } from '../tasks/task';
+import { useRecords } from '../records/useRecords';
+import { whenLabel } from '../tasks/TaskRow';
+import { dateOf, isOverdue, listGroup, withStatus, type ListGroup, type Task } from '../tasks/task';
+import { CheckCircle } from '../ui/FilterChip';
 import { Card } from '../ui/Card';
-import { ProgressRing } from '../ui/ProgressRing';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
 
+/** An area's tasks in groups (owner's mockup 2026-12-14): a dot and "Overdue · 12" over plain rows
+ * with the tick on the left and the date on the right; with `max`, the rest is "+N more". */
 export function TaskGroups({
   title,
   tasks,
@@ -24,6 +27,10 @@ export function TaskGroups({
   groups,
   foldKey,
   onOpen,
+  max,
+  moreHref,
+  onNew,
+  fill,
 }: {
   title: string;
   tasks: Task[];
@@ -31,28 +38,115 @@ export function TaskGroups({
   groups: { key: string; title: string; test: (t: Task) => boolean }[];
   foldKey: string;
   onOpen: (href: Href) => void;
+  max?: number;
+  /** Where "+N more" leads. */
+  moreHref?: string;
+  onNew?: () => void;
+  fill?: boolean;
 }) {
   const t = useTheme();
+  const records = useRecords();
   const open = (id: string) => onOpen(`/task/${id}` as Href);
   const shown = groups.map((g) => ({ ...g, items: tasks.filter(g.test) })).filter((g) => g.items.length);
+  const total = shown.reduce((n, g) => n + g.items.length, 0);
+  const openCount = tasks.filter((x) => x.status !== 'done').length;
+  // Each group keeps as many rows as `max` still allows after the groups above it.
+  const limited = shown.map((g, i) => {
+    const before = shown.slice(0, i).reduce((n, x) => n + x.items.length, 0);
+    return { ...g, rows: g.items.slice(0, Math.max(0, (max ?? Infinity) - before)) };
+  });
+  const toggle = (x: Task) =>
+    void records
+      .update(x.id, (f) => withStatus(f, x.status === 'done' ? 'open' : 'done', dayKey(now)))
+      .catch((e) => console.warn('Saving the task failed', e));
   return (
-    <Card title={title} foldKey={foldKey}>
-      <View style={{ gap: 8 }}>
+    <Card
+      title={title}
+      foldKey={foldKey}
+      style={fill && { flex: 1 }}
+      right={
+        <View style={[styles.row, { minHeight: 0, gap: 14 }]}>
+          <Text style={{ color: t.mute, fontSize: 14 }}>{`${openCount} open`}</Text>
+          {onNew && (
+            <Pressable accessibilityRole="button" onPress={onNew} hitSlop={6}>
+              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>New task</Text>
+            </Pressable>
+          )}
+        </View>
+      }
+    >
+      <View style={{ gap: 10 }}>
         {shown.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>Nothing due</Text>}
-        {shown.map((g) => (
-          <View key={g.key} testID={`group-${g.key}`} style={{ gap: 2 }}>
-            <Text style={[t.type.small, { color: g.key === 'overdue' ? t.danger : t.mute, fontWeight: '600' }]}>
-              {`${g.title} (${g.items.length})`}
-            </Text>
-            {g.items.map((x) => (
-              <TaskRow key={x.id} task={x} now={now} onOpen={open} />
-            ))}
-          </View>
-        ))}
+        {limited.map((g) => {
+          if (!g.rows.length) return null;
+          const items = g.rows;
+          return (
+            <View key={g.key} testID={`group-${g.key}`}>
+              <View style={[styles.row, { minHeight: 30, gap: 8 }]}>
+                <View style={[styles.dot, { backgroundColor: GROUP_COLORS[g.key] ?? t.mute }]} />
+                <Text style={{ color: t.ink, fontSize: 15, fontWeight: '700' }}>{`${g.title} · ${g.items.length}`}</Text>
+              </View>
+              {items.map((x, i) => {
+                const overdue = isOverdue(x, now);
+                const when = x.due ?? x.planned;
+                return (
+                  <View
+                    key={x.id}
+                    style={[
+                      styles.row,
+                      { gap: 10, minHeight: 40 },
+                      i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+                    ]}
+                  >
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={x.title}
+                      accessibilityState={{ checked: x.status === 'done' }}
+                      hitSlop={6}
+                      onPress={() => toggle(x)}
+                    >
+                      <CheckCircle
+                        color={x.status === 'done' ? '#8E8E93' : overdue ? t.danger : t.fill}
+                        on={x.status === 'done'}
+                        size={22}
+                      />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open ${x.title}`}
+                      onPress={() => open(x.id)}
+                      style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.6 }]}
+                    >
+                      <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
+                        {x.title}
+                      </Text>
+                    </Pressable>
+                    {when ? (
+                      <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 12, fontWeight: overdue ? '600' : '400' }}>
+                        {whenLabel(when, now)}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })}
+            </View>
+          );
+        })}
+        {max !== undefined && total > max && (
+          <Text
+            accessibilityRole="link"
+            onPress={() => moreHref && onOpen(moreHref as Href)}
+            style={{ color: t.link, fontWeight: '600', fontSize: 14 }}
+          >
+            {`+${total - max} more`}
+          </Text>
+        )}
       </View>
     </Card>
   );
 }
+
+const GROUP_COLORS: Record<string, string> = { overdue: '#FF3B30', today: '#0A84FF', next7: '#FF9500', week: '#FF9500' };
 
 /** Open tasks in groups by `listGroup`. */
 export const byListGroup = (now: Date, keys: [ListGroup, string][]) =>
@@ -68,37 +162,67 @@ export const next7 = (now: Date) => {
   };
 };
 
+/** An area's active projects (owner's mockup 2026-12-14): the name, a thin bar and done/total tasks. */
 export function AreaProjects({
   projects,
   tasks,
   foldKey,
   onOpen,
+  allHref,
+  fill,
 }: {
   projects: Project[];
   tasks: Task[];
   foldKey: string;
   onOpen: (href: Href) => void;
+  /** Where "All N ›" leads. */
+  allHref?: string;
+  fill?: boolean;
 }) {
   const t = useTheme();
   return (
-    <Card title="Projects" foldKey={foldKey}>
-      <View style={{ gap: 6 }}>
+    <Card
+      title="Projects"
+      foldKey={foldKey}
+      style={fill && { flex: 1 }}
+      right={
+        <View style={[styles.row, { minHeight: 0, gap: 14 }]}>
+          <Text style={{ color: t.mute, fontSize: 14 }}>{String(projects.length)}</Text>
+          {allHref && (
+            <Pressable accessibilityRole="link" onPress={() => onOpen(allHref as Href)} hitSlop={6}>
+              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{`All ${projects.length} ›`}</Text>
+            </Pressable>
+          )}
+        </View>
+      }
+    >
+      <View>
         {projects.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No active projects</Text>}
-        {projects.map((p) => (
-          <Pressable
-            key={p.id}
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${p.name}`}
-            onPress={() => onOpen(`/project/${p.id}` as Href)}
-            style={({ pressed }) => [styles.row, { gap: t.space.md }, pressed && { opacity: 0.6 }]}
-          >
-            <ProgressRing percent={projectProgress(p, tasks).percent} size={36} stroke={4} />
-            <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-              {p.name}
-            </Text>
-            {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${p.due}`}</Text> : null}
-          </Pressable>
-        ))}
+        {projects.map((p) => {
+          const pr = projectProgress(p, tasks);
+          return (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${p.name}`}
+              onPress={() => onOpen(`/project/${p.id}` as Href)}
+              style={({ pressed }) => [
+                styles.row,
+                { gap: t.space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
+                {p.name}
+              </Text>
+              {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${p.due}`}</Text> : null}
+              <View accessible accessibilityLabel={`${pr.percent} % done`} style={[styles.track, { backgroundColor: t.line }]}>
+                <View style={{ width: `${pr.percent}%`, height: '100%', backgroundColor: '#30B0C7', borderRadius: 3 }} />
+              </View>
+              <Text style={{ color: t.mute, fontSize: 12, width: 34, textAlign: 'right' }}>{`${pr.done}/${pr.total}`}</Text>
+            </Pressable>
+          );
+        })}
       </View>
     </Card>
   );
@@ -109,16 +233,23 @@ export function AreaEvents({
   today,
   foldKey,
   onOpen,
+  fill,
+  alsoAreas = [],
 }: {
   area: string;
+  /** More calendar areas shown with this one (Personal also shows Family). */
+  alsoAreas?: string[];
   today: string;
   foldKey: string;
   onOpen: (href: Href) => void;
+  fill?: boolean;
 }) {
   const t = useTheme();
   const settings = useSharedSettings();
   const { events, status, loadedAt } = useMonthEvents(monthsCovering(today, addDays(today, 6)));
-  const mine = upcomingEvents(events, today, 7, (e) => areaOfCalendar(settings, e.calendarId) === area);
+  const areas = [area, ...alsoAreas];
+  const areaOf = (e: CalEvent) => areaOfCalendar(settings, e.calendarId);
+  const mine = upcomingEvents(events, today, 7, (e) => areas.includes(areaOf(e) ?? ''));
   const note = statusNote(status, loadedAt);
   // Each event once, on its first day in the next 7 (an event that started earlier shows on today).
   const rows = Array.from({ length: 7 }, (_, i) => addDays(today, i))
@@ -128,13 +259,15 @@ export function AreaEvents({
     <Card
       title="Next 7 days"
       foldKey={foldKey}
+      style={fill && { flex: 1 }}
       right={rows.length ? <Text style={[t.type.small, { color: t.mute }]}>{String(rows.length)}</Text> : undefined}
     >
       <View testID={`${area}-events`} style={{ gap: 6 }}>
         {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
         {!note && rows.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No events</Text>}
         {rows.slice(0, MAX_EVENTS).map(({ e, d }) => {
-          const color = e.color ?? t.fill;
+          // The event's area colour, as on the Calendar page (owner, 2026-12-14).
+          const color = calendarAreaColor(areaOf(e)) ?? e.color ?? t.fill;
           const day = d === today ? 'today' : parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
           return (
             <Pressable
@@ -178,5 +311,7 @@ const tint = (color: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(color)
 const styles = StyleSheet.create({
   event: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8 },
   bar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  track: { width: 70, height: 6, borderRadius: 3, overflow: 'hidden' },
 });

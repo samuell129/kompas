@@ -1,5 +1,6 @@
-// The journal archive (spec 8.8): Today, This week and This month; the last started days (each with
-// its ring, the verse and how many habits and journal questions were done); the last 8 weeks and 6
+// The journal archive (spec 8.8): Today, This week and This month; four numbers as tiles and the last
+// started days as tiles, two to a row (each with its ring, the verse and how many habits and journal
+// questions were done); the last 8 weeks and 6
 // months with their habit percent and whether their review is written.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
@@ -15,16 +16,15 @@ import { useReviewsByKey } from '../reviews/MonthBody';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
-import { Button } from '../ui/controls';
 import { HabitRing } from '../ui/HabitRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { dayStreak, journalAnswered } from './areaStats';
 import { QuickTiles, Stat } from './hubTiles';
 
-const VERSE_CHARS = 60;
+/** Written days listed until Show all (owner's mockup 2026-12-14). */
+const DAYS_SHOWN = 10;
 const back = (p: Period, n: number) => Array.from({ length: n }, (_, i) => shiftPeriod(p, -i));
-const cut = (s: string) => (s.length > VERSE_CHARS ? `${s.slice(0, VERSE_CHARS).trimEnd()}…` : s);
 
 export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -36,7 +36,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const [all, setAll] = useState(false);
 
   const started = [...byKey.keys()].filter((k) => k <= today && dayStarted(byKey.get(k) ?? null)).sort((a, b) => b.localeCompare(a));
-  const days = all ? started : started.slice(0, 10);
+  const days = all ? started : started.slice(0, DAYS_SHOWN);
   const week = periodOf('week', today);
   const month = periodOf('month', today);
   const pct30 = periodPercent(
@@ -87,16 +87,23 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
       <CardGrid>
         <Span s={7}>
-          <Card title="Days" right={<Text style={[t.type.small, { color: t.mute }]}>{String(started.length)}</Text>}>
-            <View style={{ flexDirection: 'row', gap: t.space.md, marginBottom: t.space.sm }}>
-              <Stat value={String(dayStreak(byKey, today))} label="day streak" />
-              <Stat value={pct30 === null ? '–' : `${pct30} %`} label="habits, 30 days" />
-              <Stat value={String(withJournal)} label="days with journal" />
-              <Stat value={String(verses)} label="verses" />
+          <Card title="Days" style={{ flex: 1 }} right={<Text style={[t.type.small, { color: t.mute }]}>{String(started.length)}</Text>}>
+            {/* Four numbers as equal tiles, then the days two to a row (owner, 2026-12-14: no empty card). */}
+            <View style={[styles.grid, { marginBottom: t.space.md }]}>
+              {[
+                { value: String(dayStreak(byKey, today)), label: 'day streak' },
+                { value: pct30 === null ? '–' : `${pct30} %`, label: 'habits, 30 days' },
+                { value: String(withJournal), label: 'days with journal' },
+                { value: String(verses), label: 'verses' },
+              ].map((x) => (
+                <View key={x.label} style={[styles.statTile, { backgroundColor: t.glass2, borderColor: t.line }]}>
+                  <Stat value={x.value} label={x.label} />
+                </View>
+              ))}
             </View>
-            <View testID="journal-days" style={{ gap: 4 }}>
+            <View testID="journal-days" style={{ flex: 1 }}>
               {started.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No days written yet</Text>}
-              {days.map((d) => {
+              {days.map((d, i) => {
                 const fields = byKey.get(d) ?? null;
                 const score = dayScore(fields, habits);
                 const verse = typeof fields?.verse === 'string' ? fields.verse.trim() : '';
@@ -106,32 +113,55 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${longDay(d)}`}
                     onPress={() => onOpen(`/day/${d}` as Href)}
-                    style={({ pressed }) => [styles.row, { gap: t.space.md, minHeight: 52 }, pressed && { opacity: 0.6 }]}
+                    style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                      styles.dayRow,
+                      { borderTopColor: t.line, borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth },
+                      hovered && { backgroundColor: t.glass2 },
+                      pressed && { opacity: 0.6 },
+                    ]}
                   >
                     <HabitRing habits={habits} fields={fields} size={36} stroke={4} />
-                    <View style={{ flex: 1, gap: 2 }}>
-                      <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{longDay(d)}</Text>
-                      {verse ? (
-                        <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-                          {cut(verse)}
+                    <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                      <View style={[styles.row, { minHeight: 0, gap: 8 }]}>
+                        <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600', flexShrink: 1 }]}>
+                          {longDay(d)}
                         </Text>
-                      ) : null}
-                      <Text style={[t.type.small, { color: t.mute }]}>
-                        {`${score.done}/${score.total} · ${journalAnswered(fields, journalQuestions)}/${journalQuestions.length} journal`}
+                        {d === today && (
+                          <View style={[styles.pill, { backgroundColor: t.danger }]}>
+                            <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>Today</Text>
+                          </View>
+                        )}
+                      </View>
+                      <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
+                        {verse || 'No verse'}
                       </Text>
                     </View>
+                    <Text style={[t.type.small, { color: t.mute }]}>
+                      {`${score.done}/${score.total} · ${journalAnswered(fields, journalQuestions)}/${journalQuestions.length} journal`}
+                    </Text>
                   </Pressable>
                 );
               })}
-              {!all && started.length > 10 && <Button label="Show all" variant="secondary" onPress={() => setAll(true)} />}
             </View>
+            {!all && started.length > DAYS_SHOWN && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setAll(true)}
+                hitSlop={8}
+                style={{ marginTop: t.space.sm, alignSelf: 'flex-start' }}
+              >
+                <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{`Show all ${started.length} days`}</Text>
+              </Pressable>
+            )}
           </Card>
         </Span>
 
         <Span s={5}>
-          <View style={{ gap: 14 }}>
+          <View style={{ gap: 14, flex: 1 }}>
             <Card title="Weeks">{back(week, 8).map((w) => periodRow(w, 'journal-week', w.label.split(' · ')[0]))}</Card>
-            <Card title="Months">{back(month, 6).map((m) => periodRow(m, 'journal-month', m.label))}</Card>
+            <Card title="Months" style={{ flex: 1 }}>
+              {back(month, 6).map((m) => periodRow(m, 'journal-month', m.label))}
+            </Card>
           </View>
         </Span>
       </CardGrid>
@@ -144,4 +174,8 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   track: { flex: 1, height: 10, overflow: 'hidden', minWidth: 60 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignContent: 'flex-start' },
+  statTile: { flexGrow: 1, flexBasis: 120, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6 },
+  pill: { borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 },
 });

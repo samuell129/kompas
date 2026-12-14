@@ -3,19 +3,19 @@
 // holding the card about 0.3 s, so a quick swipe still scrolls. Every card also offers
 // "Move to …" actions (screen readers, and a way to move a card without dragging).
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, PanResponder, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Surface } from '../ui/glass';
+import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/useTheme';
 import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
-import { TaskRow } from './TaskRow';
+import { TaskCard } from './TaskCard';
 import { boardColumn, doneRecently, type Column, type Task } from './task';
 
 const HOLD_MS = 300;
+/** Each column's dot (owner's mockup 2026-12-14). */
+const COLUMN_COLORS: Partial<Record<Column, string>> = { active: '#0A84FF', waiting: '#FF9500', done: '#34C759' };
 const MOUSE_SLOP = 6;
 
 // A fine pointer (mouse, trackpad) drags at once; touch needs the hold.
-const finePointer = () =>
-  Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
+const finePointer = () => Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: fine)').matches;
 
 // While a card is dragged on a touch screen, stop the page from scrolling under the finger.
 function lockTouchScroll(on: boolean) {
@@ -39,6 +39,8 @@ type Props = {
   projectName: (id?: string) => string | undefined;
   onOpen: (id: string) => void;
   onMove: (task: Task, col: Column) => void;
+  /** The + on To do. */
+  onNew?: () => void;
 };
 
 function Card({
@@ -141,9 +143,7 @@ function Card({
   );
 
   const others = COLUMNS.filter((c) => c.key !== column);
-  const waitsFor = task.dependsOn
-    .map((id) => props.byId.get(id))
-    .filter((d): d is Task => d !== undefined && d.status !== 'done');
+  const waitsFor = task.dependsOn.map((id) => props.byId.get(id)).filter((d): d is Task => d !== undefined && d.status !== 'done');
 
   return (
     <Animated.View
@@ -155,9 +155,12 @@ function Card({
       }}
       onTouchEnd={cancelHold}
       {...responder.panHandlers}
-      style={[{ transform: pan.getTranslateTransform() }, dragging && styles.lifted]}>
-      <Surface style={[styles.card, dragging && { borderColor: t.fill }]}>
-        <TaskRow
+      style={[{ transform: pan.getTranslateTransform() }, dragging && styles.lifted]}
+    >
+      <View
+        style={[styles.card, { backgroundColor: t.dark ? 'rgba(255,255,255,0.08)' : '#ffffff', borderColor: dragging ? t.fill : t.line }]}
+      >
+        <TaskCard
           task={task}
           now={props.now}
           projectName={props.projectName(task.project)}
@@ -167,7 +170,7 @@ function Card({
         {waitsFor.map((d) => (
           <Text key={d.id} style={[t.type.small, { color: t.mute }]}>{`Waits for ${d.title}`}</Text>
         ))}
-      </Surface>
+      </View>
     </Animated.View>
   );
 }
@@ -203,12 +206,37 @@ export function Board(props: Props) {
         ref={(v) => {
           refs.current[c.key] = v;
         }}
-        style={[styles.column, props.wide ? styles.columnWide : styles.columnNarrow, { gap: t.space.sm }]}>
-        <Text style={[t.type.section, { color: t.onWall }]}>{`${c.title} ${items.length}`}</Text>
-        {items.map((task) => (
-          <Card key={task.id} task={task} column={c.key} props={props} measure={measure} onDragging={setScrollLocked} />
-        ))}
-        {items.length === 0 && <View style={[styles.empty, { borderColor: t.line }]} />}
+        style={[props.wide ? styles.columnWide : styles.columnNarrow]}
+      >
+        <View
+          style={[
+            styles.column,
+            {
+              gap: t.space.sm,
+              borderRadius: t.radii.card,
+              backgroundColor: t.solid ? t.solidCard : t.glass,
+              borderColor: t.solid ? t.line : t.edge,
+            },
+          ]}
+        >
+          <View style={styles.colHead}>
+            <View style={[styles.colDot, { backgroundColor: COLUMN_COLORS[c.key] ?? t.mute }]} />
+            <Text style={[styles.colTitle, { color: t.ink }]}>{c.title}</Text>
+            <View style={[styles.count, { backgroundColor: t.glass2 }]}>
+              <Text style={{ color: t.mute, fontSize: 12 }}>{items.length}</Text>
+            </View>
+            <View style={{ flex: 1 }} />
+            {c.key === 'todo' && props.onNew && (
+              <Pressable accessibilityRole="button" accessibilityLabel="New task" hitSlop={8} onPress={props.onNew}>
+                <Text style={{ color: t.mute, fontSize: 20, lineHeight: 22 }}>+</Text>
+              </Pressable>
+            )}
+          </View>
+          {items.map((task) => (
+            <Card key={task.id} task={task} column={c.key} props={props} measure={measure} onDragging={setScrollLocked} />
+          ))}
+          {items.length === 0 && <View style={[styles.empty, { borderColor: t.line }]} />}
+        </View>
       </View>
     );
   });
@@ -223,10 +251,15 @@ export function Board(props: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
-  column: { minHeight: 120 },
+  // The Quick tasks card's glass, drawn without its clipping so a dragged card shows outside the column.
+  column: { minHeight: 120, padding: 10, borderWidth: StyleSheet.hairlineWidth },
+  colHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 4 },
+  colDot: { width: 8, height: 8, borderRadius: 4 },
+  colTitle: { fontSize: 16, fontWeight: '700' },
+  count: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   columnWide: { flex: 1, minWidth: 0 },
-  columnNarrow: { width: 270 },
-  card: { padding: 8, paddingHorizontal: 10 },
+  columnNarrow: { width: 290 },
+  card: { padding: 12, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   lifted: { zIndex: 10, opacity: 0.9 },
   empty: { height: 60, borderWidth: 1, borderStyle: 'dashed', borderRadius: 12 },
 });

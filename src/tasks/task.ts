@@ -208,8 +208,11 @@ export function endTime(planned: string, duration?: number): string | null {
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** The Tasks area filter "All but Work" (the same value as the Calendar's). */
+export const NOT_WORK = 'not-work';
+
 export function matches(t: Task, filter: { area?: string; project?: string; priority?: string; text?: string }): boolean {
-  if (filter.area && t.area !== filter.area) return false;
+  if (filter.area === NOT_WORK ? t.area === 'work' : filter.area && t.area !== filter.area) return false;
   if (filter.project && t.project !== filter.project) return false;
   if (filter.priority && t.priority !== filter.priority) return false;
   const q = fold(filter.text?.trim() ?? '');

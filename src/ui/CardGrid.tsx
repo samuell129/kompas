@@ -28,7 +28,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
   return (
     <View
       onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: GAP }}
+      style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: GAP }}
     >
       <GridWidth.Provider value={width}>{children}</GridWidth.Provider>
     </View>
@@ -38,5 +38,5 @@ export function CardGrid({ children }: { children: ReactNode }) {
 /** One card's place in the grid; `s` is its width in twelfths on a wide screen. */
 export function Span({ s = 12, children }: { s?: SpanSize; children: ReactNode }) {
   const width = useContext(GridWidth);
-  return <View style={{ width: spanWidth(s, width) }}>{children}</View>;
+  return <View style={{ width: spanWidth(s, width), flexDirection: 'column' }}>{children}</View>;
 }

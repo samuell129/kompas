@@ -16,7 +16,8 @@ export default function ReviewRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Review' }} />
+      {/* The page draws its own large title; the bar keeps only Back. */}
+      <Stack.Screen options={{ title: 'Review', headerTitle: '' }} />
       <ReviewScreen
         periodKey={String(period ?? '')}
         onOpen={(href) => router.push(href)}

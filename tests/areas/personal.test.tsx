@@ -30,12 +30,20 @@ const EVENTS: GoogleEvent[] = [
     start: { dateTime: '2026-12-14T09:00:00+01:00' },
     end: { dateTime: '2026-12-14T09:30:00+01:00' },
   },
+  {
+    id: 'e3',
+    calendarId: 'F',
+    summary: 'Kids swimming',
+    start: { dateTime: '2026-12-15T17:00:00+01:00' },
+    end: { dateTime: '2026-12-15T18:00:00+01:00' },
+  },
 ];
 const client = (): HelperClient =>
   ({
     calendars: jest.fn(async () => [
       { id: 'P', name: 'Home', color: '#111111', primary: true },
       { id: 'W', name: 'Job', color: '#222222', primary: false },
+      { id: 'F', name: 'Family', color: '#333333', primary: false },
     ]),
     events: jest.fn(async () => EVENTS),
     ical: jest.fn(async () => ''),
@@ -49,6 +57,7 @@ async function open(withEvents = false) {
         calendars: [
           { id: 'P', show: true, area: 'personal' },
           { id: 'W', show: true, area: 'work' },
+          { id: 'F', show: true, area: 'family' },
         ],
       });
       const days = createDayService(store);
@@ -128,4 +137,11 @@ test('Next 7 days: one row per event with its day and time on the right, as in t
   const card = within(await screen.findByTestId('personal-events'));
   await waitFor(() => expect(card.getByText('Family lunch')).toBeTruthy());
   expect(card.getByText('Mon 14 · 12:00')).toBeTruthy();
+});
+
+test('Next 7 days also shows Family-calendar events (owner, 2026-12-14)', async () => {
+  await open(true);
+  const card = within(await screen.findByTestId('personal-events'));
+  await waitFor(() => expect(card.getByText('Kids swimming')).toBeTruthy());
+  expect(card.getByText('Tue 15 · 17:00')).toBeTruthy();
 });

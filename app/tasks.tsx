@@ -16,7 +16,8 @@ export default function TasksRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Tasks' }} />
+      {/* The page draws its own large title. */}
+      <Stack.Screen options={{ title: 'Tasks', headerTitle: '' }} />
       <TasksScreen initialArea={area} onOpenTask={(id) => router.push(`/task/${id}` as Href)} />
     </SafeAreaView>
   );

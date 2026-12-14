@@ -14,7 +14,12 @@ import { TickCircle } from '../ui/HabitRows';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { useTheme } from '../ui/useTheme';
 import type { FixedWriter } from '../model/useFixedWriter';
-import { parsePeriod, shiftPeriod, type Period } from './period';
+import { parsePeriod, periodOf, shiftPeriod, weeksOf, type Period } from './period';
+import { dayKey, parseKey } from '../days/dates';
+import { dayStarted } from '../days/dayFields';
+import { daysByKey } from '../days/habitStats';
+import { useIndex } from '../data/useIndex';
+import { useNow } from '../ui/useNow';
 import { FOCUS_KEYS, REVIEW_CHECKLIST, REVIEW_TEXT } from './reviews';
 import { useReview, useReviewWriter } from './useReview';
 import { LongBody } from './LongBody';
@@ -43,16 +48,61 @@ export function ReviewScreen({ periodKey, onOpen, onBack }: { periodKey: string 
   return <Review key={p.key} period={p} onMove={(n) => setKey(shiftPeriod(p, n).key)} onOpen={onOpen} />;
 }
 
+/** Hints inside the text boxes (owner's mockups 2026-12-14). */
+const PLACEHOLDERS: Record<string, string> = {
+  wentWell: 'Wins of the week',
+  hard: 'What was hard',
+  grateful: 'What I’m grateful for',
+  highlights: 'Best moments of the month',
+  lessons: 'What I learned',
+  wins: 'Wins',
+};
+const FOCUS_HINT: Record<Period['kind'], { add: string; hint: string }> = {
+  week: { add: 'Add item', hint: 'Up to three things that matter most next week.' },
+  month: { add: 'Add goal', hint: 'What should next month bring?' },
+  quarter: { add: 'Add item', hint: 'What to focus on next.' },
+  year: { add: 'Add item', hint: 'What to focus on next.' },
+};
+const THIS: Record<Period['kind'], string> = { week: 'This week', month: 'This month', quarter: 'This quarter', year: 'This year' };
+const fullDay = (d: string, year = false) =>
+  parseKey(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(year ? { year: 'numeric' } : {}) });
+
 function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: number) => void; onOpen: (href: Href) => void }) {
   const t = useTheme();
   const fields = useReview(p.key);
   const writer = useReviewWriter(p.key);
+  const today = dayKey(useNow(60_000));
+  const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
+  const current = periodOf(p.kind, today);
+  const title = p.kind === 'week' ? p.label.split(' · ')[0] : p.label;
+  const sub =
+    p.kind === 'week'
+      ? `${fullDay(p.start, p.start.slice(0, 4) !== p.end.slice(0, 4))} – ${fullDay(p.end, true)}`
+      : p.kind === 'month'
+        ? `${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days with a daily note · ${weeksOf(p).length} weeks`
+        : null;
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.row, { gap: t.space.sm }]}>
-        <ArrowButton dir="left" label="Previous" size={36} onPress={() => onMove(-1)} />
-        <Text style={[t.type.section, { color: t.onWall, flex: 1, textAlign: 'center' }]}>{p.label}</Text>
-        <ArrowButton dir="right" label="Next" size={36} onPress={() => onMove(1)} />
+      <View style={styles.head}>
+        <View style={{ flexShrink: 1 }}>
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+            {title}
+          </Text>
+          {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
+        </View>
+        <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>
+          <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
+          <Button
+            label={THIS[p.kind]}
+            variant="secondary"
+            onPress={() => onOpen(`/review/${current.key}` as Href)}
+            disabled={current.key === p.key}
+          />
+          <ArrowButton dir="right" label="Next" size={38} onPress={() => onMove(1)} />
+          <Button label="Habit tracker" variant="secondary" onPress={() => onOpen('/habits' as Href)} />
+          <Button label="Personal journal" variant="secondary" onPress={() => onOpen('/journal' as Href)} />
+          <Button label="Home" variant="secondary" onPress={() => onOpen('/' as Href)} />
+        </View>
       </View>
 
       <CardGrid>
@@ -62,23 +112,39 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
 
         {REVIEW_TEXT[p.kind].map((f) => (
           <Span key={f.key} s={p.kind === 'week' ? 4 : 6}>
-            <ReviewText label={f.label} value={String(fields?.[f.key] ?? '')} onType={(v) => writer.type(f.key, v)} />
+            <ReviewText
+              label={f.label}
+              placeholder={PLACEHOLDERS[f.key]}
+              value={String(fields?.[f.key] ?? '')}
+              onType={(v) => writer.type(f.key, v)}
+            />
           </Span>
         ))}
         <Span>
-          <FocusList label={REVIEW_CHECKLIST[p.kind]} fields={fields ?? {}} writer={writer} />
+          <FocusList label={REVIEW_CHECKLIST[p.kind]} {...FOCUS_HINT[p.kind]} fields={fields ?? {}} writer={writer} />
         </Span>
       </CardGrid>
     </ScrollView>
   );
 }
 
-function ReviewText({ label, value, onType }: { label: string; value: string; onType: (v: string) => void }) {
+function ReviewText({
+  label,
+  placeholder,
+  value,
+  onType,
+}: {
+  label: string;
+  placeholder?: string;
+  value: string;
+  onType: (v: string) => void;
+}) {
   const [text, setText, guard] = useTyped(value);
   return (
-    <Section title={label}>
+    <Section title={label} fill>
       <TextField
         accessibilityLabel={label}
+        placeholder={placeholder}
         multiline
         value={text}
         onFocus={guard.onFocus}
@@ -93,10 +159,23 @@ function ReviewText({ label, value, onType }: { label: string; value: string; on
   );
 }
 
-function FocusList({ label, fields, writer }: { label: string; fields: Record<string, unknown>; writer: FixedWriter }) {
+function FocusList({
+  label,
+  add: addLabel,
+  hint,
+  fields,
+  writer,
+}: {
+  label: string;
+  add: string;
+  hint: string;
+  fields: Record<string, unknown>;
+  writer: FixedWriter;
+}) {
   const t = useTheme();
   const removals = usePendingRemove();
   const [text, setText] = useState('');
+  const [adding, setAdding] = useState(false);
   const items = keyedItems(fields, FOCUS_KEYS);
   const add = () => {
     const clean = text.trim();
@@ -105,7 +184,15 @@ function FocusList({ label, fields, writer }: { label: string; fields: Record<st
     void writer.change((f) => addItem(f, clean, newUlid(), FOCUS_KEYS));
   };
   return (
-    <Section title={label}>
+    <Section
+      title={label}
+      right={
+        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAdding(true)}>
+          <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{addLabel}</Text>
+        </Pressable>
+      }
+    >
+      {items.length === 0 && !adding && <Text style={{ color: t.mute, fontSize: 15 }}>{hint}</Text>}
       {items.map((k) =>
         removals.removing(k.key) ? (
           <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />
@@ -132,14 +219,18 @@ function FocusList({ label, fields, writer }: { label: string; fields: Record<st
           </View>
         ),
       )}
-      <TextField
-        accessibilityLabel={`Add to ${label}`}
-        placeholder="Add an item"
-        value={text}
-        onChangeText={setText}
-        onSubmitEditing={add}
-        blurOnSubmit={false}
-      />
+      {adding && (
+        <TextField
+          accessibilityLabel={`Add to ${label}`}
+          placeholder={hint}
+          value={text}
+          onChangeText={setText}
+          onSubmitEditing={add}
+          onBlur={() => !text.trim() && setAdding(false)}
+          autoFocus
+          blurOnSubmit={false}
+        />
+      )}
     </Section>
   );
 }
@@ -148,6 +239,7 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center' },
+  head: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  multi: { minHeight: 70, textAlignVertical: 'top' },
+  multi: { minHeight: 90, textAlignVertical: 'top' },
 });

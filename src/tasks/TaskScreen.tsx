@@ -72,9 +72,20 @@ export function useTyped(value: string): [string, (v: string) => void, { onFocus
   return [text, setText, guard];
 }
 
-export function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
+/** `fill` stretches the card to its row's height (review grids). */
+export function Section({
+  title,
+  children,
+  right,
+  fill,
+}: {
+  title: string;
+  children: React.ReactNode;
+  right?: React.ReactNode;
+  fill?: boolean;
+}) {
   return (
-    <Card title={title} right={right}>
+    <Card title={title} right={right} style={fill ? { flex: 1 } : undefined}>
       <View style={{ gap: 8 }}>{children}</View>
     </Card>
   );

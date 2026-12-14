@@ -33,7 +33,8 @@ const reviewFile = async (store: Awaited<ReturnType<typeof open>>['store'], key:
 
 test('3 started days and 4 missing: the missing columns show – and the ring shows the average of the 3 (Review Focus 3)', async () => {
   await open();
-  expect(await screen.findByText('Week 50 · 7–13 Dec 2026')).toBeTruthy();
+  expect(await screen.findByText('Week 50')).toBeTruthy();
+  expect(screen.getByText('7 December – 13 December 2026')).toBeTruthy();
   expect(screen.getByLabelText('48 % done')).toBeTruthy(); // (14 + 29 + 100) / 3
   expect(screen.getByLabelText('Work out, Monday 7 December: done')).toBeTruthy();
   expect(screen.getByLabelText('Bible, Monday 7 December: not done')).toBeTruthy();
@@ -55,6 +56,7 @@ test('typing in Co se povedlo writes wentWell to reviews/2026-W50.md; opening al
 
 test('Fokus na příští týden: add and tick an item', async () => {
   const { store } = await open();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add item' }));
   await fireEvent.changeText(await screen.findByLabelText('Add to Fokus na příští týden'), 'Sleep by 23:00');
   await fireEvent(screen.getByLabelText('Add to Fokus na příští týden'), 'submitEditing');
   await fireEvent.press(await screen.findByRole('checkbox', { name: 'Sleep by 23:00' }));
@@ -69,10 +71,11 @@ test('Fokus na příští týden: add and tick an item', async () => {
 test('‹ and › move to 2026-W49 and 2026-W51', async () => {
   await open();
   await fireEvent.press(await screen.findByRole('button', { name: 'Previous' }));
-  expect(await screen.findByText('Week 49 · 30 Nov – 6 Dec 2026')).toBeTruthy();
+  expect(await screen.findByText('Week 49')).toBeTruthy();
+  expect(screen.getByText('30 November – 6 December 2026')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-  expect(await screen.findByText('Week 51 · 14–20 Dec 2026')).toBeTruthy();
+  expect(await screen.findByText('Week 51')).toBeTruthy();
 });
 
 test('tasks due this week and done this week are listed; a task done last week is not', async () => {

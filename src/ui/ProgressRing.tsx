@@ -8,12 +8,15 @@ export function ProgressRing({
   size = 44,
   stroke = 5,
   color,
+  caption,
 }: {
   percent: number;
   size?: number;
   stroke?: number;
   /** The arc's colour; default the accent. */
   color?: string;
+  /** A small word under the percent ("habits"). */
+  caption?: string;
 }) {
   const t = useTheme();
   const c = size / 2;
@@ -42,7 +45,10 @@ export function ProgressRing({
         </Svg>
       </View>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={[t.type.small, { color: t.ink, fontWeight: '600', fontSize: size * 0.26 }]}>{percent}%</Text>
+        <Text style={[t.type.small, { color: t.ink, fontWeight: caption ? '800' : '600', fontSize: size * (caption ? 0.22 : 0.26) }]}>
+          {percent}%
+        </Text>
+        {caption ? <Text style={{ color: t.mute, fontSize: Math.max(10, size * 0.1) }}>{caption}</Text> : null}
       </View>
     </View>
   );

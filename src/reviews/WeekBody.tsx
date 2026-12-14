@@ -1,15 +1,19 @@
-// The week review's own part (spec 8.16): a habits × 7 days grid (a tick when done, an empty circle
-// when not, "–" for a day with no file or not started), the week's percent, its tasks and events.
+// The week review's own part (spec 8.16; owner's mockup 2026-12-14): a habits × 7 days grid (a tick
+// when done, a dashed circle when not, the day's "–" in the Per day row when it has no file), the
+// Overview, the week's tasks and events.
 import type { Href } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
-import { parseKey } from '../days/dates';
-import { activeHabits, dayStarted, isDone } from '../days/dayFields';
+import { dayKey, parseKey } from '../days/dates';
+import { activeHabits, dayScore, dayStarted, isDone } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
+import type { Habit } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
-import { TickCircle } from '../ui/HabitRows';
+import { withAlpha } from '../ui/controls';
+import { HABIT_CHECK, TickCircle } from '../ui/HabitRows';
+import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import type { Period } from './period';
 import { Span } from '../ui/CardGrid';
@@ -17,8 +21,42 @@ import { Overview, PeriodEvents, PeriodTasks } from './ReviewParts';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/** A habit's name for a narrow column: a long name gives way to its id ("Learn", "Family"). */
+export const shortHabit = (h: Habit) => (h.name.length > 14 ? h.id.charAt(0).toUpperCase() + h.id.slice(1) : h.name);
+
+/** An empty dashed circle: a habit not ticked (or a day not started). */
+export function EmptyCircle({ size = 24 }: { size?: number }) {
+  const t = useTheme();
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        borderWidth: 1.5,
+        borderStyle: 'dashed',
+        borderColor: withAlpha(t.mute, 0.45),
+      }}
+    />
+  );
+}
+
+/** A day number; today's sits in a solid circle. */
+export function DayNumber({ day, today, size = 15 }: { day: string; today: string; size?: number }) {
+  const t = useTheme();
+  const on = day === today;
+  return (
+    <View style={[styles.num, on && { backgroundColor: t.ink }]}>
+      <Text style={{ color: on ? (t.dark ? '#000000' : '#ffffff') : t.ink, fontSize: size, fontWeight: '700' }}>
+        {parseKey(day).getDate()}
+      </Text>
+    </View>
+  );
+}
+
 export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const today = dayKey(useNow(60_000));
   const { habits: all } = useSharedSettings();
   const habits = activeHabits(all);
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
@@ -28,37 +66,58 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
   return (
     <>
       <Span s={8}>
-        <Card title="Habits" right={<Text style={[t.type.small, { color: t.mute }]}>{`${started} of 7 days started`}</Text>}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <View>
-              <View style={styles.row}>
-                <View style={styles.name} />
-                {p.days.map((d, i) => (
-                  <Text key={d} style={[styles.cell, t.type.small, { color: t.mute }]}>{`${WEEKDAYS[i]} ${parseKey(d).getDate()}`}</Text>
-                ))}
+        <Card title="Habits" style={{ flex: 1 }} right={<Text style={{ color: t.mute, fontSize: 14 }}>{`${started} of 7 days`}</Text>}>
+          <View style={styles.row}>
+            <View style={styles.name} />
+            {p.days.map((d, i) => (
+              <View key={d} style={styles.cell}>
+                <Text style={{ color: t.mute, fontSize: 11 }}>{WEEKDAYS[i]}</Text>
+                <DayNumber day={d} today={today} />
               </View>
-              {habits.map((h) => (
-                <View key={h.id} style={styles.row}>
-                  <Text numberOfLines={1} style={[styles.name, t.type.small, { color: t.ink }]}>{`${h.icon} ${h.name}`}</Text>
-                  {p.days.map((d) => {
-                    const fields = byKey.get(d) ?? null;
-                    const on = dayStarted(fields);
-                    const done = isDone(fields, h.id);
-                    return (
-                      <View
-                        key={d}
-                        accessible
-                        accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
-                        style={styles.cell}
-                      >
-                        {on ? <TickCircle color={h.color} checked={done} size={20} /> : <Text style={{ color: t.mute }}>–</Text>}
-                      </View>
-                    );
-                  })}
+            ))}
+            <View style={styles.count} />
+          </View>
+          {habits.map((h) => {
+            const count = p.days.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
+            return (
+              <View key={h.id} style={[styles.row, { minHeight: 30 }]}>
+                <View style={[styles.name, styles.row, { gap: 7 }]}>
+                  <View style={[styles.dot, { backgroundColor: h.color }]} />
+                  <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
+                    {shortHabit(h)}
+                  </Text>
                 </View>
-              ))}
-            </View>
-          </ScrollView>
+                {p.days.map((d) => {
+                  const fields = byKey.get(d) ?? null;
+                  const on = dayStarted(fields);
+                  const done = isDone(fields, h.id);
+                  return (
+                    <View
+                      key={d}
+                      accessible
+                      accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
+                      style={styles.cell}
+                    >
+                      {done ? <TickCircle color={h.color} checked size={24} check={HABIT_CHECK} /> : <EmptyCircle />}
+                    </View>
+                  );
+                })}
+                <Text style={[styles.count, { color: t.ink, fontSize: 12 }]}>{`${count}/7`}</Text>
+              </View>
+            );
+          })}
+          <View style={[styles.row, styles.perDay, { borderTopColor: t.line }]}>
+            <Text style={[styles.name, { color: t.mute, fontSize: 13 }]}>Per day</Text>
+            {p.days.map((d) => {
+              const s = dayScore(byKey.get(d) ?? null, all);
+              return (
+                <Text key={d} style={[styles.cell, { color: t.mute, fontSize: 12, textAlign: 'center' }]}>
+                  {s.percent === null ? '–' : `${s.done}/${s.total}`}
+                </Text>
+              );
+            })}
+            <View style={styles.count} />
+          </View>
         </Card>
       </Span>
       <Span s={4}>
@@ -76,6 +135,10 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  name: { width: 150, paddingRight: 8 },
-  cell: { width: 52, height: 36, alignItems: 'center', justifyContent: 'center', textAlign: 'center' },
+  name: { width: 120, paddingRight: 8 },
+  cell: { flex: 1, minWidth: 30, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  count: { width: 34, textAlign: 'right' },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  num: { minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  perDay: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 8, paddingTop: 10 },
 });

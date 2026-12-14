@@ -15,7 +15,8 @@ export default function PersonalRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Personal' }} />
+      {/* The page draws its own large title. */}
+      <Stack.Screen options={{ title: 'Personal', headerTitle: '' }} />
       <PersonalScreen onOpen={(href) => router.push(href)} />
     </SafeAreaView>
   );

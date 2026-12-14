@@ -58,13 +58,15 @@ test('the Work chip shows only work tasks; the project, priority and text filter
   await fireEvent.press(screen.getByRole('button', { name: 'Work' }));
   expect(screen.queryByText('Call plumber')).toBeNull();
   expect(screen.getByText('Read manual')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Any priority ▾' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'High' }));
   expect(screen.queryByText('Read manual')).toBeNull();
   expect(screen.getByText('Pay invoice')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'All areas' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'High ▾' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Any priority' }));
-  expect(screen.queryByRole('button', { name: 'Kitchen' })).toBeNull(); // projects hide behind Filter
-  await fireEvent.press(screen.getByRole('button', { name: 'Filter ▾' }));
+  expect(screen.queryByRole('button', { name: 'Show only Kitchen' })).toBeNull(); // projects hide in the list
+  await fireEvent.press(screen.getByRole('button', { name: 'All projects ▾' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Show only Kitchen' }));
   expect(screen.getByRole('button', { name: 'Kitchen ▾', selected: true })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Show only Kitchen' })).toBeNull();
@@ -109,12 +111,12 @@ test('a conflict copy of a task is not listed as a second task (final review I-7
 
 test('a project filter is cleared when that project is no longer active', async () => {
   const { records, ids } = await seeded();
-  await fireEvent.press(screen.getByRole('button', { name: 'Filter ▾' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'All projects ▾' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Show only Kitchen' }));
   expect(screen.queryByText('Pay invoice')).toBeNull();
   await records.update(ids.kitchen, (f) => ({ ...f, status: 'done' }));
   await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
-  expect(screen.getByRole('button', { name: 'All projects', selected: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'All projects ▾', selected: false })).toBeTruthy();
 });
 
 test('"across N projects" counts only projects that exist', async () => {
@@ -134,7 +136,7 @@ test('opens with the Personal chip selected when initialArea is personal', async
   expect(await screen.findByText('Call plumber')).toBeTruthy();
   expect(screen.queryByText('Send invoice')).toBeNull();
   expect(screen.getByRole('button', { name: 'Personal' }).props.accessibilityState).toMatchObject({ selected: true });
-  await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'All areas' }));
   expect(screen.getByText('Send invoice')).toBeTruthy();
 });
 
@@ -146,5 +148,21 @@ test('an unknown initialArea on Tasks shows All', async () => {
     <TasksScreen onOpenTask={onOpen} initialArea="nope" />,
   );
   expect(await screen.findByText('Send invoice')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'All' }).props.accessibilityState).toMatchObject({ selected: true });
+  expect(screen.getByRole('button', { name: 'All areas' }).props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('All but Work hides only work tasks', async () => {
+  await withRecords(
+    async (r) => {
+      await addTask(r, 'Call plumber', { area: 'personal' });
+      await addTask(r, 'Send invoice', { area: 'work' });
+      await addTask(r, 'Read manual');
+    },
+    <TasksScreen onOpenTask={onOpen} />,
+  );
+  expect(await screen.findByText('Send invoice')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'All but Work' }));
+  expect(screen.queryByText('Send invoice')).toBeNull();
+  expect(screen.getByText('Call plumber')).toBeTruthy();
+  expect(screen.getByText('Read manual')).toBeTruthy();
 });
