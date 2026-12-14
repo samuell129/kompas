@@ -71,6 +71,7 @@ export function TimedRows({
   areaColor,
   nowAt,
   testID,
+  large,
 }: {
   items: DayItem[];
   now: Date;
@@ -79,11 +80,16 @@ export function TimedRows({
   areaColor?: (calendarId: string) => string | undefined;
   nowAt?: string;
   testID?: string;
+  /** The phone week's bigger type (owner's mockup 2026-12-14). */
+  large?: boolean;
 }) {
   const t = useTheme();
+  const f = large
+    ? { time: 16, len: 14, title: 18, place: 15, pill: 14, gap: 22 }
+    : { time: 13, len: 11, title: 15, place: 12, pill: 11, gap: 16 };
   const pill = (name: string, color: string) => (
-    <View style={[styles.pill, { backgroundColor: withAlpha(color, t.dark ? 0.28 : 0.2) }]}>
-      <Text style={{ color: t.ink, fontSize: 11, fontWeight: '600' }}>{name}</Text>
+    <View style={[styles.pill, large && styles.pillLarge, { backgroundColor: withAlpha(color, t.dark ? 0.28 : 0.2) }]}>
+      <Text style={{ color: t.ink, fontSize: f.pill, fontWeight: '600' }}>{name}</Text>
     </View>
   );
   const nowIndex =
@@ -95,7 +101,9 @@ export function TimedRows({
         })();
   const nowLine = (
     <View key="now" testID="now-line" style={styles.nowRow}>
-      <Text style={[styles.when, { color: t.danger, fontWeight: '700', fontSize: 12 }]}>{nowAt}</Text>
+      <Text style={[styles.when, large && styles.whenLarge, { color: t.danger, fontWeight: '700', fontSize: large ? 15 : 12 }]}>
+        {nowAt}
+      </Text>
       <View style={[styles.nowDot, { backgroundColor: t.danger }]} />
       <View style={[styles.nowLine, { backgroundColor: t.danger }]} />
     </View>
@@ -108,9 +116,9 @@ export function TimedRows({
     const areaC = isTask ? color : (areaColor?.(i.calendarId ?? '') ?? color);
     return (
       <View key={`${i.kind}:${i.calendarId ?? ''}:${i.id}`} style={styles.timedRow}>
-        <View style={styles.when}>
-          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 13 }}>{i.time}</Text>
-          <Text style={{ color: t.mute, fontSize: 11 }}>{durationLabel(i.time!, i.end)}</Text>
+        <View style={[styles.when, large && styles.whenLarge]}>
+          <Text style={{ color: t.ink, fontWeight: '700', fontSize: f.time }}>{i.time}</Text>
+          <Text style={{ color: t.mute, fontSize: f.len }}>{durationLabel(i.time!, i.end)}</Text>
         </View>
         <View style={[styles.strip, { backgroundColor: color }]} />
         {isTask ? (
@@ -118,12 +126,12 @@ export function TimedRows({
             <TaskRow task={i.task!} now={now} onOpen={() => onOpen(i)} />
           </View>
         ) : (
-          <Pressable accessibilityRole="button" onPress={() => onOpen(i)} style={{ flex: 1, gap: 3 }}>
-            <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>{i.title}</Text>
+          <Pressable accessibilityRole="button" onPress={() => onOpen(i)} style={{ flex: 1, gap: large ? 6 : 3 }}>
+            <Text style={{ color: t.ink, fontWeight: '700', fontSize: f.title }}>{i.title}</Text>
             {i.event?.location ? (
               <View style={styles.place}>
                 <Pin color={t.mute} />
-                <Text numberOfLines={1} style={{ color: t.mute, fontSize: 12, flexShrink: 1 }}>
+                <Text numberOfLines={1} style={{ color: t.mute, fontSize: f.place, flexShrink: 1 }}>
                   {i.event.location}
                 </Text>
               </View>
@@ -137,7 +145,7 @@ export function TimedRows({
   });
   if (nowIndex >= 0) rows.splice(nowIndex, 0, nowLine);
   return (
-    <View testID={testID} style={{ gap: 16 }}>
+    <View testID={testID} style={{ gap: f.gap }}>
       {rows}
     </View>
   );
@@ -260,9 +268,11 @@ const styles = StyleSheet.create({
   },
   timedRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
   when: { width: 50, gap: 1, paddingTop: 1 },
+  whenLarge: { width: 64, gap: 3 },
   strip: { width: STRIP, borderRadius: 2 },
   place: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   pill: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2, marginTop: 2 },
+  pillLarge: { borderRadius: 999, paddingHorizontal: 11, paddingVertical: 4 },
   section: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 12, gap: 6 },
   dueHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   count: {

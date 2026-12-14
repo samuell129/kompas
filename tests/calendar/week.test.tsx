@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { CalendarScreen } from '../../src/calendar/CalendarScreen';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
@@ -133,7 +133,9 @@ test('pressing a day in the strip scrolls to its card', async () => {
   const days = weekDays('2026-12-08');
   const events: CalEvent[] = [];
   const onReveal = jest.fn();
-  await render(
+  // Today's habit ring reads the shared settings, so the week needs the notes the app always has.
+  await withRecords(
+    async () => undefined,
     <WeekView
       days={days}
       today="2026-12-08"

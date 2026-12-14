@@ -150,8 +150,10 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       ? `${count === 1 ? '1 event' : `${count} events`} this month`
       : `${weekRange(rows[0].days)} · ${count === 1 ? '1 event' : `${count} events`} · ${taskCount === 1 ? '1 task' : `${taskCount} tasks`}`;
 
+  // Phone week: its day cards sit on the wallpaper themselves (owner's mockup 2026-12-14), no card around them.
+  const Frame = !wide && view === 'week' ? View : GlassCard;
   const grid = (
-    <GlassCard style={{ gap: t.space.sm, flex: wide ? 1 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
+    <Frame style={{ gap: t.space.sm, flex: wide ? 1 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
       {view === 'month' ? (
         <MonthView
           rows={rows}
@@ -177,9 +179,11 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           onOpen={open}
           onPressDay={setSelected}
           onReveal={(y) => scroll.current?.scrollTo({ y: gridY.current + y, animated: true })}
+          areaName={areaNameOf}
+          areaColor={areaColorOf}
         />
       )}
-    </GlassCard>
+    </Frame>
   );
   const dayPanel = (
     <DayPanel

@@ -1,8 +1,15 @@
 // The week (spec 8.10). Wide: an all-day row of bars over an hour grid with seven day columns,
-// overlapping items side by side and a "now" line on today. Phone: a strip of the seven days and a
-// card per day; tapping a day in the strip scrolls to its card.
+// overlapping items side by side and a "now" line on today. Phone (owner's mockup 2026-12-14): a strip
+// of the seven days, then a card per day like the day panel; tapping a day in the strip scrolls to it.
+import { router, type Href } from 'expo-router';
 import { useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useDayFields } from '../days/useDay';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { TaskRow } from '../tasks/TaskRow';
+import { GlassCard } from '../ui/glass';
+import { HabitRing } from '../ui/HabitRing';
+import { TimedRows } from './DayPanel';
 import { isoWeek, parseKey } from '../days/dates';
 import { useTheme } from '../ui/useTheme';
 import { withAlpha } from '../ui/controls';
@@ -36,8 +43,6 @@ export function weekLabel(days: string[]): string {
   return `${week}${Number(a.slice(8))}–${short(b, true, true)}`;
 }
 
-const key = (i: DayItem) => `${i.kind}:${i.calendarId ?? ''}:${i.id}`;
-
 export function WeekView({
   days,
   today,
@@ -48,6 +53,8 @@ export function WeekView({
   onOpen,
   onPressDay,
   onReveal,
+  areaName,
+  areaColor,
 }: {
   days: string[];
   today: string;
@@ -60,14 +67,17 @@ export function WeekView({
   onPressDay: (day: string) => void;
   /** Phone: scroll the page so a day's card (at this y within the week) is in view. */
   onReveal?: (y: number) => void;
+  /** The area a calendar belongs to (name and colour), for the phone's area pills. */
+  areaName?: (calendarId: string) => string | undefined;
+  areaColor?: (calendarId: string) => string | undefined;
 }) {
   const t = useTheme();
   const cardY = useRef(new Map<string, number>());
 
   if (!wide) {
     return (
-      <View style={{ gap: 8 }}>
-        <View style={styles.strip}>
+      <View style={{ gap: t.space.md }}>
+        <GlassCard style={styles.strip}>
           {days.map((d) => (
             <Pressable
               key={d}
@@ -79,50 +89,28 @@ export function WeekView({
                 const y = cardY.current.get(d);
                 if (y !== undefined) onReveal?.(y);
               }}
-              style={[styles.stripDay, d === today && { backgroundColor: t.fill }]}
+              style={[styles.stripDay, d === today && { backgroundColor: t.danger }]}
             >
-              <Text style={{ color: d === today ? '#ffffff' : t.mute, fontSize: 11 }}>{weekday(d)}</Text>
-              <Text style={{ color: d === today ? '#ffffff' : holidayOn(d) ? t.danger : t.ink, fontWeight: '600' }}>
+              <Text style={{ color: d === today ? '#ffffff' : t.mute, fontSize: 11, fontWeight: '600' }}>{weekday(d)}</Text>
+              <Text style={{ color: d === today ? '#ffffff' : holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '600' }}>
                 {Number(d.slice(8))}
               </Text>
             </Pressable>
           ))}
-        </View>
-        {days.map((d) => {
-          const items = itemsOf(d);
-          const holiday = holidayOn(d);
-          return (
-            <View
-              key={d}
-              testID={`week-card-${d}`}
-              onLayout={(e) => cardY.current.set(d, e.nativeEvent.layout.y)}
-              style={[styles.card, { borderColor: d === today ? t.fill : t.line }]}
-            >
-              <Text style={{ color: t.ink, fontWeight: '600' }}>
-                {`${weekday(d)} ${short(d, true, false)}`}
-                {holiday ? <Text style={{ color: t.danger, fontWeight: '400' }}>{`  ${holiday}`}</Text> : null}
-              </Text>
-              {items.length === 0 ? (
-                <Text style={[t.type.small, { color: t.mute }]}>Nothing planned</Text>
-              ) : (
-                items.map((i) => (
-                  <Pressable key={key(i)} accessibilityRole="button" onPress={() => onOpen(i)} style={styles.line}>
-                    <View
-                      style={[
-                        styles.dot,
-                        i.kind === 'event' ? { backgroundColor: i.color ?? t.fill } : { borderColor: t.mute, borderWidth: 1 },
-                      ]}
-                    />
-                    <Text style={{ color: t.mute, width: 44, fontSize: 12 }}>{i.time ?? ''}</Text>
-                    <Text numberOfLines={1} style={{ color: t.ink, flex: 1 }}>
-                      {i.title}
-                    </Text>
-                  </Pressable>
-                ))
-              )}
-            </View>
-          );
-        })}
+        </GlassCard>
+        {days.map((d) => (
+          <View key={d} testID={`week-card-${d}`} onLayout={(e) => cardY.current.set(d, e.nativeEvent.layout.y)}>
+            <PhoneDay
+              day={d}
+              isToday={d === today}
+              items={itemsOf(d)}
+              now={now}
+              onOpen={onOpen}
+              areaName={areaName}
+              areaColor={areaColor}
+            />
+          </View>
+        ))}
       </View>
     );
   }
@@ -219,13 +207,123 @@ export function WeekView({
   );
 }
 
+/** A banner's right-hand words: All day, From its start on its first day, Until its end on its last. */
+export function bannerLabel(i: DayItem): string {
+  if (i.time === null) return 'All day';
+  if (i.time !== '00:00') return `From ${i.time}`;
+  if (i.end && i.end !== '24:00') return `Until ${i.end}`;
+  return 'All day';
+}
+
+const longWeekday = (day: string) => parseKey(day).toLocaleDateString('en-GB', { weekday: 'long' });
+
+/** One day on the phone (owner's mockup 2026-12-14): its name and date, banners, timed rows, due tasks. */
+function PhoneDay({
+  day,
+  isToday,
+  items,
+  now,
+  onOpen,
+  areaName,
+  areaColor,
+}: {
+  day: string;
+  isToday: boolean;
+  items: DayItem[];
+  now: Date;
+  onOpen: (item: DayItem) => void;
+  areaName?: (calendarId: string) => string | undefined;
+  areaColor?: (calendarId: string) => string | undefined;
+}) {
+  const t = useTheme();
+  const holiday = holidayOn(day);
+  const banners = items.filter((i) => i.kind === 'event' && (i.time === null || (i.event && isBarEvent(i.event))));
+  const timed = items.filter((i) => i.time !== null && !banners.includes(i));
+  const due = items.filter((i) => i.kind === 'task' && i.time === null);
+  const nowAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  return (
+    <GlassCard style={[{ gap: 14 }, isToday && { borderColor: t.danger, borderWidth: 2 }]}>
+      <View style={styles.dayHead}>
+        <Text accessibilityRole="header" style={[styles.dayName, { color: t.ink }]}>
+          {isToday ? 'Today' : longWeekday(day)}
+        </Text>
+        <Text style={[styles.dayDate, { color: t.mute }]}>{short(day, true, false)}</Text>
+        {holiday ? (
+          <Text numberOfLines={1} style={[styles.dayDate, { color: t.danger, flexShrink: 1 }]}>
+            {holiday}
+          </Text>
+        ) : null}
+        <View style={{ flex: 1 }} />
+        {isToday ? <TodayRing day={day} /> : null}
+      </View>
+      {banners.map((b) => {
+        const c = b.color ?? t.fill;
+        return (
+          <Pressable
+            key={`${b.calendarId}/${b.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${b.title}, ${bannerLabel(b)}`}
+            onPress={() => onOpen(b)}
+            style={[styles.banner, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
+          >
+            <Text numberOfLines={1} style={{ color: t.ink, fontSize: 17, fontWeight: '600', flex: 1 }}>
+              {b.title}
+            </Text>
+            <Text style={{ color: t.mute, fontSize: 15 }}>{bannerLabel(b)}</Text>
+          </Pressable>
+        );
+      })}
+      {timed.length > 0 || isToday ? (
+        <TimedRows
+          items={timed}
+          now={now}
+          onOpen={onOpen}
+          areaName={areaName}
+          areaColor={areaColor}
+          nowAt={isToday ? nowAt : undefined}
+          large
+        />
+      ) : null}
+      {due.map((i) => (
+        <TaskRow key={i.id} task={i.task!} now={now} onOpen={() => onOpen(i)} />
+      ))}
+      {items.length === 0 && !isToday ? <Text style={{ color: t.mute, fontSize: 17 }}>Nothing planned.</Text> : null}
+    </GlassCard>
+  );
+}
+
+/** Today's habit ring, which opens the daily note. */
+function TodayRing({ day }: { day: string }) {
+  const { habits } = useSharedSettings();
+  const fields = useDayFields(day);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Habits, open the daily note"
+      hitSlop={8}
+      onPress={() => router.push(`/day/${day}` as Href)}
+    >
+      <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  strip: { flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
-  stripDay: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10 },
-  card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 10, gap: 4 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  strip: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, padding: 8 },
+  stripDay: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: 12, minHeight: 44 },
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dayName: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+  dayDate: { fontSize: 16 },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 12,
+    borderLeftWidth: STRIP,
+    paddingHorizontal: 14,
+    minHeight: 44,
+  },
   colHead: {
     flex: 1,
     flexDirection: 'row',
