@@ -57,8 +57,23 @@ interface Data {
 
 const CARD = { flex: 1 } as const;
 
+/** PC: a card fills its column so the two side by side are as tall; phone: it grows with its content. */
+function useCardStyle() {
+  return useWindowDimensions().width >= SIDEBAR_MIN_WIDTH ? CARD : undefined;
+}
+
+/** The week's seven rings: 92 px on the PC; on the phone as big as seven fit across the card. */
+export function weekRingSize(windowWidth: number): number {
+  if (windowWidth >= SIDEBAR_MIN_WIDTH) return 92;
+  return Math.max(28, Math.min(92, Math.floor((windowWidth - 64 - 6 * 4) / 7)));
+}
+
 function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
+  const cardStyle = useCardStyle();
+  const windowWidth = useWindowDimensions().width;
+  const ring = weekRingSize(windowWidth);
+  const phone = windowWidth < SIDEBAR_MIN_WIDTH;
   const days = useDays();
   const [end, setEnd] = useState(todayKey);
   // Left open overnight: a card showing the days up to the old today follows to the new one.
@@ -84,7 +99,8 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   return (
     <Card
       title={title}
-      style={CARD}
+      style={cardStyle}
+      testID="habits-week"
       right={
         <Right text={pct === null ? '' : `${pct}% complete`}>
           <NavButtons what="week" onMove={(n) => setEnd(addDays(end, 7 * n))} canForward={end < todayKey} />
@@ -104,10 +120,19 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               onPress={() => onOpenDay(d)}
               style={styles.weekDay}
             >
-              <Text style={{ color: isToday ? t.ink : t.mute, fontSize: 14, fontWeight: isToday ? '700' : '400' }}>
-                {short(d, { weekday: 'short' })} {Number(d.slice(8))}
+              <Text
+                style={{
+                  color: isToday ? t.ink : t.mute,
+                  fontSize: phone ? 12 : 14,
+                  fontWeight: isToday ? '700' : '400',
+                  textAlign: 'center',
+                }}
+              >
+                {short(d, { weekday: 'short' })}
+                {phone ? '\n' : ' '}
+                {Number(d.slice(8))}
               </Text>
-              <HabitRing habits={habits} fields={fields} size={92} stroke={9} />
+              <HabitRing habits={habits} fields={fields} size={ring} stroke={Math.max(4, Math.round(ring / 10))} />
               <Text style={{ color: t.mute, fontSize: 14 }}>
                 <Text style={{ color: t.ink, fontWeight: '700' }}>{s.percent === null ? '–' : String(s.done)}</Text>
                 {`/${s.total}`}
@@ -152,6 +177,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
 
 function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
+  const cardStyle = useCardStyle();
   const today = parseKey(todayKey);
   const [ym, setYm] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [seen, setSeen] = useState(todayKey);
@@ -173,7 +199,8 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   return (
     <Card
       title={title}
-      style={CARD}
+      style={cardStyle}
+      testID="habits-month"
       right={
         <Right text={pctText(periodPercent(monthDays, byKey, habits))}>
           <NavButtons what="month" onMove={move} canForward={isPastOrNow} />
@@ -224,6 +251,7 @@ const HEAT_GAP = 4;
 
 function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
+  const cardStyle = useCardStyle();
   const [year, setYear] = useState(parseKey(todayKey).getFullYear());
   const [seen, setSeen] = useState(todayKey);
   if (seen !== todayKey) {
@@ -261,7 +289,8 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   return (
     <Card
       title={String(year)}
-      style={CARD}
+      style={cardStyle}
+      testID="habits-year"
       right={
         <Right text={`${pct === null ? '–' : `${pct}% complete`} · ${started} days`}>
           <NavButtons what="year" onMove={(n) => setYear(year + n)} canForward={year < parseKey(todayKey).getFullYear()} />
@@ -352,7 +381,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
   const gap = { gap: t.space.md };
 
   const todayCard = (
-    <Card title="Today" style={CARD} right={<Right text={`${s.done} of ${s.total}`} />}>
+    <Card title="Today" testID="habits-today" style={wide ? CARD : undefined} right={<Right text={`${s.done} of ${s.total}`} />}>
       <View style={[styles.center, { marginBottom: t.space.md, gap: 4 }]}>
         <HabitRing habits={habits} fields={today} size={150} stroke={14} label={`${s.done}/${s.total}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
@@ -417,8 +446,8 @@ const styles = StyleSheet.create({
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 16 },
   weekRings: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDay: { alignItems: 'center', gap: 8, flex: 1, minWidth: 0 },
-  habitName: { width: 150, fontSize: 15 },
-  cellHit: { flex: 1, height: 36, alignItems: 'center', justifyContent: 'center' },
+  habitName: { flexBasis: 150, flexShrink: 1, minWidth: 72, fontSize: 15, paddingRight: 6 },
+  cellHit: { flex: 1, minWidth: 24, height: 36, alignItems: 'center', justifyContent: 'center' },
   cell: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
   count: { width: 40, textAlign: 'right', fontSize: 15, fontWeight: '700' },
   monthRow: { flexDirection: 'row' },

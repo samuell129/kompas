@@ -81,7 +81,7 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
             const count = p.days.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
             return (
               <View key={h.id} style={[styles.row, { minHeight: 30 }]}>
-                <View style={[styles.name, styles.row, { gap: 7 }]}>
+                <View testID="week-habit-name" style={[styles.name, styles.row, { gap: 7 }]}>
                   <View style={[styles.dot, { backgroundColor: h.color }]} />
                   <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
                     {shortHabit(h)}
@@ -135,8 +135,9 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  name: { width: 120, paddingRight: 8 },
-  cell: { flex: 1, minWidth: 30, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  // The name gives way first so the seven day columns fit a phone (owner, 2026-12-14).
+  name: { flexBasis: 120, flexShrink: 1, minWidth: 64, paddingRight: 8 },
+  cell: { flex: 1, minWidth: 26, alignItems: 'center', justifyContent: 'center', gap: 2 },
   count: { width: 34, textAlign: 'right' },
   dot: { width: 7, height: 7, borderRadius: 4 },
   num: { minWidth: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },

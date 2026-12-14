@@ -13,11 +13,12 @@ interface Props {
   foldKey?: string;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }
 
 const NARROW = 768;
 
-export function Card({ title, right, foldKey, children, style }: Props) {
+export function Card({ title, right, foldKey, children, style, testID }: Props) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const [folded, setFolded] = usePersistentFlag(`fold.${foldKey ?? ''}`);
@@ -28,7 +29,7 @@ export function Card({ title, right, foldKey, children, style }: Props) {
     : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' };
 
   return (
-    <GlassCard style={style}>
+    <GlassCard style={style} testID={testID}>
       <View style={[styles.head, { gap: t.space.sm }, !hidden && { marginBottom: t.space.md }]}>
         <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
           {title}

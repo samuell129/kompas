@@ -84,7 +84,7 @@ export function TodayScreen({
           </Text>
           <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
         </View>
-        <View style={[styles.nav, { gap: t.space.xs }]}>
+        <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
           <ArrowButton dir="right" label="Next day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, 1))} />
@@ -138,7 +138,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' },
   titles: { flexShrink: 1, gap: 2 },
   sub: { fontSize: 15, fontWeight: '600' },
-  nav: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  // Wraps inside the screen width on the phone (owner, 2026-12-14).
+  nav: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -8 },
   cell: { padding: 8 },

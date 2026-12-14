@@ -90,7 +90,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
           </Text>
           {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
         </View>
-        <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>
+        <View testID="review-nav" style={[styles.row, styles.nav]}>
           <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
           <Button
             label={THIS[p.kind]}
@@ -240,6 +240,8 @@ const styles = StyleSheet.create({
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' },
+  // The buttons wrap onto more lines inside the screen width on the phone (owner, 2026-12-14).
+  nav: { gap: 6, flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   multi: { minHeight: 90, textAlignVertical: 'top' },
 });
