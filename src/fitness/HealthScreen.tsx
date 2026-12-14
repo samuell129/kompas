@@ -1,0 +1,100 @@
+// Health & Fitness (spec 8.11): the picture, title and line ("N workouts this month · N-day streak"),
+// then the cards in the hub layout: Workouts and Recent workouts, Weight, Sleep and Steps, Routines
+// and the next 30 days of training, and the notes Sections. On the phone every card is full width.
+import type { Href } from 'expo-router';
+import { useMemo } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
+import { statusNote } from '../calendar/CalendarScreen';
+import { addDays, dayKey } from '../days/dates';
+import { daysByKey } from '../days/habitStats';
+import { useIndex } from '../data/useIndex';
+import { parseNote } from '../model/note';
+import { useNotes } from '../notes/useNotes';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { useTasks } from '../tasks/TasksScreen';
+import { upcomingEvents } from '../areas/areaStats';
+import { AreaHeader } from '../areas/hubTiles';
+import { CardGrid, Span } from '../ui/CardGrid';
+import { useNow } from '../ui/useNow';
+import { useTheme } from '../ui/useTheme';
+import { isTraining, metricSummary, recentWorkouts, routineUse, workoutStats, WORKOUT_HABIT } from './fitnessStats';
+import { MetricCard, RecentWorkoutsCard, RoutinesCard, SectionsCard, TrainingEventsCard, WorkoutsCard } from './healthCards';
+import { useRoutines } from './RoutinesScreen';
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** How many notes of the Health collection are in each section. */
+export function sectionCounts(contents: string[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const c of contents) {
+    const extra = parseNote(c).extra;
+    if (extra.collection !== 'health' || typeof extra.section !== 'string') continue;
+    counts[extra.section] = (counts[extra.section] ?? 0) + 1;
+  }
+  return counts;
+}
+
+export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
+  const t = useTheme();
+  const now = useNow(60_000);
+  const today = dayKey(now);
+  const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
+  const tasks = useTasks();
+  const routines = useRoutines();
+  const settings = useSharedSettings();
+  const notes = useNotes('notes');
+  const { events, status, loadedAt } = useMonthEvents(monthsCovering(today, addDays(today, 29)));
+
+  const stats = workoutStats(byKey, today);
+  const color = settings.habits.find((h) => h.id === WORKOUT_HABIT)?.color ?? t.fill;
+  const names = new Map(routines.map((r) => [r.id, r.name]));
+  const recent = recentWorkouts(byKey, tasks, (id) => names.get(id), today);
+  const training = upcomingEvents(events, today, 30, (e) => isTraining(e.title, settings.trainingWords));
+  const counts = useMemo(() => sectionCounts(notes.map((n) => n.content)), [notes]);
+  const todayOf = (field: 'weight' | 'sleep' | 'steps') => {
+    const v = byKey.get(today)?.[field];
+    return typeof v === 'number' ? v : null;
+  };
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <AreaHeader
+        picture="HEALTH AND FITNESS.webp"
+        title="Health & Fitness"
+        sub={`${plural(stats.month, 'workout')} this month · ${stats.streak}-day streak`}
+        buttons={[
+          { label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) },
+          { label: 'Habits', onPress: () => onOpen('/habits' as Href) },
+          { label: 'Home', onPress: () => onOpen('/' as Href) },
+        ]}
+      />
+      <CardGrid>
+        <Span s={6}>
+          <WorkoutsCard stats={stats} goal={settings.workoutWeeklyGoal} byKey={byKey} today={today} color={color} />
+        </Span>
+        <Span s={6}>
+          <RecentWorkoutsCard rows={recent} />
+        </Span>
+        {(['weight', 'sleep', 'steps'] as const).map((f) => (
+          <Span key={f} s={4}>
+            <MetricCard field={f} summary={metricSummary(byKey, f, today)} todayValue={todayOf(f)} today={today} />
+          </Span>
+        ))}
+        <Span s={6}>
+          <RoutinesCard routines={routines} timesDone={(id) => routineUse(tasks, id).timesDone} onOpen={onOpen} />
+        </Span>
+        <Span s={6}>
+          <TrainingEventsCard events={training} today={today} note={statusNote(status, loadedAt)} onOpen={onOpen} />
+        </Span>
+        <Span s={12}>
+          <SectionsCard counts={counts} onOpen={onOpen} />
+        </Span>
+      </CardGrid>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+});

@@ -1,0 +1,341 @@
+// The Health & Fitness hub's cards (spec 8.11): Workouts, Recent workouts, a metric card for Weight,
+// Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
+import type { Href } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { longDay } from '../calendar/DayPanel';
+import { eventDays, type CalEvent } from '../calendar/event';
+import { addDays, parseKey } from '../days/dates';
+import { habitKey, isDone, withField, type DayFields } from '../days/dayFields';
+import { useDays } from '../notes/NotesContext';
+import { StatBox } from '../areas/hubTiles';
+import { Card } from '../ui/Card';
+import { TextField } from '../ui/controls';
+import { useTheme } from '../ui/useTheme';
+import { WORKOUT_HABIT, type Metric } from './fitnessStats';
+import { routineDetails } from './RoutinesScreen';
+import type { Routine } from './routine';
+
+const short = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const weekday2 = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2);
+
+export function WorkoutsCard({
+  stats,
+  goal,
+  byKey,
+  today,
+  color,
+}: {
+  stats: { week: number; month: number; d30: number; streak: number };
+  goal: number;
+  byKey: Map<string, DayFields>;
+  today: string;
+  color: string;
+}) {
+  const t = useTheme();
+  const days = useDays();
+  const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const toggle = (d: string) =>
+    void days
+      .update(d, (f) => withField(f, habitKey(WORKOUT_HABIT), !isDone(f, WORKOUT_HABIT)))
+      .catch((e) => console.warn('Saving the workout tick failed', e));
+  return (
+    <Card title="Workouts" foldKey="health.workouts" style={{ flex: 1 }}>
+      <View style={{ gap: t.space.md }}>
+        <View style={[styles.wrap, { gap: t.space.sm }]}>
+          <StatBox
+            value={goal > 0 ? `${stats.week} / ${goal}` : String(stats.week)}
+            label="this week"
+            a11y={`This week: ${stats.week}${goal > 0 ? ` of ${goal}` : ''}`}
+          />
+          <StatBox value={String(stats.month)} label="this month" />
+          <StatBox value={String(stats.d30)} label="last 30 days" />
+          <StatBox value={String(stats.streak)} label="day streak" />
+        </View>
+        {goal > 0 && (
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Weekly goal"
+            accessibilityValue={{ min: 0, max: goal, now: Math.min(stats.week, goal) }}
+            style={[styles.track, { backgroundColor: t.line }]}
+          >
+            <View style={[styles.fillBar, { backgroundColor: color, width: `${Math.min(100, (stats.week / goal) * 100)}%` }]} />
+          </View>
+        )}
+        <View style={[styles.row, { justifyContent: 'space-between' }]}>
+          {last7.map((d) => {
+            const done = isDone(byKey.get(d) ?? null, WORKOUT_HABIT);
+            return (
+              <Pressable
+                key={d}
+                testID={`workout-ring-${d}`}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: done }}
+                accessibilityLabel={`Work out on ${longDay(d)}`}
+                onPress={() => toggle(d)}
+                hitSlop={4}
+                style={{ alignItems: 'center', gap: 4, minWidth: 36 }}
+              >
+                <Text style={[t.type.small, { color: d === today ? t.ink : t.mute, fontWeight: d === today ? '700' : '400' }]}>
+                  {weekday2(d)}
+                </Text>
+                <View style={[styles.ring, { borderColor: done ? color : t.line, backgroundColor: done ? color : 'transparent' }]}>
+                  {done && <Text style={styles.tick}>✓</Text>}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+export function RecentWorkoutsCard({ rows }: { rows: { day: string; routine?: string; notes?: string }[] }) {
+  const t = useTheme();
+  return (
+    <Card title="Recent workouts" foldKey="health.recent" style={{ flex: 1 }}>
+      {rows.length === 0 ? (
+        <Text style={[t.type.body, { color: t.mute }]}>No workouts yet.</Text>
+      ) : (
+        rows.map((r) => (
+          <View key={r.day} style={[styles.line, { borderBottomColor: t.line, gap: t.space.md }]}>
+            <Text style={[t.type.small, styles.nums, { color: t.mute, width: 92 }]}>{short(r.day)}</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
+                {r.routine ?? 'Workout'}
+              </Text>
+              {!!r.notes && (
+                <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
+                  {r.notes}
+                </Text>
+              )}
+            </View>
+          </View>
+        ))
+      )}
+    </Card>
+  );
+}
+
+const METRICS: Record<Metric, { title: string; unit: string; digits: number }> = {
+  weight: { title: 'Weight', unit: 'kg', digits: 1 },
+  sleep: { title: 'Sleep', unit: 'h', digits: 1 },
+  steps: { title: 'Steps', unit: 'steps', digits: 0 },
+};
+
+const fmt = (v: number, digits: number) =>
+  digits ? String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',') : Math.round(v).toLocaleString('en-GB');
+
+/** Latest, 7-day average, change from the week before, 14 bars (gaps where a day has no value), and a Today field. */
+export function MetricCard({
+  field,
+  summary,
+  todayValue,
+  today,
+}: {
+  field: Metric;
+  summary: { latest: number | null; avg7: number | null; change: number | null; bars: (number | null)[] };
+  todayValue: number | null;
+  today: string;
+}) {
+  const t = useTheme();
+  const days = useDays();
+  const m = METRICS[field];
+  const [text, setText] = useState(todayValue === null ? '' : fmt(todayValue, m.digits));
+  const [seen, setSeen] = useState(todayValue);
+  if (todayValue !== seen) {
+    setSeen(todayValue);
+    setText(todayValue === null ? '' : fmt(todayValue, m.digits));
+  }
+  const commit = () => {
+    const clean = text.trim().replace(/\s/g, '').replace(',', '.');
+    const value = clean === '' ? null : Number(clean);
+    if (value !== null && (!Number.isFinite(value) || value < 0)) {
+      setText(todayValue === null ? '' : fmt(todayValue, m.digits));
+      return;
+    }
+    if (value === todayValue) return;
+    void days.update(today, (f) => withField(f, field, value)).catch((e) => console.warn(`Saving ${field} failed`, e));
+  };
+  const present = summary.bars.filter((b): b is number => b !== null);
+  const lo = present.length ? Math.min(...present) : 0;
+  const hi = present.length ? Math.max(...present) : 0;
+  const height = (v: number) => (hi === lo ? 60 : 20 + (80 * (v - lo)) / (hi - lo));
+  const show = (v: number | null) => (v === null ? '–' : fmt(v, m.digits));
+  const change = summary.change;
+  return (
+    <Card title={m.title} foldKey={`health.${field}`} style={{ flex: 1 }}>
+      <View style={{ gap: t.space.md }}>
+        <View style={[styles.wrap, { gap: t.space.sm }]}>
+          <StatBox
+            value={show(summary.latest)}
+            label={`latest, ${m.unit}`}
+            a11y={`${m.title}, latest: ${show(summary.latest)} ${m.unit}`}
+          />
+          <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
+          <StatBox
+            value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''}${fmt(Math.abs(change), m.digits)}`}
+            label="from last week"
+            a11y={`${m.title}, change from last week: ${change === null ? 'none' : `${change > 0 ? 'up' : change < 0 ? 'down' : ''} ${fmt(Math.abs(change), m.digits)}`}`}
+          />
+        </View>
+        <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
+          {summary.bars.map((b, i) => (
+            <View key={i} style={styles.barSlot}>
+              {b !== null && <View style={[styles.bar, { height: `${height(b)}%`, backgroundColor: i === 13 ? t.fill : t.mute }]} />}
+            </View>
+          ))}
+        </View>
+        <View style={[styles.row, { gap: t.space.sm }]}>
+          <Text style={[t.type.small, { color: t.mute }]}>Today</Text>
+          <TextField
+            accessibilityLabel={`${m.title} today`}
+            placeholder={m.unit}
+            value={text}
+            onChangeText={setText}
+            onBlur={commit}
+            onSubmitEditing={commit}
+            keyboardType={m.digits ? 'decimal-pad' : 'number-pad'}
+            containerStyle={{ flex: 1 }}
+          />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+export function RoutinesCard({
+  routines,
+  timesDone,
+  onOpen,
+}: {
+  routines: Routine[];
+  timesDone: (id: string) => number;
+  onOpen: (href: Href) => void;
+}) {
+  const t = useTheme();
+  return (
+    <Card title="Routines" foldKey="health.routines" style={{ flex: 1 }}>
+      {routines.length === 0 && <Text style={[t.type.body, { color: t.mute }]}>No routines yet.</Text>}
+      {routines.slice(0, 6).map((r) => {
+        const details = routineDetails(r);
+        return (
+          <Pressable
+            key={r.id}
+            accessibilityRole="link"
+            accessibilityLabel={`${r.name}${details ? `, ${details}` : ''}, done ${timesDone(r.id)} times`}
+            onPress={() => onOpen(`/routine/${r.id}` as Href)}
+            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, pressed && { opacity: 0.6 }]}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
+                {r.name}
+              </Text>
+              {!!details && <Text style={[t.type.small, { color: t.mute }]}>{details}</Text>}
+            </View>
+            <Text style={[t.type.small, styles.nums, { color: t.mute }]}>{`${timesDone(r.id)}× done`}</Text>
+          </Pressable>
+        );
+      })}
+      <Text accessibilityRole="link" onPress={() => onOpen('/routines' as Href)} style={[t.type.body, styles.more, { color: t.link }]}>
+        All routines
+      </Text>
+    </Card>
+  );
+}
+
+export function TrainingEventsCard({
+  events,
+  today,
+  note,
+  onOpen,
+}: {
+  events: CalEvent[];
+  today: string;
+  note: string | null;
+  onOpen: (href: Href) => void;
+}) {
+  const t = useTheme();
+  const rows = events.map((e) => ({ e, d: eventDays(e).find((d) => d >= today) ?? today }));
+  return (
+    <Card title="Next 30 days" foldKey="health.events" style={{ flex: 1 }}>
+      <View testID="health-events" style={{ gap: 6 }}>
+        {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
+        {!note && rows.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No training in the calendar</Text>}
+        {rows.slice(0, 8).map(({ e, d }) => (
+          <Pressable
+            key={`${e.calendarId}/${e.id}`}
+            accessibilityRole="link"
+            accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
+            onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
+            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, pressed && { opacity: 0.6 }]}
+          >
+            <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
+              {e.title}
+            </Text>
+            <Text style={[t.type.small, styles.nums, { color: t.mute }]}>
+              {d === today ? 'today' : short(d)}
+              {e.allDay ? '' : ` · ${e.start.slice(11, 16)}`}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </Card>
+  );
+}
+
+/** The notes sections of the Health collection (spec 8.11); a note belongs by its collection and section fields. */
+export const HEALTH_SECTIONS = [
+  { id: 'health', label: 'Health', icon: '🩺' },
+  { id: 'fitness', label: 'Fitness', icon: '🏋️' },
+  { id: 'supplements', label: 'Supplements', icon: '💊' },
+  { id: 'jidelnicek', label: 'Jídelníček', icon: '🥗' },
+] as const;
+
+export function SectionsCard({ counts, onOpen }: { counts: Record<string, number>; onOpen: (href: Href) => void }) {
+  const t = useTheme();
+  return (
+    <Card title="Sections" foldKey="health.sections">
+      <View style={[styles.wrap, { gap: t.space.sm }]}>
+        {HEALTH_SECTIONS.map((s) => {
+          const n = counts[s.id] ?? 0;
+          return (
+            <Pressable
+              key={s.id}
+              accessibilityRole="link"
+              accessibilityLabel={`${s.label}, ${n} ${n === 1 ? 'note' : 'notes'}`}
+              onPress={() => onOpen(`/notes?collection=health&section=${s.id}` as Href)}
+              style={({ pressed }) => [
+                styles.section,
+                { backgroundColor: t.glass2, borderColor: t.edge, borderRadius: t.radii.inner, gap: 4 },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              <Text style={{ fontSize: 24 }}>{s.icon}</Text>
+              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{s.label}</Text>
+              <Text style={[t.type.small, { color: t.mute }]}>{`${n} ${n === 1 ? 'note' : 'notes'}`}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </Card>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  nums: { fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fillBar: { height: 6, borderRadius: 3 },
+  ring: { width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  tick: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
+  more: { fontWeight: '600', marginTop: 8 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', height: 56 },
+  barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
+  bar: { borderRadius: 2 },
+  section: { flexGrow: 1, flexBasis: 140, padding: 12, borderWidth: StyleSheet.hairlineWidth, minHeight: 88 },
+});

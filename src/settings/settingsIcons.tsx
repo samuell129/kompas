@@ -3,7 +3,7 @@
 // with 8 px corners. On the selected row the tile turns white and the glyph takes the tile colour.
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
-export type SettingsGlyph = 'general' | 'habits' | 'journal' | 'vitamins' | 'calendar' | 'account' | 'shortcuts' | 'about';
+export type SettingsGlyph = 'general' | 'habits' | 'journal' | 'vitamins' | 'fitness' | 'calendar' | 'account' | 'shortcuts' | 'about';
 
 function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
   const line = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -38,6 +38,14 @@ function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
         <G transform="rotate(-45 12 12)">
           <Rect x={3.5} y={8} width={17} height={8} rx={4} {...line} />
           <Path d="M12 8v8" {...line} />
+        </G>
+      );
+    case 'fitness':
+      return (
+        <G transform="rotate(-45 12 12)">
+          <Path d="M8 12h8M2.6 10.6v2.8M21.4 10.6v2.8" {...line} />
+          <Rect x={4.6} y={8} width={3.4} height={8} rx={1.3} {...line} />
+          <Rect x={16} y={8} width={3.4} height={8} rx={1.3} {...line} />
         </G>
       );
     case 'calendar':

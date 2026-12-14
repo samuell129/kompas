@@ -85,7 +85,8 @@ export function IconButton({ label, glyph, onPress, disabled }: { label: string;
         styles.icon,
         { backgroundColor: t.glass2, borderColor: t.line },
         (pressed || disabled) && { opacity: disabled ? 0.3 : 0.6 },
-      ]}>
+      ]}
+    >
       <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>{glyph}</Text>
     </Pressable>
   );
@@ -253,3 +254,50 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+const sameWord = (a: string, b: string) => a.toLocaleLowerCase('cs') === b.toLocaleLowerCase('cs');
+
+/** Fitness (spec 8.11): workouts a week to aim for (0 = no goal, up to 14) and the words that make an event training. */
+export function FitnessEditor() {
+  const t = useTheme();
+  const { workoutWeeklyGoal: goal, trainingWords: words } = useSharedSettings();
+  const { save, error } = useSaveSettings();
+  const step = (by: number) => save((s) => ({ workoutWeeklyGoal: Math.min(14, Math.max(0, Math.round(s.workoutWeeklyGoal) + by)) }));
+  const put = (fn: (now: string[]) => string[]) => save((s) => ({ trainingWords: fn(s.trainingWords) }));
+  const goalText = goal > 0 ? `${goal} ${goal === 1 ? 'workout' : 'workouts'}` : 'not set';
+  return (
+    <>
+      <EditorCard title="Weekly goal" hint="Workouts a week; the Health & Fitness page shows how far you are." error={error}>
+        <View style={[styles.row, { justifyContent: 'flex-start', gap: 12 }]}>
+          <IconButton label="Fewer workouts a week" glyph="−" disabled={goal <= 0} onPress={() => step(-1)} />
+          <Text
+            accessible
+            accessibilityLabel={`Weekly goal: ${goalText}`}
+            style={[t.type.body, { color: t.ink, minWidth: 110, textAlign: 'center', fontVariant: ['tabular-nums'] }]}
+          >
+            {goal > 0 ? `${goal} a week` : 'No goal'}
+          </Text>
+          <IconButton label="More workouts a week" glyph="+" disabled={goal >= 14} onPress={() => step(1)} />
+        </View>
+      </EditorCard>
+      <EditorCard title="Training words" hint="Calendar events whose title has one of these words show as training." error={null}>
+        {words.map((w, i) => (
+          <View key={`${w}-${i}`} style={styles.row}>
+            <EditText
+              value={w}
+              label={`Training word ${w}`}
+              style={{ flex: 1 }}
+              onSave={(text) => put((now) => (now.some((x) => x !== w && sameWord(x, text)) ? now : now.map((x) => (x === w ? text : x))))}
+            />
+            <IconButton label={`Remove ${w}`} glyph="×" onPress={() => put((now) => now.filter((x) => x !== w))} />
+          </View>
+        ))}
+        <AddRow
+          label="New training word"
+          button="Add word"
+          onAdd={(text) => put((now) => (now.some((x) => sameWord(x, text)) ? now : [...now, text]))}
+        />
+      </EditorCard>
+    </>
+  );
+}

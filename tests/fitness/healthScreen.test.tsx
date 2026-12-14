@@ -1,0 +1,81 @@
+// The Health & Fitness hub (spec 8.11; plan Task 8).
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { clearEventCache } from '../../src/calendar/eventCache';
+import { EventsProvider } from '../../src/calendar/EventsProvider';
+import type { GoogleEvent } from '../../src/calendar/event';
+import type { HelperClient } from '../../src/calendar/helperClient';
+import { createDayService } from '../../src/days/days';
+import { HealthScreen } from '../../src/fitness/HealthScreen';
+import { createSettingsService } from '../../src/settings/sharedSettings';
+import { withRecords } from '../tasks/fixtures';
+
+beforeEach(() => {
+  jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 14, 8, 0) });
+  clearEventCache();
+});
+afterEach(() => jest.useRealTimers());
+
+const EVENTS: GoogleEvent[] = [
+  {
+    id: 'g',
+    calendarId: 'P',
+    summary: 'Gym with Petr',
+    start: { dateTime: '2026-12-16T18:00:00+01:00' },
+    end: { dateTime: '2026-12-16T19:00:00+01:00' },
+  },
+  {
+    id: 'p',
+    calendarId: 'P',
+    summary: 'Porada',
+    start: { dateTime: '2026-12-15T09:00:00+01:00' },
+    end: { dateTime: '2026-12-15T10:00:00+01:00' },
+  },
+];
+const client = (): HelperClient =>
+  ({
+    calendars: jest.fn(async () => [{ id: 'P', name: 'Home', color: '#111111', primary: true }]),
+    events: jest.fn(async () => EVENTS),
+    ical: jest.fn(async () => ''),
+  }) as unknown as HelperClient;
+
+async function open() {
+  return withRecords(
+    async (_r, store) => {
+      await createSettingsService(store).update({ calendars: [{ id: 'P', show: true, area: 'personal' }] });
+      const days = createDayService(store);
+      for (const d of ['2026-12-01', '2026-12-11', '2026-12-12', '2026-12-13']) await days.update(d, () => ({ 'habit-workout': true }));
+      await days.update('2026-12-10', () => ({ weight: 84 }));
+    },
+    <EventsProvider client={client()}>
+      <HealthScreen onOpen={() => undefined} />
+    </EventsProvider>,
+  );
+}
+
+test('the subtitle counts this month and the streak from the day files', async () => {
+  await open();
+  expect(await screen.findByText('4 workouts this month · 3-day streak')).toBeTruthy();
+});
+
+test("tapping today's ring ticks the Work out habit on that day", async () => {
+  const { store } = await open();
+  await fireEvent.press(screen.getByTestId('workout-ring-2026-12-14'));
+  await act(async () => jest.advanceTimersByTimeAsync(500));
+  expect((await createDayService(store).get('2026-12-14'))!.fields['habit-workout']).toBe(true);
+});
+
+test("the Weight card's Today field writes the day's weight", async () => {
+  const { store } = await open();
+  expect(screen.getByLabelText('Weight, latest: 84 kg')).toBeTruthy();
+  const input = screen.getByLabelText('Weight today');
+  await fireEvent.changeText(input, '82,5');
+  await fireEvent(input, 'blur');
+  await act(async () => jest.advanceTimersByTimeAsync(500));
+  expect((await createDayService(store).get('2026-12-14'))!.fields.weight).toBe(82.5);
+});
+
+test('Next 30 days lists training events only', async () => {
+  await open();
+  expect(await screen.findByText('Gym with Petr')).toBeTruthy();
+  expect(screen.queryByText('Porada')).toBeNull();
+});

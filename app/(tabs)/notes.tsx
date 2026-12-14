@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { HEALTH_SECTIONS } from '@/src/fitness/healthCards';
 import { NoteEditor } from '@/src/notes/NoteEditor';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { parseNote } from '@/src/model/note';
@@ -17,6 +18,11 @@ export default function NotesScreen() {
   const router = useRouter();
   const service = useNotesService();
   const notes = useNotes('notes');
+  // Opened from a collection's section (Health & Fitness): only its notes, and New note is filed there.
+  const params = useLocalSearchParams<{ collection?: string; section?: string }>();
+  const collection = typeof params.collection === 'string' && params.collection ? params.collection : undefined;
+  const section = typeof params.section === 'string' && params.section ? params.section : undefined;
+  const sectionName = HEALTH_SECTIONS.find((s) => s.id === section)?.label ?? section;
   const { width } = useWindowDimensions();
   const wide = width >= 768;
   const [filter, setFilter] = useState('');
@@ -24,11 +30,16 @@ export default function NotesScreen() {
   const [selected, setSelected] = useState<string | null>(null);
 
   const q = filter.trim().toLowerCase();
-  const shown = notes.filter((r) => !q || noteTitle(r).toLowerCase().includes(q));
+  const inPlace = (content: string) => {
+    if (!collection) return true;
+    const extra = parseNote(content).extra;
+    return extra.collection === collection && (!section || extra.section === section);
+  };
+  const shown = notes.filter((r) => inPlace(r.content) && (!q || noteTitle(r).toLowerCase().includes(q)));
 
   const open = (id: string) => (wide ? setSelected(id) : router.push(`/note/${id}`));
   const add = async () => {
-    const rec = await service.createNote();
+    const rec = await service.createNote(collection ? { collection, ...(section ? { section } : {}) } : {});
     open(rec.localId);
   };
 
@@ -47,10 +58,23 @@ export default function NotesScreen() {
           accessibilityRole="button"
           accessibilityLabel="New note"
           onPress={add}
-          style={[styles.plus, { backgroundColor: t.fill }]}>
+          style={[styles.plus, { backgroundColor: t.fill }]}
+        >
           <Text style={styles.plusText}>+</Text>
         </PressScale>
       </View>
+      {collection && (
+        <View style={styles.bar}>
+          <Text style={[t.type.body, { color: t.onWall, fontWeight: '600', flex: 1 }]}>{sectionName ?? 'Health & Fitness'}</Text>
+          <Text
+            accessibilityRole="button"
+            onPress={() => router.setParams({ collection: '', section: '' })}
+            style={[t.type.body, { color: t.link }]}
+          >
+            All notes
+          </Text>
+        </View>
+      )}
       <ConflictBanner />
       <GlassCard style={styles.card}>
         <FlatList
@@ -58,9 +82,7 @@ export default function NotesScreen() {
           data={shown}
           keyExtractor={(r) => r.localId}
           ListEmptyComponent={
-            <Text style={[styles.empty, { color: t.mute }]}>
-              {q ? 'No titles match.' : 'No notes yet. Tap + to write one.'}
-            </Text>
+            <Text style={[styles.empty, { color: t.mute }]}>{q ? 'No titles match.' : 'No notes yet. Tap + to write one.'}</Text>
           }
           renderItem={({ item, index }) => {
             const p = parseNote(item.content);
