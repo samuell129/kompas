@@ -28,11 +28,21 @@ export interface Collection {
   name: string;
   picture: string; // a file in assets/home/
 }
+/** A calendar's area: the areas plus Family, which only calendars have (owner, 2026-12-14). */
+export type CalendarAreaId = Area['id'] | 'family';
+/** In the order the owner listed them; each colours its calendars' events and the legend. */
+export const CALENDAR_AREAS: readonly { id: CalendarAreaId; name: string; color: string }[] = [
+  { id: 'personal', name: 'Personal', color: '#30B0C7' },
+  { id: 'family', name: 'Family', color: '#34C759' },
+  { id: 'work', name: 'Work', color: '#AF52DE' },
+];
+export const calendarAreaColor = (id: string | undefined): string | undefined => CALENDAR_AREAS.find((a) => a.id === id)?.color;
+
 /** A Google calendar's choice in Kompas; a calendar not listed is shown. */
 export interface CalendarChoice {
   id: string;
   show: boolean;
-  area?: Area['id'];
+  area?: CalendarAreaId;
 }
 /** An iCal calendar added by its address (spec 2026-12-10); read only. Its events use the id `ical:<id>`. */
 export interface IcalCalendar {
@@ -41,7 +51,7 @@ export interface IcalCalendar {
   name: string;
   color: string;
   show: boolean;
-  area?: Area['id'];
+  area?: CalendarAreaId;
 }
 export interface SharedSettings {
   name: string; // the owner's name for the greeting
@@ -63,6 +73,7 @@ export const AREAS: readonly Area[] = [
 ];
 
 export const COLLECTIONS: readonly Collection[] = [
+  { id: 'god', name: 'God', picture: 'BIBLE VERSES.svg' }, // opens /god, the only collection with a page so far
   { id: 'food', name: 'Food', picture: 'FOOD.webp' },
   { id: 'travel', name: 'Travel', picture: 'TRAVEL.webp' },
   { id: 'entertainment', name: 'Entertainment', picture: 'ENTERTAINMENT.webp' },
@@ -176,7 +187,7 @@ export function nextIcalColor(used: IcalCalendar[]): string {
 }
 
 /** The area of a calendar's events: an iCal calendar's own, else the Google calendar's choice. */
-export function areaOfCalendar(s: SharedSettings, calendarId: string): Area['id'] | undefined {
+export function areaOfCalendar(s: SharedSettings, calendarId: string): CalendarAreaId | undefined {
   if (calendarId.startsWith(ICAL_PREFIX)) return s.icalCalendars.find((c) => icalCalendarId(c) === calendarId)?.area;
   return s.calendars.find((c) => c.id === calendarId)?.area;
 }

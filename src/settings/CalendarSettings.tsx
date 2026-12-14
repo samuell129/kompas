@@ -14,7 +14,7 @@ import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { dayKey } from '../days/dates';
-import { AREAS, nextIcalColor, normalizeIcalUrl, type CalendarChoice, type IcalCalendar } from './sharedSettings';
+import { CALENDAR_AREAS, nextIcalColor, normalizeIcalUrl, type CalendarChoice, type IcalCalendar } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
 
 export const SETUP_GUIDE_URL = 'https://github.com/samuell129/kompas/blob/main/docs/calendar-helper-setup.md';
@@ -221,7 +221,7 @@ export function CalendarSettings() {
                   <Switch accessibilityLabel={`Show ${c.name}`} value={ch.show} onValueChange={(show) => setChoice(c.id, { show })} />
                 </View>
                 <View style={styles.chips}>
-                  {AREAS.map((a) => (
+                  {CALENDAR_AREAS.map((a) => (
                     <Chip
                       key={a.id}
                       label={a.name}
@@ -332,7 +332,7 @@ function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }
             <Switch accessibilityLabel={`Show ${c.name}`} value={c.show} onValueChange={(show) => change(c.id, { show })} />
           </View>
           <View style={styles.chips}>
-            {AREAS.map((a) => (
+            {CALENDAR_AREAS.map((a) => (
               <Chip
                 key={a.id}
                 label={a.name}

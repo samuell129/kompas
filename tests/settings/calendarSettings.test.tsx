@@ -357,7 +357,7 @@ describe('iCal calendars', () => {
   test('the same address again: Already added, nothing fetched', async () => {
     const client = fakeClient();
     await open(client, [fam]);
-    await screen.findByText('Family');
+    await screen.findByLabelText('Show Family');
     await waitFor(() => expect(client.ical).toHaveBeenCalled()); // the provider loads its events
     const before = (client.ical as jest.Mock).mock.calls.length;
     await add('webcal://x.example/a.ics');
@@ -367,7 +367,7 @@ describe('iCal calendars', () => {
 
   test('the address is never shown', async () => {
     await open(fakeClient(), [fam]);
-    expect(await screen.findByText('Family')).toBeTruthy();
+    expect(await screen.findByLabelText('Show Family')).toBeTruthy();
     expect(screen.queryByText(/x\.example\/a\.ics/)).toBeNull();
   });
 
@@ -376,6 +376,7 @@ describe('iCal calendars', () => {
     const { store } = await open(fakeClient(), [fam, other]);
     await fireEvent(await screen.findByLabelText('Show Family'), 'valueChange', false);
     await waitFor(async () => expect((await settingsIn(store)).icalCalendars).toEqual([{ ...fam, show: false }, other]));
+    expect(screen.getByRole('button', { name: 'Family: Family' })).toBeTruthy(); // Family is a calendar area too
     await fireEvent.press(screen.getByRole('button', { name: 'Family: Work' }));
     await waitFor(async () => expect((await settingsIn(store)).icalCalendars).toEqual([{ ...fam, show: false, area: 'work' }, other]));
   });

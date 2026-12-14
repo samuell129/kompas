@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import { AREAS } from '../settings/sharedSettings';
 
-export function useAreaParam(initial?: string): [string | undefined, (a: string | undefined) => void] {
-  const valid = AREAS.some((a) => a.id === initial) ? initial : undefined;
+export function useAreaParam(
+  initial?: string,
+  areas: readonly { id: string }[] = AREAS,
+): [string | undefined, (a: string | undefined) => void] {
+  const valid = areas.some((a) => a.id === initial) ? initial : undefined;
   const [area, setArea] = useState<string | undefined>(valid);
   const [seen, setSeen] = useState(valid);
   if (valid !== seen) {

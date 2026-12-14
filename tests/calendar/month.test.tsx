@@ -179,8 +179,11 @@ test('+ on a day opens New task with that day planned', async () => {
 
 test('filters: area chips, Tasks and Events switches, and a legend of the shown calendars', async () => {
   await open();
+  // A has no area: listed by name. B is a Work calendar: the legend shows Work, in purple.
   expect(screen.getByTestId('legend-A')).toBeTruthy();
-  expect(screen.getByTestId('legend-B')).toBeTruthy();
+  expect(screen.queryByTestId('legend-B')).toBeNull();
+  expect(within(screen.getByTestId('legend-area-work')).getByText('Work')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Only Family' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
   const cell = () => within(screen.getByTestId('day-2026-12-10'));
   expect(cell().getByText('Standup')).toBeTruthy();
@@ -238,12 +241,18 @@ test('the legend lists shown iCal calendars; the area filter uses their area', a
     ical: jest.fn(async (url: string) => (url.endsWith('w.ics') ? ICS : ICS.replace('Picnic', 'Party').replace('Choir', 'Band'))) as never,
   });
   await open(client, '13 events', [FEED('w', { area: 'work', name: 'Liga' }), FEED('p', { area: 'personal' }), FEED('h', { show: false })]);
-  expect(within(screen.getByTestId('legend-ical:w')).getByText('Liga')).toBeTruthy();
-  expect(screen.getByTestId('legend-ical:p')).toBeTruthy();
+  // Both shown feeds have an area, so the legend lists the areas (Personal before Work) instead.
+  const legend = ['legend-area-personal', 'legend-area-work'];
+  expect(legend.map((id) => screen.getByTestId(id))).toHaveLength(2);
+  expect(screen.queryByTestId('legend-ical:w')).toBeNull();
   expect(screen.queryByTestId('legend-ical:h')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Only Work' }));
   const cell = () => within(screen.getByTestId('day-2026-12-10'));
   expect(cell().getByText('Picnic')).toBeTruthy();
+  // The Work feed's own colour (#E8590C) gives way to Work's purple.
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree).toContain('#AF52DE');
+  expect(tree).not.toContain('#E8590C');
   expect(cell().queryByText('Party')).toBeNull();
 });
 

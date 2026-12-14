@@ -21,11 +21,22 @@ import {
 const T0 = new Date(2026, 11, 8, 8, 26);
 const live = async (s: ReturnType<typeof createMemoryStore>) => (await s.getAll()).filter((r) => !r.deleted);
 
-test('AREAS are exactly personal and work; COLLECTIONS are the eight in order', () => {
+test('AREAS are exactly personal and work; COLLECTIONS are God and the eight in order', () => {
   expect(AREAS.map((a) => a.id)).toEqual(['personal', 'work']);
   expect(AREAS.map((a) => a.picture)).toEqual(['PERSONAL.webp', 'WORK.webp']);
-  expect(COLLECTIONS.map((c) => c.id)).toEqual(['food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting']);
+  expect(COLLECTIONS.map((c) => c.id)).toEqual([
+    'god',
+    'food',
+    'travel',
+    'entertainment',
+    'health',
+    'books',
+    'money',
+    'tools',
+    'interesting',
+  ]);
   expect(COLLECTIONS.map((c) => c.name)).toEqual([
+    'God',
     'Food',
     'Travel',
     'Entertainment',

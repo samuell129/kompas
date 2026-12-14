@@ -4,7 +4,7 @@ import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
-import { AREAS, areaOfCalendar, icalCalendarId } from '../settings/sharedSettings';
+import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
@@ -65,7 +65,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const [view, setView] = useState<View_>('month');
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
-  const [area, setArea] = useAreaParam(initialArea);
+  const [area, setArea] = useAreaParam(initialArea, CALENDAR_AREAS);
   const [showTasks, setShowTasks] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
   const settings = useSharedSettings();
@@ -80,9 +80,18 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const first = rows[0].days[0];
   const last = rows[rows.length - 1].days[6];
   const months = useMemo(() => monthsCovering(first, last), [first, last]);
-  const { events: all, status, loadedAt } = useMonthEvents(months);
+  const { events: loaded, status, loadedAt } = useMonthEvents(months);
 
   const areaOf = useMemo(() => (id: string) => areaOfCalendar(settings, id), [settings]);
+  // A calendar with an area shows its events in the area's colour (owner, 2026-12-14); others keep their own.
+  const all = useMemo(
+    () =>
+      loaded.map((e) => {
+        const color = calendarAreaColor(areaOf(e.calendarId));
+        return color ? { ...e, color } : e;
+      }),
+    [loaded, areaOf],
+  );
   const filter: DayFilter = { area, tasks: showTasks, events: showEvents, areaOf };
   const events = showEvents ? all.filter((e) => !area || areaOf(e.calendarId) === area) : [];
   const month = anchor.slice(0, 7);
@@ -107,6 +116,11 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const shownCalendars = [
     ...calendars.filter((c) => settings.calendars.find((x) => x.id === c.id)?.show !== false),
     ...settings.icalCalendars.filter((c) => c.show).map((c) => ({ id: icalCalendarId(c), name: c.name, color: c.color })),
+  ];
+  // The legend: each area some shown calendar has, then the shown calendars with no area, by name.
+  const legend = [
+    ...CALENDAR_AREAS.filter((a) => shownCalendars.some((c) => areaOf(c.id) === a.id)).map((a) => ({ ...a, id: `area-${a.id}` })),
+    ...shownCalendars.filter((c) => !areaOf(c.id)),
   ];
   const note = statusNote(status, loadedAt);
 
@@ -138,9 +152,9 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           onReveal={(y) => scroll.current?.scrollTo({ y: gridY.current + y, animated: true })}
         />
       )}
-      {shownCalendars.length > 0 && (
+      {legend.length > 0 && (
         <View style={styles.legend}>
-          {shownCalendars.map((c) => (
+          {legend.map((c) => (
             <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
               <View style={[styles.swatch, { backgroundColor: c.color }]} />
               <Text style={[t.type.small, { color: t.mute }]}>{c.name}</Text>
@@ -150,10 +164,19 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       )}
     </GlassCard>
   );
-  const panel = (
-    <View style={{ flex: wide ? 1 : undefined }}>
-      <DayPanel day={selected} items={itemsOf(selected)} now={now} onOpen={open} onAddTask={addTask} onNewEvent={onNewEvent} />
+  const dayPanel = (
+    <DayPanel day={selected} items={itemsOf(selected)} now={now} onOpen={open} onAddTask={addTask} onNewEvent={onNewEvent} />
+  );
+  // PC: the day panel is exactly as tall as the month or week card beside it and scrolls inside, so
+  // neither card leaves empty space under it (owner, 2026-12-14).
+  const panel = wide ? (
+    <View style={{ flex: 1 }}>
+      <ScrollView style={StyleSheet.absoluteFill} showsVerticalScrollIndicator={false}>
+        {dayPanel}
+      </ScrollView>
     </View>
+  ) : (
+    dayPanel
   );
 
   return (
@@ -186,7 +209,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
 
       <View style={styles.chips}>
-        {AREAS.map((a) => (
+        {CALENDAR_AREAS.map((a) => (
           <Chip
             key={a.id}
             label={a.name}
@@ -219,7 +242,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
   buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  split: { flexDirection: 'row', alignItems: 'flex-start' },
+  // Stretch: the day panel takes the month or week card's height.
+  split: { flexDirection: 'row', alignItems: 'stretch' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
