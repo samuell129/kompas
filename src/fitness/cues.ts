@@ -7,15 +7,36 @@ const TAG = 'kompas-workout';
 
 type AudioCtor = typeof AudioContext;
 
+// One sound context for the whole workout. iPhone Safari keeps a context silent unless it was
+// started (or resumed) inside a tap, and the beeps come from the timer, so every tap on the
+// workout's buttons calls unlockAudio.
+let shared: AudioContext | null = null;
+function context(): AudioContext | null {
+  if (shared) return shared;
+  const Ctor: AudioCtor | undefined =
+    typeof window === 'undefined'
+      ? undefined
+      : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext);
+  shared = Ctor ? new Ctor() : null;
+  return shared;
+}
+
+/** Call from a tap: lets the later beeps sound on iPhone Safari. */
+export function unlockAudio() {
+  try {
+    const ctx = context();
+    if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+  } catch {
+    // no sound here
+  }
+}
+
 /** n short beeps (880 Hz); a longer one with `long`. */
 export function beep(n = 1, long = false) {
   try {
-    const Ctor: AudioCtor | undefined =
-      typeof window === 'undefined'
-        ? undefined
-        : (window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioCtor }).webkitAudioContext);
-    if (!Ctor) return;
-    const ctx = new Ctor();
+    const ctx = context();
+    if (!ctx) return;
+    if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
     const len = long ? 0.45 : 0.18;
     for (let i = 0; i < n; i++) {
       const o = ctx.createOscillator();
@@ -30,7 +51,6 @@ export function beep(n = 1, long = false) {
       o.start(t0);
       o.stop(t0 + len + 0.02);
     }
-    setTimeout(() => void ctx.close(), 1500);
   } catch {
     // no sound: the clock still shows the time
   }

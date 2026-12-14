@@ -8,7 +8,7 @@ import { confirmAction } from '../../src/ui/confirm';
 import { deviceStorage } from '../../src/ui/deviceStorage';
 import { withRecords } from '../tasks/fixtures';
 
-jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn() }));
+jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn(), unlockAudio: jest.fn() }));
 jest.mock('../../src/ui/confirm', () => ({ confirmAction: jest.fn(), confirmDelete: jest.fn() }));
 
 const T0 = new Date(2026, 11, 14, 17, 0).getTime();

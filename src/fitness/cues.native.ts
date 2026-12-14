@@ -5,6 +5,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 const TAG = 'kompas-workout';
 
+/** The phone needs no unlocking (haptics only). */
+export function unlockAudio() {}
+
 export function beep(n = 1, long = false) {
   if (long) {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);

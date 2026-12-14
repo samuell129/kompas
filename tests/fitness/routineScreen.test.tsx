@@ -6,7 +6,7 @@ import { RoutinesScreen } from '../../src/fitness/RoutinesScreen';
 import { SessionProvider } from '../../src/fitness/SessionProvider';
 import { addTask, fieldsOf, withRecords, type Records } from '../tasks/fixtures';
 
-jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn() }));
+jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn(), unlockAudio: jest.fn() }));
 
 const holder = { id: '' };
 function Screen() {

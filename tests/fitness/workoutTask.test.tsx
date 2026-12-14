@@ -17,7 +17,7 @@ import { SESSION_KEY, SessionProvider, useSession, type SessionApi } from '../..
 import { deviceStorage } from '../../src/ui/deviceStorage';
 
 jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: jest.fn() } }));
-jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn() }));
+jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn(), unlockAudio: jest.fn() }));
 
 const DAY = '2026-12-08';
 const routine = (id: string, name: string, minutes = 38): Routine => ({

@@ -12,7 +12,7 @@ import { useRecords } from '../records/useRecords';
 import { withStatus } from '../tasks/task';
 import { useTasks } from '../tasks/TasksScreen';
 import { deviceStorage } from '../ui/deviceStorage';
-import { beep, keepAwake } from './cues';
+import { beep, keepAwake, unlockAudio } from './cues';
 import { WORKOUT_HABIT } from './fitnessStats';
 import type { Routine } from './routine';
 import { finish as finishSession, restLeft, result, setElapsed, startSession, tick, type Session } from './session';
@@ -169,8 +169,12 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
     () => ({
       session,
       now: time,
-      start: (routine, day, taskId) => set(startSession(routine, day, now(), taskId)),
+      start: (routine, day, taskId) => {
+        unlockAudio();
+        set(startSession(routine, day, now(), taskId));
+      },
       act: (fn) => {
+        unlockAudio();
         const s = current.current;
         if (s) set(fn(s, now()));
       },

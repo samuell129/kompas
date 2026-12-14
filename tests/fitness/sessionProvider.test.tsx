@@ -8,8 +8,9 @@ import { SESSION_KEY, SessionProvider, useSession, type SessionApi } from '../..
 import { splitFrontmatter } from '../../src/model/note';
 import { deviceStorage } from '../../src/ui/deviceStorage';
 import { addTask, withRecords, type MemoryStore } from '../tasks/fixtures';
+import { unlockAudio } from '../../src/fitness/cues';
 
-jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn() }));
+jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn(), unlockAudio: jest.fn() }));
 
 const T0 = new Date(2026, 11, 14, 17, 0).getTime();
 const S = 1000;
@@ -110,4 +111,13 @@ test('Stop forgets the session without saving anything', async () => {
   await act(async () => api!.stop());
   expect(await tasksIn(store)).toHaveLength(0);
   expect(deviceStorage.get(SESSION_KEY)).toBeNull();
+});
+
+test('Start and each tap unlock the sound, so iPhone Safari lets the timer beep later', async () => {
+  (unlockAudio as jest.Mock).mockClear();
+  await mount();
+  await act(async () => api!.start(routine, '2026-12-14'));
+  expect(unlockAudio).toHaveBeenCalledTimes(1);
+  await act(async () => api!.act((s, now) => startSet(s, now)));
+  expect(unlockAudio).toHaveBeenCalledTimes(2);
 });
