@@ -1,6 +1,8 @@
 // The Today screen's cards (spec 8.3), after obsidian_glass views/day.js. Ticks save at once
 // (writer.set); typed text and numbers save once typing pauses (writer.type), and also when the
 // screen closes or moves to another day.
+import { router, type Href } from 'expo-router';
+import { useSession } from '../fitness/SessionProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
@@ -16,7 +18,7 @@ import { useRecordList, useRecords } from '../records/useRecords';
 import { Dropdown } from '../ui/Dropdown';
 import { estimateMinutes, toRoutine, type Routine } from '../fitness/routine';
 import { planWorkout, workoutOn } from '../fitness/workoutTask';
-import { TextField } from '../ui/controls';
+import { Button, TextField } from '../ui/controls';
 import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
@@ -312,6 +314,7 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
   const task = workoutOn(tasks, dateKey);
   const chosenId = task?.routine ?? text(fields?.routine);
   const chosen = routines.find((r) => r.id === chosenId);
+  const session = useSession();
   const [time, setTime] = useState(task?.planned && timeOf(task.planned) ? timeOf(task.planned)! : '');
   const plan = async (r: Routine, at: string) => {
     await planWorkout(records, tasks, dateKey, r, /^\d{1,2}:\d{2}$/.test(at) ? at.padStart(5, '0') : undefined);
@@ -349,6 +352,17 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
             }}
           />
         </View>
+      ) : null}
+      {chosen && session && task?.status !== 'done' ? (
+        // A workout already running (any routine) is opened, never replaced unsaved.
+        <Button
+          label={session.session ? 'Open timer' : 'Start now'}
+          accessibilityLabel={session.session ? 'Open workout timer' : 'Start workout now'}
+          onPress={() => {
+            if (!session.session) session.start(chosen, dateKey, task?.routine === chosen.id ? task.id : undefined);
+            router.push('/workout' as Href);
+          }}
+        />
       ) : null}
     </View>
   );

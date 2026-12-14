@@ -12,6 +12,12 @@ import { durationFor, planWorkout, workoutOn } from '../../src/fitness/workoutTa
 import { withExercise, type Routine } from '../../src/fitness/routine';
 import type { IndexEntry } from '../../src/data/fileIndex';
 import { splitFrontmatter } from '../../src/model/note';
+import { router } from 'expo-router';
+import { SESSION_KEY, SessionProvider, useSession, type SessionApi } from '../../src/fitness/SessionProvider';
+import { deviceStorage } from '../../src/ui/deviceStorage';
+
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), router: { push: jest.fn() } }));
+jest.mock('../../src/fitness/cues', () => ({ beep: jest.fn(), buzz: jest.fn(), keepAwake: jest.fn() }));
 
 const DAY = '2026-12-08';
 const routine = (id: string, name: string, minutes = 38): Routine => ({
@@ -90,4 +96,39 @@ test('the Work out card: Choose routine, pick Legs, then it shows Legs and the d
   expect(all.find((t) => t.routine === rid)).toMatchObject({ title: 'Legs', planned: DAY });
   await jest.advanceTimersByTimeAsync(500);
   expect((await createDayService(store).get(DAY))!.fields.routine).toBe(rid);
+});
+
+let api: SessionApi | null = null;
+function Grab() {
+  api = useSession();
+  return null;
+}
+
+test('Start now on the Work out card starts the chosen routine for that day and opens the timer', async () => {
+  deviceStorage.set(SESSION_KEY, null);
+  const store = createMemoryStore();
+  const records = createRecordService(store, () => new Date(2026, 11, 8, 9, 0));
+  const rid = await records.create(
+    'routines',
+    'routine',
+    'Legs',
+    withExercise({ name: 'Legs' }, { name: 'Squat', sets: 3, reps: '12', rest: 60, note: '', media: '', pos: 0 }),
+  );
+  await render(
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc'), records }}>
+      <SessionProvider>
+        <NewTaskProvider>
+          <Grab />
+          <Harness />
+        </NewTaskProvider>
+      </SessionProvider>
+    </NotesProvider>,
+  );
+  expect(screen.queryByRole('button', { name: 'Start workout now' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
+  await fireEvent.press(screen.getByText('Legs · 5 min'));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Start workout now' }));
+  expect(api!.session).toMatchObject({ routineId: rid, day: DAY, name: 'Legs' });
+  expect(api!.session!.taskId).toBe((await tasksIn(store)).find((t) => t.routine === rid)!.id);
+  expect(router.push).toHaveBeenCalledWith('/workout');
 });

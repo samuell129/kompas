@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Href } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
@@ -15,6 +15,7 @@ import { useSyncScheduler } from '@/src/sync/syncStatus';
 import { NewTaskProvider } from '@/src/tasks/NewTask';
 import { FocusProvider } from '@/src/focus/FocusProvider';
 import { SessionProvider } from '@/src/fitness/SessionProvider';
+import { SessionPill } from '@/src/fitness/SessionPill';
 import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
 import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
@@ -100,6 +101,7 @@ function WithAppearance() {
 
 function ThemedStack() {
   const t = useTheme();
+  const pathname = usePathname();
   useBrowserChrome(t.wall.color, t.dark);
   const base = t.dark ? DarkTheme : DefaultTheme;
   // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
@@ -150,9 +152,12 @@ function ThemedStack() {
                   <Stack.Screen name="work" options={{ title: 'Work' }} />
                   <Stack.Screen name="event/new" options={{ title: 'New event' }} />
                   <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
+                  <Stack.Screen name="workout" options={{ title: 'Workout' }} />
                 </Stack>
                 {/* The running focus timer floats over every screen. */}
                 <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
+                {/* The running workout too, except on its own timer screen. */}
+                <SessionPill hidden={pathname === '/workout'} onOpen={() => router.push('/workout' as Href)} />
               </NewTaskProvider>
             </EventsProvider>
           </SessionProvider>
