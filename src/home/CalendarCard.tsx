@@ -1,8 +1,8 @@
 // Home's calendar (spec 8.2): a Monday-first month with ISO week numbers, today in a red circle,
-// started days in bold, then the last seven days as small rings. Every tap goes through onOpen,
+// started days in bold (no event marks: owner, 2026-12-14), then the last seven days as small rings. Every tap goes through onOpen,
 // with a route the caller pushes.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Href } from 'expo-router';
 import { periodOf } from '../reviews/period';
 import { addDays, monthGrid, parseKey } from '../days/dates';
@@ -15,15 +15,18 @@ import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
-import { eventDays } from '../calendar/event';
-import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { holidayOn } from '../calendar/holidays';
 
 const TODAY_RED = '#E30000';
+// Digits sit low in a web text line (its box keeps room for descenders), and a leading "1" leans
+// right because its stem is right of centre; nudge today's number so it looks centred in its circle.
+const opticalCentre = (n: number) => ({
+  transform: [{ translateY: Platform.OS === 'web' ? -0.5 : 0 }, { translateX: String(n).startsWith('1') ? -0.6 : 0 }],
+});
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 
-export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (href: Href) => void }) {
+export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onOpen: (href: Href) => void; fill?: boolean }) {
   const t = useTheme();
   const { habits } = useSharedSettings();
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
@@ -41,8 +44,6 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
   }
 
   const rows = monthGrid(ym.y, ym.m);
-  const { events } = useMonthEvents(monthsCovering(rows[0].days[0], rows[rows.length - 1].days[6]));
-  const eventDay = new Set(events.flatMap(eventDays));
   const monthName = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
   const move = (n: number) => {
     const d = new Date(ym.y, ym.m + n, 1);
@@ -52,7 +53,7 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
   const pct = periodPercent(strip, byKey, habits);
 
   return (
-    <GlassCard>
+    <GlassCard style={fill && { flex: 1 }}>
       <View style={[styles.row, { marginBottom: t.space.md }]}>
         <Pressable
           accessibilityRole="button"
@@ -106,12 +107,12 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
                       { color: isToday ? '#fff' : holiday ? t.danger : outside ? t.mute : started ? t.ink : t.mute },
                       (started || isToday) && { fontWeight: '700' },
                       outside && { opacity: 0.55 },
+                      isToday && opticalCentre(Number(d.slice(8))),
                     ]}
                   >
                     {Number(d.slice(8))}
                   </Text>
                 </View>
-                {eventDay.has(d) && <View testID={`home-day-${d}-events`} style={[styles.eventMark, { backgroundColor: t.fill }]} />}
               </Pressable>
             );
           })}
@@ -171,6 +172,5 @@ const styles = StyleSheet.create({
   dayDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   day: { fontSize: 15 },
   divider: { height: StyleSheet.hairlineWidth },
-  eventMark: { width: 4, height: 4, borderRadius: 2, marginTop: 1 },
   stripDay: { flex: 1, alignItems: 'center', gap: 3 },
 });

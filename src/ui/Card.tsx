@@ -1,7 +1,7 @@
 // The glass card of the Home mockup: a title row (with an optional right-hand part) over its content.
 // With foldKey, a round chevron folds it on narrow windows; the choice is remembered on this device.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { GlassCard } from './glass';
 import { useTheme } from './appearance';
@@ -12,11 +12,12 @@ interface Props {
   right?: ReactNode;
   foldKey?: string;
   children?: ReactNode;
+  style?: StyleProp<ViewStyle>;
 }
 
 const NARROW = 768;
 
-export function Card({ title, right, foldKey, children }: Props) {
+export function Card({ title, right, foldKey, children, style }: Props) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const [folded, setFolded] = usePersistentFlag(`fold.${foldKey ?? ''}`);
@@ -27,7 +28,7 @@ export function Card({ title, right, foldKey, children }: Props) {
     : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' };
 
   return (
-    <GlassCard>
+    <GlassCard style={style}>
       <View style={[styles.head, { gap: t.space.sm }, !hidden && { marginBottom: t.space.md }]}>
         <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
           {title}
@@ -39,11 +40,8 @@ export function Card({ title, right, foldKey, children }: Props) {
             accessibilityLabel={`${hidden ? 'Unfold' : 'Fold'} ${title}`}
             onPress={() => setFolded(!hidden)}
             hitSlop={8}
-            style={({ pressed }) => [
-              styles.chevron,
-              { backgroundColor: t.glass2, borderColor: t.edge },
-              pressed && { opacity: 0.6 },
-            ]}>
+            style={({ pressed }) => [styles.chevron, { backgroundColor: t.glass2, borderColor: t.edge }, pressed && { opacity: 0.6 }]}
+          >
             <SymbolView name={chevron as never} tintColor={t.mute} size={14} />
           </Pressable>
         )}

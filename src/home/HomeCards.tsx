@@ -1,4 +1,5 @@
-// Home's cards after the calendar (spec 8.2): Habits, Ongoing, God, Areas and Collections.
+// Home's cards after the calendar (spec 8.2): Habits, Ongoing, Areas and Collections. God is a
+// collection (owner, 2026-12-14): its tile opens /god, which shows GodCard.
 // Links into later stages go to /later, which says which stage brings them.
 import { useVerseOfTheDay } from '../calendar/useVerse';
 import { Image } from 'expo-image';
@@ -62,13 +63,18 @@ function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title:
   );
 }
 
-export function HabitsHomeCard({ todayKey }: { todayKey: string }) {
+export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: boolean }) {
   const t = useTheme();
   const { habits } = useSharedSettings();
   const fields = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields ?? null);
   const s = dayScore(fields, habits);
   return (
-    <Card title="Habits" foldKey="home.habits" right={<Text style={[t.type.small, { color: t.mute }]}>Today</Text>}>
+    <Card
+      title="Habits"
+      foldKey="home.habits"
+      style={fill && { flex: 1 }}
+      right={<Text style={[t.type.small, { color: t.mute }]}>Today</Text>}
+    >
       <View style={[styles.center, { gap: 4, marginBottom: t.space.md }]}>
         <HabitRing habits={habits} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
@@ -152,16 +158,20 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
 /** Where each area opens: the Personal and Work hubs. */
 export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href };
 
-export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {
-  const t = useTheme();
+function useAreaLines(): Record<string, string> {
   const notes = useIndex((ix) => ix.inFolder('notes'));
   const projects = useIndex((ix) => ix.inFolder('projects'));
   const tasks = useIndex((ix) => ix.inFolder('tasks'));
   const count = (list: IndexEntry[], area: string) => list.filter((e) => inArea(e, area)).length;
-  const lines: Record<string, string> = {
+  return {
     personal: `${plural(count(notes, 'personal'), 'note')} · ${plural(count(projects, 'personal'), 'project')}`,
     work: `${plural(count(projects, 'work'), 'project')} · ${plural(count(tasks, 'work'), 'task')}`,
   };
+}
+
+export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {
+  const t = useTheme();
+  const lines = useAreaLines();
   return (
     <View style={{ gap: t.space.sm }}>
       {heading && (
@@ -180,7 +190,21 @@ export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; 
   );
 }
 
+/** Personal and Work as rows in one card, for Home under Ongoing. */
+export function AreasCard({ onOpen, fill }: { onOpen: Open; fill?: boolean }) {
+  const lines = useAreaLines();
+  return (
+    <Card title="Areas" foldKey="home.areas" style={fill && { flex: 1 }}>
+      {AREAS.map((a) => (
+        <LinkRow key={a.id} icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen(AREA_HREF[a.id])} />
+      ))}
+    </Card>
+  );
+}
+
 const COLLECTION_STAGE: Record<string, number> = { health: 5, money: 8 };
+const collectionHref = (c: { id: string; name: string }): Href =>
+  c.id === 'god' ? ('/god' as Href) : later(c.name, COLLECTION_STAGE[c.id] ?? 7);
 
 export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
   const t = useTheme();
@@ -193,8 +217,12 @@ export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open 
             testID="collection-tile"
             accessibilityRole="button"
             accessibilityLabel={c.name}
-            onPress={() => onOpen(later(c.name, COLLECTION_STAGE[c.id] ?? 7))}
-            style={({ pressed }) => [styles.collection, { width: wide ? '12.5%' : '25%' }, pressed && { opacity: 0.6 }]}
+            onPress={() => onOpen(collectionHref(c))}
+            style={({ pressed }) => [
+              styles.collection,
+              { width: wide ? `${100 / COLLECTIONS.length}%` : '33.333%' },
+              pressed && { opacity: 0.6 },
+            ]}
           >
             <Tile picture={c.picture} size={wide ? 64 : 56} />
             <Text style={[styles.collectionName, { color: t.ink }]} numberOfLines={2}>

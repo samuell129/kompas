@@ -51,9 +51,7 @@ describe('home', () => {
       const ideas = (await service.list('inbox')).map((r) => r.content);
       expect(ideas.some((c) => c.includes('call mum'))).toBe(true);
     });
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText('Capture a thought, task or event…').props.value).toBe(''),
-    );
+    await waitFor(() => expect(screen.getByPlaceholderText('Capture a thought, task or event…').props.value).toBe(''));
   });
 
   test('whitespace-only text is ignored', async () => {
@@ -82,12 +80,14 @@ describe('home', () => {
     expect(within(screen.getByRole('button', { name: 'Inbox, 2' })).getByText('2')).toBeTruthy();
   });
 
-  test('the Collections card has the eight tiles in order and Money opens stage 8', async () => {
+  test('the Collections card has God and the eight tiles in order; God opens /god, Money opens stage 8', async () => {
     await setup();
     const names = screen.getAllByTestId('collection-tile').map((n) => n.props.accessibilityLabel);
-    expect(names).toEqual(['Food', 'Travel', 'Entertainment', 'Health & Fitness', 'Books', 'Money', 'Tools', 'Interesting']);
+    expect(names).toEqual(['God', 'Food', 'Travel', 'Entertainment', 'Health & Fitness', 'Books', 'Money', 'Tools', 'Interesting']);
     await fireEvent.press(screen.getByRole('button', { name: 'Money' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/later', params: { title: 'Money', stage: '8' } });
+    await fireEvent.press(screen.getByRole('button', { name: 'God' }));
+    expect(mockPush).toHaveBeenLastCalledWith('/god');
   });
 
   test('the Today button opens today in the day screen', async () => {
@@ -102,7 +102,12 @@ describe('home counts', () => {
     const store = createMemoryStore();
     const service = createNotesService(store, 'pc');
     const records = createRecordService(store);
-    for (const [title, status] of [['A', 'open'], ['B', 'active'], ['C', 'waiting'], ['D', 'done']])
+    for (const [title, status] of [
+      ['A', 'open'],
+      ['B', 'active'],
+      ['C', 'waiting'],
+      ['D', 'done'],
+    ])
       await records.create('tasks', 'task', title, { title, status });
     await records.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
     await records.create('projects', 'project', 'Garden', { name: 'Garden', status: 'on hold' });

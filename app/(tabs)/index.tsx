@@ -1,6 +1,6 @@
 // Home (spec 8.2): the greeting and clock, the capture box, then the calendar, habits, ongoing,
-// God, areas and collections cards. PC: a three-column grid like docs/mockups/home2-pc.png;
-// phone: one column like home2-iphone.png.
+// areas and collections cards. PC: three columns of equal height (calendar | habits | ongoing
+// over areas), so no card leaves a gap; phone: one column.
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useNotes } from '@/src/notes/useNotes';
@@ -13,7 +13,7 @@ import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
 import { HomeHeader } from '@/src/home/HomeHeader';
 import { CalendarCard } from '@/src/home/CalendarCard';
-import { AreasSection, CollectionsCard, GodCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
+import { AreasCard, CollectionsCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
 
 export default function HomeScreen() {
   const t = useTheme();
@@ -27,10 +27,7 @@ export default function HomeScreen() {
   const open = (href: Href) => router.push(href);
   const gap = { gap: t.space.md };
 
-  const calendar = <CalendarCard todayKey={todayKey} onOpen={open} />;
-  const habits = <HabitsHomeCard todayKey={todayKey} />;
   const ongoing = <OngoingCard year={now.getFullYear()} onOpen={open} />;
-  const god = <GodCard todayKey={todayKey} wide={wide} onOpen={open} />;
 
   return (
     <TabScreen header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} />}>
@@ -38,22 +35,25 @@ export default function HomeScreen() {
         <CaptureBox autoFocus />
         {wide ? (
           <View style={[styles.columns, gap]}>
-            <View style={styles.column}>{calendar}</View>
-            <View style={styles.column}>{habits}</View>
+            <View style={styles.column}>
+              <CalendarCard todayKey={todayKey} onOpen={open} fill />
+            </View>
+            <View style={styles.column}>
+              <HabitsHomeCard todayKey={todayKey} fill />
+            </View>
             <View style={[styles.column, gap]}>
               {ongoing}
-              {god}
+              <AreasCard onOpen={open} fill />
             </View>
           </View>
         ) : (
           <>
-            {calendar}
-            {habits}
+            <CalendarCard todayKey={todayKey} onOpen={open} />
+            <HabitsHomeCard todayKey={todayKey} />
             {ongoing}
-            {god}
+            <AreasCard onOpen={open} />
           </>
         )}
-        <AreasSection wide={wide} onOpen={open} />
         <CollectionsCard wide={wide} onOpen={open} />
       </ScrollView>
     </TabScreen>
@@ -62,6 +62,6 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 120 },
-  columns: { flexDirection: 'row', alignItems: 'flex-start' },
+  columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, minWidth: 0 },
 });

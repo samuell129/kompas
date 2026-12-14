@@ -33,15 +33,16 @@ const client = (): HelperClient =>
     ical: jest.fn(),
   }) as HelperClient;
 
-test('a day with events has an event mark', async () => {
+test('days have no event marks, even with events (owner, 2026-12-14)', async () => {
   await withRecords(
     async () => undefined,
     <EventsProvider client={client()}>
       <CalendarCard todayKey="2026-12-08" onOpen={jest.fn()} />
     </EventsProvider>,
   );
-  await waitFor(() => expect(screen.getByTestId('home-day-2026-12-10-events')).toBeTruthy());
-  expect(screen.queryByTestId('home-day-2026-12-11-events')).toBeNull();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByTestId('home-day-2026-12-10-events')).toBeNull();
+  expect(screen.getByLabelText('Thursday 10 December')).toBeTruthy();
 });
 
 test('holidays are named and red', async () => {
