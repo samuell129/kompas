@@ -2,15 +2,13 @@
 // links to this week's, month's and quarter's reviews; tiles to the Personal parts; and cards for
 // goals, the journal, tasks, the next 7 days and projects. Cards fold on the phone.
 import type { Href } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { dayScore, dayStarted } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
-import { goalsOfYear } from '../goals/goal';
-import { GoalCard, NewGoal, useGoals } from '../goals/GoalsScreen';
+import { useGoals } from '../goals/GoalsScreen';
 import { useProjects } from '../projects/ProjectsScreen';
 import { periodOf } from '../reviews/period';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -21,6 +19,7 @@ import { HabitRing } from '../ui/HabitRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { areaCounts, dayStreak, upcomingEvents } from './areaStats';
+import { AreaGoals } from './AreaGoals';
 import { AreaHeader, PartTiles, QuickTiles, StatBox, type Part, type Quick } from './hubTiles';
 import { EmptyCircle } from '../reviews/WeekBody';
 import { useNewTask } from '../tasks/NewTask';
@@ -43,7 +42,6 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const allTasks = useTasks();
   const allProjects = useProjects();
   const goals = useGoals();
-  const [adding, setAdding] = useState(false);
   const newTask = useNewTask();
   const settings = useSharedSettings();
   const { habits } = settings;
@@ -53,7 +51,6 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const streak = dayStreak(byKey, today);
   const tasks = allTasks.filter((x) => x.area === AREA);
   const projects = allProjects.filter((p) => p.area === AREA && p.status === 'active').sort((a, b) => a.name.localeCompare(b.name));
-  const activeGoals = goalsOfYear(goals, year, AREA).filter((g) => g.status === 'active');
   const last30 = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29));
   const last7 = last30.slice(-7);
   const pct30 = periodPercent(last30, byKey, habits);
@@ -110,44 +107,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
       <CardGrid>
         <Span s={7}>
-          <Card
-            title={`Goals ${year}`}
-            foldKey="personal.goals"
-            style={{ flex: 1 }}
-            right={
-              !adding ? (
-                <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setAdding(true)}>
-                  <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>New goal</Text>
-                </Pressable>
-              ) : undefined
-            }
-          >
-            <View style={{ gap: t.space.sm }}>
-              {activeGoals.length === 0 && !adding && (
-                <Text style={{ color: t.mute, fontSize: 15 }}>
-                  {`No goals for ${year} yet. Start in `}
-                  <Text accessibilityRole="link" style={{ color: t.link }} onPress={() => onOpen(`/goals?area=${AREA}` as Href)}>
-                    Goals
-                  </Text>
-                  .
-                </Text>
-              )}
-              {activeGoals.slice(0, 5).map((g) => (
-                <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
-              ))}
-              {adding && (
-                <NewGoal
-                  area={AREA}
-                  year={year}
-                  onCancel={() => setAdding(false)}
-                  onCreated={(id) => {
-                    setAdding(false);
-                    onOpen(`/goal/${id}` as Href);
-                  }}
-                />
-              )}
-            </View>
-          </Card>
+          <AreaGoals area={AREA} now={now} onOpen={onOpen} />
         </Span>
 
         <Span s={5}>

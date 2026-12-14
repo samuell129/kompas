@@ -42,3 +42,15 @@ export const StreakIcon = ({ color, size = 18 }: P) => (
     <Path d="M3.5 16.5 H16.5 M6 14 V10 M10 14 V6 M14 14 V8.5" stroke={color} strokeWidth={1.8} strokeLinecap="round" />
   </Svg>
 );
+
+export const ProjectIcon = ({ color, size = 18 }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 20 20">
+    <Path
+      d="M3 6.5 H8 L9.5 8 H17 V15.5 A1.5 1.5 0 0 1 15.5 17 H4.5 A1.5 1.5 0 0 1 3 15.5 Z"
+      stroke={color}
+      strokeWidth={1.6}
+      fill="none"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);

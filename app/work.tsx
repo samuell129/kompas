@@ -15,7 +15,8 @@ export default function WorkRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Work' }} />
+      {/* The page draws its own large title. */}
+      <Stack.Screen options={{ title: 'Work', headerTitle: '' }} />
       <WorkScreen onOpen={(href) => router.push(href)} />
     </SafeAreaView>
   );

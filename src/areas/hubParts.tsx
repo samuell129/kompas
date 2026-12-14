@@ -170,8 +170,14 @@ export function AreaProjects({
   onOpen,
   allHref,
   fill,
+  color = '#30B0C7',
+  next,
 }: {
   projects: Project[];
+  /** The progress bars' colour (the area's). */
+  color?: string;
+  /** "Next up": the open tasks to do next across these projects. */
+  next?: Task[];
   tasks: Task[];
   foldKey: string;
   onOpen: (href: Href) => void;
@@ -215,14 +221,24 @@ export function AreaProjects({
               <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
                 {p.name}
               </Text>
-              {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${p.due}`}</Text> : null}
+              {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${shortDay(p.due)}`}</Text> : null}
               <View accessible accessibilityLabel={`${pr.percent} % done`} style={[styles.track, { backgroundColor: t.line }]}>
-                <View style={{ width: `${pr.percent}%`, height: '100%', backgroundColor: '#30B0C7', borderRadius: 3 }} />
+                <View style={{ width: `${pr.percent}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
               </View>
               <Text style={{ color: t.mute, fontSize: 12, width: 34, textAlign: 'right' }}>{`${pr.done}/${pr.total}`}</Text>
             </Pressable>
           );
         })}
+        {next && next.length > 0 && (
+          <Text style={{ color: t.mute, fontSize: 14, marginTop: 12 }}>
+            {'Next up'}
+            {next.map((x) => (
+              <Text key={x.id} accessibilityRole="link" onPress={() => onOpen(`/task/${x.id}` as Href)} style={{ color: t.ink }}>
+                {` · ${x.title}`}
+              </Text>
+            ))}
+          </Text>
+        )}
       </View>
     </Card>
   );
@@ -304,6 +320,13 @@ export function AreaEvents({
 }
 
 const MAX_EVENTS = 5;
+/** "18 Dec", with the year when it isn't this one. */
+const shortDay = (d: string) =>
+  parseKey(d).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(d.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}),
+  });
 
 /** The event's colour, faint, as the plugin's row background; a colour that isn't #rrggbb falls back. */
 const tint = (color: string, fallback: string) => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}2e` : fallback);
