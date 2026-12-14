@@ -120,7 +120,8 @@ async function open(
 test('header: month, event count, Previous / Today / Next, Month / Week, New task', async () => {
   await open();
   expect(screen.getByText('December 2026')).toBeTruthy();
-  for (const name of ['Previous', 'Today', 'Next', 'New task']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  for (const name of ['Previous', 'Today', 'Next']) expect(screen.getByRole('button', { name })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'New task' }).length).toBeGreaterThan(0); // toolbar, and the day panel's
   expect(screen.getByRole('radio', { name: 'Month', selected: true })).toBeTruthy();
   expect(screen.getByRole('radio', { name: 'Week' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));

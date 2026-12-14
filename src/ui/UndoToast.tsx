@@ -5,8 +5,19 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from './useTheme';
 import { useFocus } from '../focus/FocusProvider';
 import { TOAST_ABOVE_PILL } from '../focus/FocusPill';
+import { registerUndo } from './shortcuts';
 
-export function UndoToast({ message, onUndo, onDone, ms = 5000 }: { message: string; onUndo: () => void; onDone: () => void; ms?: number }) {
+export function UndoToast({
+  message,
+  onUndo,
+  onDone,
+  ms = 5000,
+}: {
+  message: string;
+  onUndo: () => void;
+  onDone: () => void;
+  ms?: number;
+}) {
   const t = useTheme();
   // A running focus timer's pill floats where the toast would be: move the toast above it, so Undo stays reachable.
   const pill = !!useFocus()?.state;
@@ -30,6 +41,12 @@ export function UndoToast({ message, onUndo, onDone, ms = 5000 }: { message: str
     settled.current = true;
     onUndo();
   };
+  // PC: Ctrl/⌘+Z does the same while the toast shows.
+  const undoRef = useRef(undo);
+  useEffect(() => {
+    undoRef.current = undo;
+  });
+  useEffect(() => registerUndo(() => undoRef.current()), []);
 
   return (
     <View testID="undo-toast" pointerEvents="box-none" style={[styles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>

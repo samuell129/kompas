@@ -1,7 +1,9 @@
 // The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
 // kind filters, a legend of the shown calendars, and the chosen day's panel.
 import { useAreaParam } from '../areas/useAreaParam';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { onShortcut } from '../ui/shortcuts';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey, weekDays } from '../days/dates';
 import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
@@ -83,6 +85,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const { events: loaded, status, loadedAt } = useMonthEvents(months);
 
   const areaOf = useMemo(() => (id: string) => areaOfCalendar(settings, id), [settings]);
+  const areaNameOf = (id: string) => CALENDAR_AREAS.find((a) => a.id === areaOf(id))?.name;
   // A calendar with an area shows its events in the area's colour (owner, 2026-12-14); others keep their own.
   const all = useMemo(
     () =>
@@ -108,6 +111,22 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
     const d = new Date(anchorDate.getFullYear(), anchorDate.getMonth() + dir, 1);
     setAnchor(dayKey(d));
   };
+  // PC: ← and → step like the arrow buttons.
+  const stepRef = useRef(step);
+  useEffect(() => {
+    stepRef.current = step;
+  });
+  // Only while Calendar is the tab showing (tabs stay mounted).
+  useFocusEffect(
+    useCallback(() => {
+      const offPrev = onShortcut('previous', () => stepRef.current(-1));
+      const offNext = onShortcut('next', () => stepRef.current(1));
+      return () => {
+        offPrev();
+        offNext();
+      };
+    }, []),
+  );
   const goToday = () => {
     setAnchor(today);
     setSelected(today);
@@ -152,20 +171,31 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           onReveal={(y) => scroll.current?.scrollTo({ y: gridY.current + y, animated: true })}
         />
       )}
-      {legend.length > 0 && (
-        <View style={styles.legend}>
-          {legend.map((c) => (
-            <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
-              <View style={[styles.swatch, { backgroundColor: c.color }]} />
-              <Text style={[t.type.small, { color: t.mute }]}>{c.name}</Text>
-            </View>
-          ))}
+      <View style={styles.legend}>
+        {legend.map((c) => (
+          <View key={c.id} testID={`legend-${c.id}`} style={styles.legendItem}>
+            <View style={[styles.swatch, { backgroundColor: c.color }]} />
+            <Text style={[t.type.small, { color: t.mute }]}>{c.name}</Text>
+          </View>
+        ))}
+        {/* The small grey dot by a day's number. */}
+        <View testID="legend-day-note" style={styles.legendItem}>
+          <View style={[styles.noteDot, { backgroundColor: t.mute }]} />
+          <Text style={[t.type.small, { color: t.mute }]}>Day note</Text>
         </View>
-      )}
+      </View>
     </GlassCard>
   );
   const dayPanel = (
-    <DayPanel day={selected} items={itemsOf(selected)} now={now} onOpen={open} onAddTask={addTask} onNewEvent={onNewEvent} />
+    <DayPanel
+      day={selected}
+      items={itemsOf(selected)}
+      now={now}
+      onOpen={open}
+      onAddTask={addTask}
+      onNewEvent={onNewEvent}
+      areaName={areaNameOf}
+    />
   );
   // PC: the day panel is exactly as tall as the month or week card beside it and scrolls inside, so
   // neither card leaves empty space under it (owner, 2026-12-14).
@@ -209,6 +239,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
 
       <View style={styles.chips}>
+        {/* Areas pick one (or none); Tasks and Events are on/off, so they sit apart, after a divider. */}
         {CALENDAR_AREAS.map((a) => (
           <Chip
             key={a.id}
@@ -218,6 +249,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
             onPress={() => setArea(area === a.id ? undefined : a.id)}
           />
         ))}
+        <View style={[styles.divider, { backgroundColor: t.line }]} />
         <Chip label="Tasks" selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
         <Chip label="Events" selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
       </View>
@@ -238,13 +270,17 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 48 },
+  // maxWidth: on very wide windows the calendar stays compact and centred.
+  content: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 1600, alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
-  buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  // maxWidth lets the buttons wrap inside the row on a phone instead of running off the screen.
+  buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
+  divider: { width: StyleSheet.hairlineWidth * 2, height: 24, marginHorizontal: 6 },
   // Stretch: the day panel takes the month or week card's height.
   split: { flexDirection: 'row', alignItems: 'stretch' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  noteDot: { width: 5, height: 5, borderRadius: 3, marginHorizontal: 2 },
   swatch: { width: 10, height: 10, borderRadius: 5 },
 });

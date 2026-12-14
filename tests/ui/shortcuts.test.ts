@@ -1,0 +1,84 @@
+import { emitShortcut, pageTitle, registerUndo, runUndo, shortcutFor, onShortcut } from '../../src/ui/shortcuts';
+
+const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
+  key: k,
+  ctrlKey: false,
+  metaKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...mods,
+});
+
+describe('shortcutFor', () => {
+  test('Ctrl or Cmd with comma opens settings', () => {
+    expect(shortcutFor(key(',', { ctrlKey: true }), false)).toBe('settings');
+    expect(shortcutFor(key(',', { metaKey: true }), true)).toBe('settings');
+  });
+
+  test('falls back to the physical key when the layout gives no character', () => {
+    expect(shortcutFor({ ...key('', { ctrlKey: true }), code: 'Comma' }, false)).toBe('settings');
+    expect(shortcutFor({ ...key('', { ctrlKey: true }), code: 'Backslash' }, false)).toBe('sidebar');
+  });
+
+  test('Ctrl+K and / go to the capture box; / only when not typing', () => {
+    expect(shortcutFor(key('k', { ctrlKey: true }), true)).toBe('capture');
+    expect(shortcutFor(key('/'), false)).toBe('capture');
+    expect(shortcutFor(key('/'), true)).toBeNull();
+  });
+
+  test('N makes a new task when not typing', () => {
+    expect(shortcutFor(key('n'), false)).toBe('newTask');
+    expect(shortcutFor(key('n'), true)).toBeNull();
+    expect(shortcutFor(key('n', { ctrlKey: true }), false)).toBeNull();
+  });
+
+  test('Ctrl+Z undoes only outside text fields, so typing keeps its own undo', () => {
+    expect(shortcutFor(key('z', { ctrlKey: true }), false)).toBe('undo');
+    expect(shortcutFor(key('z', { ctrlKey: true }), true)).toBeNull();
+    expect(shortcutFor(key('z', { ctrlKey: true, shiftKey: true }), false)).toBeNull();
+  });
+
+  test('arrows step the calendar, Ctrl+backslash toggles the sidebar', () => {
+    expect(shortcutFor(key('ArrowLeft'), false)).toBe('previous');
+    expect(shortcutFor(key('ArrowRight'), false)).toBe('next');
+    expect(shortcutFor(key('ArrowLeft'), true)).toBeNull();
+    expect(shortcutFor(key('\\', { ctrlKey: true }), false)).toBe('sidebar');
+  });
+});
+
+describe('undo registry', () => {
+  test('runs the newest undo and forgets it once unregistered', () => {
+    const first = jest.fn();
+    const second = jest.fn();
+    const offFirst = registerUndo(first);
+    const offSecond = registerUndo(second);
+    expect(runUndo()).toBe(true);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    offSecond();
+    offFirst();
+    expect(runUndo()).toBe(false);
+  });
+});
+
+describe('shortcut bus', () => {
+  test('delivers to listeners until they stop listening', () => {
+    const fn = jest.fn();
+    const off = onShortcut('next', fn);
+    emitShortcut('next');
+    off();
+    emitShortcut('next');
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pageTitle', () => {
+  test('names the page, then the app', () => {
+    expect(pageTitle('/')).toBe('Home · Kompas');
+    expect(pageTitle('/calendar')).toBe('Calendar · Kompas');
+    expect(pageTitle('/tasks')).toBe('Tasks · Kompas');
+    expect(pageTitle('/task/abc')).toBe('Task · Kompas');
+    expect(pageTitle('/day/2026-12-14')).toBe('14 Dec · Kompas');
+    expect(pageTitle('/unknown-thing')).toBe('Kompas');
+  });
+});

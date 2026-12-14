@@ -48,21 +48,14 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
     };
     return { route, focused, label, onPress };
   });
-  const items = wide
-    ? all
-    : PHONE_TABS.flatMap((name) => all.filter((i) => i.route.name === name));
+  const items = wide ? all : PHONE_TABS.flatMap((name) => all.filter((i) => i.route.name === name));
 
   if (wide) {
     return (
       <View style={styles.sideWrap}>
-        <GlassCard style={styles.side}>
+        <GlassCard floating style={styles.side}>
           <View style={styles.brand}>
-            <Image
-              source={require('../../assets/images/icon.png')}
-              style={styles.logo}
-              contentFit="contain"
-              accessible={false}
-            />
+            <Image source={require('../../assets/images/icon.png')} style={styles.logo} contentFit="contain" accessible={false} />
             <Text style={[styles.brandText, { color: t.ink }]}>Kompas</Text>
           </View>
           {items.map(({ route, focused, label, onPress }) => (
@@ -76,7 +69,8 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
                 styles.sideItem,
                 { borderRadius: t.radii.pill },
                 focused ? { backgroundColor: t.fill } : hovered && { backgroundColor: t.glass2 },
-              ]}>
+              ]}
+            >
               <Icon route={route.name} color={focused ? '#ffffff' : t.ink} size={20} />
               <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
             </Pressable>
@@ -90,7 +84,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
   // sits on a lighter rounded highlight.
   return (
     <View style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}>
-      <GlassCard style={[styles.capsule, { borderRadius: t.radii.pill }]}>
+      <GlassCard floating style={[styles.capsule, { borderRadius: t.radii.pill }]}>
         {items.map(({ route, focused, label, onPress }) => (
           <Pressable
             key={route.key}
@@ -103,7 +97,8 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
               { borderRadius: t.radii.pill },
               focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)' },
               pressed && { transform: [{ scale: t.motion.pressScale }] },
-            ]}>
+            ]}
+          >
             <Icon route={route.name} color={focused ? t.fill : t.ink} size={24} />
             <Text numberOfLines={1} style={[styles.bottomLabel, { color: focused ? t.fill : t.ink }]}>
               {label}

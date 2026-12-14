@@ -176,7 +176,11 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
                         setProject(id);
                         setPicking(false);
                       }}
-                      style={({ pressed }) => [styles.pickRow, pressed && { opacity: 0.6 }]}
+                      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                        styles.pickRow,
+                        hovered && { backgroundColor: t.glass2, borderRadius: 10 },
+                        pressed && { opacity: 0.6 },
+                      ]}
                     >
                       <Text style={[t.type.body, { color: t.ink, flex: 1 }, project === id && { fontWeight: '700' }]} numberOfLines={1}>
                         {name}

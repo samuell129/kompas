@@ -197,17 +197,7 @@ export function AgendaCard({
   const count = shown.length;
 
   return (
-    <Card
-      title="Agenda"
-      right={
-        <Button
-          label="+ Add task"
-          accessibilityLabel="Add task"
-          variant="secondary"
-          onPress={() => newTask({ planned: dateKey }, onOpenTask)}
-        />
-      }
-    >
+    <Card title="Agenda" right={<Button label="New task" variant="secondary" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}>
       <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.sm }]}>
         {client ? `${plural(eventCount, 'event')} · ${plural(count, 'open task')}` : plural(count, 'open task')}
       </Text>

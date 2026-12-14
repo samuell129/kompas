@@ -1,6 +1,7 @@
 // The round ‹ › button used everywhere: the chevron is drawn, so it sits dead centre in its circle
 // (a typed "‹" rides on the font's baseline and lands low and off to one side).
 import { Pressable, StyleSheet } from 'react-native';
+import { hoverStyle } from './controls';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './useTheme';
 
@@ -26,10 +27,11 @@ export function ArrowButton({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={6}
-      style={({ pressed }) => [
+      hitSlop={8} // 28 px + 8 each side = the 44 pt touch target
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.round,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
+        hovered && !disabled && hoverStyle(t.dark),
         (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
       ]}
     >

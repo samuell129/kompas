@@ -19,6 +19,10 @@ import {
 import { useReducedMotion, useTheme } from './appearance';
 
 /** Adds the press feedback to any pressable. */
+/** PC: what the pointer over a control looks like (Apple: pointer feedback on everything interactive). */
+export const hoverStyle = (dark: boolean) =>
+  (Platform.OS === 'web' ? { filter: dark ? 'brightness(1.25)' : 'brightness(0.94)' } : {}) as ViewStyle;
+
 export function PressScale({
   children,
   style,
@@ -48,8 +52,13 @@ export function PressScale({
       onPressOut={(e) => {
         to(1);
         rest.onPressOut?.(e);
-      }}>
-      <Animated.View style={[style, anim, disabled && { opacity: 0.45 }]}>{children}</Animated.View>
+      }}
+    >
+      {({ hovered }: { hovered?: boolean }) => (
+        <Animated.View style={[style, anim, disabled && { opacity: 0.45 }, hovered && !disabled && hoverStyle(t.dark)]}>
+          {children}
+        </Animated.View>
+      )}
     </Pressable>
   );
 }
@@ -92,7 +101,8 @@ export function Button({
           borderColor: variant === 'primary' ? 'transparent' : t.line,
         },
         style,
-      ]}>
+      ]}
+    >
       {icon}
       <Text style={[styles.buttonText, { color }]}>{label}</Text>
     </PressScale>
@@ -124,7 +134,8 @@ export function Chip({
           backgroundColor: selected ? t.fill : t.solid ? t.solidCard : t.glass2,
           borderColor: selected ? 'transparent' : t.line,
         },
-      ]}>
+      ]}
+    >
       <Text style={[styles.chipText, { color: selected ? '#ffffff' : t.ink }]}>{label}</Text>
     </PressScale>
   );
@@ -162,7 +173,8 @@ export function Segmented<T extends string>({
           backgroundColor: t.solid ? t.solidCard : t.glass2,
           borderColor: t.line,
         },
-      ]}>
+      ]}
+    >
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -178,10 +190,9 @@ export function Segmented<T extends string>({
               size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
               on && { backgroundColor: t.fill },
-            ]}>
-            <Text
-              numberOfLines={1}
-              style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? '#ffffff' : t.ink }]}>
+            ]}
+          >
+            <Text numberOfLines={1} style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? '#ffffff' : t.ink }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -208,7 +219,8 @@ export function TextField({
         styles.fieldRing,
         { borderRadius: t.radii.field + 3, borderColor: focused ? withAlpha(t.fill, 0.25) : 'transparent' },
         containerStyle,
-      ]}>
+      ]}
+    >
       <TextInput
         ref={ref}
         placeholderTextColor={t.mute}
@@ -261,7 +273,8 @@ export function ListRow({
         styles.row,
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line },
         selected && { backgroundColor: t.solid ? t.line : t.glass2, borderRadius: t.radii.inner },
-      ]}>
+      ]}
+    >
       <View style={styles.rowText}>
         <Text numberOfLines={1} style={[styles.rowTitle, { color: t.ink }]}>
           {title}
@@ -282,7 +295,8 @@ export function ListRow({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={({ pressed }) => pressed && { opacity: 0.6 }}>
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
       {body}
     </Pressable>
   );

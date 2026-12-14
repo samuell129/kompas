@@ -130,8 +130,8 @@ test('a day with no tasks says "Nothing planned"', async () => {
   expect(await screen.findByText('Nothing planned')).toBeTruthy();
 });
 
-test('+ Add task on 2026-12-10 prefills planned 2026-12-10', async () => {
+test('New task on 2026-12-10 prefills planned 2026-12-10', async () => {
   await setup('2026-12-10');
-  await fireEvent.press(await screen.findByRole('button', { name: 'Add task' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'New task' }));
   expect(screen.getByLabelText('Planned date').props.value).toBe('2026-12-10');
 });

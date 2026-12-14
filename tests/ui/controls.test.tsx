@@ -6,20 +6,25 @@ import { GlassCard, Paper, Surface } from '../../src/ui/glass';
 afterEach(() => jest.restoreAllMocks());
 
 describe('GlassCard', () => {
-  test('blurs by default', async () => {
+  test('a content card has the glass tint but no blur', async () => {
     await render(
       <GlassCard>
         <Text>inside</Text>
       </GlassCard>,
     );
     expect(screen.getByText('inside')).toBeTruthy();
+    expect(screen.queryByTestId('glass-blur')).toBeNull();
+  });
+
+  test('a floating card (bars, sheets) blurs', async () => {
+    await render(<GlassCard floating />);
     expect(screen.queryByTestId('glass-blur')).toBeTruthy();
   });
 
   test('goes solid with Reduce Transparency', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceTransparencyEnabled').mockResolvedValue(true);
     await render(
-      <GlassCard testID="card">
+      <GlassCard testID="card" floating>
         <Text>inside</Text>
       </GlassCard>,
     );
@@ -30,7 +35,7 @@ describe('GlassCard', () => {
 
   test('goes solid with Increase Contrast', async () => {
     jest.spyOn(AccessibilityInfo, 'isDarkerSystemColorsEnabled').mockResolvedValue(true);
-    await render(<GlassCard />);
+    await render(<GlassCard floating />);
     await waitFor(() => expect(screen.queryByTestId('glass-blur')).toBeNull());
   });
 
@@ -141,9 +146,7 @@ describe('TextField', () => {
     expect(ringColor()).toBe('transparent');
     await fireEvent(screen.getByPlaceholderText('Search'), 'focus');
     expect(ringColor()).toMatch(/^rgba\(0,(102,204|113,227),0\.25\)$/);
-    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(
-      /#0066cc|#0071e3/,
-    );
+    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(/#0066cc|#0071e3/);
     await fireEvent(screen.getByPlaceholderText('Search'), 'blur');
     expect(ringColor()).toBe('transparent');
   });

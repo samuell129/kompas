@@ -1,0 +1,126 @@
+// Keyboard shortcuts for the PC web app (Apple: respect standard shortcuts, keep custom ones few), the
+// browser tab's title per page, and the registry that lets Ctrl/⌘+Z undo the delete an Undo toast offers.
+// The key handler itself is useGlobalShortcuts (src/ui/useGlobalShortcuts.ts); this file stays pure.
+
+export type Shortcut = 'settings' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar';
+
+export interface KeyLike {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+  shiftKey: boolean;
+  code?: string;
+}
+
+/** The list Settings shows; the keys read as on Windows, with ⌘ for Ctrl on a Mac. */
+export const SHORTCUT_LIST: { keys: string; does: string }[] = [
+  { keys: 'N', does: 'New task' },
+  { keys: '/ or Ctrl+K', does: 'Capture a thought' },
+  { keys: 'Ctrl+,', does: 'Settings' },
+  { keys: 'Ctrl+Z', does: 'Undo the last delete' },
+  { keys: '← →', does: 'Previous or next month in Calendar' },
+  { keys: 'Ctrl+\\', does: 'Show or hide the sidebar' },
+  { keys: 'Esc', does: 'Close a dialog' },
+];
+
+// For a key press whose `key` is empty (some layouts and remote keyboards): its character by position.
+const FROM_CODE: Record<string, string> = { Comma: ',', KeyK: 'k', KeyZ: 'z', KeyN: 'n', Backslash: '\\', Slash: '/' };
+
+/** Which shortcut a key press is. `typing`: focus is in a text field, where plain keys are text. */
+export function shortcutFor(e: KeyLike, typing: boolean): Shortcut | null {
+  const mod = e.ctrlKey || e.metaKey;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key || FROM_CODE[e.code ?? ''] || '';
+  if (mod && !e.altKey) {
+    if (k === ',') return 'settings';
+    if (k === 'k') return 'capture';
+    if (k === '\\') return 'sidebar';
+    // In a text field Ctrl+Z is the field's own undo.
+    if (k === 'z' && !e.shiftKey && !typing) return 'undo';
+    return null;
+  }
+  if (typing || e.altKey || e.shiftKey) return null;
+  if (k === 'n') return 'newTask';
+  if (k === '/') return 'capture';
+  if (k === 'ArrowLeft') return 'previous';
+  if (k === 'ArrowRight') return 'next';
+  return null;
+}
+
+// --- Undo: the newest Undo toast or removed-row registers its undo while it shows.
+const undos: (() => void)[] = [];
+
+export function registerUndo(fn: () => void): () => void {
+  undos.push(fn);
+  return () => {
+    const i = undos.lastIndexOf(fn);
+    if (i >= 0) undos.splice(i, 1);
+  };
+}
+
+/** Runs the newest registered undo; false when nothing can be undone. */
+export function runUndo(): boolean {
+  const fn = undos[undos.length - 1];
+  if (!fn) return false;
+  fn();
+  return true;
+}
+
+// --- Bus: screens listen for the shortcuts that act on them (capture box, calendar arrows).
+const listeners = new Map<Shortcut, Set<() => void>>();
+
+export function onShortcut(name: Shortcut, fn: () => void): () => void {
+  const set = listeners.get(name) ?? new Set();
+  set.add(fn);
+  listeners.set(name, set);
+  return () => {
+    set.delete(fn);
+  };
+}
+
+/** Tells the listeners; false when no screen is listening. */
+export function emitShortcut(name: Shortcut): boolean {
+  const set = listeners.get(name);
+  if (!set || set.size === 0) return false;
+  set.forEach((fn) => fn());
+  return true;
+}
+
+// --- Browser tab title (Apple: a useful title per window, not the app name alone).
+const TITLES: Record<string, string> = {
+  '': 'Home',
+  inbox: 'Inbox',
+  calendar: 'Calendar',
+  ongoing: 'Ongoing',
+  areas: 'Areas',
+  collections: 'Collections',
+  notes: 'Notes',
+  settings: 'Settings',
+  note: 'Note',
+  conflicts: 'Conflicts',
+  habits: 'Habits',
+  later: 'Later',
+  tasks: 'Tasks',
+  task: 'Task',
+  projects: 'Projects',
+  project: 'Project',
+  goals: 'Goals',
+  goal: 'Goal',
+  review: 'Review',
+  journal: 'Journal',
+  personal: 'Personal',
+  work: 'Work',
+  god: 'God',
+  event: 'Event',
+};
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function pageTitle(pathname: string): string {
+  const [first = '', second] = pathname.replace(/^\/+/, '').split('/');
+  if (first === 'day' && second && /^\d{4}-\d{2}-\d{2}$/.test(second)) {
+    return `${Number(second.slice(8))} ${MONTHS[Number(second.slice(5, 7)) - 1]} · Kompas`;
+  }
+  const name = TITLES[first];
+  return name ? `${name} · Kompas` : 'Kompas';
+}

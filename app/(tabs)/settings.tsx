@@ -1,6 +1,6 @@
 import { CalendarSettings } from '@/src/settings/CalendarSettings';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { getAuth } from '@/src/auth';
@@ -16,6 +16,7 @@ import { NameCard } from '@/src/settings/NameCard';
 import { HabitsEditor } from '@/src/settings/HabitsEditor';
 import { JournalQuestionsEditor, VitaminsEditor } from '@/src/settings/ListEditor';
 import Constants from 'expo-constants';
+import { SHORTCUT_LIST } from '@/src/ui/shortcuts';
 
 const STATUS_TEXT: Record<string, string> = {
   idle: 'Not synced yet',
@@ -123,11 +124,9 @@ export default function SettingsScreen() {
                 {code.userCode}
               </Text>
               {btn(copied ? 'Copied' : 'Copy code', copy)}
-              {btn(
-                'Open microsoft.com/devicelogin',
-                () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'),
-                { secondary: true },
-              )}
+              {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'), {
+                secondary: true,
+              })}
               <Text style={{ color: t.mute }}>Waiting for you to finish signing in…</Text>
             </Surface>
           )}
@@ -158,6 +157,21 @@ export default function SettingsScreen() {
           <AppearanceSettings />
         </GlassCard>
 
+        {Platform.OS === 'web' && (
+          <GlassCard style={styles.card}>
+            <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+              Keyboard shortcuts
+            </Text>
+            {SHORTCUT_LIST.map((s) => (
+              <View key={s.keys} style={styles.keyRow}>
+                <Text style={[styles.keys, { color: t.ink, borderColor: t.line }]}>{s.keys}</Text>
+                <Text style={{ color: t.mute, flex: 1 }}>{s.does}</Text>
+              </View>
+            ))}
+            <Text style={[t.type.small, { color: t.mute }]}>On a Mac, use ⌘ for Ctrl.</Text>
+          </GlassCard>
+        )}
+
         <GlassCard style={styles.card}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             About
@@ -173,5 +187,7 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: 16, paddingBottom: 24, gap: 14 },
   card: { gap: 12 },
   inner: { padding: 14, gap: 12 },
+  keyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  keys: { minWidth: 110, fontWeight: '600', fontVariant: ['tabular-nums'] },
   code: { fontSize: 40, fontWeight: '700', letterSpacing: 4, textAlign: 'center' },
 });

@@ -16,6 +16,7 @@ import { NewTaskProvider } from '@/src/tasks/NewTask';
 import { FocusProvider } from '@/src/focus/FocusProvider';
 import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
+import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -81,6 +82,11 @@ function RootLayoutNav() {
   );
 }
 
+function GlobalShortcuts() {
+  useGlobalShortcuts();
+  return null;
+}
+
 // Appearance is saved in the notes store's meta, so it mounts inside NotesProvider.
 function WithAppearance() {
   const store = useNotesStore();
@@ -108,6 +114,7 @@ function ThemedStack() {
         <FocusProvider>
           <EventsProvider>
             <NewTaskProvider>
+              <GlobalShortcuts />
               {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
               <Stack

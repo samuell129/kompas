@@ -97,16 +97,20 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
                 accessibilityRole="button"
                 accessibilityLabel={label}
                 onPress={() => onOpen(`/day/${d}` as Href)}
-                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.6 }]}
+                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                  styles.cell,
+                  hovered && { backgroundColor: t.glass2, borderRadius: 10 },
+                  pressed && { opacity: 0.6 },
+                ]}
               >
                 <View style={[styles.dayDot, isToday && { backgroundColor: TODAY_RED }]}>
                   <Text
                     testID={holiday ? `home-day-${d}-holiday` : undefined}
                     style={[
                       styles.day,
-                      { color: isToday ? '#fff' : holiday ? t.danger : outside ? t.mute : started ? t.ink : t.mute },
+                      { color: isToday ? '#fff' : outside ? t.mute : started ? t.ink : t.mute },
                       (started || isToday) && { fontWeight: '700' },
-                      outside && { opacity: 0.55 },
+                      outside && { opacity: 0.8 }, // 0.55 measured about 3.3:1 on the dark card
                       isToday && opticalCentre(Number(d.slice(8))),
                     ]}
                   >

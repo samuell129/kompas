@@ -87,7 +87,7 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard style={styles.sheet}>
+        <GlassCard floating style={styles.sheet}>
           <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
             <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
               New task
@@ -118,7 +118,12 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
             <Field label="Duration">
               <View style={styles.chips}>
                 {DURATIONS.map((m) => (
-                  <Chip key={m} label={durationLabel(m)} selected={duration === m} onPress={() => setDuration(duration === m ? undefined : m)} />
+                  <Chip
+                    key={m}
+                    label={durationLabel(m)}
+                    selected={duration === m}
+                    onPress={() => setDuration(duration === m ? undefined : m)}
+                  />
                 ))}
               </View>
             </Field>

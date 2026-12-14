@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
@@ -45,8 +46,9 @@ test('days have no event marks, even with events (owner, 2026-12-14)', async () 
   expect(screen.getByLabelText('Thursday 10 December')).toBeTruthy();
 });
 
-test('holidays are named and red', async () => {
+test('holidays are named, but not red (red is for today and overdue)', async () => {
   await withRecords(async () => undefined, <CalendarCard todayKey="2026-12-08" onOpen={jest.fn()} />);
   expect(screen.getByLabelText('Thursday 24 December, Štědrý den')).toBeTruthy();
-  expect(screen.getByTestId('home-day-2026-12-24-holiday')).toBeTruthy();
+  const color = StyleSheet.flatten(screen.getByTestId('home-day-2026-12-24-holiday').props.style).color;
+  expect(['#d70015', '#ff6961']).not.toContain(color);
 });

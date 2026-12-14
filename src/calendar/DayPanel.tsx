@@ -26,6 +26,7 @@ export function DayPanel({
   onOpen,
   onAddTask,
   onNewEvent,
+  areaName,
 }: {
   day: string;
   items: DayItem[];
@@ -33,6 +34,8 @@ export function DayPanel({
   onOpen: (item: DayItem) => void;
   onAddTask: (day: string) => void;
   onNewEvent: (day: string) => void;
+  /** The area a calendar belongs to, by name; undefined when it has none. */
+  areaName?: (calendarId: string) => string | undefined;
 }) {
   const t = useTheme();
   const { habits } = useSharedSettings();
@@ -48,7 +51,7 @@ export function DayPanel({
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             {longDay(day)}
           </Text>
-          {holiday && <Text style={{ color: t.danger }}>{holiday}</Text>}
+          {holiday && <Text style={{ color: t.mute }}>{holiday}</Text>}
         </View>
         <View testID="day-ring">
           <HabitRing habits={habits} fields={fields} size={44} stroke={5} />
@@ -56,7 +59,7 @@ export function DayPanel({
       </View>
       <View style={styles.buttons}>
         <Button label="New event" variant="secondary" onPress={() => onNewEvent(day)} />
-        <Button label="+ Add task" accessibilityLabel="Add task" variant="secondary" onPress={() => onAddTask(day)} />
+        <Button label="New task" variant="secondary" onPress={() => onAddTask(day)} />
       </View>
 
       {events.length === 0 ? (
@@ -66,7 +69,11 @@ export function DayPanel({
           <Pressable key={`${e.calendarId}/${e.id}`} accessibilityRole="button" onPress={() => onOpen(e)} style={styles.event}>
             <View style={[styles.swatch, { backgroundColor: e.color ?? t.fill }]} />
             <Text style={{ color: t.mute, width: 84 }}>{e.time ? `${e.time}–${e.end ?? ''}` : 'All day'}</Text>
-            <Text style={{ color: t.ink, flex: 1 }}>{e.title}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: t.ink }}>{e.title}</Text>
+              {/* The area in words too, not only the swatch's colour (Apple: more than colour alone). */}
+              {areaName?.(e.calendarId ?? '') && <Text style={[t.type.small, { color: t.mute }]}>{areaName(e.calendarId ?? '')}</Text>}
+            </View>
           </Pressable>
         ))
       )}

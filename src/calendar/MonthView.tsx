@@ -76,17 +76,16 @@ export function MonthView({
                     accessibilityLabel={day}
                     accessibilityState={{ selected: isToday }}
                     onPress={() => onPressDay(day)}
-                    style={[
+                    style={({ hovered }: { hovered?: boolean }) => [
                       styles.cell,
                       { minHeight: wide ? 96 : 52, borderColor: day === selected ? t.fill : t.line },
-                      day.slice(0, 7) !== month && { opacity: 0.45 },
+                      hovered && { backgroundColor: t.glass2 },
+                      day.slice(0, 7) !== month && { opacity: 0.6 }, // 0.45 put grey text near 4:1
                     ]}
                   >
                     <View style={styles.cellHead}>
                       <View style={[styles.num, isToday && { backgroundColor: t.fill }]}>
-                        <Text style={{ color: isToday ? '#ffffff' : holiday ? t.danger : t.ink, fontSize: 12, fontWeight: '600' }}>
-                          {Number(day.slice(8))}
-                        </Text>
+                        <Text style={{ color: isToday ? '#ffffff' : t.ink, fontSize: 12, fontWeight: '600' }}>{Number(day.slice(8))}</Text>
                       </View>
                       {withFile.has(day) && <View testID={`day-${day}-file`} style={[styles.fileDot, { backgroundColor: t.mute }]} />}
                       <View style={{ flex: 1 }} />
@@ -101,7 +100,7 @@ export function MonthView({
                       </Pressable>
                     </View>
                     {holidayRow && (
-                      <Text numberOfLines={1} style={{ color: t.danger, fontSize: 10, height: HOLIDAY_H }}>
+                      <Text numberOfLines={1} style={{ color: t.mute, fontSize: 10, height: HOLIDAY_H }}>
                         {holiday ?? ' '}
                       </Text>
                     )}

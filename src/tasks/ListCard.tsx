@@ -55,7 +55,11 @@ export function ListCard({ listId }: { listId: ListId }) {
                 accessibilityLabel={i.text}
                 accessibilityState={{ checked: i.done }}
                 onPress={() => void change((f) => tickItem(f, i.key, !i.done))}
-                style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
+                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                  styles.main,
+                  hovered && { backgroundColor: t.glass2, borderRadius: 10 },
+                  pressed && { opacity: 0.6 },
+                ]}
               >
                 <TickCircle color={t.fill} checked={i.done} size={22} />
                 <Text style={[t.type.body, { color: i.done ? t.mute : t.ink, flex: 1 }, i.done && styles.struck]}>{i.text}</Text>

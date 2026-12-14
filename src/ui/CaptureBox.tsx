@@ -9,6 +9,7 @@ import { useNotesService } from '../notes/NotesContext';
 import { asLink } from '../inbox/link';
 import { useFocusOnActive } from './useFocusOnActive';
 import { GlassCard } from './glass';
+import { onShortcut } from './shortcuts';
 import { Button, TextField } from './controls';
 import { useTheme } from './useTheme';
 
@@ -56,6 +57,9 @@ export function CaptureError({ error }: { error: string | null }) {
 export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
   const { text, setText, submit, onKeyPress, error } = useCapture();
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  // PC: / or Ctrl/⌘+K puts the cursor here.
+  // Only while this screen is the one showing (tabs stay mounted).
+  useFocusEffect(useCallback(() => onShortcut('capture', () => inputRef.current?.focus()), []));
 
   useFocusEffect(
     useCallback(() => {

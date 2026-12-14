@@ -23,7 +23,11 @@ export function whenLabel(when: string, now: Date): string {
         ? 'Tomorrow'
         : diff === -1
           ? 'Yesterday'
-          : parseKey(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) });
+          : parseKey(day).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
+            });
   const time = timeOf(when);
   return time ? `${name} ${time}` : name;
 }
@@ -84,14 +88,20 @@ export function TaskRow({
         accessibilityState={{ checked: done }}
         hitSlop={6}
         onPressIn={onControlPressIn}
-        onPress={toggle}>
+        onPress={toggle}
+      >
         <TickCircle color={task.priority === 'high' ? t.danger : t.fill} checked={done} size={22} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${task.title}`}
         onPress={() => onOpen(task.id)}
-        style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}>
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+          styles.main,
+          hovered && { backgroundColor: t.glass2, borderRadius: 10 },
+          pressed && { opacity: 0.6 },
+        ]}
+      >
         <View style={styles.titleLine}>
           {task.priority === 'high' && !done ? (
             <Text accessibilityLabel="High priority" style={[t.type.body, { color: t.danger, fontWeight: '700' }]}>

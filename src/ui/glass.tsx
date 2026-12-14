@@ -1,5 +1,6 @@
 // Surfaces of the glass UI (plan section 3, Building blocks).
-// GlassCard: real blur + glass tint, for a few large surfaces. Surface: the same look without blur, for rows
+// GlassCard: glass tint; with `floating` (tab bar, sidebar, sheets, dialogs) also a real blur. Content cards
+// don't blur: Apple keeps glass off the content layer, and dozens of live blurs slow scrolling. Surface: the same look without blur, for rows
 // and chips inside a GlassCard. Paper: the editor's near-opaque surface. All go solid when the system asks for
 // less transparency or more contrast (theme.solid).
 import { BlurView } from 'expo-blur';
@@ -8,8 +9,9 @@ import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from
 import { useTheme } from './appearance';
 
 type Props = ViewProps & { children?: ReactNode; style?: StyleProp<ViewStyle> };
+type CardProps = Props & { floating?: boolean };
 
-export function GlassCard({ children, style, ...rest }: Props) {
+export function GlassCard({ children, style, floating, ...rest }: CardProps) {
   const t = useTheme();
   return (
     <View
@@ -19,15 +21,11 @@ export function GlassCard({ children, style, ...rest }: Props) {
         { borderRadius: t.radii.card, padding: t.space.lg, borderColor: t.solid ? t.line : t.edge },
         t.solid && { backgroundColor: t.solidCard },
         style,
-      ]}>
+      ]}
+    >
       {!t.solid && (
         <>
-          <BlurView
-            testID="glass-blur"
-            intensity={40}
-            tint={t.dark ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
+          {floating && <BlurView testID="glass-blur" intensity={40} tint={t.dark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} />}
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: t.glass }]} />
         </>
       )}
@@ -49,7 +47,8 @@ export function Surface({ children, style, ...rest }: Props) {
           borderColor: t.solid ? t.line : t.edge,
         },
         style,
-      ]}>
+      ]}
+    >
       {children}
     </View>
   );
