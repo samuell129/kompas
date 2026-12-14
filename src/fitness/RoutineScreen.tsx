@@ -202,36 +202,30 @@ function ExerciseRow({
   writer: ReturnType<typeof useRecordWriter>;
 }) {
   const t = useTheme();
-  const [draft, setDraft] = useState({
-    name: ex.name,
-    sets: String(ex.sets),
-    reps: ex.reps,
-    rest: String(ex.rest),
-    note: ex.note,
-    media: ex.media,
-  });
-  const save = () => {
-    const sets = Math.min(20, Math.max(1, Math.round(Number(draft.sets)) || ex.sets));
-    const rest = Math.max(0, Math.round(Number(draft.rest)) || 0);
-    setDraft((d) => ({ ...d, sets: String(sets), rest: String(rest) }));
-    void writer.change((f) =>
-      editExercise(f, ex.key, {
-        name: draft.name.trim() || ex.name,
-        sets,
-        reps: draft.reps.trim(),
-        rest,
-        note: draft.note.trim(),
-        media: draft.media.trim(),
-      }),
-    );
+  // Only the field being typed in keeps its own text; the others always show the file, so a change
+  // synced from another device shows at once and is never written back over.
+  type Key = 'name' | 'sets' | 'reps' | 'rest' | 'note' | 'media';
+  const [editing, setEditing] = useState<{ key: Key; text: string } | null>(null);
+  const shown = (key: Key) => (editing?.key === key ? editing.text : String(ex[key]));
+  const num = (v: string) => Math.round(Number(v.trim().replace(',', '.')));
+  const save = (key: Key, text: string) => {
+    setEditing(null);
+    let value: string | number;
+    if (key === 'sets') value = Math.min(20, Math.max(1, num(text) || ex.sets));
+    else if (key === 'rest') value = Number.isNaN(num(text)) ? ex.rest : Math.max(0, num(text));
+    else if (key === 'name') value = text.trim() || ex.name;
+    else value = text.trim();
+    if (value === ex[key]) return; // left without a change
+    void writer.change((f) => editExercise(f, ex.key, { [key]: value }));
   };
-  const field = (key: keyof typeof draft, label: string, extra?: object) => (
+  const field = (key: Key, label: string, extra?: object) => (
     <TextField
       accessibilityLabel={`${label} of ${ex.name}`}
       placeholder={label}
-      value={draft[key]}
-      onChangeText={(v) => setDraft((d) => ({ ...d, [key]: v }))}
-      onBlur={save}
+      value={shown(key)}
+      onFocus={() => setEditing({ key, text: String(ex[key]) })}
+      onChangeText={(v) => setEditing({ key, text: v })}
+      onBlur={() => editing?.key === key && save(key, editing.text)}
       {...extra}
     />
   );

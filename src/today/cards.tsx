@@ -315,7 +315,10 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
   const chosenId = task?.routine ?? text(fields?.routine);
   const chosen = routines.find((r) => r.id === chosenId);
   const session = useSession();
-  const [time, setTime] = useState(task?.planned && timeOf(task.planned) ? timeOf(task.planned)! : '');
+  // The time shown is the task's (it follows the day on screen); only while typing does the field keep its own text.
+  const planned = task?.planned ? (timeOf(task.planned) ?? '') : '';
+  const [typing, setTyping] = useState<string | null>(null);
+  const time = typing ?? planned;
   const plan = async (r: Routine, at: string) => {
     await planWorkout(records, tasks, dateKey, r, /^\d{1,2}:\d{2}$/.test(at) ? at.padStart(5, '0') : undefined);
     await writer.set('routine', r.id);
@@ -346,14 +349,16 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
             accessibilityLabel="Workout time"
             placeholder="HH:mm"
             value={time}
-            onChangeText={setTime}
+            onFocus={() => setTyping(planned)}
+            onChangeText={setTyping}
             onBlur={() => {
-              if (time === '' || /^\d{1,2}:\d{2}$/.test(time)) void plan(chosen, time);
+              setTyping(null);
+              if (time !== planned && (time === '' || /^\d{1,2}:\d{2}$/.test(time))) void plan(chosen, time);
             }}
           />
         </View>
       ) : null}
-      {chosen && session && task?.status !== 'done' ? (
+      {chosen && session && task?.status !== 'done' && (session.session || chosen.exercises.some((x) => x.name.trim())) ? (
         // A workout already running (any routine) is opened, never replaced unsaved.
         <Button
           label={session.session ? 'Open timer' : 'Start now'}

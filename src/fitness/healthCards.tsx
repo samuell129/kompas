@@ -128,7 +128,7 @@ const METRICS: Record<Metric, { title: string; unit: string; digits: number }> =
 };
 
 const fmt = (v: number, digits: number) =>
-  digits ? String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',') : Math.round(v).toLocaleString('en-GB');
+  digits ? String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',') : String(Math.round(v)); // no grouping: a comma would read back as a decimal
 
 /** Latest, 7-day average, change from the week before, 14 bars (gaps where a day has no value), and a Today field. */
 export function MetricCard({
@@ -152,7 +152,9 @@ export function MetricCard({
     setText(todayValue === null ? '' : fmt(todayValue, m.digits));
   }
   const commit = () => {
-    const clean = text.trim().replace(/\s/g, '').replace(',', '.');
+    if (text === (todayValue === null ? '' : fmt(todayValue, m.digits))) return; // left without a change
+    // A decimal comma for weight and sleep; for steps a comma, point or space only groups thousands.
+    const clean = m.digits ? text.trim().replace(/\s/g, '').replace(',', '.') : text.replace(/[\s,.]/g, '');
     const value = clean === '' ? null : Number(clean);
     if (value !== null && (!Number.isFinite(value) || value < 0)) {
       setText(todayValue === null ? '' : fmt(todayValue, m.digits));

@@ -126,16 +126,21 @@ export function removeExercise(fields: RecordFields, key: string): RecordFields 
   return next;
 }
 
-/** Swaps the exercise with its neighbour above (-1) or below (1); unchanged at the ends. */
+/**
+ * Swaps the exercise with its neighbour above (-1) or below (1); unchanged at the ends. Only those
+ * two fields change, and only their `pos`, so an edit to any other exercise on another device
+ * merges cleanly.
+ */
 export function moveExercise(fields: RecordFields, key: string, dir: -1 | 1): RecordFields {
-  const list = exercisesOf(fields).map((e, i) => ({ ...e, pos: i }));
+  const list = exercisesOf(fields);
   const i = list.findIndex((e) => e.key === key);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return fields;
-  [list[i].pos, list[j].pos] = [list[j].pos, list[i].pos];
-  let next = { ...fields };
-  for (const e of list) next = { ...next, [PREFIX + e.key]: plain(e) };
-  return next;
+  const [a, b] = [list[i], list[j]];
+  // Equal positions (files from elsewhere) would not swap: put the moved one just past its neighbour.
+  const [pa, pb] = a.pos === b.pos ? [b.pos + dir * 0.5, b.pos] : [b.pos, a.pos];
+  const at = (e: Exercise, pos: number) => ({ ...(fields[PREFIX + e.key] as object), pos });
+  return { ...fields, [PREFIX + a.key]: at(a, pa), [PREFIX + b.key]: at(b, pb) };
 }
 
 /** How an exercise's media link shows: a looping video, an image, or nothing (only https links). */

@@ -41,8 +41,21 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
   const s = api?.session;
   if (!api || !s)
     return (
-      <View style={[styles.page, { padding: t.space.lg }]}>
-        <Text style={[t.type.body, { color: t.mute }]}>No workout running. Start one from a routine or the Work out card.</Text>
+      <View style={[styles.page, { padding: t.space.lg, gap: t.space.md }]}>
+        {api?.saveError ? (
+          <>
+            <Text accessibilityRole="alert" style={[t.type.body, { color: t.danger }]}>
+              The workout is not saved yet: {api.saveError}. It is kept on this device and saved the next time Kompas opens.
+            </Text>
+            <Button
+              label="Try again"
+              accessibilityLabel="Try saving the workout again"
+              onPress={async () => (await api.retrySave()) && onClose()}
+            />
+          </>
+        ) : (
+          <Text style={[t.type.body, { color: t.mute }]}>No workout running. Start one from a routine or the Work out card.</Text>
+        )}
       </View>
     );
 
@@ -55,9 +68,15 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
       onClose();
     });
   const finish = async () => {
-    await api.finish();
-    onClose();
+    if (await api.finish()) onClose(); // a failed save stays here and says so
   };
+  if (s.plan.length === 0)
+    return (
+      <View style={[styles.page, { padding: t.space.lg, gap: t.space.md }]}>
+        <Text style={[t.type.body, { color: t.ink }]}>This routine has no exercises.</Text>
+        <Button label="Stop" accessibilityLabel="Stop workout" variant="secondary" onPress={stop} />
+      </View>
+    );
   const { text, label } = sessionClock(s, now);
 
   const clock = (
