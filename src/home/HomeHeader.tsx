@@ -10,6 +10,9 @@ import { useTheme } from '../ui/appearance';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
+/** Home's content column (padding included); the header lines up with the cards inside it. */
+export const HOME_CONTENT_WIDTH = 1400;
+
 function RoundButton({
   label,
   ios,
@@ -89,7 +92,8 @@ export function HomeHeader({
   );
 
   return (
-    <View style={{ gap: 2 }}>
+    // The greeting sits over the cards' left edge and the clock over their right edge (owner, 2026-12-15).
+    <View testID="home-header" style={styles.column}>
       {!wide && buttons}
       <View style={styles.titleRow}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -115,6 +119,7 @@ export function HomeHeader({
 }
 
 const styles = StyleSheet.create({
+  column: { gap: 2, width: '100%', maxWidth: HOME_CONTENT_WIDTH - 32, alignSelf: 'center' },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
   round: {
     width: 40,

@@ -12,7 +12,7 @@ import { TabScreen } from '@/src/ui/TabScreen';
 import { CaptureBox } from '@/src/ui/CaptureBox';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
-import { HomeHeader } from '@/src/home/HomeHeader';
+import { HOME_CONTENT_WIDTH, HomeHeader } from '@/src/home/HomeHeader';
 import { CalendarCard } from '@/src/home/CalendarCard';
 import { AreasCard, CollectionsCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
 
@@ -83,7 +83,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: HOME_CONTENT_WIDTH, width: '100%', alignSelf: 'center' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, minWidth: 0 },
 });
