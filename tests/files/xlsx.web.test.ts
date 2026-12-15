@@ -49,19 +49,31 @@ test('a file that is not a workbook says so', () => {
   expect(() => readWorkbook(strToU8('hello').buffer as ArrayBuffer)).toThrow('This is not an Excel workbook Kompas can read.');
 });
 
-test('a big sheet (3000 rows × 20 columns) reads in seconds (not minutes) and stops at 2000 rows', () => {
+const sheetOf = (n: number) => {
   const cells = (r: number) =>
     Array.from({ length: 20 }, (_, c) => `<c r="${String.fromCharCode(65 + c)}${r}"><v>${r * c}</v></c>`).join('');
-  const rows = Array.from({ length: 3000 }, (_, i) => `<row r="${i + 1}">${cells(i + 1)}</row>`).join('');
-  const zip = zipSync({
+  const rows = Array.from({ length: n }, (_, i) => `<row r="${i + 1}">${cells(i + 1)}</row>`).join('');
+  return zipSync({
     'xl/workbook.xml': strToU8('<workbook xmlns:r="r"><sheets><sheet name="Big" r:id="a"/></sheets></workbook>'),
     'xl/_rels/workbook.xml.rels': strToU8('<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/></Relationships>'),
     'xl/worksheets/sheet1.xml': strToU8(`<worksheet><sheetData>${rows}</sheetData></worksheet>`),
-  });
-  const t0 = Date.now();
-  const [big] = readWorkbook(zip.buffer as ArrayBuffer);
-  expect(Date.now() - t0).toBeLessThan(10_000);
-  expect(big.rows).toHaveLength(2000);
-  expect(big.cut).toBe(true);
-  expect(big.rows[1999][19]).toBe(String(2000 * 19));
+  }).buffer as ArrayBuffer;
+};
+const timed = (buf: ArrayBuffer) => {
+  const t0 = performance.now();
+  const sheets = readWorkbook(buf);
+  return { ms: performance.now() - t0, sheets };
+};
+
+test('reading grows with the sheet, not with its square (a 10× sheet takes well under 40× as long), and stops at 2000 rows', () => {
+  const small = sheetOf(200);
+  const big = sheetOf(2000);
+  timed(small); // warm up
+  const a = timed(small).ms;
+  const { ms: b } = timed(big);
+  expect(b / Math.max(a, 1)).toBeLessThan(40);
+  const [cut] = readWorkbook(sheetOf(2100));
+  expect(cut.rows).toHaveLength(2000);
+  expect(cut.cut).toBe(true);
+  expect(cut.rows[1999][19]).toBe(String(2000 * 19));
 });
