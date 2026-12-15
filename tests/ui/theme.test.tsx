@@ -7,11 +7,16 @@ jest.mock('expo-image-picker', () => ({
   })),
 }));
 jest.mock('../../src/ui/customWall', () => ({
-  saveCustomWall: jest.fn(async (scheme: string) => `file:///doc/walls/custom-${scheme}.jpg`),
-  removeCustomWall: jest.fn(),
+  pictureToDataUri: jest.fn(async (src: { uri: string }) =>
+    src.uri.startsWith('file:///doc/') ? 'data:image/jpeg;base64,T0xE' : 'data:image/jpeg;base64,UElDSw==',
+  ),
+  removeOldFile: jest.fn(),
 }));
 import { Pressable, Text } from 'react-native';
-import { createMemoryStore } from '../../src/store';
+import { createMemoryStore, type Store } from '../../src/store';
+import { act } from '@testing-library/react-native';
+import { removeOldFile } from '../../src/ui/customWall';
+import { addWall, listWalls } from '../../src/ui/wallGallery';
 import { AppearanceProvider, useAppearance, useTheme } from '../../src/ui/appearance';
 import { buildTheme, parseMode, resolveScheme, resolveWall, wallpapersFor } from '../../src/ui/theme';
 
@@ -159,39 +164,103 @@ describe('AppearanceProvider', () => {
     expect(await store.getMeta('wallLight')).toBe('dawn');
   });
 
-  test('picking a photo makes it the background; removing it goes back to the default', async () => {
-    const store = createMemoryStore();
-    function PhotoProbe() {
-      const t = useTheme();
-      const a = useAppearance();
-      return (
-        <>
-          <Text>{`wall:${t.wall.id} photo:${a.photoLight ?? 'none'}`}</Text>
-          <Pressable onPress={() => a.pickPhoto('light')}>
-            <Text>pick</Text>
+  function PhotoProbe() {
+    const t = useTheme();
+    const a = useAppearance();
+    return (
+      <>
+        <Text>{`scheme:${t.scheme} wall:${t.wall.id} uri:${t.wall.uri ?? 'none'} photos:${a.photos.length}`}</Text>
+        <Pressable onPress={() => a.addPhoto('light')}>
+          <Text>add</Text>
+        </Pressable>
+        {a.photos.map((p) => (
+          <Pressable key={p.id} onPress={() => a.choosePhoto('light', p.id)}>
+            <Text>{`choose ${p.uri}`}</Text>
           </Pressable>
-          <Pressable onPress={() => a.removePhoto('light')}>
-            <Text>remove</Text>
+        ))}
+        {a.photos.map((p) => (
+          <Pressable key={p.id} onPress={() => a.removePhoto(p.id)}>
+            <Text>{`remove ${p.uri}`}</Text>
           </Pressable>
-        </>
-      );
-    }
-    await render(
+        ))}
+      </>
+    );
+  }
+  const show = (store: Store) =>
+    render(
       <AppearanceProvider store={store}>
         <PhotoProbe />
       </AppearanceProvider>,
     );
-    await fireEvent.press(screen.getByText('pick'));
-    await waitFor(() =>
-      expect(screen.getByText('wall:custom-light photo:file:///doc/walls/custom-light.jpg')).toBeTruthy(),
-    );
-    expect(await store.getMeta('wallLight')).toBe('custom-light');
-    expect(await store.getMeta('wallLightPhoto')).toBe('file:///doc/walls/custom-light.jpg');
+  const PICK = 'data:image/jpeg;base64,UElDSw==';
+  const OTHER = 'data:image/jpeg;base64,T1RIRVI=';
 
-    await fireEvent.press(screen.getByText('remove'));
-    await waitFor(() => expect(screen.getByText('wall:studio photo:none')).toBeTruthy());
+  test("adding a photo puts it in the shared gallery and makes it this device's background", async () => {
+    const store = createMemoryStore();
+    await store.setMeta('themeMode', 'light');
+    await show(store);
+    await fireEvent.press(screen.getByText('add'));
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:custom-light uri:${PICK} photos:1`)).toBeTruthy());
+    const [photo] = listWalls(await store.getAll());
+    expect(photo.uri).toBe(PICK);
+    expect(await store.getMeta('wallLight')).toBe('custom-light');
+    expect(await store.getMeta('wallLightPhoto')).toBe(photo.id);
+  });
+
+  test('a photo added on another device appears and can be chosen', async () => {
+    const store = createMemoryStore();
+    await store.setMeta('themeMode', 'light');
+    await show(store);
+    await act(async () => {
+      await addWall(store, OTHER); // as a sync pull would
+    });
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:studio uri:none photos:1`)).toBeTruthy());
+    await fireEvent.press(screen.getByText(`choose ${OTHER}`));
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:custom-light uri:${OTHER} photos:1`)).toBeTruthy());
+  });
+
+  test('removing a photo removes it from the gallery; a device using it goes back to the default', async () => {
+    const store = createMemoryStore();
+    await store.setMeta('themeMode', 'light');
+    const id = await addWall(store, OTHER);
+    await store.setMeta('wallLight', 'custom-light');
+    await store.setMeta('wallLightPhoto', id);
+    await show(store);
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:custom-light uri:${OTHER} photos:1`)).toBeTruthy());
+    await fireEvent.press(screen.getByText(`remove ${OTHER}`));
+    await waitFor(() => expect(screen.getByText('scheme:light wall:studio uri:none photos:0')).toBeTruthy());
+    expect(listWalls(await store.getAll())).toEqual([]);
     expect(await store.getMeta('wallLightPhoto')).toBeNull();
     expect(await store.getMeta('wallLight')).toBe('studio');
+  });
+
+  test('removed on another device: this one falls back to the default', async () => {
+    const store = createMemoryStore();
+    await store.setMeta('themeMode', 'light');
+    const id = await addWall(store, OTHER);
+    await store.setMeta('wallLight', 'custom-light');
+    await store.setMeta('wallLightPhoto', id);
+    await show(store);
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:custom-light uri:${OTHER} photos:1`)).toBeTruthy());
+    const [photo] = listWalls(await store.getAll());
+    await act(async () => {
+      await store.remove(photo.localId); // as a sync pull of the deletion would
+    });
+    await waitFor(() => expect(screen.getByText('scheme:light wall:studio uri:none photos:0')).toBeTruthy());
+  });
+
+  test('a photo saved on this device before syncing existed moves into the shared gallery', async () => {
+    const store = createMemoryStore();
+    await store.setMeta('themeMode', 'light');
+    await store.setMeta('wallLight', 'custom-light');
+    await store.setMeta('wallLightPhoto', OTHER); // the web kept the picture itself
+    await store.setMeta('wallDarkPhoto', 'file:///doc/walls/custom-dark-1.jpg'); // the iPhone kept a file
+    await show(store);
+    await waitFor(() => expect(screen.getByText(`scheme:light wall:custom-light uri:${OTHER} photos:2`)).toBeTruthy());
+    const walls = listWalls(await store.getAll());
+    expect(walls.map((w) => w.uri).sort()).toEqual([OTHER, 'data:image/jpeg;base64,T0xE'].sort());
+    expect(await store.getMeta('wallLightPhoto')).toBe(walls.find((w) => w.uri === OTHER)!.id);
+    expect(removeOldFile).toHaveBeenCalledWith('file:///doc/walls/custom-dark-1.jpg');
   });
 
   test('outside a provider useTheme gives the defaults', async () => {

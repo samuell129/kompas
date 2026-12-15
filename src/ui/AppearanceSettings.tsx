@@ -1,5 +1,5 @@
 // Settings → Appearance: theme mode and "Choose backgrounds" (a light and a dark one, each a built-in
-// wallpaper or the owner's own photo). Saved on this device only.
+// wallpaper or one of the owner's photos). The photos sync to every device; the choice is per device.
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -36,7 +36,8 @@ function Thumb({
         styles.thumb,
         { backgroundColor: color, borderColor: selected ? t.fill : t.line, borderWidth: selected ? 3 : 1 },
         pressed && { transform: [{ scale: t.motion.pressScale }] },
-      ]}>
+      ]}
+    >
       {source && <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
       {children}
     </Pressable>
@@ -48,13 +49,14 @@ function BackgroundRow({ scheme }: { scheme: Scheme }) {
   const a = useAppearance();
   const [error, setError] = useState<string | null>(null);
   const chosen: WallId = scheme === 'dark' ? a.wallDark : a.wallLight;
-  const photo = scheme === 'dark' ? a.photoDark : a.photoLight;
+  const usingPhoto = chosen === CUSTOM_WALL[scheme];
+  const photoId = usingPhoto ? (scheme === 'dark' ? a.photoDark : a.photoLight) : null;
   const name = scheme === 'dark' ? 'dark' : 'light';
 
   const pick = async () => {
     setError(null);
     try {
-      await a.pickPhoto(scheme);
+      await a.addPhoto(scheme);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -62,9 +64,7 @@ function BackgroundRow({ scheme }: { scheme: Scheme }) {
 
   return (
     <View style={styles.group}>
-      <Text style={[styles.label, { color: t.text }]}>
-        {scheme === 'dark' ? 'Dark background' : 'Light background'}
-      </Text>
+      <Text style={[styles.label, { color: t.text }]}>{scheme === 'dark' ? 'Dark background' : 'Light background'}</Text>
       <View style={styles.row}>
         {wallpapersFor(scheme).map((w) => {
           const pair = WALL_IMAGES[w.id as BuiltInWallId];
@@ -80,29 +80,27 @@ function BackgroundRow({ scheme }: { scheme: Scheme }) {
             />
           );
         })}
-        {photo && (
-          <Thumb
-            label={`Your photo, ${name} background${chosen === CUSTOM_WALL[scheme] ? ', selected' : ''}`}
-            selected={chosen === CUSTOM_WALL[scheme]}
-            color={t.wall.color}
-            source={{ uri: photo }}
-            onPress={() => a.setWall(scheme, CUSTOM_WALL[scheme])}
-          />
-        )}
-        <Thumb
-          label={
-            photo ? `Choose another photo for the ${name} background` : `Choose a photo for the ${name} background`
-          }
-          selected={false}
-          color={t.card}
-          onPress={pick}>
+        {a.photos.map((p, i) => {
+          const selected = p.id === photoId;
+          return (
+            <Thumb
+              key={p.id}
+              label={`Your photo ${i + 1}, ${name} background${selected ? ', selected' : ''}`}
+              selected={selected}
+              color={t.wall.color}
+              source={{ uri: p.uri }}
+              onPress={() => a.choosePhoto(scheme, p.id)}
+            />
+          );
+        })}
+        <Thumb label={`Add a photo for the ${name} background`} selected={false} color={t.card} onPress={pick}>
           <Text style={[styles.plus, { color: t.fill }]}>+</Text>
           <Text style={[styles.small, { color: t.muted }]}>Photo</Text>
         </Thumb>
       </View>
-      {photo && (
-        <Pressable accessibilityRole="button" onPress={() => a.removePhoto(scheme)} hitSlop={8}>
-          <Text style={{ color: t.danger }}>{`Remove your ${name} photo`}</Text>
+      {photoId && (
+        <Pressable accessibilityRole="button" onPress={() => a.removePhoto(photoId)} hitSlop={8}>
+          <Text style={{ color: t.danger }}>Remove this photo from all devices</Text>
         </Pressable>
       )}
       {error && <Text style={{ color: t.danger }}>{error}</Text>}
@@ -127,7 +125,9 @@ export function AppearanceSettings() {
       <Text style={[styles.h2, { color: t.ink }]}>Choose backgrounds</Text>
       <BackgroundRow scheme="light" />
       <BackgroundRow scheme="dark" />
-      <Text style={{ color: t.mute }}>Saved on this device only. Your photos are not uploaded.</Text>
+      <Text style={{ color: t.mute }}>
+        Your photos sync to your other devices through OneDrive. Which background you use is saved on this device.
+      </Text>
     </View>
   );
 }
