@@ -8,6 +8,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
+import { toggleSidebar } from './useGlobalShortcuts';
 import { useWebAppInsets } from './webAppInsets';
 
 export const SIDEBAR_MIN_WIDTH = 861;
@@ -53,35 +54,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
   });
   const items = wide ? all : PHONE_TABS.flatMap((name) => all.filter((i) => i.route.name === name));
 
-  if (wide) {
-    return (
-      <View style={styles.sideWrap}>
-        <GlassCard floating style={styles.side}>
-          <View style={styles.brand}>
-            <Image source={require('../../assets/images/icon.png')} style={styles.logo} contentFit="contain" accessible={false} />
-            <Text style={[styles.brandText, { color: t.ink }]}>Kompas</Text>
-          </View>
-          {items.map(({ route, focused, label, onPress }) => (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-              onPress={onPress}
-              style={({ hovered }: { hovered?: boolean }) => [
-                styles.sideItem,
-                { borderRadius: t.radii.pill },
-                focused ? { backgroundColor: t.fill } : hovered && { backgroundColor: t.glass2 },
-              ]}
-            >
-              <Icon route={route.name} color={focused ? '#ffffff' : t.ink} size={20} />
-              <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
-            </Pressable>
-          ))}
-        </GlassCard>
-      </View>
-    );
-  }
+  if (wide) return <Sidebar items={items.map(({ route, ...x }) => ({ ...x, key: route.key, name: route.name }))} />;
 
   // Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab
   // sits on a lighter rounded highlight.
@@ -113,6 +86,70 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
           </Pressable>
         ))}
       </GlassCard>
+    </View>
+  );
+}
+
+export interface SidebarItem {
+  key: string;
+  name: string;
+  label: string;
+  focused: boolean;
+  onPress: () => void;
+}
+
+/** The floating glass sidebar: on the tabs, and beside pushed screens on the PC (PcFrame). */
+export function Sidebar({ items }: { items: SidebarItem[] }) {
+  const t = useTheme();
+  return (
+    <View style={styles.sideWrap}>
+      <GlassCard floating style={styles.side}>
+        <View style={styles.brand}>
+          <Image source={require('../../assets/images/icon.png')} style={styles.logo} contentFit="contain" accessible={false} />
+          <Text style={[styles.brandText, { color: t.ink }]}>Kompas</Text>
+        </View>
+        {items.map(({ key, name, focused, label, onPress }) => (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={({ hovered }: { hovered?: boolean }) => [
+              styles.sideItem,
+              { borderRadius: t.radii.pill },
+              focused ? { backgroundColor: t.fill } : hovered && { backgroundColor: t.glass2 },
+            ]}
+          >
+            <Icon route={name} color={focused ? '#ffffff' : t.ink} size={20} />
+            <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
+          </Pressable>
+        ))}
+      </GlassCard>
+    </View>
+  );
+}
+
+/** PC, sidebar hidden (Ctrl/⌘+\\): a small button that brings it back. */
+export function ShowSidebar() {
+  const t = useTheme();
+  return (
+    <View style={{ width: 56, paddingTop: 16, alignItems: 'center' }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Show sidebar"
+        onPress={toggleSidebar}
+        style={({ hovered }: { hovered?: boolean }) => ({
+          width: 40,
+          height: 40,
+          borderRadius: 20,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: hovered ? t.fill + '33' : t.solid ? t.solidCard : t.glass2,
+        })}
+      >
+        <SymbolView name={{ ios: 'sidebar.left', android: 'menu', web: 'menu' } as never} tintColor={t.onWall} size={20} />
+      </Pressable>
     </View>
   );
 }

@@ -2,13 +2,15 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
 import { useBrowserChrome } from '@/src/ui/browserChrome';
 import { Wallpaper } from '@/src/ui/Wallpaper';
-import { WallpaperScene } from '@/src/ui/WallpaperScene';
+import { PcFrame } from '@/src/ui/PcFrame';
+import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
+import { hasOwnTitle } from '@/src/ui/sidebarRules';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
@@ -102,6 +104,8 @@ function WithAppearance() {
 function ThemedStack() {
   const t = useTheme();
   const pathname = usePathname();
+  const { width } = useWindowDimensions();
+  const pcWide = Platform.OS === 'web' && width >= SIDEBAR_MIN_WIDTH;
   useBrowserChrome(t.wall.color, t.dark);
   const base = t.dark ? DarkTheme : DefaultTheme;
   // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
@@ -122,16 +126,20 @@ function ThemedStack() {
                 {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
                 <Stack
-                  // The tabs draw their own (one per tab); pushed screens get theirs here.
-                  screenLayout={({ route, children }) => (route.name === '(tabs)' ? children : <WallpaperScene>{children}</WallpaperScene>)}
-                  screenOptions={{
+                  // The tabs draw their own (one per tab); pushed screens get theirs here, with the sidebar on the PC.
+                  screenLayout={({ route, children }) =>
+                    route.name === '(tabs)' ? children : <PcFrame screen={route.name}>{children}</PcFrame>
+                  }
+                  screenOptions={({ route }) => ({
+                    // PC: pages with their own big title need no header strip; the sidebar is the way around.
+                    headerShown: !(pcWide && hasOwnTitle(route.name)),
                     headerTransparent: Platform.OS === 'ios',
                     headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
                     headerTintColor: t.link,
                     headerTitleStyle: { color: t.ink },
                     headerShadowVisible: false,
                     contentStyle: { backgroundColor: 'transparent' },
-                  }}
+                  })}
                 >
                   {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
                   <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
