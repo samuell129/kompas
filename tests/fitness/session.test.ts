@@ -4,7 +4,10 @@ import {
   addRound,
   amrapLeft,
   doneSet,
+  beepsFor,
   finish,
+  hasProgress,
+  jumpTo,
   pauseSession,
   restLeft,
   result,
@@ -47,7 +50,7 @@ test('a sets session walks set → rest → set → next exercise → finished',
   expect(setElapsed(s, T0 + 30 * S)).toBe(30);
   s = doneSet(s, T0 + 30 * S) as SetsSession;
   expect(s).toMatchObject({ phase: 'rest', ex: 0, restFor: 60 });
-  expect(s.log[0]).toEqual(['12']);
+  expect(s.log[0]).toEqual(['0:30']); // every set logs its time (obsidian_glass timer)
   s = tick(startSet(s, T0 + 40 * S), T0 + 40 * S) as SetsSession; // a set can start before the rest is over
   expect(s.phase).toBe('set');
   s = doneSet(s, T0 + 70 * S) as SetsSession;
@@ -56,7 +59,7 @@ test('a sets session walks set → rest → set → next exercise → finished',
   expect(s.phase).toBe('ready');
   s = doneSet(startSet(s, T0 + 131 * S), T0 + 176 * S) as SetsSession;
   expect(s.phase).toBe('finished');
-  expect(s.log).toEqual([['12', '12'], ['0:45']]);
+  expect(s.log).toEqual([['0:30', '0:30'], ['0:45']]);
 });
 
 test('rest: 20 s into 60 s leaves 40; +15 s makes 55; Skip rest goes to the next set', () => {
@@ -78,29 +81,76 @@ test('a pause stops every clock: 30 s paused does not shorten the rest or count 
   expect(result(finish(s, T0 + 150 * S), T0 + 150 * S).minutes).toBe(2); // 150 s − 30 s paused
 });
 
-test('Skip set logs "skipped" and moves on; result lists the sets', () => {
+test('Skip this set logs – and goes straight to the next set, no rest; result lists the set times', () => {
   let s = startSession(routine(), 'd', T0) as SetsSession;
   s = skipSet(s, T0) as SetsSession;
-  expect(s.log[0]).toEqual(['skipped']);
-  s = doneSet(startSet(skipRest(s, T0), T0), T0 + 20 * S, '10') as SetsSession;
+  expect(s).toMatchObject({ phase: 'ready', ex: 0 });
+  expect(s.log[0]).toEqual(['–']);
+  s = doneSet(startSet(s, T0), T0 + 20 * S) as SetsSession;
   const r = result(finish(s, T0 + 60 * S), T0 + 60 * S);
-  expect(r).toEqual({ minutes: 1, setsLog: ['Squat: skipped, 10'], done: 1 });
+  expect(r).toEqual({ minutes: 1, setsLog: ['Squat: –, 0:20'], done: 1 });
 });
 
-test('AMRAP: the countdown runs from Start, ticking every exercise or + Round counts a round, the cap finishes it', () => {
+test('skipping the last set of an exercise moves to the next one, ready, with no rest', () => {
+  let s = doneSet(startSet(startSession(routine(), 'd', T0), T0), T0 + 10 * S) as SetsSession;
+  s = skipSet(skipRest(s, T0 + 10 * S), T0 + 10 * S) as SetsSession;
+  expect(s).toMatchObject({ phase: 'ready', ex: 1 });
+});
+
+test('tapping an exercise in the list jumps to it, unless all its sets are done', () => {
+  let s = startSet(startSession(routine(), 'd', T0), T0) as SetsSession;
+  s = jumpTo(s, 1, T0 + 5 * S) as SetsSession;
+  expect(s).toMatchObject({ ex: 1, phase: 'ready' });
+  s = doneSet(startSet(s, T0 + 5 * S), T0 + 50 * S) as SetsSession; // Plank done
+  expect(jumpTo(s, 1, T0 + 60 * S)).toBe(s);
+});
+
+test('a held exercise marks the moment its time is reached, once (for the two beeps)', () => {
+  let s = startSession(routine(), 'd', T0) as SetsSession;
+  s = startSet(jumpTo(s, 1, T0), T0) as SetsSession;
+  expect(tick(s, T0 + 44 * S)).toBe(s);
+  s = tick(s, T0 + 45 * S) as SetsSession;
+  expect(s.beeped).toBe(true);
+  expect(tick(s, T0 + 50 * S)).toBe(s);
+});
+
+test('Stop keeps a workout with something done and discards an untouched one', () => {
+  const s = startSession(routine(), 'd', T0);
+  expect(hasProgress(s)).toBe(false);
+  expect(hasProgress(skipSet(s, T0))).toBe(false); // only skipped sets
+  expect(hasProgress(doneSet(startSet(s, T0), T0 + 5 * S))).toBe(true);
+});
+
+test('AMRAP: the countdown runs from Start, ticking every exercise or + Round counts a round with its time, the cap finishes it', () => {
   let s = startSession(routine({ format: 'amrap', timeCap: 10 }), 'd', T0) as AmrapSession;
-  expect(s).toMatchObject({ mode: 'amrap', phase: 'ready', rounds: 0, ticks: [false, false] });
+  expect(s).toMatchObject({ mode: 'amrap', phase: 'ready', rounds: 0, roundTimes: [], ticks: [false, false] });
   expect(amrapLeft(s, T0 + 60 * S)).toBe(600);
   s = startSet(s, T0) as AmrapSession;
   expect(amrapLeft(s, T0 + 60 * S)).toBe(540);
-  s = tickExercise(s, 0) as AmrapSession;
+  s = tickExercise(s, 0, T0 + 100 * S) as AmrapSession;
   expect(s.ticks).toEqual([true, false]);
-  s = tickExercise(s, 1) as AmrapSession;
-  expect(s).toMatchObject({ rounds: 1, ticks: [false, false] });
-  s = addRound(s) as AmrapSession;
-  expect(s.rounds).toBe(2);
-  expect(tick(s, T0 + 599 * S).phase).toBe('running');
+  s = tickExercise(s, 1, T0 + 190 * S) as AmrapSession;
+  expect(s).toMatchObject({ rounds: 1, roundTimes: [190], ticks: [false, false] });
+  s = addRound(s, T0 + 370 * S) as AmrapSession;
+  expect(s).toMatchObject({ rounds: 2, roundTimes: [190, 180] });
+  expect(tick(s, T0 + 539 * S)).toBe(s);
+  s = tick(s, T0 + 540 * S) as AmrapSession; // 1 minute left: one warning
+  expect(s.warned).toBe(true);
+  expect(tick(s, T0 + 599 * S)).toBe(s);
   const end = tick(s, T0 + 600 * S);
   expect(end.phase).toBe('finished');
-  expect(result(end, T0 + 700 * S)).toEqual({ minutes: 10, rounds: 2 });
+  expect(result(end, T0 + 700 * S)).toEqual({ minutes: 10, rounds: 2, setsLog: ['Rounds: 3:10, 3:00'] });
+});
+
+test('beeps as the obsidian_glass timer: 2 when a rest or a hold ends, 1 at one minute left, 3 when AMRAP ends', () => {
+  const sets = startSession(routine(), 'd', T0) as SetsSession;
+  const rest = doneSet(startSet(sets, T0), T0 + 10 * S);
+  expect(beepsFor(rest, tick(rest, T0 + 70 * S))).toBe(2);
+  const plank = startSet(jumpTo(sets, 1, T0), T0);
+  expect(beepsFor(plank, tick(plank, T0 + 45 * S))).toBe(2);
+  const am = startSet(startSession(routine({ format: 'amrap', timeCap: 10 }), 'd', T0), T0);
+  const warned = tick(am, T0 + 540 * S);
+  expect(beepsFor(am, warned)).toBe(1);
+  expect(beepsFor(warned, tick(warned, T0 + 600 * S))).toBe(3);
+  expect(beepsFor(am, am)).toBe(0);
 });

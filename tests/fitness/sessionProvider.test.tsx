@@ -78,7 +78,7 @@ test('Finish twice saves once: one task, done, with the minutes and sets (Review
     status: 'done',
     completed: '2026-12-14',
     minutes: 5,
-    setsLog: ['Squat: 12'],
+    setsLog: ['Squat: 0:00'], // each set logs its time (obsidian_glass timer)
   });
   expect(deviceStorage.get(SESSION_KEY)).toBeNull();
   expect(screen.getByTestId('probe').props.children).toBe('none');

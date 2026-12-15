@@ -13,10 +13,10 @@ import { withValue, type RecordFields } from '../records/records';
 import { isConflictCopy, useRecords } from '../records/useRecords';
 import { toTask, withStatus } from '../tasks/task';
 import { deviceStorage } from '../ui/deviceStorage';
-import { beep, keepAwake, unlockAudio } from './cues';
+import { beep, buzz, keepAwake, unlockAudio } from './cues';
 import { WORKOUT_HABIT } from './fitnessStats';
 import type { Routine } from './routine';
-import { finish as finishSession, restLeft, result, setElapsed, startSession, tick, type Session } from './session';
+import { beepsFor, finish as finishSession, restLeft, result, startSession, tick, type Session } from './session';
 import { durationFor, workoutOn } from './workoutTask';
 
 export const SESSION_KEY = 'kompas.workout';
@@ -106,8 +106,11 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
     return () => window.removeEventListener('storage', onStorage);
   }, [now]);
 
-  // While it runs: the clock, what time alone changes (a rest running out, the AMRAP cap), the beeps.
+  // While it runs: the clock (4 times a second, so the ring moves smoothly), what time alone changes
+  // (a rest running out, a hold reached, the AMRAP's last minute and cap) and its beeps, and a buzz
+  // on the last 3, 2, 1 of a rest (obsidian_glass's timer).
   const running = !!session && session.phase !== 'finished' && session.paused === null;
+  const buzzed = useRef(0);
   useEffect(() => {
     if (!running) return;
     const step = () => {
@@ -116,19 +119,17 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
       const s = current.current;
       if (!s) return;
       const left = restLeft(s, at);
-      if (left > 0 && left <= 3) beep(1);
-      if (s.mode === 'sets' && s.phase === 'set') {
-        const target = s.plan[s.ex]?.target;
-        if (target && setElapsed(s, at) === target) beep(2);
-      }
+      if (left > 0 && left <= 3 && buzzed.current !== left) buzz(1);
+      buzzed.current = left;
       const next = tick(s, at);
       if (next !== s) {
-        beep(next.phase === 'finished' ? 1 : 2, next.phase === 'finished');
+        const n = beepsFor(s, next);
+        if (n) beep(n);
         set(next);
       }
     };
     step();
-    const id = setInterval(step, 1000);
+    const id = setInterval(step, 250);
     return () => clearInterval(id);
   }, [running, now, set]);
 

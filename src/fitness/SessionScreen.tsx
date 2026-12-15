@@ -1,38 +1,450 @@
-// The workout timer (spec 8.12). Sets: one exercise at a time with its set, target, picture, the
-// set time or the rest countdown in large type, and one main button (Start set / Done set / Skip
-// rest). AMRAP: the countdown, rounds with "+ Round", the exercises to tick. Finish saves once.
-import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+// The workout timer (spec 8.12), laid out as obsidian_glass's standalone workout timer (owner,
+// 2026-12-15, `workout-timer/workout-timer.html`). Sets: the workout's time and a progress bar on top,
+// a red eyebrow ("Set 2 of 3" / "Rest"), the exercise, a big clock inside a ring (red set, green rest,
+// orange over time), one main button (Start set N / Done set N / Skip rest), and the Sets list with a
+// pill per set. AMRAP: the time-cap ring, "Round N done", this round's exercises to tick and every
+// round's time. Stop after a set ends the workout so it can be saved; Finish saves once.
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { confirmAction } from '../ui/confirm';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { ExerciseMedia } from './ExerciseMedia';
 import {
+  SKIPPED,
   addRest,
   addRound,
   amrapLeft,
   doneSet,
+  finish as finishSession,
+  hasProgress,
+  jumpTo,
   pauseSession,
   restLeft,
+  result,
   resumeSession,
+  roundElapsed,
   setElapsed,
   skipRest,
   skipSet,
   startSet,
   tickExercise,
+  type AmrapSession,
   type Session,
+  type SetsSession,
 } from './session';
-import { useSession } from './SessionProvider';
+import { useSession, type SessionApi } from './SessionProvider';
 
-const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.max(0, sec) % 60).padStart(2, '0')}`;
+// The timer's own signal colours (Apple's system red, green and orange), as in the standalone timer.
+const RED = '#FF3B30';
+const GREEN = '#34C759';
+const ORANGE = '#FF9500';
 
-/** The clock to show for a session: rest countdown, set time, AMRAP time left, else the workout's time. */
+const mmss = (sec: number) => {
+  const v = Math.max(0, Math.round(sec));
+  return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`;
+};
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const workoutSeconds = (s: Session, now: number) => ((s.ended ?? (s.paused ?? now) - s.pausedFor) - s.started) / 1000;
+
+/** The clock to show for a session: rest countdown, set time (a held exercise counts down, then over), AMRAP time left, else the workout's time. */
 export function sessionClock(s: Session, now: number): { text: string; label: string } {
-  if (s.mode === 'amrap') return { text: mmss(amrapLeft(s, now)), label: 'Time left' };
-  if (s.phase === 'rest') return { text: mmss(restLeft(s, now)), label: 'Rest' };
-  if (s.phase === 'set') return { text: mmss(setElapsed(s, now)), label: 'Set time' };
-  const end = s.phase === 'finished' ? (s.ended ?? now) : (s.paused ?? now) - s.pausedFor;
-  return { text: mmss(Math.floor((end - s.started) / 1000)), label: 'Workout' };
+  if (s.mode === 'amrap') return { text: mmss(amrapLeft(s, now)), label: s.phase === 'finished' ? 'Done' : 'left' };
+  if (s.phase === 'rest') return { text: mmss(restLeft(s, now)), label: 'rest' };
+  const target = s.plan[s.ex]?.target ?? null;
+  if (s.phase === 'set') {
+    const el = setElapsed(s, now);
+    if (target === null) return { text: mmss(el), label: 'set time' };
+    return el <= target ? { text: mmss(target - el), label: 'left' } : { text: `+${mmss(el - target)}`, label: 'over' };
+  }
+  if (s.phase === 'ready') return { text: target !== null ? mmss(target) : '0:00', label: 'ready' };
+  return { text: mmss(workoutSeconds(s, now)), label: 'Workout' };
+}
+
+/** How full the ring is (0–1) and its colour. */
+function ringOf(s: Session, now: number): { part: number; color: string } {
+  if (s.mode === 'amrap') {
+    const cap = s.capMs / 1000;
+    const left = amrapLeft(s, now);
+    return { part: s.phase === 'ready' ? 0 : 1 - left / cap, color: s.phase === 'running' && left <= 60 ? ORANGE : RED };
+  }
+  if (s.phase === 'rest') return { part: s.restFor ? 1 - restLeft(s, now) / s.restFor : 1, color: GREEN };
+  if (s.phase === 'set') {
+    const el = setElapsed(s, now);
+    const target = s.plan[s.ex]?.target ?? null;
+    if (target === null) return { part: (el % 60) / 60, color: RED };
+    return { part: Math.min(1, el / target), color: el > target ? ORANGE : RED };
+  }
+  return { part: 0, color: RED };
+}
+
+function Ring({ s, now, paused }: { s: Session; now: number; paused: boolean }) {
+  const t = useTheme();
+  const { text, label } = sessionClock(s, now);
+  const { part, color } = ringOf(s, now);
+  const field = t.dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)';
+  const r = 54;
+  const length = 2 * Math.PI * r;
+  return (
+    <View accessible accessibilityRole="timer" accessibilityLabel={`${label} ${text}`} style={styles.ring}>
+      <Svg width="100%" height="100%" viewBox="0 0 120 120" style={StyleSheet.absoluteFill}>
+        <Circle cx={60} cy={60} r={r} stroke={field} strokeWidth={9} fill="none" />
+        <Circle
+          cx={60}
+          cy={60}
+          r={r}
+          stroke={color}
+          strokeWidth={9}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${length} ${length}`}
+          strokeDashoffset={length * (1 - Math.max(0, Math.min(1, part)))}
+          transform="rotate(-90 60 60)"
+          opacity={part > 0 ? 1 : 0}
+        />
+      </Svg>
+      <Text testID="workout-clock" style={[styles.clock, { color: paused ? t.mute : t.ink }]}>
+        {text}
+      </Text>
+      <Text style={[styles.clockSub, { color: t.mute }]}>{label}</Text>
+    </View>
+  );
+}
+
+function Top({ s, now, onDiscard }: { s: Session; now: number; onDiscard: () => void }) {
+  const t = useTheme();
+  const field = t.dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)';
+  let part: number;
+  let total: number;
+  if (s.mode === 'amrap') {
+    const cap = s.capMs / 1000;
+    total = s.phase === 'ready' ? 0 : cap - amrapLeft(s, now);
+    part = s.phase === 'finished' ? 1 : total / cap;
+  } else {
+    const all = s.plan.reduce((n, p) => n + p.sets, 0);
+    part = all ? s.log.flat().length / all : 0;
+    total = workoutSeconds(s, now);
+  }
+  return (
+    <View style={[styles.top, { gap: t.space.md }]}>
+      <View style={styles.topText}>
+        <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
+          {s.name}
+        </Text>
+        <Text style={[styles.total, { color: t.ink }]}>{mmss(total)}</Text>
+      </View>
+      <View
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={s.mode === 'amrap' ? 'Time used' : 'Sets done'}
+        accessibilityValue={{ min: 0, max: 100, now: Math.round(part * 100) }}
+        style={[styles.track, { backgroundColor: field }]}
+      >
+        <View style={[styles.bar, { width: `${Math.min(100, part * 100)}%` }]} />
+      </View>
+      {s.phase === 'finished' && <TextButton label="Discard" accessibilityLabel="Discard workout" onPress={onDiscard} />}
+    </View>
+  );
+}
+
+function TextButton({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      onPress={onPress}
+      hitSlop={8}
+      style={styles.textBtn}
+    >
+      <Text style={[t.type.small, styles.underline, { color: t.mute }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Pill({ text, kind }: { text: string; kind: 'ok' | 'skipped' | 'now' | 'todo' }) {
+  const t = useTheme();
+  const field = t.dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)';
+  const bg = kind === 'ok' ? 'rgba(52,199,89,0.18)' : kind === 'now' ? RED : field;
+  const color = kind === 'ok' ? (t.dark ? '#6be08a' : '#1f8f3a') : kind === 'now' ? '#ffffff' : t.mute;
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }, kind === 'skipped' && { opacity: 0.6 }]}>
+      <Text style={[styles.pillText, { color }]}>{text}</Text>
+    </View>
+  );
+}
+
+function Done({ title, line }: { title: string; line: string }) {
+  const t = useTheme();
+  return (
+    <View style={[styles.center, { gap: 4, paddingTop: 8 }]}>
+      <View style={styles.check}>
+        <Text style={styles.checkMark}>✓</Text>
+      </View>
+      <Text style={[t.type.section, { color: t.ink, marginTop: 8 }]}>{title}</Text>
+      <Text style={[t.type.body, styles.nums, { color: t.mute }]}>{line}</Text>
+    </View>
+  );
+}
+
+function SetsView({
+  s,
+  api,
+  stop,
+  discard,
+  save,
+}: {
+  s: SetsSession;
+  api: SessionApi;
+  stop: () => void;
+  discard: () => void;
+  save: () => void;
+}) {
+  const t = useTheme();
+  const now = api.now;
+  const paused = s.paused !== null;
+  const fin = s.phase === 'finished';
+  const x = s.plan[s.ex];
+  const all = s.plan.reduce((n, p) => n + p.sets, 0);
+  const done = s.log.flat().filter((v) => v !== SKIPPED).length;
+  const set = Math.min(s.log[s.ex].length + 1, x.sets);
+  const target = x.target !== null ? `${mmss(x.target)} hold` : x.reps ? `${x.reps} reps` : '';
+  const main = (label: string, fn: (q: Session, n: number) => Session, a11y?: string) => (
+    <Button label={label} accessibilityLabel={a11y} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED }]} />
+  );
+  return (
+    <>
+      <GlassCard style={[styles.center, { gap: t.space.md }]}>
+        <Top s={s} now={now} onDiscard={discard} />
+        {fin ? (
+          <Done title="Workout done" line={`${mmss(workoutSeconds(s, now))} in all · ${done} of ${all} sets`} />
+        ) : (
+          <View style={[styles.center, { gap: 2, alignSelf: 'stretch' }]}>
+            <Text style={styles.eyebrow}>
+              {paused ? 'Paused · ' : ''}
+              {s.phase === 'rest' ? 'Rest' : `Set ${set} of ${x.sets}`}
+            </Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
+              {s.phase === 'rest' ? `Next: ${x.name}` : x.name}
+            </Text>
+            {!!target && s.phase !== 'rest' && <Text style={[styles.target, { color: t.mute }]}>{target}</Text>}
+            <Ring s={s} now={now} paused={paused} />
+            {!!x.note && s.phase !== 'rest' && <Text style={[t.type.small, { color: t.mute, textAlign: 'center' }]}>{x.note}</Text>}
+            {s.phase !== 'rest' && <ExerciseMedia url={x.media} />}
+          </View>
+        )}
+        <View style={[styles.btns, { gap: t.space.sm }]}>
+          {fin ? (
+            <Button
+              label="Finish"
+              accessibilityLabel="Finish and save the workout"
+              onPress={save}
+              style={[styles.main, { backgroundColor: RED }]}
+            />
+          ) : paused ? (
+            main('Resume', resumeSession)
+          ) : s.phase === 'ready' ? (
+            main(`Start set ${set}`, startSet)
+          ) : s.phase === 'set' ? (
+            main(`Done set ${set}`, (q, n) => doneSet(q, n))
+          ) : (
+            <>
+              <Button
+                variant="secondary"
+                label="+15 s"
+                accessibilityLabel="Add 15 seconds of rest"
+                onPress={() => api.act((q) => addRest(q, 15))}
+              />
+              {main('Skip rest', skipRest)}
+            </>
+          )}
+        </View>
+        {!fin && (
+          <View style={[styles.btns, { gap: t.space.sm }]}>
+            {!paused && <Button variant="secondary" label="Pause" onPress={() => api.act(pauseSession)} />}
+            <Button variant="secondary" label="Stop" accessibilityLabel="Stop workout" onPress={stop} />
+          </View>
+        )}
+        {!fin && !paused && (s.phase === 'set' || s.phase === 'ready') && (
+          <TextButton label="Skip this set" onPress={() => api.act(skipSet)} />
+        )}
+      </GlassCard>
+      <GlassCard testID="sets-list" style={{ gap: 4 }}>
+        <View style={[styles.secHead, { gap: t.space.sm }]}>
+          <Text style={[t.type.section, { color: t.ink }]}>Sets</Text>
+          <Text style={[t.type.small, { color: t.mute }]}>{`${s.log.flat().length} of ${all}`}</Text>
+        </View>
+        {s.plan.map((p, i) => {
+          const full = s.log[i].length >= p.sets;
+          const cur = i === s.ex && !fin;
+          return (
+            <Pressable
+              key={i}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name}: ${s.log[i].length} of ${p.sets} sets done${cur ? ', current' : ''}`}
+              onPress={() => api.act((q, n) => jumpTo(q, i, n))}
+              style={({ hovered }: { hovered?: boolean }) => [
+                styles.exRow,
+                cur
+                  ? { backgroundColor: 'rgba(255,59,48,0.10)' }
+                  : hovered && { backgroundColor: t.dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)' },
+              ]}
+            >
+              <View style={styles.exName}>
+                <Text style={[t.type.body, { color: full ? t.mute : t.ink, fontWeight: '600' }]}>{p.name}</Text>
+                <Text style={[t.type.small, { color: t.mute }]}>{`${p.sets} × ${p.reps || '—'} · rest ${mmss(p.rest)}`}</Text>
+              </View>
+              <View style={styles.pills}>
+                {Array.from({ length: p.sets }, (_, k) => {
+                  const l = s.log[i][k];
+                  if (l !== undefined)
+                    return (
+                      <Pill
+                        key={k}
+                        text={l === SKIPPED || l === 'skipped' ? '–' : l}
+                        kind={l === SKIPPED || l === 'skipped' ? 'skipped' : 'ok'}
+                      />
+                    );
+                  return <Pill key={k} text={String(k + 1)} kind={cur && k === s.log[i].length ? 'now' : 'todo'} />;
+                })}
+              </View>
+            </Pressable>
+          );
+        })}
+      </GlassCard>
+    </>
+  );
+}
+
+function AmrapView({
+  s,
+  api,
+  stop,
+  discard,
+  save,
+}: {
+  s: AmrapSession;
+  api: SessionApi;
+  stop: () => void;
+  discard: () => void;
+  save: () => void;
+}) {
+  const t = useTheme();
+  const now = api.now;
+  const paused = s.paused !== null;
+  const fin = s.phase === 'finished';
+  const times = s.roundTimes ?? [];
+  const avg = times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+  const extra = s.ticks.filter(Boolean).length;
+  const roundsLabel = `${plural(s.rounds, 'round')}${extra ? ` + ${plural(extra, 'exercise')}` : ''}`;
+  const cur = s.ticks.findIndex((v) => !v);
+  const main = (label: string, fn: (q: Session, n: number) => Session) => (
+    <Button label={label} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED }]} />
+  );
+  const used = fin ? ((s.ended ?? s.at) - s.at) / 1000 : 0;
+  return (
+    <>
+      <GlassCard style={[styles.center, { gap: t.space.md }]}>
+        <Top s={s} now={now} onDiscard={discard} />
+        {fin ? (
+          <Done title={roundsLabel} line={`${mmss(used)} of ${mmss(s.capMs / 1000)}${avg ? ` · ${mmss(avg)} per round` : ''}`} />
+        ) : (
+          <View style={[styles.center, { gap: 2, alignSelf: 'stretch' }]}>
+            <Text style={styles.eyebrow}>
+              {paused ? 'Paused · ' : ''}
+              {s.phase === 'ready' ? `AMRAP · ${mmss(s.capMs / 1000)}` : `Round ${s.rounds + 1}`}
+            </Text>
+            <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
+              {s.phase === 'ready' ? 'As many rounds as possible' : `${plural(s.rounds, 'round')} done`}
+            </Text>
+            <Ring s={s} now={now} paused={paused} />
+            <Text style={[styles.target, styles.nums, { color: t.mute }]}>
+              {s.phase === 'running'
+                ? `This round ${mmss(roundElapsed(s, now))}${times.length ? ` · last ${mmss(times[times.length - 1])} · average ${mmss(avg)}` : ''}`
+                : plural(s.plan.length, 'exercise') + ' a round'}
+            </Text>
+          </View>
+        )}
+        <View style={[styles.btns, { gap: t.space.sm }]}>
+          {fin ? (
+            <Button
+              label="Finish"
+              accessibilityLabel="Finish and save the workout"
+              onPress={save}
+              style={[styles.main, { backgroundColor: RED }]}
+            />
+          ) : paused ? (
+            main('Resume', resumeSession)
+          ) : s.phase === 'ready' ? (
+            main(`Start ${mmss(s.capMs / 1000)}`, startSet)
+          ) : (
+            main(`Round ${s.rounds + 1} done`, (q, n) => addRound(q, n))
+          )}
+        </View>
+        {!fin &&
+          (s.phase === 'ready' ? (
+            <TextButton label="Cancel" accessibilityLabel="Stop workout" onPress={stop} />
+          ) : (
+            <View style={[styles.btns, { gap: t.space.sm }]}>
+              {!paused && <Button variant="secondary" label="Pause" onPress={() => api.act(pauseSession)} />}
+              <Button variant="secondary" label="Stop" accessibilityLabel="Stop workout" onPress={stop} />
+            </View>
+          ))}
+      </GlassCard>
+      {!fin && (
+        <GlassCard style={{ gap: 4 }}>
+          <View style={[styles.secHead, { gap: t.space.sm }]}>
+            <Text style={[t.type.section, { color: t.ink }]}>{s.phase === 'running' ? `Round ${s.rounds + 1}` : 'One round'}</Text>
+            <Text style={[t.type.small, { color: t.mute }]}>{`${extra} of ${s.plan.length}`}</Text>
+          </View>
+          {s.plan.map((p, i) => {
+            const on = s.ticks[i];
+            return (
+              <Pressable
+                key={i}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on, disabled: s.phase !== 'running' }}
+                accessibilityLabel={`${p.name}${p.reps ? `, ${p.reps}` : ''}`}
+                disabled={s.phase !== 'running'}
+                onPress={() => api.act((q, n) => tickExercise(q, i, n))}
+                style={[
+                  styles.exRow,
+                  styles.amRow,
+                  !on && s.phase === 'running' && i === cur && { backgroundColor: 'rgba(255,59,48,0.10)' },
+                  s.phase !== 'running' && { opacity: 0.75 },
+                ]}
+              >
+                <View style={[styles.circle, on && { backgroundColor: GREEN }]}>{on && <Text style={styles.circleMark}>✓</Text>}</View>
+                <View style={styles.exName}>
+                  <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }, on && styles.strike]}>{p.name}</Text>
+                  <Text style={[t.type.small, { color: t.mute }]}>{`${p.reps || '—'}${p.note ? ` · ${p.note}` : ''}`}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+          <Text style={[t.type.small, { color: t.mute, marginTop: 8 }]}>
+            Tick the exercises as you go; the round counts when the last one is ticked, or with the button.
+          </Text>
+        </GlassCard>
+      )}
+      <GlassCard testID="rounds-list" style={{ gap: 8 }}>
+        <View style={[styles.secHead, { gap: t.space.sm }]}>
+          <Text style={[t.type.section, { color: t.ink }]}>Rounds</Text>
+          {times.length > 0 && <Text style={[t.type.small, { color: t.mute }]}>{times.length}</Text>}
+        </View>
+        {times.length ? (
+          <View style={styles.pills}>
+            {times.map((r, i) => (
+              <Pill key={i} text={mmss(r)} kind="ok" />
+            ))}
+          </View>
+        ) : (
+          <Text style={[t.type.body, { color: t.mute }]}>Every finished round shows here with its time.</Text>
+        )}
+      </GlassCard>
+    </>
+  );
 }
 
 export function SessionScreen({ onClose }: { onClose: () => void }) {
@@ -59,147 +471,57 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
       </View>
     );
 
-  const now = api.now;
-  const paused = s.paused !== null;
-  const finished = s.phase === 'finished';
-  const stop = () =>
-    confirmAction('Stop workout?', 'Nothing from this workout is saved.', 'Stop', () => {
+  const discard = () =>
+    confirmAction('Discard workout?', 'Nothing from this workout is saved.', 'Discard', () => {
       api.stop();
       onClose();
     });
-  const finish = async () => {
+  // Stop with something done ends the workout and shows it, to save or discard; before that it discards.
+  const stop = () =>
+    hasProgress(s)
+      ? api.act((q, n) => finishSession(q, n))
+      : confirmAction('Stop workout?', 'Nothing from this workout is saved.', 'Stop', () => {
+          api.stop();
+          onClose();
+        });
+  const save = async () => {
     if (await api.finish()) onClose(); // a failed save stays here and says so
   };
   if (s.plan.length === 0)
     return (
       <View style={[styles.page, { padding: t.space.lg, gap: t.space.md }]}>
         <Text style={[t.type.body, { color: t.ink }]}>This routine has no exercises.</Text>
-        <Button label="Stop" accessibilityLabel="Stop workout" variant="secondary" onPress={stop} />
+        <Button
+          label="Stop"
+          accessibilityLabel="Stop workout"
+          variant="secondary"
+          onPress={() =>
+            confirmAction('Stop workout?', 'Nothing from this workout is saved.', 'Stop', () => {
+              api.stop();
+              onClose();
+            })
+          }
+        />
       </View>
     );
-  const { text, label } = sessionClock(s, now);
 
-  const clock = (
-    <View accessible accessibilityLabel={`${label} ${text}`} style={styles.center}>
-      <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
-      <Text
-        testID="workout-clock"
-        style={[styles.clock, { color: paused ? t.mute : s.mode === 'sets' && s.phase === 'rest' ? t.fill : t.ink }]}
-      >
-        {text}
-      </Text>
-    </View>
-  );
-
-  const controls = !finished && (
-    <View style={[styles.row, { gap: t.space.sm }]}>
-      <Button
-        variant="secondary"
-        label={paused ? 'Resume' : 'Pause'}
-        onPress={() => api.act(paused ? resumeSession : pauseSession)}
-        style={styles.grow}
-      />
-      {s.mode === 'sets' && <Button variant="secondary" label="Skip set" onPress={() => api.act(skipSet)} style={styles.grow} />}
-      <Button variant="danger" label="Stop" accessibilityLabel="Stop workout" onPress={stop} style={styles.grow} />
-    </View>
-  );
-
-  let body;
-  if (finished) {
-    const sets = s.mode === 'sets' ? s.log.flat().filter((v) => v !== 'skipped').length : 0;
-    body = (
-      <GlassCard style={{ gap: t.space.md }}>
-        <Text style={[t.type.section, { color: t.ink }]}>Well done</Text>
-        <Text style={[t.type.body, styles.nums, { color: t.ink }]}>
-          {Math.max(1, Math.round(((s.ended ?? now) - s.started) / 60_000))} min ·{' '}
-          {s.mode === 'sets' ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : `${s.rounds} ${s.rounds === 1 ? 'round' : 'rounds'}`}
-        </Text>
-        <Button label="Finish" accessibilityLabel="Finish and save the workout" onPress={finish} style={styles.main} />
-      </GlassCard>
-    );
-  } else if (s.mode === 'sets') {
-    const x = s.plan[s.ex];
-    const doneSets = s.log.flat().length;
-    const allSets = s.plan.reduce((n, p) => n + p.sets, 0);
-    const setNo = Math.min(x.sets, s.log[s.ex].length + (s.phase === 'rest' ? 0 : 1));
-    const target = x.target !== null ? mmss(x.target) : x.reps ? `${x.reps} reps` : '';
-    const main =
-      s.phase === 'ready'
-        ? { label: 'Start set', fn: startSet }
-        : s.phase === 'set'
-          ? { label: 'Done set', fn: (q: Session, n: number) => doneSet(q, n) }
-          : { label: 'Skip rest', fn: skipRest };
-    body = (
-      <GlassCard style={{ gap: t.space.md }}>
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Sets done"
-          accessibilityValue={{ min: 0, max: allSets, now: doneSets }}
-          style={[styles.track, { backgroundColor: t.line }]}
-        >
-          <View style={[styles.bar, { backgroundColor: t.fill, width: `${allSets ? (doneSets / allSets) * 100 : 0}%` }]} />
-        </View>
-        <Text style={[t.type.largeTitle, { color: t.ink }]}>{x.name}</Text>
-        <Text style={[t.type.body, styles.nums, { color: t.mute }]}>
-          {`Set ${setNo} of ${x.sets}`}
-          {target ? ` · ${target}` : ''}
-        </Text>
-        {!!x.note && <Text style={[t.type.body, { color: t.ink }]}>{x.note}</Text>}
-        <ExerciseMedia url={x.media} />
-        {clock}
-        <Button label={main.label} onPress={() => api.act(main.fn)} style={styles.main} />
-        {s.phase === 'rest' && (
-          <Button
-            variant="secondary"
-            label="+15 s"
-            accessibilityLabel="Add 15 seconds of rest"
-            onPress={() => api.act((q) => addRest(q, 15))}
-          />
-        )}
-        {controls}
-      </GlassCard>
-    );
-  } else {
-    body = (
-      <GlassCard style={{ gap: t.space.md }}>
-        {clock}
-        <View style={[styles.row, styles.center, { gap: t.space.md }]}>
-          <Text accessibilityLabel={`${s.rounds} rounds`} style={[t.type.section, styles.nums, { color: t.ink }]}>
-            {s.rounds} {s.rounds === 1 ? 'round' : 'rounds'}
-          </Text>
-          <Button variant="secondary" label="+ Round" accessibilityLabel="Add a round" onPress={() => api.act(addRound)} />
-        </View>
-        {s.plan.map((x, i) => (
-          <Pressable
-            key={i}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: s.ticks[i] }}
-            accessibilityLabel={`${x.name}${x.reps ? `, ${x.reps}` : ''}`}
-            onPress={() => api.act((q) => tickExercise(q, i))}
-            style={[styles.tickRow, { gap: t.space.md, borderColor: t.line }]}
-          >
-            <View style={[styles.box, { borderColor: s.ticks[i] ? t.fill : t.mute, backgroundColor: s.ticks[i] ? t.fill : 'transparent' }]}>
-              {s.ticks[i] && <Text style={styles.tick}>✓</Text>}
-            </View>
-            <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>{x.name}</Text>
-            {!!x.reps && <Text style={[t.type.body, styles.nums, { color: t.mute }]}>{x.reps}</Text>}
-          </Pressable>
-        ))}
-        {s.phase === 'ready' ? (
-          <Button label="Start" accessibilityLabel="Start the clock" onPress={() => api.act(startSet)} style={styles.main} />
-        ) : (
-          <Button label="Finish" accessibilityLabel="Finish and save the workout" onPress={finish} style={styles.main} />
-        )}
-        {controls}
-      </GlassCard>
-    );
-  }
-
+  const lines = s.phase === 'finished' ? (result(s, api.now).setsLog ?? []) : [];
   return (
-    <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: t.space.md, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
-      <Text style={[t.type.small, { color: t.mute }]}>{s.name}</Text>
-      {body}
+    <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+      {s.mode === 'sets' ? (
+        <SetsView s={s} api={api} stop={stop} discard={discard} save={save} />
+      ) : (
+        <AmrapView s={s} api={api} stop={stop} discard={discard} save={save} />
+      )}
+      {lines.length > 0 && (
+        <GlassCard style={{ gap: 4 }}>
+          {lines.map((l) => (
+            <Text key={l} style={[t.type.small, styles.nums, { color: t.ink }]}>
+              {l}
+            </Text>
+          ))}
+        </GlassCard>
+      )}
     </ScrollView>
   );
 }
@@ -207,14 +529,40 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
 const styles = StyleSheet.create({
   page: { flex: 1 },
   center: { alignItems: 'center' },
-  row: { flexDirection: 'row', flexWrap: 'wrap' },
-  grow: { flexGrow: 1 },
-  clock: { fontSize: 72, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -1 },
+  top: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  topText: { minWidth: 0, maxWidth: '50%' },
+  total: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  track: { flex: 1, height: 8, borderRadius: 99, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 99, backgroundColor: RED },
+  eyebrow: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.7, color: RED },
+  title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.3, textAlign: 'center' },
+  target: { fontSize: 15, fontWeight: '600', marginTop: 4, textAlign: 'center' },
+  ring: { width: 240, maxWidth: '70%', aspectRatio: 1, marginTop: 14, marginBottom: 4, alignItems: 'center', justifyContent: 'center' },
+  clock: { fontSize: 56, fontWeight: '800', fontVariant: ['tabular-nums'], letterSpacing: -1.5, marginTop: -10 },
+  clockSub: { position: 'absolute', top: '64%', fontSize: 13, fontWeight: '600' },
+  btns: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', alignSelf: 'stretch' },
+  main: { minHeight: 52, minWidth: 220, flexShrink: 1 },
+  textBtn: { paddingVertical: 6, paddingHorizontal: 10 },
+  underline: { textDecorationLine: 'underline' },
+  check: { width: 72, height: 72, borderRadius: 36, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  checkMark: { color: '#ffffff', fontSize: 34, fontWeight: '700' },
+  secHead: { flexDirection: 'row', alignItems: 'baseline', marginBottom: 6 },
+  exRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    padding: 10,
+    borderRadius: 14,
+  },
+  amRow: { justifyContent: 'flex-start', flexWrap: 'nowrap' },
+  exName: { flexShrink: 1, minWidth: 0 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
+  pill: { minWidth: 34, height: 26, paddingHorizontal: 7, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },
+  pillText: { fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+  circleMark: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
+  strike: { textDecorationLine: 'line-through' },
   nums: { fontVariant: ['tabular-nums'] },
-  main: { minHeight: 56 },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  bar: { height: 6, borderRadius: 3 },
-  tickRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
-  box: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  tick: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
 });
