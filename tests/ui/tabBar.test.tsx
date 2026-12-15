@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { GlassTabBar } from '../../src/ui/GlassTabBar';
 
@@ -41,4 +42,14 @@ test('narrow bar shows exactly Home, Ongoing, Areas, Collections, Calendar', asy
 test('wide sidebar shows all eight in order', async () => {
   await render(<GlassTabBar {...props()} wide />);
   expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Ongoing', 'Areas', 'Collections', 'Notes', 'Settings']);
+});
+
+test('narrow bar floats in front of the page, which scrolls on behind it (owner, 2026-12-15)', async () => {
+  await render(<GlassTabBar {...props()} wide={false} />);
+  expect(StyleSheet.flatten(screen.getByTestId('phone-tab-bar').props.style)).toMatchObject({
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  });
 });

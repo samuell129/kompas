@@ -14,6 +14,9 @@ export const SIDEBAR_MIN_WIDTH = 861;
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+/** Room a page leaves at its foot on the phone so its last row scrolls clear of the floating bar. */
+export const PHONE_BAR_ROOM = 120;
+
 /** The phone's bottom bar holds only these, in this order; Inbox, Notes and Settings open from Home. */
 export const PHONE_TABS = ['index', 'ongoing', 'areas', 'collections', 'calendar'];
 
@@ -83,7 +86,11 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
   // Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab
   // sits on a lighter rounded highlight.
   return (
-    <View style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}>
+    <View
+      testID="phone-tab-bar"
+      pointerEvents="box-none"
+      style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}
+    >
       <GlassCard floating style={[styles.capsule, { borderRadius: t.radii.pill }]}>
         {items.map(({ route, focused, label, onPress }) => (
           <Pressable
@@ -125,7 +132,9 @@ const styles = StyleSheet.create({
   brandText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14 },
   sideLabel: { fontSize: 15, fontWeight: '600' },
-  bottomWrap: { paddingHorizontal: 8, paddingTop: 6, backgroundColor: 'transparent' },
+  // Floats in front of the page: the page runs on behind the capsule and shows around its rounded ends
+  // (owner, 2026-12-15). Pages leave PHONE_BAR_ROOM at their foot so the last row can scroll clear of it.
+  bottomWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingTop: 6, backgroundColor: 'transparent' },
   capsule: {
     flexDirection: 'row',
     padding: 3,

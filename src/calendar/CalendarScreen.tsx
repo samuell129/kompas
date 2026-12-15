@@ -282,7 +282,7 @@ const AREA_FILTERS: { id: string | undefined; name: string }[] = [
 
 const styles = StyleSheet.create({
   // maxWidth: on very wide windows the calendar stays compact and centred.
-  content: { padding: 16, paddingBottom: 48, width: '100%', maxWidth: 1600, alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, width: '100%', maxWidth: 1600, alignSelf: 'center' }, // clear of the phone's floating bar
   head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap' },
   subtitle: { fontSize: 15, fontWeight: '500', marginTop: 2 },
   // maxWidth lets the buttons wrap inside the row on a phone instead of running off the screen.

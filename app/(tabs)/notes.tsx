@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PHONE_BAR_ROOM, SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HEALTH_SECTIONS } from '@/src/fitness/healthCards';
 import { NoteEditor } from '@/src/notes/NoteEditor';
@@ -103,7 +104,7 @@ export default function NotesScreen() {
 
   return (
     <TabScreen title="Notes" back>
-      <View style={styles.screen}>
+      <View style={[styles.screen, width < SIDEBAR_MIN_WIDTH && { paddingBottom: PHONE_BAR_ROOM - 24 }]}>
         {list}
         {wide && (
           <View style={[styles.editor, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
