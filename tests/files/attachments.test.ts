@@ -36,8 +36,8 @@ test('how a file opens: in a tab, in OneDrive, or as a download', () => {
   expect(openWay('a.jpg', iphone)).toBe('tab');
   expect(openWay('a.heic', iphone)).toBe('tab');
   expect(openWay('a.heic', pc)).toBe('onedrive');
-  expect(openWay('a.msg', pc)).toBe('download');
+  expect(openWay('a.msg', pc)).toBe('onedrive');
   expect(openWay('a.msg', iphone)).toBe('onedrive');
-  expect(openWay('a.zip', pc)).toBe('download');
+  expect(openWay('a.docx', pc)).toBe('onedrive');
   expect(openWay('a.pdf', app)).toBe('onedrive');
 });

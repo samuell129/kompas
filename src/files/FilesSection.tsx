@@ -177,8 +177,10 @@ export function FilesSection({
         return;
       }
       const blob = await client.fetchBlob(a.path);
-      if (how === 'download' || !tab) return download(blob, a.name);
-      tab.location.href = URL.createObjectURL(new Blob([blob], { type: typeOf(a.name) }));
+      if (how === 'download') return download(blob, a.name);
+      const url = URL.createObjectURL(new Blob([blob], { type: typeOf(a.name) }));
+      if (tab) tab.location.href = url;
+      else window.open(url, '_blank');
     } catch {
       tab?.close();
       setError(`Could not open ${a.name}. Check the connection and try again.`);

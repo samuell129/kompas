@@ -68,6 +68,7 @@ export function openWay(name: string, where: { web: boolean; ios: boolean }): Op
   const kind = fileKind(name);
   const heic = ['heic', 'heif'].includes(ext(name));
   if (kind === 'pdf' || (kind === 'image' && (!heic || where.ios))) return 'tab';
-  if (heic) return 'onedrive';
-  return where.ios ? 'onedrive' : 'download';
+  // Everything else (HEIC on the PC, Outlook's .msg, Office files) opens at once in OneDrive's viewer;
+  // a download is only from the file's menu (owner, 2026-12-15: "open straight away, not download").
+  return 'onedrive';
 }
