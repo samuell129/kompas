@@ -49,3 +49,49 @@ const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'h
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 export const tabHref = (name: SidebarTab) => (name === 'index' ? '/' : `/${name}`);
+
+/** Titles of the pushed screens (the root Stack's titles, app/_layout.tsx). */
+export const SCREEN_TITLES: Record<string, string> = {
+  'note/[localId]': 'Note',
+  conflicts: 'Conflicts',
+  'day/[date]': 'Day',
+  habits: 'Habits',
+  later: 'Later',
+  tasks: 'Tasks',
+  'task/[id]': 'Task',
+  projects: 'Projects',
+  'project/[id]': 'Project',
+  goals: 'Goals',
+  'goal/[id]': 'Goal',
+  'review/[period]': 'Review',
+  journal: 'Journal',
+  personal: 'Personal',
+  work: 'Work',
+  god: 'God',
+  'event/new': 'New event',
+  'event/[cal]/[id]': 'Event',
+  workout: 'Workout',
+  routines: 'Routines',
+  'routine/[id]': 'Routine',
+  health: 'Health & Fitness',
+};
+
+/** What the floating back pill says: the screen under this one (for the tabs, the tab that was open). */
+export function backTitle(prev: { name: string; tab?: string } | undefined): string {
+  if (!prev) return 'Home';
+  if (prev.name === '(tabs)') return SIDEBAR_TABS.find((x) => x.name === prev.tab)?.title ?? 'Home';
+  return SCREEN_TITLES[prev.name] ?? 'Back';
+}
+
+export type NavState = { index?: number; routes: { key: string; name: string; state?: NavState }[] };
+
+/** The navigator state whose routes include `key` (expo-router wraps the app's stack in a root of its own). */
+export function stackHolding(state: NavState | undefined, key: string): NavState | undefined {
+  if (!state) return undefined;
+  if (state.routes.some((r) => r.key === key)) return state;
+  for (const r of state.routes) {
+    const found = stackHolding(r.state, key);
+    if (found) return found;
+  }
+  return undefined;
+}

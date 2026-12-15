@@ -2,15 +2,14 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { Platform, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
 import { useBrowserChrome } from '@/src/ui/browserChrome';
 import { Wallpaper } from '@/src/ui/Wallpaper';
 import { PcFrame } from '@/src/ui/PcFrame';
-import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
-import { hasOwnTitle } from '@/src/ui/sidebarRules';
+import { SCREEN_TITLES } from '@/src/ui/sidebarRules';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
 import { useSyncScheduler } from '@/src/sync/syncStatus';
@@ -104,8 +103,6 @@ function WithAppearance() {
 function ThemedStack() {
   const t = useTheme();
   const pathname = usePathname();
-  const { width } = useWindowDimensions();
-  const pcWide = Platform.OS === 'web' && width >= SIDEBAR_MIN_WIDTH;
   useBrowserChrome(t.wall.color, t.dark);
   const base = t.dark ? DarkTheme : DefaultTheme;
   // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
@@ -127,43 +124,31 @@ function ThemedStack() {
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
                 <Stack
                   // The tabs draw their own (one per tab); pushed screens get theirs here, with the sidebar on the PC.
-                  screenLayout={({ route, children }) =>
-                    route.name === '(tabs)' ? children : <PcFrame screen={route.name}>{children}</PcFrame>
+                  screenLayout={({ route, navigation, children }) =>
+                    route.name === '(tabs)' ? (
+                      children
+                    ) : (
+                      <PcFrame screen={route.name} routeKey={route.key} navigation={navigation}>
+                        {children}
+                      </PcFrame>
+                    )
                   }
-                  screenOptions={({ route }) => ({
-                    // PC: pages with their own big title need no header strip; the sidebar is the way around.
-                    headerShown: !(pcWide && hasOwnTitle(route.name)),
+                  screenOptions={{
+                    // Web: no header strip; PcFrame draws a floating back pill (and the sidebar on the PC).
+                    headerShown: Platform.OS !== 'web',
                     headerTransparent: Platform.OS === 'ios',
                     headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: t.paper },
                     headerTintColor: t.link,
                     headerTitleStyle: { color: t.ink },
                     headerShadowVisible: false,
                     contentStyle: { backgroundColor: 'transparent' },
-                  })}
+                  }}
                 >
                   {/* title is the back-button label on pushed screens (otherwise "(tabs)"). */}
                   <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kompas' }} />
-                  <Stack.Screen name="note/[localId]" options={{ title: 'Note' }} />
-                  <Stack.Screen name="conflicts" options={{ title: 'Conflicts' }} />
-                  <Stack.Screen name="day/[date]" options={{ title: 'Day' }} />
-                  <Stack.Screen name="habits" options={{ title: 'Habits' }} />
-                  <Stack.Screen name="later" options={{ title: 'Later' }} />
-                  <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
-                  <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
-                  <Stack.Screen name="projects" options={{ title: 'Projects' }} />
-                  <Stack.Screen name="project/[id]" options={{ title: 'Project' }} />
-                  <Stack.Screen name="goals" options={{ title: 'Goals' }} />
-                  <Stack.Screen name="goal/[id]" options={{ title: 'Goal' }} />
-                  <Stack.Screen name="review/[period]" options={{ title: 'Review' }} />
-                  <Stack.Screen name="journal" options={{ title: 'Journal' }} />
-                  <Stack.Screen name="personal" options={{ title: 'Personal' }} />
-                  <Stack.Screen name="work" options={{ title: 'Work' }} />
-                  <Stack.Screen name="event/new" options={{ title: 'New event' }} />
-                  <Stack.Screen name="event/[cal]/[id]" options={{ title: 'Event' }} />
-                  <Stack.Screen name="workout" options={{ title: 'Workout' }} />
-                  <Stack.Screen name="routines" options={{ title: 'Routines' }} />
-                  <Stack.Screen name="routine/[id]" options={{ title: 'Routine' }} />
-                  <Stack.Screen name="health" options={{ title: 'Health & Fitness' }} />
+                  {Object.entries(SCREEN_TITLES).map(([name, title]) => (
+                    <Stack.Screen key={name} name={name} options={{ title }} />
+                  ))}
                 </Stack>
                 {/* The running focus timer floats over every screen. */}
                 <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />

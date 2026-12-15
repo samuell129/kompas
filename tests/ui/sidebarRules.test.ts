@@ -1,4 +1,4 @@
-import { SIDEBAR_TABS, hasOwnTitle, sidebarTabFor, tabHref } from '../../src/ui/sidebarRules';
+import { SIDEBAR_TABS, backTitle, stackHolding, hasOwnTitle, sidebarTabFor, tabHref } from '../../src/ui/sidebarRules';
 
 test('the sidebar lights the section a screen belongs to, else the tab it was opened from', () => {
   expect(sidebarTabFor('tasks', 'index')).toBe('ongoing');
@@ -22,4 +22,27 @@ test('each sidebar tab has an address', () => {
   expect(SIDEBAR_TABS.map((x) => x.name)).toEqual(['index', 'inbox', 'calendar', 'ongoing', 'areas', 'collections', 'notes', 'settings']);
   expect(tabHref('index')).toBe('/');
   expect(tabHref('ongoing')).toBe('/ongoing');
+});
+
+test('the back pill names the screen it goes back to', () => {
+  expect(backTitle(undefined)).toBe('Home');
+  expect(backTitle({ name: '(tabs)', tab: 'index' })).toBe('Home');
+  expect(backTitle({ name: '(tabs)', tab: 'ongoing' })).toBe('Ongoing');
+  expect(backTitle({ name: 'tasks' })).toBe('Tasks');
+  expect(backTitle({ name: 'project/[id]' })).toBe('Project');
+  expect(backTitle({ name: 'something-new' })).toBe('Back');
+});
+
+test('the stack holding a screen is found however deep the router nests it', () => {
+  const stack = {
+    index: 2,
+    routes: [
+      { key: 't', name: '(tabs)' },
+      { key: 'a', name: 'tasks' },
+      { key: 'b', name: 'task/[id]' },
+    ],
+  };
+  const root = { index: 0, routes: [{ key: 'r', name: '__root', state: stack }] };
+  expect(stackHolding(root, 'b')).toBe(stack);
+  expect(stackHolding(root, 'nope')).toBeUndefined();
 });

@@ -18,14 +18,14 @@ const page = (back: boolean) => (
 
 test('on the phone a back screen has "‹ Home" that goes to Home', async () => {
   await render(page(true));
-  await fireEvent.press(screen.getByRole('button', { name: 'Home' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Back to Home' }));
   expect(mockNavigate).toHaveBeenCalledWith('/');
 });
 
 test('without back, or on a wide window, there is no Home button', async () => {
   await render(page(false));
-  expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Back to Home' })).toBeNull();
   mockWidth = 1200;
   await render(page(true));
-  expect(screen.queryByRole('button', { name: 'Home' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Back to Home' })).toBeNull();
 });

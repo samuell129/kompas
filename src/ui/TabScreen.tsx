@@ -1,11 +1,12 @@
 // A tab's page: its own wallpaper, the safe area, and the large title on the wallpaper
 // (34/700, −3 %, in the wallpaper's title colour), with an optional line above it (Inbox's date).
 import type { ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SIDEBAR_MIN_WIDTH } from './GlassTabBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from './appearance';
+import { BackPill } from './BackPill';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 
@@ -48,23 +49,16 @@ export function TabScreen({
 }
 
 function HomeButton() {
-  const t = useTheme();
   const router = useRouter();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Home"
-      hitSlop={8}
-      onPress={() => router.navigate('/')}
-      style={({ pressed }) => [styles.back, pressed && { opacity: 0.6 }]}>
-      <Text style={[styles.backText, { color: t.link }]}>‹ Home</Text>
-    </Pressable>
+    <View style={styles.back}>
+      <BackPill label="Home" onPress={() => router.navigate('/')} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  back: { alignSelf: 'flex-start', paddingVertical: 4, marginBottom: 2 },
-  backText: { fontSize: 17, fontWeight: '500' },
+  back: { marginBottom: 10 },
   fill: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2 },
   kicker: { fontSize: 15, fontWeight: '600' },
