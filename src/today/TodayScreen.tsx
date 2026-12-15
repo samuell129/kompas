@@ -12,6 +12,7 @@ import { Button } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
+import { TitleRow } from '../ui/TitleRow';
 
 const OWN_CARDS = new Set(['workout', 'vitamins', 'journal']);
 
@@ -79,9 +80,11 @@ export function TodayScreen({
     <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={styles.titles}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            Daily note
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              Daily note
+            </Text>
+          </TitleRow>
           <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
         </View>
         <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>

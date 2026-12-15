@@ -2,15 +2,17 @@
 // the wallpaper instead; on wide PC windows the sidebar stays beside the screen (lit on its section), and
 // pages with their own big title need no pill there. Alt+← and the mouse's back button still go back.
 import { router, useRootNavigationState, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { useCallback, useState, type ReactNode } from 'react';
+import { Platform, Text, View, useWindowDimensions } from 'react-native';
+import { useTheme } from './appearance';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackPill } from './BackPill';
 import { SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar';
-import { SIDEBAR_TABS, backTitle, hasOwnTitle, sidebarTabFor, stackHolding, tabHref, type NavState } from './sidebarRules';
+import { SIDEBAR_TABS, backTitle, frameTitle, hasOwnTitle, sidebarTabFor, stackHolding, tabHref, type NavState } from './sidebarRules';
 import { useSidebarHidden } from './useGlobalShortcuts';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
+import { PillSlot } from './TitleRow';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
 
@@ -28,9 +30,13 @@ export function PcFrame({
   children: ReactNode;
 }) {
   const { width } = useWindowDimensions();
+  const t = useTheme();
   const hidden = useSidebarHidden();
   const extra = useWebAppInsets();
   const root = useRootNavigationState() as NavState | undefined;
+  // A page whose title row holds the pill (TitleRow) claims it; the pill then needs no row of its own.
+  const [claimed, setClaimed] = useState(false);
+  const claim = useCallback(() => setClaimed(true), []);
   if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
 
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -40,17 +46,27 @@ export function PcFrame({
   const tabsState = routes.find((r) => r.name === '(tabs)')?.state;
   const lit = sidebarTabFor(screen, focusedTab(tabsState));
   const back = () => (navigation.canGoBack() ? navigation.goBack() : router.navigate(tabHref(lit) as Href));
+  const title = frameTitle(screen);
   const pill =
     wide && hasOwnTitle(screen) ? null : (
-      <SafeAreaView edges={wide ? [] : ['top', 'left']} style={{ paddingTop: (wide ? 16 : 8) + extra.top, paddingLeft: wide ? 24 : 14 }}>
-        <BackPill label={backTitle(prev && { name: prev.name, tab: focusedTab(prev.state) })} onPress={back} />
-      </SafeAreaView>
+      <BackPill label={backTitle(prev && { name: prev.name, tab: focusedTab(prev.state) })} onPress={back} />
     );
   const page = (
-    <View style={{ flex: 1, minWidth: 0 }}>
-      {pill}
-      <View style={{ flex: 1 }}>{children}</View>
-    </View>
+    <SafeAreaView edges={wide ? [] : ['top', 'left']} style={{ flex: 1, minWidth: 0, paddingTop: extra.top }}>
+      {(pill || title) && !claimed && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: wide ? 16 : 8, paddingHorizontal: wide ? 24 : 14 }}>
+          {pill}
+          {title && (
+            <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+              {title}
+            </Text>
+          )}
+        </View>
+      )}
+      <PillSlot.Provider value={pill ? { pill, claim } : null}>
+        <View style={{ flex: 1 }}>{children}</View>
+      </PillSlot.Provider>
+    </SafeAreaView>
   );
   if (!wide) return <WallpaperScene>{page}</WallpaperScene>;
 

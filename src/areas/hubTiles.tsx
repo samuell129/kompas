@@ -7,6 +7,7 @@ import { homePicture } from '../settings/sharedSettings';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { TitleRow } from '../ui/TitleRow';
 
 export type Quick = { label: string; value: string; href: string };
 export type Part = { label: string; icon: string; picture?: string; sub: string; href: string; warn?: boolean };
@@ -93,15 +94,17 @@ export function AreaHeader({
   const t = useTheme();
   return (
     <View style={[styles.head, { gap: t.space.md }]}>
-      <View style={[styles.wrap, { alignItems: 'center', gap: t.space.md, flexShrink: 1 }]}>
-        <Image source={homePicture(picture)} style={{ width: 60, height: 60, borderRadius: 15 }} contentFit="cover" />
-        <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            {title}
-          </Text>
-          <Text style={{ color: t.onWall2, fontSize: 15, fontWeight: '600' }}>{sub}</Text>
+      <TitleRow>
+        <View style={[styles.wrap, { alignItems: 'center', gap: t.space.md, flexShrink: 1 }]}>
+          <Image source={homePicture(picture)} style={{ width: 60, height: 60, borderRadius: 15 }} contentFit="cover" />
+          <View style={{ flexShrink: 1 }}>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              {title}
+            </Text>
+            <Text style={{ color: t.onWall2, fontSize: 15, fontWeight: '600' }}>{sub}</Text>
+          </View>
         </View>
-      </View>
+      </TitleRow>
       <View style={[styles.wrap, { gap: 6 }]}>
         {buttons.map((b) => (
           <Button key={b.label} label={b.label} variant="secondary" onPress={b.onPress} />

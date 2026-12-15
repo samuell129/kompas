@@ -25,6 +25,7 @@ import { useReview, useReviewWriter } from './useReview';
 import { LongBody } from './LongBody';
 import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
+import { TitleRow } from '../ui/TitleRow';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
 
@@ -85,9 +86,11 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
         <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            {title}
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              {title}
+            </Text>
+          </TitleRow>
           {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
         </View>
         <View testID="review-nav" style={[styles.row, styles.nav]}>

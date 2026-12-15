@@ -1,4 +1,4 @@
-import { SIDEBAR_TABS, backTitle, stackHolding, hasOwnTitle, sidebarTabFor, tabHref } from '../../src/ui/sidebarRules';
+import { SIDEBAR_TABS, backTitle, frameTitle, stackHolding, hasOwnTitle, sidebarTabFor, tabHref } from '../../src/ui/sidebarRules';
 
 test('the sidebar lights the section a screen belongs to, else the tab it was opened from', () => {
   expect(sidebarTabFor('tasks', 'index')).toBe('ongoing');
@@ -45,4 +45,13 @@ test('the stack holding a screen is found however deep the router nests it', () 
   const root = { index: 0, routes: [{ key: 'r', name: '__root', state: stack }] };
   expect(stackHolding(root, 'b')).toBe(stack);
   expect(stackHolding(root, 'nope')).toBeUndefined();
+});
+
+test('pages that draw no title get one beside the pill; detail pages and titled pages do not', () => {
+  expect(frameTitle('goals')).toBe('Goals');
+  expect(frameTitle('journal')).toBe('Journal');
+  expect(frameTitle('health')).toBeNull();
+  expect(frameTitle('tasks')).toBeNull();
+  expect(frameTitle('task/[id]')).toBeNull();
+  expect(frameTitle('later')).toBeNull();
 });

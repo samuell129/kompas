@@ -23,6 +23,7 @@ import { CaptureError, useCapture } from '@/src/ui/CaptureBox';
 import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
+import { TitleRow } from '@/src/ui/TitleRow';
 
 interface Pending {
   key: number;
@@ -80,7 +81,8 @@ function IdeaRow({
       accessibilityLabel={a11y}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}>
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+    >
       <Text style={[styles.actionText, { color }]}>{text}</Text>
     </Pressable>
   );
@@ -188,18 +190,20 @@ export default function InboxScreen() {
       back
       header={
         <View style={{ gap: 2 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            Inbox
-          </Text>
-          <Text style={[styles.sub, { color: t.onWall2 }]}>
-            {visible.length ? `${visible.length} to go through` : 'Inbox zero'}
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              Inbox
+            </Text>
+          </TitleRow>
+          <Text style={[styles.sub, { color: t.onWall2 }]}>{visible.length ? `${visible.length} to go through` : 'Inbox zero'}</Text>
         </View>
-      }>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}>
+        refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
+      >
         <GlassCard style={styles.capture}>
           <TextField
             ref={inputRef}

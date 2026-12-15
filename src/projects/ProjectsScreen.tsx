@@ -19,6 +19,7 @@ import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { nextUp, projectProgress, tasksOf, toProject, type Project } from './project';
+import { TitleRow } from '../ui/TitleRow';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -65,9 +66,11 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexShrink: 1, gap: 2 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            Projects
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              Projects
+            </Text>
+          </TitleRow>
           <Text style={[styles.sub, { color: t.onWall2 }]}>
             {`${active} active · ${plural(openTasks.length, 'open task')} · `}
             <Text style={overdue > 0 ? { color: t.danger } : undefined}>{`${overdue} overdue`}</Text>

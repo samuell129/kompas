@@ -95,3 +95,9 @@ export function stackHolding(state: NavState | undefined, key: string): NavState
   }
   return undefined;
 }
+
+/** Section pages that draw no big title of their own (their title lived in the header strip). */
+const UNTITLED = new Set(['goals', 'journal', 'routines', 'workout', 'god', 'conflicts']);
+
+/** The big title the frame draws beside the back pill, or null when the page has its own or names itself. */
+export const frameTitle = (screen: string): string | null => (UNTITLED.has(screen) ? (SCREEN_TITLES[screen] ?? null) : null);

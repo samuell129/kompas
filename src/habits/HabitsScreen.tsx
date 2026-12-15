@@ -19,6 +19,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
+import { TitleRow } from '../ui/TitleRow';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -394,9 +395,11 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
     <ScrollView contentContainerStyle={[styles.content, gap]}>
       <View style={styles.head}>
         <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            Habits
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              Habits
+            </Text>
+          </TitleRow>
           <Text style={{ color: t.onWall2, fontSize: 15 }}>{longDay(todayKey)}</Text>
         </View>
         {onGo && (

@@ -23,6 +23,7 @@ import { useNewTask } from './NewTask';
 import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
+import { TitleRow } from '../ui/TitleRow';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -163,9 +164,11 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            Tasks
-          </Text>
+          <TitleRow>
+            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+              Tasks
+            </Text>
+          </TitleRow>
           <Text style={[styles.sub, { color: t.onWall2 }]}>
             {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
           </Text>
