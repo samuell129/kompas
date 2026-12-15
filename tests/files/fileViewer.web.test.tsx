@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type { Attachment } from '../../src/files/attachments';
 import type { FilesClient } from '../../src/files/filesClient';
+import { strToU8, zipSync } from 'fflate';
 
 jest.mock('../../src/ui/useTheme', () => ({
   useTheme: () => ({ dark: false, ink: '#111', mute: '#666', line: '#ddd', fill: '#06c', danger: '#d00' }),
@@ -24,7 +25,9 @@ const content: Record<string, string> = { 'a.csv': 'name;qty\nbolt;4\n', 'b.json
 const client = (): FilesClient => ({
   upload: jest.fn(),
   fetchBlob: jest.fn(async (p: string) => {
-    const text = content[p.split('/').pop()!] ?? 'x';
+    const name = p.split('/').pop()!;
+    if (name.endsWith('.xlsx')) return { size: 9, type: '', arrayBuffer: async () => workbook().buffer } as unknown as Blob;
+    const text = content[name] ?? 'x';
     return {
       size: text.length,
       type: '',
@@ -37,6 +40,22 @@ const client = (): FilesClient => ({
   preview: jest.fn(async () => 'https://onedrive/preview.jpg'),
   remove: jest.fn(),
 });
+
+const workbook = () =>
+  zipSync({
+    'xl/workbook.xml': strToU8(
+      '<workbook xmlns:r="r"><sheets><sheet name="Offer" r:id="a"/><sheet name="Prices" r:id="b"/></sheets></workbook>',
+    ),
+    'xl/_rels/workbook.xml.rels': strToU8(
+      '<Relationships><Relationship Id="a" Target="worksheets/sheet1.xml"/><Relationship Id="b" Target="worksheets/sheet2.xml"/></Relationships>',
+    ),
+    'xl/worksheets/sheet1.xml': strToU8(
+      '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Item</t></is></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>Pump</t></is></c></row></sheetData></worksheet>',
+    ),
+    'xl/worksheets/sheet2.xml': strToU8(
+      '<worksheet><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Price</t></is></c></row><row r="2"><c r="A2"><v>120</v></c></row></sheetData></worksheet>',
+    ),
+  });
 
 let root: Root;
 let host: HTMLDivElement;
@@ -130,4 +149,28 @@ test("HEIC on the PC shows OneDrive's JPEG picture of it; the bin asks to remove
   expect(document.querySelector('img')!.getAttribute('src')).toBe('https://onedrive/preview.jpg');
   act(() => (document.querySelector('[aria-label="Remove file"]') as HTMLButtonElement).click());
   expect(onRemove).toHaveBeenCalledWith(file('p.heic'));
+});
+
+test('an Excel workbook shows its first sheet as a table, and a tab switches sheets', async () => {
+  act(() =>
+    root.render(
+      <FileViewer
+        files={[file('q.xlsx')]}
+        index={0}
+        client={client()}
+        onIndex={jest.fn()}
+        onClose={jest.fn()}
+        onRemove={jest.fn()}
+        onOneDrive={jest.fn()}
+      />,
+    ),
+  );
+  await flush();
+  const cells = () => [...document.querySelectorAll('th, td')].map((x) => x.textContent);
+  expect(cells()).toEqual(['Item', 'Pump']);
+  const tab = [...document.querySelectorAll('[role=tab]')].find((x) => x.textContent === 'Prices') as HTMLButtonElement;
+  expect(tab.getAttribute('aria-selected')).toBe('false');
+  act(() => tab.click());
+  expect(cells()).toEqual(['Price', '120']);
+  expect(tab.getAttribute('aria-selected')).toBe('true');
 });

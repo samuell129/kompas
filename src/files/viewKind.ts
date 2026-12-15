@@ -1,7 +1,7 @@
 // What the file viewer shows for each kind of file, and the upload rules — after obsidian_glass's
 // file-system (viewer.js, routes-excerpt.js, vault-files-excerpt.js).
 
-export type ViewKind = 'image' | 'pdf' | 'text' | 'csv' | 'json' | 'audio' | 'video' | 'mail' | 'other';
+export type ViewKind = 'image' | 'pdf' | 'text' | 'csv' | 'json' | 'audio' | 'video' | 'mail' | 'sheet' | 'other';
 
 export const extOf = (name: string) => {
   const parts = name.split('/').pop()!.split('.');
@@ -36,6 +36,7 @@ export function viewKind(name: string): ViewKind {
   if (AUD.includes(e)) return 'audio';
   if (VID.includes(e)) return 'video';
   if (e === 'msg' || e === 'eml') return 'mail';
+  if (e === 'xlsx') return 'sheet';
   return 'other';
 }
 

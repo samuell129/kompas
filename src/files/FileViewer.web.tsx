@@ -1,5 +1,5 @@
 // The file viewer (after obsidian_glass's file-system viewer.js): a sheet over the screen, so a file opens
-// inside Kompas. Pictures (a click zooms), PDF in a frame, text / CSV table / JSON, audio and video,
+// inside Kompas. Pictures (a click zooms), PDF in a frame, text / CSV table / JSON, Excel sheets, audio and video,
 // e-mails (.msg/.eml) with their attachments, and an info card for the rest. ‹ › and the arrow keys
 // step through the card's files; Esc or a click outside closes.
 import DOMPurify from 'dompurify';
@@ -10,6 +10,7 @@ import { sizeLabel } from './attachments';
 import type { FileViewerProps } from './FileViewer';
 import { hasRemoteImages, mailDocument, readMail, type Mail } from './mail';
 import { extOf, textView, typeLabel, viewKind } from './viewKind';
+import { readWorkbook, type Sheet } from './xlsx';
 
 export type { FileViewerProps };
 
@@ -56,6 +57,7 @@ type Loaded =
   | { state: 'url'; url: string }
   | { state: 'text'; text: string; cut: boolean; rows?: string[][] }
   | { state: 'mail'; mail: Mail }
+  | { state: 'sheets'; sheets: Sheet[] }
   | { state: 'card' };
 
 export function FileViewer({ files, index, client, onIndex, onClose, onRemove, onOneDrive }: FileViewerProps) {
@@ -67,10 +69,12 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
   const [got, setGot] = useState<{ path: string; v: Loaded } | null>(null);
   const [zoomedOn, setZoomedOn] = useState('');
   const [remoteOn, setRemoteOn] = useState('');
+  const [sheetOn, setSheetOn] = useState({ path: '', at: 0 });
   const path = file?.path ?? '';
   const loaded: Loaded = kind === 'other' ? { state: 'card' } : got?.path === path ? got.v : { state: 'loading' };
   const zoomed = zoomedOn === path;
   const remote = remoteOn === path;
+  const sheetAt = sheetOn.path === path ? sheetOn.at : 0;
   const setZoomed = (fn: (z: boolean) => boolean) => setZoomedOn(fn(zoomed) ? path : '');
   const setRemote = (on: boolean) => setRemoteOn(on ? path : '');
   const blobRef = useRef<Blob | null>(null);
@@ -114,6 +118,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
       blobRef.current = blob;
       if (kind === 'text' || kind === 'json' || kind === 'csv') return setLoaded({ state: 'text', ...textView(await blob.text(), kind) });
       if (kind === 'mail') return setLoaded({ state: 'mail', mail: await readMail(file.name, await blob.arrayBuffer()) });
+      if (kind === 'sheet') return setLoaded({ state: 'sheets', sheets: readWorkbook(await blob.arrayBuffer()) });
       url = URL.createObjectURL(new Blob([blob], { type: TYPES[extOf(file.name)] ?? blob.type }));
       if (live) setLoaded({ state: 'url', url });
     })().catch(fail);
@@ -161,6 +166,41 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
       <small style={{ color: t.mute }}>{line}</small>
       {children}
     </div>
+  );
+
+  const table = (rows: string[][]) => (
+    <table style={{ borderCollapse: 'collapse', font: '13px -apple-system, "Segoe UI", sans-serif', color: t.ink }}>
+      <thead>
+        <tr>
+          {(rows[0] ?? []).map((h, i) => (
+            <th
+              key={i}
+              style={{
+                textAlign: 'left',
+                padding: '6px 10px',
+                borderBottom: `1px solid ${t.line}`,
+                position: 'sticky',
+                top: 0,
+                background: c.sheet,
+              }}
+            >
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(1).map((r, i) => (
+          <tr key={i}>
+            {r.map((v, j) => (
+              <td key={j} style={{ padding: '4px 10px', borderBottom: `1px solid ${t.line}`, whiteSpace: 'nowrap' }}>
+                {v}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 
   let body: ReactNode = <p style={{ margin: 'auto', color: t.mute }}>Loading…</p>;
@@ -221,42 +261,46 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     body = card('🎵', `${typeLabel(file.name)} · ${sizeLabel(file.size)}`, <audio controls src={loaded.url} style={{ width: '100%' }} />);
   else if (loaded.state === 'url' && kind === 'video')
     body = <video controls playsInline src={loaded.url} style={{ flex: 1, minHeight: 0, width: '100%', background: '#000' }} />;
-  else if (loaded.state === 'text')
+  else if (loaded.state === 'sheets') {
+    const sheet = loaded.sheets[Math.min(sheetAt, loaded.sheets.length - 1)];
+    body = (
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {loaded.sheets.length > 1 && (
+          <div role="tablist" style={{ display: 'flex', gap: 6, padding: '8px 16px 0', overflowX: 'auto', flexShrink: 0 }}>
+            {loaded.sheets.map((x, i) => (
+              <button
+                key={i}
+                role="tab"
+                aria-selected={x === sheet}
+                onClick={() => setSheetOn({ path, at: i })}
+                style={{
+                  ...btn,
+                  whiteSpace: 'nowrap',
+                  ...(x === sheet ? { background: t.fill, color: '#fff', borderColor: t.fill } : null),
+                }}
+              >
+                {x.name}
+              </button>
+            ))}
+          </div>
+        )}
+        <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
+          {!sheet ? (
+            <p style={{ color: t.mute }}>This workbook has no sheets.</p>
+          ) : sheet.rows.length ? (
+            table(sheet.rows)
+          ) : (
+            <p style={{ color: t.mute }}>This sheet is empty.</p>
+          )}
+          {sheet?.cut && <p style={{ color: t.mute }}>Showing the first 2000 rows and 200 columns.</p>}
+        </div>
+      </div>
+    );
+  } else if (loaded.state === 'text')
     body = (
       <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
         {loaded.rows ? (
-          <table style={{ borderCollapse: 'collapse', font: '13px -apple-system, "Segoe UI", sans-serif', color: t.ink }}>
-            <thead>
-              <tr>
-                {(loaded.rows[0] ?? []).map((h, i) => (
-                  <th
-                    key={i}
-                    style={{
-                      textAlign: 'left',
-                      padding: '6px 10px',
-                      borderBottom: `1px solid ${t.line}`,
-                      position: 'sticky',
-                      top: 0,
-                      background: c.sheet,
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {loaded.rows.slice(1).map((r, i) => (
-                <tr key={i}>
-                  {r.map((v, j) => (
-                    <td key={j} style={{ padding: '4px 10px', borderBottom: `1px solid ${t.line}`, whiteSpace: 'nowrap' }}>
-                      {v}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          table(loaded.rows)
         ) : (
           <pre
             style={{

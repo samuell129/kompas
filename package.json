@@ -30,6 +30,7 @@
     "expo-symbols": "~58.0.5",
     "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
+    "fflate": "^0.8.4",
     "ical.js": "^2.2.1",
     "idb": "^8.0.4",
     "jest": "~30.5.2",
@@ -78,12 +79,17 @@
       {
         "displayName": "app",
         "preset": "jest-expo",
-        "testPathIgnorePatterns": ["/node_modules/", "\\.web\\.test\\.tsx?$"]
+        "testPathIgnorePatterns": [
+          "/node_modules/",
+          "\\.web\\.test\\.tsx?$"
+        ]
       },
       {
         "displayName": "web",
         "preset": "jest-expo/web",
-        "testMatch": ["<rootDir>/tests/**/*.web.test.ts?(x)"]
+        "testMatch": [
+          "<rootDir>/tests/**/*.web.test.ts?(x)"
+        ]
       }
     ]
   }
