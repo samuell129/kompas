@@ -25,6 +25,8 @@ export interface FilesClient {
   webUrl(path: string): Promise<string>;
   /** A small picture of the file, or null when OneDrive has none. */
   thumbnail(path: string): Promise<string | null>;
+  /** A large picture of the file made by OneDrive (a JPEG, so it shows HEIC on the PC too), or null. */
+  preview(path: string): Promise<string | null>;
   /** Deletes a file or a folder (to the OneDrive recycle bin); already gone is fine. */
   remove(path: string): Promise<void>;
 }
@@ -113,6 +115,12 @@ export function createFilesClient(getToken: (force?: boolean) => Promise<string>
       const res = await send(`${APPROOT}:/${enc(path)}:/thumbnails`);
       if (!res.ok) return null;
       return (await res.json())?.value?.[0]?.small?.url ?? null;
+    },
+
+    async preview(path) {
+      const res = await send(`${APPROOT}:/${enc(path)}:/thumbnails?select=c1600x1600`);
+      if (!res.ok) return null;
+      return (await res.json())?.value?.[0]?.c1600x1600?.url ?? null;
     },
 
     async remove(path) {

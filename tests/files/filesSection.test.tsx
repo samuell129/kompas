@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { FilesSection, uploadOne } from '../../src/files/FilesSection';
 import type { FilesClient } from '../../src/files/filesClient';
 import { withFile, type Attachment } from '../../src/files/attachments';
@@ -10,6 +10,7 @@ const fakeClient = (over: Partial<FilesClient> = {}): FilesClient => ({
   fetchBlob: jest.fn(),
   webUrl: jest.fn(async () => 'https://onedrive.live.com/view'),
   thumbnail: jest.fn(async () => null),
+  preview: jest.fn(async () => null),
   remove: jest.fn(async () => undefined),
   ...over,
 });
@@ -41,25 +42,70 @@ test('lists each file with its size and date, and opens it in OneDrive on the ph
   expect(open).toHaveBeenCalledWith('https://onedrive.live.com/view');
 });
 
-test('removing a file asks first, deletes it in OneDrive, then takes it off the list', async () => {
-  const client = fakeClient();
-  const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
-  await render(<Harness client={client} start={withFile({}, pdf)} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'More for invoice.pdf' }));
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Remove file' })));
-  expect(alert).toHaveBeenCalled();
-  expect(client.remove).toHaveBeenCalledWith('files/tasks/T1/invoice.pdf');
-  expect(screen.queryByText('invoice.pdf')).toBeNull();
+test('removing a file hides it with Undo, and deletes it in OneDrive only when the toast ends', async () => {
+  jest.useFakeTimers();
+  try {
+    const client = fakeClient();
+    await render(<Harness client={client} start={withFile({}, pdf)} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'More for invoice.pdf' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove file' }));
+    expect(screen.queryByText('invoice.pdf')).toBeNull();
+    expect(screen.getByText('invoice.pdf removed')).toBeTruthy();
+    expect(client.remove).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(client.remove).toHaveBeenCalledWith('files/tasks/T1/invoice.pdf');
+    expect(screen.queryByText('invoice.pdf')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
-test('a failed removal keeps the file on the list and says why', async () => {
-  const client = fakeClient({ remove: jest.fn(async () => Promise.reject(new Error('Offline'))) });
-  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+test('Undo brings the file back and nothing is deleted', async () => {
+  const client = fakeClient();
   await render(<Harness client={client} start={withFile({}, pdf)} />);
   await fireEvent.press(screen.getByRole('button', { name: 'More for invoice.pdf' }));
-  await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Remove file' })));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove file' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
   expect(screen.getByText('invoice.pdf')).toBeTruthy();
-  expect(screen.getByText(/Could not remove invoice.pdf/)).toBeTruthy();
+  expect(client.remove).not.toHaveBeenCalled();
+});
+
+test('a failed removal brings the file back and says why', async () => {
+  jest.useFakeTimers();
+  try {
+    const client = fakeClient({ remove: jest.fn(async () => Promise.reject(new Error('Offline'))) });
+    await render(<Harness client={client} start={withFile({}, pdf)} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'More for invoice.pdf' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove file' }));
+    await act(async () => {
+      jest.advanceTimersByTime(6000);
+    });
+    expect(screen.getByText('invoice.pdf')).toBeTruthy();
+    expect(screen.getByText(/Could not remove invoice.pdf/)).toBeTruthy();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('programs are refused and names are made safe before upload', async () => {
+  const client = fakeClient();
+  let fields: RecordFields = {};
+  const save = async (fn: (f: RecordFields) => RecordFields) => void (fields = fn(fields));
+  await expect(
+    uploadOne(client, 'files/tasks/T1', Object.assign(new Blob(['x']), { name: 'setup.exe' }), '2026-12-15', save, () => undefined),
+  ).rejects.toThrow("Kompas doesn't keep programs or scripts");
+  expect(client.upload).not.toHaveBeenCalled();
+  await uploadOne(
+    client,
+    'files/tasks/T1',
+    Object.assign(new Blob(['x']), { name: 'offer: final?.pdf' }),
+    '2026-12-15',
+    save,
+    () => undefined,
+  );
+  expect((client.upload as jest.Mock).mock.calls[0][1].name).toBe('offer final .pdf');
 });
 
 test('an uploaded file is added to the record only after OneDrive has it', async () => {

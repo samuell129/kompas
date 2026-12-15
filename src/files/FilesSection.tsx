@@ -1,17 +1,20 @@
 // The Files section of a task or project (docs/superpowers/specs/2026-12-15-attachments-design.md):
-// add files (web: picker or drop), list them, open one on tap, and Download / Open in OneDrive /
-// Remove file from its menu. The files live in OneDrive; the record keeps only their list.
+// add files (web: picker or drop), list them, open one on tap in the viewer (FileViewer.web.tsx; the phone
+// app uses OneDrive's viewer), and Download / Open in OneDrive / Remove file (with Undo) from its menu.
+// The files live in OneDrive; the record keeps only their list.
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { newUlid } from '../model/note';
 import type { RecordFields } from '../records/records';
 import { Card } from '../ui/Card';
-import { confirmAction } from '../ui/confirm';
+import { UndoToast } from '../ui/UndoToast';
 import { Button } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
 import { fileKind, filesFolder, filesOf, openWay, sizeLabel, withFile, withoutFile, type Attachment } from './attachments';
 import type { FilesClient, NamedBlob } from './filesClient';
+import { FileViewer } from './FileViewer';
+import { refusedUpload, safeName, viewKind } from './viewKind';
 
 type Change = (fn: (f: RecordFields) => RecordFields) => Promise<void>;
 
@@ -24,7 +27,10 @@ export async function uploadOne(
   onChange: Change,
   onProgress: (fraction: number) => void,
 ): Promise<void> {
-  const up = await client.upload(folder, file, onProgress);
+  if (refusedUpload(file.name)) throw new Error(`${file.name}: Kompas doesn't keep programs or scripts.`);
+  const name = safeName(file.name);
+  const named: NamedBlob = name === file.name ? file : Object.assign(file.slice(0, file.size, file.type), { name });
+  const up = await client.upload(folder, named, onProgress);
   const a: Attachment = { key: newUlid().toLowerCase(), name: up.name, path: up.path, size: up.size, added: today };
   await onChange((f) => withFile(f, a));
 }
@@ -100,7 +106,10 @@ export function FilesSection({
   const [rows, setRows] = useState<Row[]>([]);
   const [menu, setMenu] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [viewing, setViewing] = useState<number | null>(null);
+  const [removing, setRemoving] = useState<Attachment | null>(null);
   const web = Platform.OS === 'web';
+  const shown = useMemo(() => files.filter((a) => a.key !== removing?.key), [files, removing]);
 
   const patch = (rowId: string, p: Partial<Row> | null) =>
     setRows((rs) => (p === null ? rs.filter((r) => r.id !== rowId) : rs.map((r) => (r.id === rowId ? { ...r, ...p } : r))));
@@ -112,7 +121,10 @@ export function FilesSection({
       patch(row.id, null);
     } catch (e) {
       patch(row.id, { failed: true });
-      if (e instanceof Error && /250 MB/.test(e.message)) setError(e.message);
+      if (e instanceof Error && /250 MB|programs or scripts/.test(e.message)) {
+        patch(row.id, null);
+        setError(e.message);
+      }
     }
   };
 
@@ -163,6 +175,15 @@ export function FilesSection({
     };
   }, [web]);
 
+  // Web: the viewer, except a PDF on the iPhone, which shows only its first page in a frame.
+  const tap = (a: Attachment) => {
+    if (web && !(isIOS() && viewKind(a.name) === 'pdf')) {
+      setError('');
+      setMenu(null);
+      setViewing(shown.findIndex((x) => x.key === a.key));
+    } else void open(a);
+  };
+
   // A tab is opened at the tap itself (browsers block one opened after a wait), then pointed at the file.
   const open = async (a: Attachment, how = openWay(a.name, { web, ios: isIOS() })) => {
     setError('');
@@ -187,18 +208,38 @@ export function FilesSection({
     }
   };
 
-  const remove = (a: Attachment) =>
-    confirmAction('Remove file', `Remove ${a.name}? It goes to the OneDrive recycle bin.`, 'Remove', () => {
-      setMenu(null);
-      void (async () => {
-        try {
-          await client.remove(a.path);
-          await onChange((f) => withoutFile(f, a.key));
-        } catch {
-          setError(`Could not remove ${a.name}. Check the connection and try again.`);
-        }
-      })();
-    });
+  // Removing hides the file at once; OneDrive deletes it when the Undo toast ends (or the screen closes).
+  const finish = (a: Attachment) =>
+    void (async () => {
+      try {
+        await client.remove(a.path);
+        await onChange((f) => withoutFile(f, a.key));
+      } catch {
+        setError(`Could not remove ${a.name}. Check the connection and try again.`);
+      }
+    })();
+  const removingRef = useRef<Attachment | null>(null);
+  const finishRef = useRef(finish);
+  useEffect(() => {
+    removingRef.current = removing;
+    finishRef.current = finish;
+  });
+  useEffect(
+    () => () => {
+      if (removingRef.current) finishRef.current(removingRef.current);
+    },
+    [],
+  );
+  const remove = (a: Attachment) => {
+    setMenu(null);
+    setError('');
+    if (removing) finish(removing); // one Undo at a time: the earlier removal goes through now
+    setRemoving(a);
+    if (viewing !== null) {
+      const left = shown.length - 1;
+      setViewing(left === 0 ? null : Math.min(viewing, left - 1));
+    }
+  };
 
   return (
     <View ref={dropRef} style={over ? { opacity: 0.6 } : undefined}>
@@ -207,18 +248,13 @@ export function FilesSection({
         right={web ? <Button label="+ File" variant="secondary" onPress={pick} accessibilityLabel="Add a file" /> : undefined}
       >
         <View style={{ gap: 8 }}>
-          {files.length === 0 && rows.length === 0 && (
+          {shown.length === 0 && rows.length === 0 && (
             <Text style={[t.type.small, { color: t.mute }]}>{web ? 'No files yet. Add one, or drop it here.' : 'No files yet.'}</Text>
           )}
-          {files.map((a) => (
+          {shown.map((a) => (
             <View key={a.key}>
               <View style={styles.row}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Open ${a.name}`}
-                  onPress={() => void open(a)}
-                  style={styles.main}
-                >
+                <Pressable accessibilityRole="button" accessibilityLabel={`Open ${a.name}`} onPress={() => tap(a)} style={styles.main}>
                   <Thumb client={client} file={a} />
                   <View style={{ flex: 1 }}>
                     <Text style={[t.type.body, { color: t.ink }]} numberOfLines={1}>
@@ -262,6 +298,31 @@ export function FilesSection({
           {error !== '' && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}
         </View>
       </Card>
+      {viewing !== null && shown[viewing] && (
+        <FileViewer
+          files={shown}
+          index={viewing}
+          client={client}
+          onIndex={setViewing}
+          onClose={() => setViewing(null)}
+          onRemove={remove}
+          onOneDrive={(a) => void open(a, 'onedrive')}
+        />
+      )}
+      {removing && (
+        <View pointerEvents="box-none" style={[styles.toastLayer, { position: (web ? 'fixed' : 'absolute') as 'absolute' }]}>
+          <UndoToast
+            key={removing.key}
+            message={`${removing.name} removed`}
+            onUndo={() => setRemoving(null)}
+            onDone={() => {
+              const a = removing;
+              setRemoving(null);
+              finish(a);
+            }}
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -297,4 +358,5 @@ const styles = StyleSheet.create({
   more: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   menu: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingLeft: 50, paddingBottom: 6 },
   thumb: { width: 40, height: 40, borderRadius: 8 },
+  toastLayer: { left: 0, right: 0, top: 0, bottom: 0, zIndex: 1001 },
 });

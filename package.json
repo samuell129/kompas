@@ -4,7 +4,10 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@azure/msal-browser": "^5.31.0",
+    "@kenjiuno/decompressrtf": "^0.1.4",
+    "@kenjiuno/msgreader": "^1.29.0",
     "@types/jest": "30.0.0",
+    "dompurify": "^3.5.1",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
     "expo-blur": "~58.0.6",
@@ -31,6 +34,7 @@
     "idb": "^8.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
+    "postal-mime": "^4.2.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -69,7 +73,18 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo",
-    "testTimeout": 15000
+    "testTimeout": 15000,
+    "projects": [
+      {
+        "displayName": "app",
+        "preset": "jest-expo",
+        "testPathIgnorePatterns": ["/node_modules/", "\\.web\\.test\\.tsx?$"]
+      },
+      {
+        "displayName": "web",
+        "preset": "jest-expo/web",
+        "testMatch": ["<rootDir>/tests/**/*.web.test.ts?(x)"]
+      }
+    ]
   }
 }
