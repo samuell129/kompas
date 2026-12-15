@@ -11,3 +11,6 @@ const FIXED = [
 ];
 
 export const isFixedPath = (path: string): boolean => FIXED.some((re) => re.test(path));
+
+/** The owner's background pictures (src/ui/wallGallery.ts): synced like notes, never shown as notes. */
+export const isWallPath = (path: string): boolean => /^walls\/[^/]+\.md$/i.test(path);

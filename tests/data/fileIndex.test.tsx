@@ -3,8 +3,17 @@ import type { FileRecord } from '../../src/model/types';
 import { createFileIndex } from '../../src/data/fileIndex';
 
 const rec = (localId: string, path: string, fm: string, body = '', more: Partial<FileRecord> = {}): FileRecord => ({
-  localId, driveItemId: null, path, content: `---\n${fm}\n---\n${body}`, baseContent: null,
-  remoteETag: null, remoteCTag: null, dirty: false, pendingRename: null, deleted: false, ...more,
+  localId,
+  driveItemId: null,
+  path,
+  content: `---\n${fm}\n---\n${body}`,
+  baseContent: null,
+  remoteETag: null,
+  remoteCTag: null,
+  dirty: false,
+  pendingRename: null,
+  deleted: false,
+  ...more,
 });
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -96,7 +105,9 @@ test('3000 records load in under 1500 ms', async () => {
   for (let i = 0; i < 3000; i++) {
     const d = new Date(2020, 0, 1 + i);
     const key = d.toISOString().slice(0, 10);
-    await store.put(rec(`r${i}`, `days/${key}.md`, `id: R${i}\ntype: day\nweight: ${70 + (i % 10)}\nhabits:\n  workout: true\n  bible: false`, 'notes'));
+    await store.put(
+      rec(`r${i}`, `days/${key}.md`, `id: R${i}\ntype: day\nweight: ${70 + (i % 10)}\nhabits:\n  workout: true\n  bible: false`, 'notes'),
+    );
   }
   const ix = createFileIndex(store);
   const t0 = Date.now();
@@ -148,5 +159,20 @@ test('a failed load does not stop later updates', async () => {
   await new Promise((r) => setTimeout(r, 20));
   await store.put(rec('b', 'notes/b.md', 'type: note'));
   await new Promise((r) => setTimeout(r, 20));
-  expect(ix.all().map((e) => e.localId).sort()).toEqual(['a', 'b']);
+  expect(
+    ix
+      .all()
+      .map((e) => e.localId)
+      .sort(),
+  ).toEqual(['a', 'b']);
+});
+
+test('wallpaper pictures (walls/) are not notes: the index, search and lists never see them', async () => {
+  const store = createMemoryStore();
+  await store.put(rec('w', 'walls/01ABC.md', 'id: 01ABC\ntype: wallpaper', 'data:image/jpeg;base64,AAAA'));
+  await store.put(rec('n', 'notes/x.md', 'type: note'));
+  const ix = createFileIndex(store);
+  await ix.ready();
+  expect(ix.all().map((e) => e.localId)).toEqual(['n']);
+  expect(ix.inFolder('walls')).toEqual([]);
 });

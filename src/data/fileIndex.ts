@@ -4,6 +4,7 @@
 import type { Store } from '../store/types';
 import type { FileRecord } from '../model/types';
 import { splitFrontmatter } from '../model/note';
+import { isWallPath } from '../model/paths';
 
 export interface IndexEntry {
   localId: string;
@@ -41,7 +42,7 @@ export function createFileIndex(store: Store) {
     const next = new Map<string, { content: string; path: string; entry: IndexEntry }>();
     let changed = false;
     for (const r of await store.getAll()) {
-      if (r.deleted) continue;
+      if (r.deleted || isWallPath(r.path)) continue; // wallpaper pictures are not notes
       const old = cache.get(r.localId);
       if (old && old.content === r.content && old.path === r.path) {
         next.set(r.localId, old);
