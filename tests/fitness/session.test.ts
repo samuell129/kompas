@@ -5,6 +5,9 @@ import {
   amrapLeft,
   doneSet,
   beepsFor,
+  currentExercise,
+  exerciseElapsed,
+  exerciseStats,
   finish,
   hasProgress,
   jumpTo,
@@ -139,7 +142,11 @@ test('AMRAP: the countdown runs from Start, ticking every exercise or + Round co
   expect(tick(s, T0 + 599 * S)).toBe(s);
   const end = tick(s, T0 + 600 * S);
   expect(end.phase).toBe('finished');
-  expect(result(end, T0 + 700 * S)).toEqual({ minutes: 10, rounds: 2, setsLog: ['Rounds: 3:10, 3:00'] });
+  expect(result(end, T0 + 700 * S)).toEqual({
+    minutes: 10,
+    rounds: 2,
+    setsLog: ['Squat: 1:40, –', 'Plank: 1:30, –', 'Rounds: 3:10, 3:00'],
+  });
 });
 
 test('beeps as the obsidian_glass timer: 2 when a rest or a hold ends, 1 at one minute left, 3 when AMRAP ends', () => {
@@ -153,4 +160,49 @@ test('beeps as the obsidian_glass timer: 2 when a rest or a hold ends, 1 at one 
   expect(beepsFor(am, warned)).toBe(1);
   expect(beepsFor(warned, tick(warned, T0 + 600 * S))).toBe(3);
   expect(beepsFor(am, am)).toBe(0);
+});
+
+describe('AMRAP exercise times (owner, 2026-12-15)', () => {
+  const am = () => startSet(startSession(routine({ format: 'amrap', timeCap: 10 }), 'd', T0), T0) as AmrapSession;
+
+  test("each tick records the time since the one before; the round keeps every exercise's time", () => {
+    let s = am();
+    expect(currentExercise(s)).toBe(0);
+    expect(exerciseElapsed(s, T0 + 12 * S)).toBe(12);
+    s = tickExercise(s, 0, T0 + 41 * S) as AmrapSession;
+    expect(s.curTimes).toEqual([41, null]);
+    expect(currentExercise(s)).toBe(1);
+    expect(exerciseElapsed(s, T0 + 50 * S)).toBe(9);
+    s = tickExercise(s, 1, T0 + 99 * S) as AmrapSession; // Plank held 58 s, the round counts
+    expect(s).toMatchObject({ rounds: 1, roundTimes: [99], exTimes: [[41, 58]], curTimes: [null, null] });
+    expect(currentExercise(s)).toBe(0);
+    expect(exerciseElapsed(s, T0 + 100 * S)).toBe(1);
+  });
+
+  test("last and average of an exercise over this workout's finished rounds", () => {
+    let s = am();
+    s = tickExercise(tickExercise(s, 0, T0 + 40 * S), 1, T0 + 90 * S) as AmrapSession; // 40, 50
+    s = tickExercise(tickExercise(s, 0, T0 + 134 * S), 1, T0 + 180 * S) as AmrapSession; // 44, 46
+    expect(exerciseStats(s, 0)).toEqual({ last: 44, avg: 42 });
+    expect(exerciseStats(s, 1)).toEqual({ last: 46, avg: 48 });
+    expect(exerciseStats(am(), 0)).toEqual({ last: null, avg: null });
+  });
+
+  test('a timed exercise beeps twice at its time, once, and keeps counting until ticked', () => {
+    let s = tickExercise(am(), 0, T0 + 30 * S) as AmrapSession; // Plank (45 s) is current from 0:30
+    expect(tick(s, T0 + 74 * S)).toBe(s);
+    const reached = tick(s, T0 + 75 * S) as AmrapSession;
+    expect(beepsFor(s, reached)).toBe(2);
+    expect(tick(reached, T0 + 80 * S)).toBe(reached);
+    s = tickExercise(reached, 1, T0 + 81 * S) as AmrapSession;
+    expect(s.exTimes).toEqual([[30, 51]]);
+    expect(s.exBeeped).toBe(false);
+  });
+
+  test('the result lists each exercise across rounds, then the round times', () => {
+    let s = am();
+    s = tickExercise(tickExercise(s, 0, T0 + 40 * S), 1, T0 + 90 * S) as AmrapSession;
+    s = tickExercise(s, 0, T0 + 134 * S) as AmrapSession; // round 2 half done
+    expect(result(finish(s, T0 + 150 * S), T0 + 150 * S).setsLog).toEqual(['Squat: 0:40, 0:44', 'Plank: 0:50', 'Rounds: 1:30']);
+  });
 });

@@ -58,6 +58,14 @@ export interface AmrapSession extends Common {
   roundAt?: number;
   /** The one-minute warning sounded. */
   warned?: boolean;
+  /** Each finished round's time per exercise, in seconds (null: not ticked in that round). */
+  exTimes?: (number | null)[][];
+  /** This round's time per exercise so far. */
+  curTimes?: (number | null)[];
+  /** Active time when the current exercise began (the round's start or the last tick). */
+  exAt?: number;
+  /** The current timed exercise reached its time (its two beeps sounded). */
+  exBeeped?: boolean;
 }
 
 export type Session = SetsSession | AmrapSession;
@@ -86,6 +94,8 @@ export function startSession(routine: Routine, day: string, now: number, taskId?
       capMs: routine.timeCap * 60_000,
       rounds: 0,
       roundTimes: [],
+      exTimes: [],
+      curTimes: plan.map(() => null),
       ticks: plan.map(() => false),
       phase: 'ready',
       at: now,
@@ -97,7 +107,8 @@ const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padSt
 
 /** Start set (sets mode, also during a rest) or Start (AMRAP). */
 export function startSet(s: Session, now: number): Session {
-  if (s.mode === 'amrap') return s.phase === 'ready' ? { ...s, phase: 'running', at: active(s, now), roundAt: active(s, now) } : s;
+  if (s.mode === 'amrap')
+    return s.phase === 'ready' ? { ...s, phase: 'running', at: active(s, now), roundAt: active(s, now), exAt: active(s, now) } : s;
   return s.phase === 'ready' || s.phase === 'rest' ? { ...s, phase: 'set', at: active(s, now), beeped: false } : s;
 }
 
@@ -163,8 +174,34 @@ export function resumeSession(s: Session, now: number): Session {
 /** AMRAP: tick an exercise of this round; ticking the last one counts the round. */
 export function tickExercise(s: Session, i: number, now: number): Session {
   if (s.mode !== 'amrap' || s.phase === 'finished') return s;
-  const ticks = s.ticks.map((v, j) => (j === i ? !v : v));
-  return ticks.every(Boolean) ? roundDone(s, now) : { ...s, ticks };
+  const t = active(s, now);
+  const on = !s.ticks[i];
+  const ticks = s.ticks.map((v, j) => (j === i ? on : v));
+  // Ticking records the time since the exercise before (or the round's start); unticking forgets it.
+  const curTimes = (s.curTimes ?? s.plan.map(() => null)).map((v, j) =>
+    j !== i ? v : on && s.phase === 'running' ? Math.round((t - (s.exAt ?? s.roundAt ?? s.at)) / 1000) : null,
+  );
+  const next: AmrapSession = on ? { ...s, ticks, curTimes, exAt: t, exBeeped: false } : { ...s, ticks, curTimes };
+  return ticks.every(Boolean) ? roundDone(next, now) : next;
+}
+
+/** The exercise being done now: the first one not ticked this round. */
+export function currentExercise(s: Session): number {
+  return s.mode === 'amrap' ? s.ticks.findIndex((v) => !v) : s.ex;
+}
+
+/** Seconds on the current AMRAP exercise (since the last tick or the round's start). */
+export function exerciseElapsed(s: Session, now: number): number {
+  if (s.mode !== 'amrap' || s.phase !== 'running') return 0;
+  return Math.max(0, Math.floor((active(s, now) - (s.exAt ?? s.roundAt ?? s.at)) / 1000));
+}
+
+/** An AMRAP exercise's time in the last finished round and its average over the finished rounds. */
+export function exerciseStats(s: Session, i: number): { last: number | null; avg: number | null } {
+  if (s.mode !== 'amrap') return { last: null, avg: null };
+  const times = (s.exTimes ?? []).map((r) => r[i]).filter((v): v is number => typeof v === 'number');
+  if (!times.length) return { last: null, avg: null };
+  return { last: times[times.length - 1], avg: Math.round(times.reduce((a, b) => a + b, 0) / times.length) };
 }
 
 /** "Round N done": the round counts with its time, and the next one starts. */
@@ -175,7 +212,18 @@ export function addRound(s: Session, now: number): Session {
 function roundDone(s: AmrapSession, now: number): AmrapSession {
   const t = active(s, now);
   const took = s.phase === 'running' ? Math.round((t - (s.roundAt ?? s.at)) / 1000) : 0;
-  return { ...s, rounds: s.rounds + 1, roundTimes: [...(s.roundTimes ?? []), took], ticks: s.ticks.map(() => false), roundAt: t };
+  const cur = s.curTimes ?? s.plan.map(() => null);
+  return {
+    ...s,
+    rounds: s.rounds + 1,
+    roundTimes: [...(s.roundTimes ?? []), took],
+    exTimes: [...(s.exTimes ?? []), cur],
+    curTimes: s.plan.map(() => null),
+    ticks: s.ticks.map(() => false),
+    roundAt: t,
+    exAt: t,
+    exBeeped: false,
+  };
 }
 
 /** Seconds into this AMRAP round. */
@@ -222,6 +270,8 @@ export function tick(s: Session, now: number): Session {
     const left = amrapLeft(s, now);
     if (left === 0) return finish(s, now);
     if (left <= 60 && !s.warned) return { ...s, warned: true };
+    const target = s.plan[currentExercise(s)]?.target;
+    if (target && !s.exBeeped && exerciseElapsed(s, now) >= target) return { ...s, exBeeped: true };
   }
   return s;
 }
@@ -231,7 +281,17 @@ export function result(s: Session, now: number): { minutes: number; setsLog?: st
   const minutes = Math.max(1, Math.round(((s.ended ?? active(s, now)) - s.started) / 60_000));
   if (s.mode === 'amrap') {
     const times = s.roundTimes ?? [];
-    return { minutes, rounds: s.rounds, ...(times.length ? { setsLog: [`Rounds: ${times.map(clock).join(', ')}`] } : {}) };
+    // One line per exercise across the rounds (this round's ticked ones too), then the round times.
+    const lines = s.plan
+      .map((x, i) => {
+        const thisRound = s.curTimes?.[i];
+        const vals = [...(s.exTimes ?? []).map((r) => r[i]), ...(typeof thisRound === 'number' ? [thisRound] : [])];
+        if (!vals.some((v) => typeof v === 'number')) return '';
+        return `${x.name}: ${vals.map((v) => (typeof v === 'number' ? clock(v) : SKIPPED)).join(', ')}`;
+      })
+      .filter(Boolean);
+    if (times.length) lines.push(`Rounds: ${times.map(clock).join(', ')}`);
+    return { minutes, rounds: s.rounds, ...(lines.length ? { setsLog: lines } : {}) };
   }
   const setsLog = s.plan.map((x, i) => (s.log[i].length ? `${x.name}: ${s.log[i].join(', ')}` : '')).filter(Boolean);
   const done = s.log.flat().filter((v) => v !== SKIPPED && v !== 'skipped').length;
@@ -245,6 +305,7 @@ export function beepsFor(prev: Session, next: Session): number {
   if (next.mode === 'amrap' && prev.mode === 'amrap') {
     if (next.phase === 'finished' && prev.phase === 'running') return 3;
     if (next.warned && !prev.warned) return 1;
+    if (next.exBeeped && !prev.exBeeped) return 2;
     return 0;
   }
   if (next.mode === 'sets' && prev.mode === 'sets') {

@@ -17,6 +17,8 @@ import {
   addRound,
   amrapLeft,
   doneSet,
+  exerciseElapsed,
+  exerciseStats,
   finish as finishSession,
   hasProgress,
   jumpTo,
@@ -393,38 +395,80 @@ function AmrapView({
           ))}
       </GlassCard>
       {!fin && (
-        <GlassCard style={{ gap: 4 }}>
+        <GlassCard testID="round-list" style={{ gap: 4 }}>
           <View style={[styles.secHead, { gap: t.space.sm }]}>
             <Text style={[t.type.section, { color: t.ink }]}>{s.phase === 'running' ? `Round ${s.rounds + 1}` : 'One round'}</Text>
             <Text style={[t.type.small, { color: t.mute }]}>{`${extra} of ${s.plan.length}`}</Text>
           </View>
+          <View style={styles.amHead}>
+            <Text style={[styles.colHead, { color: t.mute, flex: 1, paddingLeft: 36 }]}>Exercise</Text>
+            <Text style={[styles.colHead, styles.colNow, { color: t.mute }]}>This round</Text>
+            <Text style={[styles.colHead, styles.colHist, { color: t.mute }]}>Last · Avg</Text>
+          </View>
           {s.plan.map((p, i) => {
             const on = s.ticks[i];
+            const isCur = !on && s.phase === 'running' && i === cur;
+            const took = s.curTimes?.[i];
+            const el = isCur ? exerciseElapsed(s, now) : 0;
+            const over = isCur && p.target !== null && el > p.target;
+            const { last, avg } = exerciseStats(s, i);
+            const nowText = on && typeof took === 'number' ? mmss(took) : isCur ? mmss(el) : p.target !== null ? mmss(p.target) : '–';
+            const nowColor = on ? (t.dark ? '#6be08a' : '#1f8f3a') : over ? ORANGE : isCur ? RED : t.mute;
             return (
-              <Pressable
-                key={i}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: on, disabled: s.phase !== 'running' }}
-                accessibilityLabel={`${p.name}${p.reps ? `, ${p.reps}` : ''}`}
-                disabled={s.phase !== 'running'}
-                onPress={() => api.act((q, n) => tickExercise(q, i, n))}
-                style={[
-                  styles.exRow,
-                  styles.amRow,
-                  !on && s.phase === 'running' && i === cur && { backgroundColor: 'rgba(255,59,48,0.10)' },
-                  s.phase !== 'running' && { opacity: 0.75 },
-                ]}
-              >
-                <View style={[styles.circle, on && { backgroundColor: GREEN }]}>{on && <Text style={styles.circleMark}>✓</Text>}</View>
-                <View style={styles.exName}>
-                  <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }, on && styles.strike]}>{p.name}</Text>
-                  <Text style={[t.type.small, { color: t.mute }]}>{`${p.reps || '—'}${p.note ? ` · ${p.note}` : ''}`}</Text>
-                </View>
-              </Pressable>
+              <View key={i} style={[styles.amItem, isCur && { backgroundColor: 'rgba(255,59,48,0.10)' }]}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on, disabled: s.phase !== 'running' }}
+                  accessibilityLabel={`${p.name}${p.reps ? `, ${p.reps}` : ''}`}
+                  disabled={s.phase !== 'running'}
+                  onPress={() => api.act((q, n) => tickExercise(q, i, n))}
+                  style={[styles.amRow, s.phase !== 'running' && { opacity: 0.75 }]}
+                >
+                  <View style={[styles.circle, on && { backgroundColor: GREEN }]}>{on && <Text style={styles.circleMark}>✓</Text>}</View>
+                  <View style={[styles.exName, { flex: 1 }]}>
+                    <Text style={[t.type.body, { color: on ? t.mute : t.ink, fontWeight: '600' }, on && styles.strike]}>{p.name}</Text>
+                    <Text style={[t.type.small, { color: t.mute }]}>{`${p.reps || '—'}${p.note ? ` · ${p.note}` : ''}`}</Text>
+                  </View>
+                  <View accessible accessibilityLabel={`${p.name} this round ${nowText}`} style={styles.colNow}>
+                    <Text style={[styles.exTime, { color: nowColor }, !on && !isCur && styles.exWait]}>{nowText}</Text>
+                    {over && p.target !== null && (
+                      <Text style={[styles.overText, { color: ORANGE }]}>{`+${mmss(el - p.target)} over`}</Text>
+                    )}
+                  </View>
+                  <View
+                    accessible
+                    accessibilityLabel={
+                      last === null ? `${p.name} no earlier round` : `${p.name} last ${mmss(last)}, average ${mmss(avg ?? last)}`
+                    }
+                    style={styles.colHist}
+                  >
+                    {last === null ? (
+                      <Text style={[t.type.small, { color: t.mute }]}>–</Text>
+                    ) : (
+                      <>
+                        <Text style={[styles.hist, { color: t.mute }]}>
+                          last <Text style={{ color: t.ink, fontWeight: '700' }}>{mmss(last)}</Text>
+                        </Text>
+                        <Text style={[styles.hist, { color: t.mute }]}>
+                          avg <Text style={{ color: t.ink, fontWeight: '700' }}>{mmss(avg ?? last)}</Text>
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                </Pressable>
+                {isCur && !paused && (
+                  <Button
+                    label={`${p.name} finished`}
+                    onPress={() => api.act((q, n) => tickExercise(q, i, n))}
+                    style={[styles.exDone, { backgroundColor: RED }]}
+                  />
+                )}
+              </View>
             );
           })}
           <Text style={[t.type.small, { color: t.mute, marginTop: 8 }]}>
-            Tick the exercises as you go; the round counts when the last one is ticked, or with the button.
+            Tick each exercise when you finish it; its time is the time since the one before. A timed exercise beeps twice at its time and
+            keeps counting until you tick it.
           </Text>
         </GlassCard>
       )}
@@ -556,7 +600,17 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 14,
   },
-  amRow: { justifyContent: 'flex-start', flexWrap: 'nowrap' },
+  amItem: { borderRadius: 14, padding: 10, gap: 8 },
+  amRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  amHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 10 },
+  colHead: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  colNow: { width: 66, alignItems: 'flex-end', textAlign: 'right' },
+  colHist: { width: 74, alignItems: 'flex-end', textAlign: 'right' },
+  exTime: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  exWait: { fontSize: 15, fontWeight: '600' },
+  overText: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  hist: { fontSize: 12, fontVariant: ['tabular-nums'] },
+  exDone: { minHeight: 44, marginLeft: 36 },
   exName: { flexShrink: 1, minWidth: 0 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   pill: { minWidth: 34, height: 26, paddingHorizontal: 7, borderRadius: 99, alignItems: 'center', justifyContent: 'center' },

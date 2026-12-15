@@ -139,3 +139,28 @@ test('the pill hides on the workout screen itself', async () => {
   await mount(<SessionPill onOpen={() => undefined} hidden />);
   expect(screen.queryByRole('button', { name: 'Open workout Legs' })).toBeNull();
 });
+
+test("AMRAP: each exercise shows this round's time, a big finished button, then last and average", async () => {
+  await mount(<SessionScreen onClose={() => undefined} />);
+  const two = {
+    ...routine,
+    format: 'amrap' as const,
+    timeCap: 10,
+    exercises: [...routine.exercises, { key: 'b', name: 'Plank', sets: 1, reps: '45 s', rest: 0, note: '', media: '', pos: 1 }],
+  };
+  await act(async () => {
+    api!.stop();
+    await api!.start(two, '2026-12-14');
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Start 10:00' }));
+  clock = T0 + 41_000;
+  await fireEvent.press(screen.getByRole('button', { name: 'Squat finished' }));
+  const rows = () => within(screen.getByTestId('round-list'));
+  expect(rows().getByLabelText('Squat this round 0:41')).toBeTruthy();
+  clock = T0 + 92_000; // Plank 51 s: 6 s over its 45 s
+  await act(async () => undefined);
+  await fireEvent.press(screen.getByRole('button', { name: 'Plank finished' }));
+  expect(screen.getByText('1 round done')).toBeTruthy();
+  expect(rows().getByLabelText('Squat last 0:41, average 0:41')).toBeTruthy();
+  expect(rows().getByLabelText('Plank last 0:51, average 0:51')).toBeTruthy();
+});
