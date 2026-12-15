@@ -15,7 +15,7 @@ export function TitleRow({ children }: { children: ReactNode }) {
   if (!slot) return <>{children}</>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 }}>
-      {slot.pill}
+      <View>{slot.pill}</View>
       <View style={{ flexShrink: 1 }}>{children}</View>
     </View>
   );

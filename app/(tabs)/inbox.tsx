@@ -189,14 +189,14 @@ export default function InboxScreen() {
     <TabScreen
       back
       header={
-        <View style={{ gap: 2 }}>
-          <TitleRow>
+        <TitleRow>
+          <View style={{ gap: 2 }}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               Inbox
             </Text>
-          </TitleRow>
-          <Text style={[styles.sub, { color: t.onWall2 }]}>{visible.length ? `${visible.length} to go through` : 'Inbox zero'}</Text>
-        </View>
+            <Text style={[styles.sub, { color: t.onWall2 }]}>{visible.length ? `${visible.length} to go through` : 'Inbox zero'}</Text>
+          </View>
+        </TitleRow>
       }
     >
       <ScrollView

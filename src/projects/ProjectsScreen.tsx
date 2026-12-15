@@ -65,17 +65,17 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <View style={{ flexShrink: 1, gap: 2 }}>
-          <TitleRow>
+        <TitleRow>
+          <View style={{ flexShrink: 1, gap: 2 }}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               Projects
             </Text>
-          </TitleRow>
-          <Text style={[styles.sub, { color: t.onWall2 }]}>
-            {`${active} active · ${plural(openTasks.length, 'open task')} · `}
-            <Text style={overdue > 0 ? { color: t.danger } : undefined}>{`${overdue} overdue`}</Text>
-          </Text>
-        </View>
+            <Text style={[styles.sub, { color: t.onWall2 }]}>
+              {`${active} active · ${plural(openTasks.length, 'open task')} · `}
+              <Text style={overdue > 0 ? { color: t.danger } : undefined}>{`${overdue} overdue`}</Text>
+            </Text>
+          </View>
+        </TitleRow>
         {!adding && <LinkButton label="New project" onPress={() => setAdding(true)} />}
       </View>
 

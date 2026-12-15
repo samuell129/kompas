@@ -85,14 +85,14 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={styles.head}>
-        <View style={{ flexShrink: 1 }}>
-          <TitleRow>
+        <TitleRow>
+          <View style={{ flexShrink: 1 }}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               {title}
             </Text>
-          </TitleRow>
-          {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
-        </View>
+            {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
+          </View>
+        </TitleRow>
         <View testID="review-nav" style={[styles.row, styles.nav]}>
           <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
           <Button

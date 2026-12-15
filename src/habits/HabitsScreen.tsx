@@ -394,14 +394,14 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
   return (
     <ScrollView contentContainerStyle={[styles.content, gap]}>
       <View style={styles.head}>
-        <View style={{ flexShrink: 1 }}>
-          <TitleRow>
+        <TitleRow>
+          <View style={{ flexShrink: 1 }}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               Habits
             </Text>
-          </TitleRow>
-          <Text style={{ color: t.onWall2, fontSize: 15 }}>{longDay(todayKey)}</Text>
-        </View>
+            <Text style={{ color: t.onWall2, fontSize: 15 }}>{longDay(todayKey)}</Text>
+          </View>
+        </TitleRow>
         {onGo && (
           <View style={[styles.row, { gap: 8 }]}>
             <Button label="Home" variant="secondary" onPress={() => onGo('/')} />

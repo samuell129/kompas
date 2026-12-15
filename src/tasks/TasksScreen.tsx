@@ -163,16 +163,16 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <View style={{ flexShrink: 1 }}>
-          <TitleRow>
+        <TitleRow>
+          <View style={{ flexShrink: 1 }}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               Tasks
             </Text>
-          </TitleRow>
-          <Text style={[styles.sub, { color: t.onWall2 }]}>
-            {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
-          </Text>
-        </View>
+            <Text style={[styles.sub, { color: t.onWall2 }]}>
+              {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
+            </Text>
+          </View>
+        </TitleRow>
         <View style={[styles.chips, { alignItems: 'center', gap: t.space.sm }]}>
           <Segmented
             size="small"

@@ -79,14 +79,14 @@ export function TodayScreen({
   return (
     <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
-        <View style={styles.titles}>
-          <TitleRow>
+        <TitleRow>
+          <View style={styles.titles}>
             <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
               Daily note
             </Text>
-          </TitleRow>
-          <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
-        </View>
+            <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
+          </View>
+        </TitleRow>
         <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
