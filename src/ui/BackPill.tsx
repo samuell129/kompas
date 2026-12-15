@@ -43,6 +43,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     maxWidth: 240,
   },
-  chevron: { fontSize: 24, lineHeight: 26, fontWeight: '400', marginTop: -2 },
-  label: { fontSize: 16, fontWeight: '600' },
+  // Both lines 20 px tall, centred by the row; then each nudged so its ink (not its line box) sits in the
+  // middle: the label's letters ride 1 px low, the small ‹ 3.5 px low (measured in the browser).
+  chevron: { fontSize: 22, lineHeight: 20, fontWeight: '400', transform: [{ translateY: -3.5 }] },
+  label: { fontSize: 16, lineHeight: 20, fontWeight: '600', transform: [{ translateY: -1 }] },
 });
