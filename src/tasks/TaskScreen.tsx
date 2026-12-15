@@ -24,6 +24,9 @@ import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { MakeEvent } from './MakeEvent';
+import { FilesSection, forgetFiles } from '../files/FilesSection';
+import { useFilesClient } from '../files/useFilesClient';
+import type { RecordFields } from '../records/records';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
 
 const STATUSES = [
@@ -96,10 +99,10 @@ export function TaskScreen({ id, ...nav }: { id: string } & Nav) {
   if (!entry || entry.folder !== 'tasks') {
     return <MissingRecord what="task" onBack={nav.onBack} />;
   }
-  return <TaskForm key={id} task={toTask(entry)} {...nav} />;
+  return <TaskForm key={id} task={toTask(entry)} fields={entry.fields} {...nav} />;
 }
 
-function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { task: Task } & Nav) {
+function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { task: Task; fields: RecordFields } & Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const today = dayKey(now);
@@ -111,6 +114,12 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { tas
   const byId = useMemo(() => new Map(all.map((x) => [x.id, x])), [all]);
   const linked = useRecordById(task.linked);
   const helper = useEventsActions().client !== null;
+  const files = useFilesClient();
+  const fieldsRef = useRef(fields);
+  useEffect(() => {
+    fieldsRef.current = fields;
+  });
+  const removeTask = () => records.remove(task.id).then(() => forgetFiles(files, 'tasks', task.id, fieldsRef.current));
 
   const [title, setTitle, titleGuard] = useTyped(task.title);
   const [description, setDescription, descriptionGuard] = useTyped(task.body);
@@ -125,8 +134,9 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { tas
   }, [deleting]);
   useEffect(
     () => () => {
-      if (deletingRef.current) void records.remove(task.id).catch(() => undefined);
+      if (deletingRef.current) void removeTask().catch(() => undefined);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the screen closes
     [records, task.id],
   );
 
@@ -400,6 +410,8 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { tas
           </Section>
         )}
 
+        <FilesSection owner="tasks" id={task.id} fields={fields} client={files} onChange={(fn) => records.update(task.id, fn)} />
+
         {task.source && <Text style={[t.type.small, { color: t.mute }]}>{`From ${task.source}`}</Text>}
         <Button label="Delete task" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
       </ScrollView>
@@ -410,8 +422,7 @@ function TaskForm({ task, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { tas
           onDone={() => {
             setDeleting(false);
             deletingRef.current = false;
-            void records
-              .remove(task.id)
+            void removeTask()
               .catch((e) => console.warn('Deleting failed', e))
               .finally(onBack);
           }}

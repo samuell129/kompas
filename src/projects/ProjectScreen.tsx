@@ -11,6 +11,9 @@ import { dayKey, isRealDate } from '../days/dates';
 import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
+import { FilesSection, forgetFiles } from '../files/FilesSection';
+import { useFilesClient } from '../files/useFilesClient';
+import type { RecordFields } from '../records/records';
 import { AREAS } from '../settings/sharedSettings';
 import { useNewTask } from '../tasks/NewTask';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
@@ -88,10 +91,10 @@ export function ProjectScreen({ id, ...nav }: { id: string } & Nav) {
   if (!entry || entry.folder !== 'projects') {
     return <MissingRecord what="project" onBack={nav.onBack} />;
   }
-  return <ProjectForm key={id} project={toProject(entry)} {...nav} />;
+  return <ProjectForm key={id} project={toProject(entry)} fields={entry.fields} {...nav} />;
 }
 
-function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project: Project } & Nav) {
+function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: { project: Project; fields: RecordFields } & Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const writer = useRecordWriter(p.id);
@@ -116,6 +119,12 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
   const allNotes = useRecordList('notes');
   const linkedNotes = allNotes.filter((e) => e.fields.project === p.id);
   const [deleting, setDeleting] = useState(false);
+  const files = useFilesClient();
+  const fieldsRef = useRef(fields);
+  useEffect(() => {
+    fieldsRef.current = fields;
+  });
+  const removeProject = () => records.remove(p.id).then(() => forgetFiles(files, 'projects', p.id, fieldsRef.current));
 
   // Leaving the screen while the Undo toast is up deletes the project then, as for a task.
   const deletingRef = useRef(false);
@@ -124,8 +133,9 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
   }, [deleting]);
   useEffect(
     () => () => {
-      if (deletingRef.current) void records.remove(p.id).catch(() => undefined);
+      if (deletingRef.current) void removeProject().catch(() => undefined);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the screen closes
     [records, p.id],
   );
 
@@ -254,6 +264,7 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
             style={{ minHeight: 120, textAlignVertical: 'top' }}
           />
         </Section>
+        <FilesSection owner="projects" id={p.id} fields={fields} client={files} onChange={(fn) => records.update(p.id, fn)} />
         <Button label="Delete project" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
       </ScrollView>
       {deleting && (
@@ -263,8 +274,7 @@ function ProjectForm({ project: p, onBack, onOpenTask, onOpenRecord }: { project
           onDone={() => {
             setDeleting(false);
             deletingRef.current = false;
-            void records
-              .remove(p.id)
+            void removeProject()
               .catch((e) => console.warn('Deleting failed', e))
               .finally(onBack);
           }}
