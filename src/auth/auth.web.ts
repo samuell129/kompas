@@ -99,9 +99,26 @@ async function renewIfEnded(a: AccountInfo): Promise<void> {
   await msal.acquireTokenRedirect({ scopes: SCOPES, account: a });
 }
 
-// Call once at app start, before the router can rewrite the URL hash holding the sign-in response.
-export function initAuth(): void {
+const renewNow = () => {
   init()
     .then((a) => (a ? renewIfEnded(a) : undefined))
     .catch(() => undefined);
+};
+
+// Call once at app start, before the router can rewrite the URL hash holding the sign-in response.
+// The PC window and the iPhone Home Screen app mostly come back from the background rather than
+// starting again, so the check also runs when the app returns to the screen or its window is
+// clicked into. Returns a function that stops listening.
+export function initAuth(): () => void {
+  renewNow();
+  if (typeof document === 'undefined' || typeof window === 'undefined') return () => undefined;
+  const onVis = () => {
+    if (document.visibilityState === 'visible') renewNow();
+  };
+  document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('focus', renewNow);
+  return () => {
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('focus', renewNow);
+  };
 }
