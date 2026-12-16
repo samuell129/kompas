@@ -25,7 +25,7 @@ const SECTION: Record<string, SidebarTab> = {
   goal: 'ongoing',
   personal: 'areas',
   work: 'areas',
-  god: 'areas',
+  god: 'collections',
   journal: 'areas',
   health: 'collections',
   routines: 'collections',
@@ -45,7 +45,7 @@ export function sidebarTabFor(screen: string, from: string | undefined): Sidebar
 }
 
 /** Screens that draw their own big title (headerTitle ''): on the PC they show no header strip at all. */
-const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'day/[date]', 'review/[period]']);
+const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'day/[date]', 'review/[period]']);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 export const tabHref = (name: SidebarTab) => (name === 'index' ? '/' : `/${name}`);
@@ -97,7 +97,7 @@ export function stackHolding(state: NavState | undefined, key: string): NavState
 }
 
 /** Section pages that draw no big title of their own (their title lived in the header strip). */
-const UNTITLED = new Set(['goals', 'journal', 'routines', 'workout', 'god', 'conflicts']);
+const UNTITLED = new Set(['goals', 'journal', 'routines', 'workout', 'conflicts']);
 
 /** The big title the frame draws beside the back pill, or null when the page has its own or names itself. */
 export const frameTitle = (screen: string): string | null => (UNTITLED.has(screen) ? (SCREEN_TITLES[screen] ?? null) : null);

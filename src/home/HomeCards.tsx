@@ -14,6 +14,7 @@ import { toGoal } from '../goals/goal';
 import { isConflictCopy } from '../records/useRecords';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { TitleRow } from '../ui/TitleRow';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
 import { GlassCard, Surface } from '../ui/glass';
@@ -35,8 +36,30 @@ function Chevron() {
   );
 }
 
-function Tile({ picture, size = 44 }: { picture: string; size?: number }) {
-  return <Image source={homePicture(picture)} style={{ width: size, height: size, borderRadius: size * 0.24 }} contentFit="cover" />;
+function Tile({ picture, size = 44, testID }: { picture: string; size?: number; testID?: string }) {
+  return (
+    <Image
+      testID={testID}
+      source={homePicture(picture)}
+      style={{ width: size, height: size, borderRadius: size * 0.24 }}
+      contentFit="cover"
+    />
+  );
+}
+
+/** The God page's head (owner, 2026-12-16): the yellow crown beside the title, as the other hubs. */
+export function GodHeader() {
+  const t = useTheme();
+  return (
+    <TitleRow>
+      <View style={[styles.godHead, { gap: t.space.md }]}>
+        <Image testID="god-crown" source={homePicture('GOD.webp')} style={{ width: 60, height: 60, borderRadius: 15 }} contentFit="cover" />
+        <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+          God
+        </Text>
+      </View>
+    </TitleRow>
+  );
 }
 
 /** A row with a picture tile, a title and a line under it, and a chevron. */
@@ -126,7 +149,7 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
   const verse = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields.verse);
   const text = typeof verse === 'string' ? verse.trim() : '';
   return (
-    <Card title="God" foldKey="home.god">
+    <Card title="Sections" foldKey="home.god">
       <View style={[styles.godGrid, { gap: t.space.sm }]}>
         {GOD_TILES.map((g) => (
           <Pressable
@@ -137,7 +160,7 @@ export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: bo
             style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}
           >
             <Surface style={[styles.godTile, { gap: t.space.sm }]}>
-              <Tile picture={g.picture} size={36} />
+              <Tile testID="god-section-icon" picture={g.picture} size={56} />
               <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{g.name}</Text>
             </Surface>
           </Pressable>
@@ -235,7 +258,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   godGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, minHeight: 56 },
+  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, minHeight: 76 },
+  godHead: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   divider: { height: StyleSheet.hairlineWidth },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   collection: { alignItems: 'center', gap: 6, paddingHorizontal: 2 },

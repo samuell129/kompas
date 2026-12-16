@@ -55,3 +55,9 @@ test('pages that draw no title get one beside the pill; detail pages and titled 
   expect(frameTitle('task/[id]')).toBeNull();
   expect(frameTitle('later')).toBeNull();
 });
+
+test('God draws its own title beside its crown, so the frame adds none', () => {
+  expect(frameTitle('god')).toBeNull();
+  expect(hasOwnTitle('god')).toBe(true);
+  expect(sidebarTabFor('god', 'index')).toBe('collections'); // God is a collection, not an area
+});

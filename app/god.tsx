@@ -4,7 +4,7 @@ import { Stack, useRouter, type Href } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GodCard } from '@/src/home/HomeCards';
+import { GodCard, GodHeader } from '@/src/home/HomeCards';
 import { dayKey } from '@/src/days/dates';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
@@ -23,7 +23,10 @@ export default function GodRoute() {
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
       <Stack.Screen options={{ title: 'God' }} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 16, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' }}
+      >
+        <GodHeader />
         <GodCard todayKey={todayKey} wide={width >= SIDEBAR_MIN_WIDTH} onOpen={(href: Href) => router.push(href)} />
       </ScrollView>
     </SafeAreaView>
