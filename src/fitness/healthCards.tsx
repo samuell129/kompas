@@ -2,7 +2,9 @@
 // Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
 import type { Href } from 'expo-router';
 import { Image } from 'expo-image';
-import { homePicture } from '../settings/sharedSettings';
+import { areaOfCalendar, calendarAreaColor, homePicture } from '../settings/sharedSettings';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { EventRow, MAX_EVENTS } from '../areas/hubParts';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
@@ -262,29 +264,45 @@ export function TrainingEventsCard({
   onOpen: (href: Href) => void;
 }) {
   const t = useTheme();
+  const settings = useSharedSettings();
   const rows = events.map((e) => ({ e, d: eventDays(e).find((d) => d >= today) ?? today }));
+  const n = rows.length;
+  // The same look as Personal's Next 7 days (owner, 2026-12-16).
   return (
-    <Card title="Next 30 days" foldKey="health.events" style={{ flex: 1 }}>
+    <Card
+      title="Next 30 days"
+      foldKey="health.events"
+      style={{ flex: 1 }}
+      right={
+        n ? (
+          <Text accessibilityLabel={`${n} training ${n === 1 ? 'event' : 'events'}`} style={[t.type.small, { color: t.mute }]}>
+            {String(n)}
+          </Text>
+        ) : undefined
+      }
+    >
       <View testID="health-events" style={{ gap: 6 }}>
         {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
-        {!note && rows.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No training in the calendar</Text>}
-        {rows.slice(0, 8).map(({ e, d }) => (
-          <Pressable
+        {!note && n === 0 && <Text style={[t.type.small, { color: t.mute }]}>No training in the calendar</Text>}
+        {rows.slice(0, MAX_EVENTS).map(({ e, d }) => (
+          <EventRow
             key={`${e.calendarId}/${e.id}`}
-            accessibilityRole="link"
-            accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
-            onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
-            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, pressed && { opacity: 0.6 }]}
-          >
-            <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-              {e.title}
-            </Text>
-            <Text style={[t.type.small, styles.nums, { color: t.mute }]}>
-              {d === today ? 'today' : short(d)}
-              {e.allDay ? '' : ` · ${e.start.slice(11, 16)}`}
-            </Text>
-          </Pressable>
+            e={e}
+            d={d}
+            color={calendarAreaColor(areaOfCalendar(settings, e.calendarId)) ?? e.color ?? t.fill}
+            day={d === today ? 'today' : short(d)}
+            onOpen={onOpen}
+          />
         ))}
+        {n > MAX_EVENTS && (
+          <Text
+            accessibilityRole="link"
+            onPress={() => onOpen('/calendar' as Href)}
+            style={[t.type.body, { color: t.link, fontWeight: '600', marginTop: 4 }]}
+          >
+            {`+${n - MAX_EVENTS} more in the calendar`}
+          </Text>
+        )}
       </View>
     </Card>
   );

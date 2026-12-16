@@ -1,5 +1,6 @@
 // The Health & Fitness hub (spec 8.11; plan Task 8).
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { Href } from 'expo-router';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
 import type { GoogleEvent } from '../../src/calendar/event';
@@ -31,14 +32,14 @@ const EVENTS: GoogleEvent[] = [
     end: { dateTime: '2026-12-15T10:00:00+01:00' },
   },
 ];
-const client = (): HelperClient =>
+const client = (events = EVENTS): HelperClient =>
   ({
     calendars: jest.fn(async () => [{ id: 'P', name: 'Home', color: '#111111', primary: true }]),
-    events: jest.fn(async () => EVENTS),
+    events: jest.fn(async () => events),
     ical: jest.fn(async () => ''),
   }) as unknown as HelperClient;
 
-async function open() {
+async function open(events = EVENTS, onOpen: (href: Href) => void = () => undefined) {
   return withRecords(
     async (_r, store) => {
       await createSettingsService(store).update({ calendars: [{ id: 'P', show: true, area: 'personal' }] });
@@ -46,8 +47,8 @@ async function open() {
       for (const d of ['2026-12-01', '2026-12-11', '2026-12-12', '2026-12-13']) await days.update(d, () => ({ 'habit-workout': true }));
       await days.update('2026-12-10', () => ({ weight: 84 }));
     },
-    <EventsProvider client={client()}>
-      <HealthScreen onOpen={() => undefined} />
+    <EventsProvider client={client(events)}>
+      <HealthScreen onOpen={onOpen} />
     </EventsProvider>,
   );
 }
@@ -78,4 +79,31 @@ test('Next 30 days lists training events only', async () => {
   await open();
   expect(await screen.findByText('Gym with Petr')).toBeTruthy();
   expect(screen.queryByText('Porada')).toBeNull();
+});
+
+// Same look as Personal's Next 7 days (owner, 2026-12-16): tinted rows with a colour bar, the day and
+// time on the right, a count in the header, and "+N more in the calendar" past five.
+test('Next 30 days: one row per event with its day and time on the right, and a count', async () => {
+  await open();
+  const card = within(await screen.findByTestId('health-events'));
+  await waitFor(() => expect(card.getByText('Gym with Petr')).toBeTruthy());
+  expect(card.getByText('Wed 16 Dec · 18:00')).toBeTruthy();
+  expect(screen.getByLabelText('1 training event')).toBeTruthy();
+});
+
+test('Next 30 days shows five and links the rest to the calendar', async () => {
+  const gyms: GoogleEvent[] = Array.from({ length: 7 }, (_, i) => ({
+    id: `g${i}`,
+    calendarId: 'P',
+    summary: `Gym ${i + 1}`,
+    start: { dateTime: `2026-12-${String(15 + i)}T18:00:00+01:00` },
+    end: { dateTime: `2026-12-${String(15 + i)}T19:00:00+01:00` },
+  }));
+  const onOpen = jest.fn();
+  await open(gyms, onOpen);
+  const card = within(await screen.findByTestId('health-events'));
+  await waitFor(() => expect(card.getByText('Gym 5')).toBeTruthy());
+  expect(card.queryByText('Gym 6')).toBeNull();
+  await fireEvent.press(card.getByText('+2 more in the calendar'));
+  expect(onOpen).toHaveBeenCalledWith('/calendar');
 });

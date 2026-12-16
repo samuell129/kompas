@@ -281,30 +281,16 @@ export function AreaEvents({
       <View testID={`${area}-events`} style={{ gap: 6 }}>
         {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
         {!note && rows.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No events</Text>}
-        {rows.slice(0, MAX_EVENTS).map(({ e, d }) => {
-          // The event's area colour, as on the Calendar page (owner, 2026-12-14).
-          const color = calendarAreaColor(areaOf(e)) ?? e.color ?? t.fill;
-          const day = d === today ? 'today' : parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' });
-          return (
-            <Pressable
-              key={`${e.calendarId}/${e.id}`}
-              accessibilityRole="link"
-              accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
-              onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
-              style={({ pressed }) => [
-                styles.event,
-                { backgroundColor: tint(color, t.glass2), borderRadius: t.radii.inner },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <View style={[styles.bar, { backgroundColor: color }]} />
-              <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-                {e.title}
-              </Text>
-              <Text style={[t.type.small, { color: t.mute }]}>{e.allDay ? day : `${day} · ${e.start.slice(11, 16)}`}</Text>
-            </Pressable>
-          );
-        })}
+        {rows.slice(0, MAX_EVENTS).map(({ e, d }) => (
+          <EventRow
+            key={`${e.calendarId}/${e.id}`}
+            e={e}
+            d={d}
+            color={calendarAreaColor(areaOf(e)) ?? e.color ?? t.fill}
+            day={d === today ? 'today' : parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' })}
+            onOpen={onOpen}
+          />
+        ))}
         {rows.length > MAX_EVENTS && (
           <Text
             accessibilityRole="link"
@@ -319,7 +305,44 @@ export function AreaEvents({
   );
 }
 
-const MAX_EVENTS = 5;
+/** One upcoming event as in the calendar plugin: a faint row in the event's colour with a bar on the
+ * left, the title, and the day (and time) on the right. Shared by the hubs and Health & Fitness. */
+export function EventRow({
+  e,
+  d,
+  color,
+  day,
+  onOpen,
+}: {
+  e: CalEvent;
+  d: string;
+  /** The event's area colour, as on the Calendar page (owner, 2026-12-14). */
+  color: string;
+  day: string;
+  onOpen: (href: Href) => void;
+}) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
+      onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
+      style={({ pressed }) => [
+        styles.event,
+        { backgroundColor: tint(color, t.glass2), borderRadius: t.radii.inner },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      <View style={[styles.bar, { backgroundColor: color }]} />
+      <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
+        {e.title}
+      </Text>
+      <Text style={[t.type.small, { color: t.mute }]}>{e.allDay ? day : `${day} · ${e.start.slice(11, 16)}`}</Text>
+    </Pressable>
+  );
+}
+
+export const MAX_EVENTS = 5;
 /** "18 Dec", with the year when it isn't this one. */
 const shortDay = (d: string) =>
   parseKey(d).toLocaleDateString('en-GB', {
