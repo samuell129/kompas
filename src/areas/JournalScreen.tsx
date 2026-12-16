@@ -21,6 +21,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { dayStreak, journalAnswered } from './areaStats';
 import { QuickTiles, Stat } from './hubTiles';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 /** Written days listed until Show all (owner's mockup 2026-12-14). */
 const DAYS_SHOWN = 10;
@@ -170,7 +171,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 40 },
   track: { flex: 1, height: 10, overflow: 'hidden', minWidth: 60 },

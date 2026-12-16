@@ -3,6 +3,7 @@ import { useRouter, type Href } from 'expo-router';
 import { ScrollView, StyleSheet } from 'react-native';
 import { AreasSection } from '@/src/home/HomeCards';
 import { TabScreen } from '@/src/ui/TabScreen';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export default function AreasScreen() {
   const router = useRouter();
@@ -16,5 +17,5 @@ export default function AreasScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 700, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
 });

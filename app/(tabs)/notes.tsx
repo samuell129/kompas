@@ -13,6 +13,7 @@ import { useRefresh } from '@/src/ui/useRefresh';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
 import { ListRow, PressScale, TextField } from '@/src/ui/controls';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -123,7 +124,7 @@ export default function NotesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingBottom: 16 },
+  screen: { flex: 1, flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingBottom: 16, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   list: { gap: 12 },
   listNarrow: { flex: 1 },
   // Fixed column: no flex here, or react-native-web sets flex-basis 0 and the column collapses.

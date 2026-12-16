@@ -24,6 +24,7 @@ import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
 import { TitleRow } from '../ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -301,7 +302,7 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
     paddingBottom: 120,
-    maxWidth: 1400,
+    maxWidth: PAGE_MAX,
     width: '100%',
     alignSelf: 'center',
   },

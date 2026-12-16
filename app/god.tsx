@@ -9,6 +9,7 @@ import { dayKey } from '@/src/days/dates';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export default function GodRoute() {
   const router = useRouter();
@@ -22,7 +23,7 @@ export default function GodRoute() {
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
       <Stack.Screen options={{ title: 'God' }} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: 900, alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' }}>
         <GodCard todayKey={todayKey} wide={width >= SIDEBAR_MIN_WIDTH} onOpen={(href: Href) => router.push(href)} />
       </ScrollView>
     </SafeAreaView>

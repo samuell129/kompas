@@ -20,6 +20,7 @@ import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
 import { TitleRow } from '../ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -439,7 +440,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   narrowCol: { flex: 1, minWidth: 0 },

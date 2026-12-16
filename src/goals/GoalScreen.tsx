@@ -28,6 +28,7 @@ import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { goalProgress, KR_KEYS, toGoal, withGoalStatus, type Goal } from './goal';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -309,7 +310,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   fill: { flex: 1 },
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   name: { fontSize: 22, fontWeight: '700' },

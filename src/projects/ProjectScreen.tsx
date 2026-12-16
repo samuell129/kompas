@@ -47,6 +47,7 @@ import {
 } from './project';
 import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -534,7 +535,7 @@ function PriceText({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   link: { minHeight: 36, justifyContent: 'center' },
-  content: { padding: 16, paddingBottom: 140, maxWidth: 900, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 140, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center' },
   name: { fontSize: 20, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

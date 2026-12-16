@@ -24,6 +24,7 @@ import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
 import { TitleRow } from '@/src/ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 interface Pending {
   key: number;
@@ -291,7 +292,7 @@ export default function InboxScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingBottom: 140, gap: 14 },
+  content: { paddingHorizontal: 16, paddingBottom: 140, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
   capture: { gap: 12 },
   captureField: { minHeight: 88, maxHeight: 220, textAlignVertical: 'top' },

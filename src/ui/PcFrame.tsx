@@ -13,6 +13,8 @@ import { useSidebarHidden } from './useGlobalShortcuts';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
+import { PageMenu } from './PageMenu';
+import { PAGE_MAX } from './pageWidth';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
 
@@ -54,7 +56,18 @@ export function PcFrame({
   const page = (
     <SafeAreaView edges={wide ? [] : ['top', 'left']} style={{ flex: 1, minWidth: 0, paddingTop: extra.top }}>
       {(pill || title) && !claimed && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: wide ? 16 : 8, paddingHorizontal: wide ? 24 : 14 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingTop: wide ? 16 : 8,
+            paddingHorizontal: wide ? 16 : 14,
+            maxWidth: PAGE_MAX,
+            width: '100%',
+            alignSelf: 'center',
+          }}
+        >
           {pill}
           {title && (
             <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
@@ -66,6 +79,7 @@ export function PcFrame({
       <PillSlot.Provider value={pill ? { pill, claim } : null}>
         <View style={{ flex: 1 }}>{children}</View>
       </PillSlot.Provider>
+      {wide && <PageMenu />}
     </SafeAreaView>
   );
   if (!wide) return <WallpaperScene>{page}</WallpaperScene>;

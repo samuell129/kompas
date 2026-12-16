@@ -26,6 +26,7 @@ import { LongBody } from './LongBody';
 import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
 import { TitleRow } from '../ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
 
@@ -239,7 +240,7 @@ function FocusList({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   row: { flexDirection: 'row', alignItems: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' },

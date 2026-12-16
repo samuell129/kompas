@@ -37,6 +37,7 @@ import {
   type SetsSession,
 } from './session';
 import { useSession, type SessionApi } from './SessionProvider';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 // The timer's own signal colours (Apple's system red, green and orange), as in the standalone timer.
 const RED = '#FF3B30';
@@ -551,7 +552,7 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
 
   const lines = s.phase === 'finished' ? (result(s, api.now).setsLog ?? []) : [];
   return (
-    <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: 14, maxWidth: 640, width: '100%', alignSelf: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
       {s.mode === 'sets' ? (
         <SetsView s={s} api={api} stop={stop} discard={discard} save={save} />
       ) : (

@@ -18,6 +18,7 @@ import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { goalProgress, goalsOfYear, toGoal, type Goal } from './goal';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -212,7 +213,7 @@ export function NewGoal({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   row: { flexDirection: 'row', alignItems: 'center' },

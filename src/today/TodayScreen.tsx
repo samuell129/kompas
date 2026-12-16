@@ -13,6 +13,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
 import { TitleRow } from '../ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const OWN_CARDS = new Set(['workout', 'vitamins', 'journal']);
 
@@ -137,7 +138,7 @@ export function TodayScreen({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between' },
   titles: { flexShrink: 1, gap: 2 },
   sub: { fontSize: 15, fontWeight: '600' },

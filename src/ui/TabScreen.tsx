@@ -10,6 +10,8 @@ import { BackPill } from './BackPill';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
+import { PageMenu } from './PageMenu';
+import { PAGE_MAX } from './pageWidth';
 
 /** `header` replaces the title block (Home draws its own greeting, clock and buttons). */
 export function TabScreen({
@@ -53,6 +55,7 @@ export function TabScreen({
           </PillSlot.Provider>
         </View>
         {children}
+        {width >= SIDEBAR_MIN_WIDTH && <PageMenu />}
       </SafeAreaView>
     </WallpaperScene>
   );
@@ -70,6 +73,6 @@ function HomeButton() {
 const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fill: { flex: 1 },
-  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2 },
+  head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   kicker: { fontSize: 15, fontWeight: '600' },
 });

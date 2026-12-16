@@ -21,6 +21,7 @@ import { useTheme } from '../ui/useTheme';
 import { isTraining, metricSummary, recentWorkouts, routineUse, workoutStats, WORKOUT_HABIT } from './fitnessStats';
 import { MetricCard, RecentWorkoutsCard, RoutinesCard, SectionsCard, TrainingEventsCard, WorkoutsCard } from './healthCards';
 import { useRoutines } from './RoutinesScreen';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -96,5 +97,5 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
 });

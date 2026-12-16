@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { OngoingCard } from '@/src/home/HomeCards';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { useNow } from '@/src/ui/useNow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export default function OngoingScreen() {
   const router = useRouter();
@@ -18,5 +19,5 @@ export default function OngoingScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 700, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
 });

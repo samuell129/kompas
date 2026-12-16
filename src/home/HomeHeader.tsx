@@ -7,11 +7,11 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey, greeting, isoWeek } from '../days/dates';
 import { useTheme } from '../ui/appearance';
+import { PAGE_INNER } from '../ui/pageWidth';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 /** Home's content column (padding included); the header lines up with the cards inside it. */
-export const HOME_CONTENT_WIDTH = 1400;
 
 function RoundButton({
   label,
@@ -119,7 +119,7 @@ export function HomeHeader({
 }
 
 const styles = StyleSheet.create({
-  column: { gap: 2, width: '100%', maxWidth: HOME_CONTENT_WIDTH - 32, alignSelf: 'center' },
+  column: { gap: 2, width: '100%', maxWidth: PAGE_INNER, alignSelf: 'center' },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
   round: {
     width: 40,

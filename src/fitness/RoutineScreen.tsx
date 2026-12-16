@@ -29,6 +29,7 @@ import {
 } from './routine';
 import { useSession } from './SessionProvider';
 import { workoutOn } from './workoutTask';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 type Nav = { onBack: () => void; onStarted: () => void };
 
@@ -274,7 +275,7 @@ function ExerciseRow({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 760, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   name: { fontSize: 22, fontWeight: '700' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   field: { flexBasis: 160, flexGrow: 1 },

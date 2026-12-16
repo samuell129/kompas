@@ -23,6 +23,7 @@ import { AreaGoals } from './AreaGoals';
 import { areaCounts, upcomingEvents } from './areaStats';
 import { AreaEvents, AreaProjects, byListGroup, TaskGroups } from './hubParts';
 import { AreaHeader, PartTiles, QuickTiles, type Part, type Quick } from './hubTiles';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const AREA = 'work';
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -148,6 +149,6 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
 });

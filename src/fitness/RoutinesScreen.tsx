@@ -13,6 +13,7 @@ import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { routineUse } from './fitnessStats';
 import { estimateMinutes, toRoutine, type Routine } from './routine';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export function useRoutines(): Routine[] {
   const entries = useRecordList('routines');
@@ -120,7 +121,7 @@ function NewRoutine({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 760, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingVertical: 8 },
   nums: { fontVariant: ['tabular-nums'] },

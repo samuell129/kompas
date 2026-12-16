@@ -28,6 +28,7 @@ import { FilesSection, forgetFiles } from '../files/FilesSection';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -463,7 +464,7 @@ export function ChecklistText({ value, onSave }: { value: string; onSave: (text:
 const styles = StyleSheet.create({
   focusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
   fill: { flex: 1 },
-  content: { padding: 16, paddingBottom: 140, maxWidth: 820, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 140, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   titleRow: { flexDirection: 'row', alignItems: 'center' },
   title: { fontSize: 20, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },

@@ -9,6 +9,7 @@ import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { SettingsIcon, type SettingsGlyph } from './settingsIcons';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 /** The selected row: Action Blue, 5.57:1 behind white text (Apple DESIGN.md review, 2026-12-14). */
 const SELECTED = '#0066CC';
@@ -135,11 +136,11 @@ export function SettingsPanes({ panes }: { panes: Pane[] }) {
 }
 
 const styles = StyleSheet.create({
-  split: { flex: 1, flexDirection: 'row', paddingHorizontal: 16, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  split: { flex: 1, flexDirection: 'row', paddingHorizontal: 16, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   side: { width: 280, flexGrow: 0 },
   sidePad: { paddingBottom: 24 },
   panePad: { paddingBottom: 120 },
-  phonePad: { paddingHorizontal: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  phonePad: { paddingHorizontal: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   listCard: { padding: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
   label: { fontSize: 16, fontWeight: '600' },

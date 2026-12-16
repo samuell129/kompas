@@ -27,6 +27,7 @@ import { DoneIcon, OpenIcon, OverdueIcon, StreakIcon } from '../tasks/taskIcons'
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { AreaEvents, AreaProjects, byListGroup, next7, TaskGroups } from './hubParts';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const AREA = 'personal';
 /** Calendars shown on Personal: its own and Family's (owner, 2026-12-14: the family calendar is personal life). */
@@ -187,7 +188,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center' },

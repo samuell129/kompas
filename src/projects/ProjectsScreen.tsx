@@ -20,6 +20,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { nextUp, projectProgress, tasksOf, toProject, type Project } from './project';
 import { TitleRow } from '../ui/TitleRow';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -287,7 +288,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: 1400, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '500' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },

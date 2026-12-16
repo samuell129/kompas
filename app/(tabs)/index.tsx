@@ -12,9 +12,10 @@ import { TabScreen } from '@/src/ui/TabScreen';
 import { CaptureBox } from '@/src/ui/CaptureBox';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
-import { HOME_CONTENT_WIDTH, HomeHeader } from '@/src/home/HomeHeader';
+import { HomeHeader } from '@/src/home/HomeHeader';
 import { CalendarCard } from '@/src/home/CalendarCard';
 import { AreasCard, CollectionsCard, HabitsHomeCard, OngoingCard } from '@/src/home/HomeCards';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 /** Window width from which the top row has three columns, as on the daily note. */
 const THREE_COLUMNS = 1100;
@@ -83,7 +84,7 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: HOME_CONTENT_WIDTH, width: '100%', alignSelf: 'center' },
+  content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, minWidth: 0 },
 });
