@@ -451,3 +451,15 @@ describe('conflict resolution', () => {
     await expect(svc.resolveConflictKeepBoth('nope')).resolves.toBeUndefined();
   });
 });
+
+test('setFields sets a field, and null removes it, keeping the body', async () => {
+  const { svc, store } = setup();
+  const r = await svc.createNote({ collection: 'health', section: 'health' });
+  await svc.setFields(r.localId, { group: 'abc' });
+  let p = parseNote((await store.get(r.localId))!.content);
+  expect(p.extra).toEqual({ collection: 'health', section: 'health', group: 'abc' });
+  await svc.setFields(r.localId, { group: null });
+  p = parseNote((await store.get(r.localId))!.content);
+  expect(p.extra).toEqual({ collection: 'health', section: 'health' });
+  expect(p.body).toBe('');
+});

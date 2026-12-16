@@ -1,3 +1,4 @@
+import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -354,6 +355,7 @@ function Editor({
           <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
+      <SectionPicker localId={localId} content={content} />
       {preview ? (
         <ScrollView contentContainerStyle={styles.pad}>
           <Markdown style={mdStyle}>{body}</Markdown>

@@ -198,6 +198,19 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       return create(path, content);
     }),
 
+    /** Sets fields on a note's frontmatter; null removes the field (a note's section: `group`). */
+    setFields: (localId: string, patch: Record<string, unknown>): Promise<void> => locked(async () => {
+      const r = await mustGet(localId);
+      if (r.deleted) return;
+      const p = noteOf(r);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === undefined) delete p.extra[k];
+        else p.extra[k] = v;
+      }
+      p.updated = now().toISOString();
+      await store.put({ ...r, content: serializeNote(p), dirty: true });
+    }),
+
     /** Archived ideas leave the list; `archived: true` is a field, so it merges like any other. */
     archive: (localId: string): Promise<void> => locked(() => setArchived(localId, true)),
     unarchive: (localId: string): Promise<void> => locked(() => setArchived(localId, false)),

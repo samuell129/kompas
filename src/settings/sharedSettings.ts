@@ -2,6 +2,7 @@
 // frontmatter field, so two devices changing different settings merge without a conflict.
 // Areas and collections are fixed in code (owner, 2026-12-08): they match Home exactly. God is not
 // an area (owner, 2026-12-14): it keeps its own Home card; old records with area god stay readable.
+import type { NoteGroups } from '../notes/noteGroups';
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
 import { findByPath, updateFixedFile } from '../model/fixedFile';
@@ -64,6 +65,7 @@ export interface SharedSettings {
   calendars: CalendarChoice[];
   newEventCalendar: string; // '' = the primary calendar
   icalCalendars: IcalCalendar[];
+  noteGroups: NoteGroups; // your own sections in a Health & Fitness section, keyed "<collection>/<section>"
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -146,10 +148,14 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   calendars: [],
   newEventCalendar: '',
   icalCalendars: [],
+  noteGroups: {},
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';
+
+const isGroups = (v: unknown): v is NoteGroups =>
+  isObj(v) && Object.values(v).every((l) => Array.isArray(l) && l.every((g) => isObj(g) && isStr(g.id) && isStr(g.name)));
 
 function list<T>(v: unknown, ok: (x: unknown) => boolean, fallback: T[]): T[] {
   return Array.isArray(v) && v.every(ok) ? (v as T[]) : fallback;
@@ -174,6 +180,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
       (c) => isObj(c) && isStr(c.id) && isStr(c.url) && isStr(c.name) && isStr(c.color) && typeof c.show === 'boolean',
       d.icalCalendars,
     ),
+    noteGroups: isGroups(f.noteGroups) ? f.noteGroups : d.noteGroups,
   };
 }
 

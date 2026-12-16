@@ -1,0 +1,69 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{background:#d9d6cf;font-family:"Segoe UI",-apple-system,sans-serif;color:#1d1d1f;padding:28px;width:1560px}
+.top{font-size:26px;font-weight:700}.lead{color:#55575c;font-size:14px;margin-top:4px;max-width:1500px}
+.row{display:flex;gap:30px;margin-top:20px;align-items:flex-start}
+.col h3{font-size:16px;margin-bottom:4px}.col p{font-size:13px;color:#55575c;height:38px;max-width:520px}
+.wall{background:linear-gradient(170deg,#f3f1ec 0%,#e7e3db 40%,#cfcac0 70%,#e9e6e0 100%)}
+/* PC window */
+.pc{width:1080px;height:760px;border-radius:12px;overflow:hidden;border:1px solid #b9b4aa;display:flex;position:relative}
+.side{width:184px;margin:10px;border-radius:16px;background:#faf9f7ee;padding:14px 10px;font-size:13px}
+.side b{display:block;font-size:15px;margin:0 6px 14px}.side div{padding:7px 10px;border-radius:14px;margin-bottom:2px}
+.side .on{background:#1f6fd6;color:#fff}
+.page{flex:1;padding:16px 22px;overflow:hidden}
+.menu{position:absolute;top:12px;right:16px;font-size:18px;color:#555}
+/* shared parts */
+.head{display:flex;align-items:center;gap:12px}
+.bp{display:flex;align-items:center;gap:5px;height:40px;padding:0 14px;border-radius:20px;background:#ffffffb8;border:1px solid #0001;box-shadow:0 4px 14px #0002;color:#1a73e8;font-weight:600;font-size:15px;white-space:nowrap}
+.pic{width:56px;height:56px;border-radius:14px;object-fit:cover}
+h1{font-size:32px;font-weight:700;line-height:1.05}.sub{font-size:13px;color:#55575c;font-weight:600}
+.tools{display:flex;gap:8px;margin-top:14px;align-items:center}
+.search{flex:1;height:40px;border-radius:12px;background:#fffc;border:1px solid #0001;display:flex;align-items:center;gap:8px;padding:0 12px;color:#8a8c91;font-size:14px}
+.search.q{color:#1d1d1f}
+.btn{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;font-weight:600;font-size:14px;white-space:nowrap}
+.btn.pri{background:#1a73e8;color:#fff}.btn.sec{background:#fffc;border:1px solid #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.card{background:#fffd;border:1px solid #0000000f;border-radius:18px;padding:12px 14px}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}.ch b{font-size:16px;flex:1}.ch i{font-style:normal;color:#8a8c91;font-size:13px}
+.ch .dots{color:#8a8c91;font-size:16px;padding:0 4px}.ch .plus{color:#1a73e8;font-size:20px;line-height:1}
+.note{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #0000000d}
+.note:first-of-type{border-top:0}
+.note .t{flex:1;min-width:0}.note .t div{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note .t span{display:block;font-size:12px;color:#8a8c91;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note small{font-size:12px;color:#8a8c91;white-space:nowrap}
+.clip{font-size:12px;background:#eef3fd;color:#1a73e8;border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:600}
+.more{color:#1a73e8;font-size:13px;font-weight:600;padding-top:6px}
+.unsorted .ch b{color:#55575c}
+mark{background:#ffe27a;border-radius:3px;padding:0 1px;color:inherit}
+/* phone */
+.phone{position:relative;width:390px;height:800px;border-radius:46px;overflow:hidden;border:8px solid #2b2d31}
+.status{height:46px;display:flex;justify-content:space-between;padding:15px 28px 0;font-size:15px;font-weight:600}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:34px;border-radius:20px;background:#000}
+.pp{padding:8px 14px}
+.phone h1{font-size:28px}.phone .pic{width:44px;height:44px;border-radius:11px}
+.phone .card{margin-top:10px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 18px 30px;box-shadow:0 -10px 40px #0003}
+.grab{width:38px;height:5px;border-radius:3px;background:#d0d0d4;margin:0 auto 14px}
+.field{height:44px;border-radius:12px;border:2px solid #1a73e8;display:flex;align-items:center;padding:0 12px;font-size:16px;margin:10px 0 6px}
+.dim{position:absolute;inset:0;background:#0006}
+.hint{font-size:12px;color:#8a8c91}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:#55575c;background:#0000000d;border-radius:6px;padding:1px 6px;margin-bottom:4px}
+.num{position:absolute;width:26px;height:26px;border-radius:13px;background:#e0446a;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;box-shadow:0 2px 8px #0004;z-index:9}
+.legend{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:6px 30px;max-width:1500px;font-size:14px;color:#2d2f33}
+.legend span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:10px;background:#e0446a;color:#fff;font-weight:700;font-size:12px;margin-right:8px}
+
+.pop{position:absolute;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:5px;width:200px;z-index:8;font-size:14px}
+.pop div{padding:8px 10px;border-radius:7px;display:flex;gap:10px}.pop .hl{background:#0000000a}.pop .red{color:#d92d20}
+.pop hr{border:0;border-top:1px solid #0000000f;margin:4px 0}
+.picker{display:flex;align-items:center;gap:8px;background:#fffc;border:1px solid #0001;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
+.picker b{flex:1}.list{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:5px;margin-top:6px;font-size:14px}
+.list div{padding:9px 12px;border-radius:7px}.list .on{background:#1a73e8;color:#fff}
+.body{font-size:14px;line-height:1.5;color:#2d2f33;margin-top:12px}
+</style></head><body><div class="top">Supplements: notes grouped in your own sections</div>
+<div class="lead">Health &amp; Fitness → Supplements. The same page as the Health draft, with this topic's sections and notes (made-up examples). Draft only: nothing built.</div>
+<div class="row"><div class="col"><h3>PC: the Supplements page</h3><p>What you take daily, each supplement on its own note, and where to buy.</p>
+ <div class="pc wall"><div class="side"><b>⊘ Kompas</b><div>⌂ Home</div><div>▭ Inbox</div><div>▦ Calendar</div><div>✓ Ongoing</div><div>▦ Areas</div><div class="on">◈ Collections</div><div>▤ Notes</div><div>⚙ Settings</div></div><div class="page"><div class="menu">⋮</div>
+  <div class="head"><div class="bp">‹ Health &amp; Fitness</div><img class="pic" src="../../assets/home/SUPPLEMENTS.webp"><div><h1>Supplements</h1><div class="sub">12 notes · 4 sections</div></div></div>
+  <div class="tools"><div class="search">⌕ Search all of Supplements…</div><div class="btn pri">+ New note</div><div class="btn sec">Add section</div></div>
+  <div class="grid"><div class="card"><div class="ch"><b>Daily stack</b><i>2</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Morning</div><span>D3 + K2, omega-3, B-complex with breakfast…</span></div><small>8 Dec</small></div><div class="note"><div class="t"><div>Evening</div><span>Magnesium bisglycinate 300 mg, zinc…</span></div><small>8 Dec</small></div></div><div class="card"><div class="ch"><b>Vitamins &amp; minerals</b><i>5</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Vitamin D3 + K2</div><span>2 000 IU a day Oct–Apr; blood level 18 → aim 40…</span></div><small>3 Dec</small></div><div class="note"><div class="t"><div>Magnesium</div><span>Bisglycinate, not oxide: better absorbed…</span></div><small>20 Nov</small></div><div class="note"><div class="t"><div>Iron</div><span>Only if ferritin low; with vitamin C…</span></div><small>2 Oct</small></div><div class="more">2 more</div></div><div class="card"><div class="ch"><b>Sports</b><i>3</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Creatine monohydrate</div><span>5 g a day, any time; no loading needed…</span></div><small>15 Nov</small></div><div class="note"><div class="t"><div>Protein powder</div><span>Whey isolate, 25 g after training…</span></div><small>1 Nov</small></div><div class="more">1 more</div></div><div class="card"><div class="ch"><b>Where to buy</b><i>2</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Shops and prices</div><span>GymBeam, Myprotein, pharmacy for D3…</span></div><small>30 Nov<span class="clip">IMG</span></small></div><div class="note"><div class="t"><div>Order history</div><span>Last order 12 Nov, 1 240 Kč…</span></div><small>12 Nov</small></div></div><div class="hint" style="grid-column:1/3;padding:4px 6px">Every note here is in a section, so there is no "Not in a section" card.</div></div></div></div></div><div class="col"><h3>Phone: a section's ⋯ menu</h3><p>Rename, move it up or down, or delete it. Delete asks first and keeps the notes.</p>
+ <div class="phone wall"><div class="island"></div><div class="status"><span>21:54</span><span>●●● ▮</span></div><div class="pp"><div class="head"><div class="bp">‹ Supplements</div><img class="pic" src="../../assets/home/SUPPLEMENTS.webp"><div><h1 style="font-size:24px">Supplements</h1><div class="sub">12 notes · 4 sections</div></div></div><div class="tools"><div class="search">⌕ Search all of Supplements…</div></div><div class="card"><div class="ch"><b>Daily stack</b><i>2</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Morning</div><span>D3 + K2, omega-3…</span></div><small>8 Dec</small></div><div class="note"><div class="t"><div>Evening</div><span>Magnesium 300 mg…</span></div><small>8 Dec</small></div></div><div class="card"><div class="ch"><b>Vitamins &amp; minerals</b><i>5</i><span class="plus">+</span><span class="dots">⋯</span></div><div class="note"><div class="t"><div>Vitamin D3 + K2</div><span>2 000 IU a day Oct–Apr…</span></div><small>3 Dec</small></div><div class="more">4 more</div></div></div><div class="pop" style="right:22px;top:268px"><div>✎ Rename</div><div class="hl">↑ Move up</div><div>↓ Move down</div><hr><div class="red">🗑 Delete section…</div></div></div></div></div></body></html>

@@ -1,3 +1,5 @@
+import { healthSection } from '../fitness/healthSections';
+
 // PC (wide web windows): pushed screens (Tasks, Work, a task…) keep the sidebar beside them, so the
 // app never drops to a bare back-arrow strip. This file decides what the sidebar shows for each screen.
 
@@ -28,6 +30,7 @@ const SECTION: Record<string, SidebarTab> = {
   god: 'collections',
   journal: 'areas',
   health: 'collections',
+  section: 'collections',
   routines: 'collections',
   routine: 'collections',
   workout: 'collections',
@@ -45,7 +48,7 @@ export function sidebarTabFor(screen: string, from: string | undefined): Sidebar
 }
 
 /** Screens that draw their own big title (headerTitle ''): on the PC they show no header strip at all. */
-const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'day/[date]', 'review/[period]']);
+const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'section/[id]', 'day/[date]', 'review/[period]']);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 export const tabHref = (name: SidebarTab) => (name === 'index' ? '/' : `/${name}`);
@@ -74,16 +77,19 @@ export const SCREEN_TITLES: Record<string, string> = {
   routines: 'Routines',
   'routine/[id]': 'Routine',
   health: 'Health & Fitness',
+  'section/[id]': 'Section',
 };
 
 /** What the floating back pill says: the screen under this one (for the tabs, the tab that was open). */
-export function backTitle(prev: { name: string; tab?: string } | undefined): string {
+export function backTitle(prev: { name: string; tab?: string; params?: object } | undefined): string {
   if (!prev) return 'Home';
+  // A Health & Fitness section's page is named after its section ("Health"), not "Section".
+  if (prev.name === 'section/[id]') return healthSection((prev.params as { id?: string } | undefined)?.id)?.label ?? 'Section';
   if (prev.name === '(tabs)') return SIDEBAR_TABS.find((x) => x.name === prev.tab)?.title ?? 'Home';
   return SCREEN_TITLES[prev.name] ?? 'Back';
 }
 
-export type NavState = { index?: number; routes: { key: string; name: string; state?: NavState }[] };
+export type NavState = { index?: number; routes: { key: string; name: string; params?: object; state?: NavState }[] };
 
 /** The navigator state whose routes include `key` (expo-router wraps the app's stack in a root of its own). */
 export function stackHolding(state: NavState | undefined, key: string): NavState | undefined {

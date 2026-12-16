@@ -1,5 +1,6 @@
 // The Health & Fitness hub's cards (spec 8.11): Workouts, Recent workouts, a metric card for Weight,
 // Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
+import { HEALTH_SECTIONS } from './healthSections';
 import type { Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { areaOfCalendar, calendarAreaColor, homePicture } from '../settings/sharedSettings';
@@ -309,12 +310,7 @@ export function TrainingEventsCard({
 }
 
 /** The notes sections of the Health collection (spec 8.11); a note belongs by its collection and section fields. */
-export const HEALTH_SECTIONS = [
-  { id: 'health', label: 'Health', picture: 'HEALTH.webp' },
-  { id: 'fitness', label: 'Fitness', picture: 'FITNESS.webp' },
-  { id: 'supplements', label: 'Supplements', picture: 'SUPPLEMENTS.webp' },
-  { id: 'jidelnicek', label: 'Jídelníček', picture: 'JIDELNICEK.webp' },
-] as const;
+export { HEALTH_SECTIONS } from './healthSections';
 
 export function SectionsCard({ counts, onOpen }: { counts: Record<string, number>; onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -328,7 +324,7 @@ export function SectionsCard({ counts, onOpen }: { counts: Record<string, number
               key={s.id}
               accessibilityRole="link"
               accessibilityLabel={`${s.label}, ${n} ${n === 1 ? 'note' : 'notes'}`}
-              onPress={() => onOpen(`/notes?collection=health&section=${s.id}` as Href)}
+              onPress={() => onOpen(`/section/${s.id}` as Href)}
               style={({ pressed }) => [
                 styles.section,
                 { backgroundColor: t.glass2, borderColor: t.edge, borderRadius: t.radii.inner, gap: 4 },

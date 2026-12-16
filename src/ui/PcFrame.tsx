@@ -51,7 +51,7 @@ export function PcFrame({
   const title = frameTitle(screen);
   const pill =
     wide && hasOwnTitle(screen) ? null : (
-      <BackPill label={backTitle(prev && { name: prev.name, tab: focusedTab(prev.state) })} onPress={back} />
+      <BackPill label={backTitle(prev && { name: prev.name, tab: focusedTab(prev.state), params: prev.params })} onPress={back} />
     );
   const page = (
     <SafeAreaView edges={wide ? [] : ['top', 'left']} style={{ flex: 1, minWidth: 0, paddingTop: extra.top }}>
