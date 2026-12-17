@@ -22,8 +22,8 @@ jest.mock('@azure/msal-browser', () => {
   };
 });
 
-function setup(opts: { account?: typeof account | null; silent?: 'ok' | 'expired' } = {}) {
-  const { InteractionRequiredAuthError } = jest.requireMock('@azure/msal-browser');
+function setup(opts: { account?: typeof account | null; silent?: 'ok' | 'expired' | 'blocked' | 'offline' } = {}) {
+  const { InteractionRequiredAuthError, BrowserAuthError } = jest.requireMock('@azure/msal-browser');
   const a = opts.account === undefined ? account : opts.account;
   mockMsal = {
     initialize: jest.fn().mockResolvedValue(undefined),
@@ -33,6 +33,8 @@ function setup(opts: { account?: typeof account | null; silent?: 'ok' | 'expired
     setActiveAccount: jest.fn(),
     acquireTokenSilent: jest.fn().mockImplementation(async () => {
       if (opts.silent === 'expired') throw new InteractionRequiredAuthError('interaction_required');
+      if (opts.silent === 'blocked') throw new BrowserAuthError('monitor_window_timeout');
+      if (opts.silent === 'offline') throw new BrowserAuthError('no_network_connectivity');
       return { accessToken: 'token' };
     }),
     acquireTokenRedirect: jest.fn().mockResolvedValue(undefined),
@@ -157,4 +159,35 @@ test('coming back still without a token after a round trip does not go round aga
   window.dispatchEvent(new Event('focus'));
   await flush();
   expect(mockMsal.acquireTokenRedirect).toHaveBeenCalledTimes(2);
+});
+
+test('a hidden renewal the browser blocks (a timeout) also goes to Microsoft', async () => {
+  start(setup({ silent: 'blocked' }));
+  await flush();
+  expect(mockMsal.acquireTokenRedirect).toHaveBeenCalledTimes(1);
+});
+
+test('no network is not an ended sign-in: no trip to Microsoft', async () => {
+  start(setup({ silent: 'offline' }));
+  await flush();
+  expect(mockMsal.acquireTokenRedirect).not.toHaveBeenCalled();
+});
+
+test('a sign-in that ends while the window stays open goes to Microsoft when sync next asks for a token', async () => {
+  const mod = setup({ silent: 'ok' });
+  start(mod);
+  await flush();
+  expect(mockMsal.acquireTokenRedirect).not.toHaveBeenCalled();
+  // 24 hours later, no focus or visibility event: sync asks for a token and Microsoft refuses.
+  const { InteractionRequiredAuthError } = jest.requireMock('@azure/msal-browser');
+  mockMsal.acquireTokenSilent.mockRejectedValue(new InteractionRequiredAuthError('interaction_required'));
+  await expect(mod.auth.getAccessToken()).rejects.toThrow();
+  await flush();
+  expect(mockMsal.acquireTokenRedirect).toHaveBeenCalledTimes(1);
+});
+
+test('a blocked hidden renewal during sync reads as signed out, not a sync error', async () => {
+  const mod = setup({ silent: 'blocked' });
+  sessionStorage.setItem('kompas.signInRenewedAt', String(Date.now())); // already tried just now
+  await expect(mod.auth.getAccessToken()).rejects.toMatchObject({ name: 'Unauthorized' });
 });

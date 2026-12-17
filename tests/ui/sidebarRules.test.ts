@@ -62,9 +62,10 @@ test('God draws its own title beside its crown, so the frame adds none', () => {
   expect(sidebarTabFor('god', 'index')).toBe('collections'); // God is a collection, not an area
 });
 
-test('a Health & Fitness section page lights Collections, draws its own title, and names the back pill', () => {
+test('a Health & Fitness section page lights Collections, keeps its back pill on the PC, and names the pill', () => {
   expect(sidebarTabFor('section/[id]', 'index')).toBe('collections');
-  expect(hasOwnTitle('section/[id]')).toBe(true);
+  // Opened from Health & Fitness: the PC shows the pill back to it beside the title.
+  expect(hasOwnTitle('section/[id]')).toBe(false);
   expect(backTitle({ name: 'section/[id]', params: { id: 'jidelnicek' } })).toBe('Jídelníček');
   expect(backTitle({ name: 'section/[id]', params: { id: 'nope' } })).toBe('Section');
 });

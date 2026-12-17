@@ -15,6 +15,9 @@ const msal = new PublicClientApplication({
 });
 
 const NETWORK_ERRORS = new Set(['no_network_connectivity', 'post_request_failed', 'get_request_failed']);
+const isNetwork = (e: unknown) => e instanceof TypeError || (e instanceof BrowserAuthError && NETWORK_ERRORS.has(e.errorCode));
+/** The sign-in has ended: Microsoft wants the person (or the browser blocked the hidden renewal, e.g. a timeout). */
+const hasEnded = (e: unknown) => e instanceof InteractionRequiredAuthError || (e instanceof BrowserAuthError && !isNetwork(e));
 
 let ready: Promise<AccountInfo | null> | null = null;
 function init() {
@@ -66,17 +69,20 @@ export const auth: Auth = {
       const r = await msal.acquireTokenSilent({ scopes: SCOPES, account: a, forceRefresh });
       return r.accessToken;
     } catch (e) {
-      if (e instanceof InteractionRequiredAuthError) throw new Unauthorized(e.message);
       // No network while refreshing: sync status 'offline', not 'error'.
-      if (e instanceof BrowserAuthError && NETWORK_ERRORS.has(e.errorCode)) throw new Offline(e.message);
-      if (e instanceof TypeError) throw new Offline(e.message);
+      if (isNetwork(e)) throw new Offline((e as Error).message);
+      if (hasEnded(e)) {
+        // It ended while the app was open (a PC window can stay focused all day): renew now.
+        renewNow();
+        throw new Unauthorized((e as Error).message);
+      }
       throw e;
     }
   },
 };
 
 // Microsoft ends a web app's sign-in 24 hours after it began (not configurable), and Safari blocks the
-// hidden renewal. So at start, if the sign-in has ended, go to Microsoft once and come straight back:
+// hidden renewal. So at start, on coming back, and when sync finds it ended, if the sign-in has ended, go to Microsoft once and come straight back:
 // while Microsoft still knows the person, no password is asked. At most once per 5 minutes, so a
 // sign-in that still fails after the round trip can't loop; it then shows "signed out" as before.
 const RENEW_KEY = 'kompas.signInRenewedAt';
@@ -87,7 +93,7 @@ async function renewIfEnded(a: AccountInfo): Promise<void> {
     await msal.acquireTokenSilent({ scopes: SCOPES, account: a });
     return;
   } catch (e) {
-    if (!(e instanceof InteractionRequiredAuthError)) return; // offline or other: sync reports it
+    if (!hasEnded(e)) return; // offline or other: sync reports it
   }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   try {

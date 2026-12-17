@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { NoteEditor } from '@/src/notes/NoteEditor';
@@ -14,14 +15,18 @@ export default function NoteScreen() {
   return (
     <SafeAreaView
       edges={['left', 'right', 'bottom']}
-      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}>
+      style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
+    >
       <Stack.Screen options={{ title: 'Note' }} />
-      <NoteEditor
-        localId={localId}
-        onLocalIdChange={(id) => router.setParams({ localId: id })}
-        onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/notes'))}
-        toolbarInHeader
-      />
+      {/* The shared page width, like every other page (owner, 2026-12-17). */}
+      <View testID="note-page" style={{ flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
+        <NoteEditor
+          localId={localId}
+          onLocalIdChange={(id) => router.setParams({ localId: id })}
+          onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/notes'))}
+          toolbarInHeader
+        />
+      </View>
     </SafeAreaView>
   );
 }

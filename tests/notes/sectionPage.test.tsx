@@ -11,6 +11,13 @@ import { NotesProvider } from '../../src/notes/NotesContext';
 import { createNotesService } from '../../src/notes/notesService';
 import { withRecords, type MemoryStore } from '../tasks/fixtures';
 
+jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => ({ localId: 'none' }),
+  useRouter: () => ({ setParams: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+}));
+jest.mock('expo-router/react-navigation', () => ({ useHeaderHeight: () => 0 }));
+
 const note = (title: string, text: string, extra: Record<string, unknown>, updated: string) =>
   serializeNote({
     id: null,
@@ -182,4 +189,12 @@ test('inside a note, Section moves it to another section', async () => {
 test('a note outside Health & Fitness gets no Section picker', async () => {
   await withRecords(async () => undefined, <SectionPicker localId="z" content={note('Plain', 'x', {}, '2026-12-10T10:00:00Z')} />);
   expect(screen.queryByText('Section')).toBeNull();
+});
+
+test('a note opened from a section uses the shared page width, not the whole window', async () => {
+  const NoteScreen = require('../../app/note/[localId]').default;
+  const { PAGE_MAX } = require('../../src/ui/pageWidth');
+  await withRecords(async () => undefined, <NoteScreen />);
+  const box = screen.getByTestId('note-page');
+  expect(box.props.style).toEqual(expect.objectContaining({ maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }));
 });

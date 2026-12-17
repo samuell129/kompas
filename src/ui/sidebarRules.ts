@@ -48,7 +48,7 @@ export function sidebarTabFor(screen: string, from: string | undefined): Sidebar
 }
 
 /** Screens that draw their own big title (headerTitle ''): on the PC they show no header strip at all. */
-const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'section/[id]', 'day/[date]', 'review/[period]']);
+const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'day/[date]', 'review/[period]']);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 export const tabHref = (name: SidebarTab) => (name === 'index' ? '/' : `/${name}`);
