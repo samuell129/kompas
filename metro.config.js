@@ -17,4 +17,8 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (defaultResolve ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// desktop/ is the Electron PC app with its own node_modules: not part of the web or phone bundle.
+const desktop = path.join(__dirname, 'desktop').replace(/[\\/]/g, '[\\\\/]');
+config.resolver.blockList = [...[].concat(config.resolver.blockList ?? []), new RegExp(`^${desktop}[\\\\/].*`)];
+
 module.exports = config;

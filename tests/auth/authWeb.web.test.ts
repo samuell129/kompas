@@ -191,3 +191,20 @@ test('a blocked hidden renewal during sync reads as signed out, not a sync error
   sessionStorage.setItem('kompas.signInRenewedAt', String(Date.now())); // already tried just now
   await expect(mod.auth.getAccessToken()).rejects.toMatchObject({ name: 'Unauthorized' });
 });
+
+test('inside the PC app the web sign-in is not used: no MSAL renewals, tokens come from the app', async () => {
+  (window as any).kompasDesktop = {
+    auth: { getAccessToken: jest.fn(async () => ({ ok: true, value: 'desktop-token' })) },
+    onDeviceCode: () => () => undefined,
+  };
+  try {
+    const mod = setup({ silent: 'expired' });
+    start(mod);
+    await flush();
+    expect(mockMsal.acquireTokenRedirect).not.toHaveBeenCalled();
+    expect(mockMsal.initialize).not.toHaveBeenCalled();
+    expect(await mod.auth.getAccessToken()).toBe('desktop-token');
+  } finally {
+    delete (window as any).kompasDesktop;
+  }
+});

@@ -82,6 +82,10 @@
         "testPathIgnorePatterns": [
           "/node_modules/",
           "\\.web\\.test\\.tsx?$"
+        ],
+        "modulePathIgnorePatterns": [
+          "<rootDir>/desktop/node_modules",
+          "<rootDir>/desktop/dist"
         ]
       },
       {
@@ -89,6 +93,10 @@
         "preset": "jest-expo/web",
         "testMatch": [
           "<rootDir>/tests/**/*.web.test.ts?(x)"
+        ],
+        "modulePathIgnorePatterns": [
+          "<rootDir>/desktop/node_modules",
+          "<rootDir>/desktop/dist"
         ]
       }
     ]

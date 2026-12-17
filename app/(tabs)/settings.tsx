@@ -119,14 +119,15 @@ export default function SettingsScreen() {
           {btn(error ? 'Try again' : 'Sign in', signIn, { disabled: busy })}
         </>
       )}
-      {code && Platform.OS !== 'web' && (
+      {/* A device code: the phone app and the PC app (the web sign-in goes to Microsoft instead). */}
+      {code && (
         <Surface style={styles.inner}>
           <Text style={{ color: t.mute }}>Enter this code on the Microsoft page:</Text>
           <Text selectable style={[styles.code, { color: t.ink }]}>
             {code.userCode}
           </Text>
           {btn(copied ? 'Copied' : 'Copy code', copy)}
-          {btn('Open microsoft.com/devicelogin', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'), {
+          {btn('Open the Microsoft page', () => Linking.openURL(code.uri || 'https://microsoft.com/devicelogin'), {
             secondary: true,
           })}
           <Text style={{ color: t.mute }}>Waiting for you to finish signing in…</Text>

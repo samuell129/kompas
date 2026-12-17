@@ -1,0 +1,42 @@
+{
+  "name": "kompas-desktop",
+  "productName": "Kompas",
+  "version": "1.0.0",
+  "description": "Kompas for the PC: the live web app with its own long-lasting Microsoft sign-in",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "set KOMPAS_URL=http://localhost:8081/kompas/&& electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "io.github.samuell129.kompas",
+    "productName": "Kompas",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "auth.js",
+      "offline.html",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kompas"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0"
+  }
+}

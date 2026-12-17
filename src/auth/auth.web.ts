@@ -1,7 +1,11 @@
 import { BrowserAuthError, InteractionRequiredAuthError, PublicClientApplication, type AccountInfo } from '@azure/msal-browser';
 import { AUTHORITY, CLIENT_ID, DEV_REDIRECT, SCOPES, WEB_REDIRECT } from '../config';
 import { Offline } from '../graph/GraphClient';
+import { desktopAuth, desktopBridge } from './desktopAuth';
 import { Auth, Unauthorized } from './types';
+
+// Inside the Kompas PC app the app signs in (src/auth/desktopAuth.ts), and nothing below runs.
+const bridge = desktopBridge();
 
 const isLocal = typeof window !== 'undefined' && window.location.hostname === 'localhost';
 
@@ -41,7 +45,7 @@ async function account() {
   return a;
 }
 
-export const auth: Auth = {
+const msalAuth: Auth = {
   async isSignedIn() {
     return (await account()) !== null;
   },
@@ -81,6 +85,8 @@ export const auth: Auth = {
   },
 };
 
+export const auth: Auth = bridge ? desktopAuth(bridge) : msalAuth;
+
 // Microsoft ends a web app's sign-in 24 hours after it began (not configurable), and Safari blocks the
 // hidden renewal. So at start, on coming back, and when sync finds it ended, if the sign-in has ended, go to Microsoft once and come straight back:
 // while Microsoft still knows the person, no password is asked. At most once per 5 minutes, so a
@@ -116,6 +122,7 @@ const renewNow = () => {
 // starting again, so the check also runs when the app returns to the screen or its window is
 // clicked into. Returns a function that stops listening.
 export function initAuth(): () => void {
+  if (bridge) return () => undefined;
   renewNow();
   if (typeof document === 'undefined' || typeof window === 'undefined') return () => undefined;
   const onVis = () => {

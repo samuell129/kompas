@@ -110,9 +110,12 @@ test('3000 records load in under 1500 ms', async () => {
     );
   }
   const ix = createFileIndex(store);
-  const t0 = Date.now();
+  // CPU time of this test's process, not the wall clock: other jest workers on a busy PC don't count
+  // against it, but a slower index still does.
+  const t0 = process.cpuUsage();
   await ix.ready();
-  expect(Date.now() - t0).toBeLessThan(1500);
+  const used = process.cpuUsage(t0);
+  expect((used.user + used.system) / 1000).toBeLessThan(1500);
   expect(ix.inFolder('days')).toHaveLength(3000);
 });
 

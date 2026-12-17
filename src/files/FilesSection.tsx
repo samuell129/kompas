@@ -5,6 +5,8 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Unauthorized } from '../auth/types';
+import { Offline } from '../graph/GraphClient';
 import { newUlid } from '../model/note';
 import type { RecordFields } from '../records/records';
 import { Card } from '../ui/Card';
@@ -33,6 +35,19 @@ export async function uploadOne(
   const up = await client.upload(folder, named, onProgress);
   const a: Attachment = { key: newUlid().toLowerCase(), name: up.name, path: up.path, size: up.size, added: today };
   await onChange((f) => withFile(f, a));
+}
+
+/** Why an upload failed, in plain words for the failed row. */
+export function uploadReason(e: unknown): string {
+  if (e instanceof Offline) return 'no internet connection';
+  if (e instanceof Unauthorized) return 'signed out, sign in again in Settings';
+  if (!(e instanceof Error)) return 'something went wrong';
+  const code = Number(/^OneDrive said (\d{3})/.exec(e.message)?.[1]);
+  if (!code) return e.message || 'something went wrong';
+  if (code === 507) return 'your OneDrive is full';
+  if (code === 429 || code === 503) return 'OneDrive is busy, try again in a minute';
+  if (code < 500) return `OneDrive refused it (${code})`;
+  return `OneDrive had a problem (${code})`;
 }
 
 /** After a task or project is deleted for good: its files folder goes too (to the OneDrive recycle bin). */
@@ -85,6 +100,7 @@ interface Row {
   file: NamedBlob;
   fraction: number;
   failed?: boolean;
+  reason?: string;
 }
 
 export function FilesSection({
@@ -120,7 +136,7 @@ export function FilesSection({
       await uploadOne(client, folder, row.file, today(), onChange, (fraction) => patch(row.id, { fraction }));
       patch(row.id, null);
     } catch (e) {
-      patch(row.id, { failed: true });
+      patch(row.id, { failed: true, reason: uploadReason(e) });
       if (e instanceof Error && /250 MB|programs or scripts/.test(e.message)) {
         patch(row.id, null);
         setError(e.message);
@@ -288,7 +304,9 @@ export function FilesSection({
               </Text>
               {r.failed ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Try ${r.file.name} again`} onPress={() => void send(r)}>
-                  <Text style={[t.type.small, { color: t.danger }]}>Not uploaded · Try again</Text>
+                  <Text
+                    style={[t.type.small, { color: t.danger }]}
+                  >{`Not uploaded: ${r.reason ?? 'something went wrong'} · Try again`}</Text>
                 </Pressable>
               ) : (
                 <Text style={[t.type.small, { color: t.mute }]}>{`Uploading ${Math.round(r.fraction * 100)}%`}</Text>
