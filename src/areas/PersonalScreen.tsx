@@ -1,6 +1,7 @@
-// Personal (spec 8.8; owner's mockup 2026-12-14): the picture, title and line; tiles Open tasks, Overdue, Goals <year>, Day streak; quick
+// Personal (spec 8.8; owner's mockup 2026-12-14): the one page header, its facts line (open tasks, overdue, goals, projects, streak; phase 2); quick
 // links to this week's, month's and quarter's reviews; tiles to the Personal parts; and cards for
 // goals, the journal, tasks, the next 7 days and projects. Cards fold on the phone.
+import { facts } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
@@ -12,7 +13,7 @@ import { useGoals } from '../goals/GoalsScreen';
 import { useProjects } from '../projects/ProjectsScreen';
 import { periodOf } from '../reviews/period';
 import { useSharedSettings } from '../settings/useSharedSettings';
-import { StatTile, useTasks } from '../tasks/TasksScreen';
+import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { HabitRing } from '../ui/HabitRing';
@@ -23,7 +24,6 @@ import { AreaGoals } from './AreaGoals';
 import { AreaHeader, PartTiles, QuickTiles, StatBox, type Part, type Quick } from './hubTiles';
 import { EmptyCircle } from '../reviews/WeekBody';
 import { useNewTask } from '../tasks/NewTask';
-import { DoneIcon, OpenIcon, OverdueIcon, StreakIcon } from '../tasks/taskIcons';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { AreaEvents, AreaProjects, byListGroup, next7, TaskGroups } from './hubParts';
@@ -80,7 +80,13 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
     { label: 'Journal', icon: '📔', picture: 'JOURNAL.webp', sub: `${streak}-day streak`, href: '/journal' },
     { label: 'Habits', icon: '🔁', picture: 'HABITS.webp', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
-    { label: 'Calendar', icon: '📅', picture: 'CALENDAR.webp', sub: `${plural(weekEvents, 'event')} this week`, href: `/calendar?area=${AREA}` },
+    {
+      label: 'Calendar',
+      icon: '📅',
+      picture: 'CALENDAR.webp',
+      sub: `${plural(weekEvents, 'event')} this week`,
+      href: `/calendar?area=${AREA}`,
+    },
   ];
 
   return (
@@ -88,19 +94,19 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="PERSONAL.webp"
         title="Personal"
-        sub={`${plural(c.goals, 'goal')} · ${plural(c.openTasks, 'open task')} · ${plural(c.projects, 'project')}`}
-        buttons={[
-          { label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) },
-          { label: 'Home', onPress: () => onOpen('/' as Href) },
-        ]}
+        sub={facts(
+          [
+            [c.openTasks, ['open task', 'open tasks']],
+            [c.overdue, 'overdue', true],
+            [c.goals, ['goal', 'goals']],
+            [c.projects, ['project', 'projects']],
+            [streak, '-day streak'],
+          ],
+          'Nothing open yet',
+        )}
+        action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
+        links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
       />
-
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        <StatTile label="Open tasks" value={c.openTasks} icon={OpenIcon} color="#0A84FF" />
-        <StatTile label="Overdue" value={c.overdue} icon={OverdueIcon} color="#FF3B30" />
-        <StatTile label={`Goals ${year}`} value={c.goals} icon={DoneIcon} color="#0A84FF" />
-        <StatTile label="Day streak" value={streak} icon={StreakIcon} color="#34C759" />
-      </View>
 
       <QuickTiles tiles={quick} onOpen={onOpen} />
 

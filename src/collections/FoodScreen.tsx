@@ -66,10 +66,10 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="FOOD.webp"
       title="Food"
       sub={`${plural(recipes.length, 'recipe')} · ${plural(tips.length, 'tip')} · ${quick.length} ready in 30 minutes`}
-      buttons={[
+      action={{ label: 'New recipe', onPress: () => setAdding('recipe') }}
+      links={[
         ...(recipes.length ? [{ label: 'Random recipe', onPress: () => open(pick(shown.length ? shown : recipes).id) }] : []),
         { label: 'New tip', onPress: () => setAdding('tip') },
-        { label: 'New recipe', onPress: () => setAdding('recipe') },
       ]}
     >
       {cats.length > 0 && (

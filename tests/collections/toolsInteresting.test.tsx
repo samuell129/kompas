@@ -101,7 +101,7 @@ test('+ New makes a note in the open group and opens it', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seedNotes, <InterestingScreen onOpen={(h) => opened.push(h)} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Věda, 1 note' }));
-  await fireEvent.press(screen.getByRole('button', { name: '+ New' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'New item' }));
   await fireEvent.changeText(screen.getByLabelText('Title'), 'Webb');
   await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
   expect(await fieldsOf(store, String(opened[0]).split('/').pop()!)).toMatchObject({ name: 'Webb', group: 'Věda' });

@@ -116,7 +116,7 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="TOOLS.webp"
       title="Tools"
       sub={`${plural(all.length, 'tool')} in ${plural(cats.length, 'category', 'categories')}`}
-      buttons={[{ label: 'New tool', onPress: () => setAdding('') }]}
+      action={{ label: 'New tool', onPress: () => setAdding('') }}
     >
       <TextField
         accessibilityLabel="Find a tool"

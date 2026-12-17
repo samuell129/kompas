@@ -1,5 +1,6 @@
 // The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
 // kind filters, a legend of the shown calendars, and the chosen day's panel.
+import { PageHeader } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -213,35 +214,30 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
 
   return (
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
-      <View style={[styles.head, { gap: t.space.sm }]}>
-        <View style={{ flexShrink: 1 }}>
-          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-            {view === 'month' ? monthLabel(`${month}-01`) : `Week ${isoWeek(parseKey(rows[0].days[0]))}`}
-          </Text>
-          <Text style={[styles.subtitle, { color: t.onWall2 }]}>{subtitle}</Text>
-        </View>
-        <View style={[styles.buttons, { gap: t.space.sm }]}>
-          <ArrowButton dir="left" label="Previous" size={36} onPress={() => step(-1)} />
-          <Button label="Today" variant="secondary" onPress={goToday} />
-          <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />
-          <Segmented
-            size="small"
-            tone="plain"
-            accessibilityLabel="View"
-            options={[
-              { value: 'month', label: 'Month' },
-              { value: 'week', label: 'Week' },
-            ]}
-            value={view}
-            onChange={setView}
-          />
-          <Button
-            label="New event"
-            icon={<SymbolView name={{ ios: 'plus', android: 'add', web: 'add' } as never} tintColor="#ffffff" size={18} />}
-            onPress={() => onNewEvent(selected)}
-          />
-        </View>
-      </View>
+      <PageHeader
+        title={view === 'month' ? monthLabel(`${month}-01`) : `Week ${isoWeek(parseKey(rows[0].days[0]))}`}
+        facts={subtitle}
+        action={{
+          label: 'New event',
+          icon: <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' } as never} tintColor="#ffffff" size={18} />,
+          onPress: () => onNewEvent(selected),
+        }}
+      >
+        <ArrowButton dir="left" label="Previous" size={36} onPress={() => step(-1)} />
+        <Button label="Today" variant="secondary" onPress={goToday} />
+        <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />
+        <Segmented
+          size="small"
+          tone="plain"
+          accessibilityLabel="View"
+          options={[
+            { value: 'month', label: 'Month' },
+            { value: 'week', label: 'Week' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </PageHeader>
 
       {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
 

@@ -97,7 +97,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
       picture="ENTERTAINMENT.webp"
       title="Entertainment"
       sub={`${plural(count('film'), 'film')} · ${plural(count('series'), 'series', 'series')} · ${plural(count('album'), 'album')}`}
-      buttons={[{ label: '+ New', onPress: () => setAdding(true) }]}
+      action={{ label: 'New title', onPress: () => setAdding(true) }}
     >
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>

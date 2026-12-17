@@ -2,14 +2,13 @@
 // and section-*.png): your own sections as cards, each with its 3 newest notes, "Not in a section" last,
 // and one search over every note here (titles and text). Add section, and each card's ⋯ (Rename, Move
 // up, Move down, Delete) change the list in the synced settings; deleting keeps the notes.
+import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
-import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { healthSection } from '../fitness/healthSections';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
-import { homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { confirmAction } from '../ui/confirm';
@@ -18,7 +17,6 @@ import { noteTitle } from '../ui/format';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { PAGE_MAX } from '../ui/pageWidth';
-import { TitleRow } from '../ui/TitleRow';
 import { useTheme } from '../ui/useTheme';
 import { useNotesService, useSettings } from './NotesContext';
 import { addGroup, deleteGroup, groupKey, groupsOf, moveGroup, newGroupId, renameGroup, type NoteGroups } from './noteGroups';
@@ -123,17 +121,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <TitleRow>
-        <View style={[styles.row, { gap: t.space.md, flexShrink: 1 }]}>
-          {info && <Image source={homePicture(info.picture)} style={styles.picture} contentFit="cover" />}
-          <View style={{ flexShrink: 1 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              {label}
-            </Text>
-            <Text style={{ color: t.onWall2, fontSize: 15, fontWeight: '600' }}>{sub}</Text>
-          </View>
-        </View>
-      </TitleRow>
+      <PageHeader picture={info?.picture} title={label} facts={sub} />
 
       <View style={[styles.row, styles.wrap, { gap: 8 }]}>
         <View style={[styles.row, { flexGrow: 1, flexBasis: 260, gap: 8 }]}>

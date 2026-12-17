@@ -105,7 +105,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="GOD.webp"
         title="God"
         sub={longDay(today)}
-        buttons={[{ label: 'Open Bible ↗', onPress: () => void Linking.openURL('https://www.bible.com/') }]}
+        action={{ label: 'Open Bible ↗', onPress: () => void Linking.openURL('https://www.bible.com/') }}
       />
       <CardGrid>
         <Span s={8}>

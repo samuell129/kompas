@@ -68,10 +68,8 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="SBOR.webp"
         title="Sbor"
         sub={`${plural(lessons.length, 'lesson')} · ${plural(kds.length, 'KD event')} · ${plural(tasks.length, 'open task')}`}
-        buttons={[
-          { label: 'New KD event', onPress: () => setAdding('kd') },
-          { label: 'New lesson', onPress: () => setAdding('lesson') },
-        ]}
+        action={{ label: 'New lesson', onPress: () => setAdding('lesson') }}
+        links={[{ label: 'New KD event', onPress: () => setAdding('kd') }]}
       />
       <CardGrid>
         <Span s={8}>

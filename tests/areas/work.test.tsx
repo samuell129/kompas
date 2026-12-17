@@ -29,9 +29,7 @@ async function open() {
 
 test('Work counts and lists only Work projects and tasks', async () => {
   await open();
-  expect(screen.getByLabelText('Active projects: 1')).toBeTruthy();
-  expect(screen.getByLabelText('Open tasks: 3')).toBeTruthy();
-  expect(screen.getByLabelText('Overdue: 1')).toBeTruthy();
+  expect(screen.getByText('3 open tasks · 1 overdue · 1 project')).toBeTruthy();
   expect(within(screen.getByTestId('group-overdue')).getByText('Send invoice')).toBeTruthy();
   expect(within(screen.getByTestId('group-nodate')).getByText('Tidy desk')).toBeTruthy();
   expect(screen.getByText('Website')).toBeTruthy();
@@ -49,7 +47,7 @@ test('ticking a task on Work marks it done', async () => {
 
 test('Work header, next deadline and next-up tasks (owner draft, 2026-12-14)', async () => {
   await open();
-  expect(screen.getByText('0 goals · 3 open tasks · 1 project')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Today' })).toBeTruthy();
   expect(screen.getByText('Website · 31 Jan')).toBeTruthy();
   expect(screen.getByText('No goals for 2026 yet. Start in', { exact: false })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'New task' })).toBeTruthy();

@@ -55,10 +55,8 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="WORSHIP.webp"
         title="Worship"
         sub={`${plural(songs.length, 'song')} · ${plural(setlists.length, 'setlist')}`}
-        buttons={[
-          { label: 'New setlist', onPress: () => setAdding('setlist') },
-          { label: '+ New song', onPress: () => setAdding('song') },
-        ]}
+        action={{ label: 'New song', onPress: () => setAdding('song') }}
+        links={[{ label: 'New setlist', onPress: () => setAdding('setlist') }]}
       />
       <View style={[styles.tools, { gap: t.space.sm }]}>
         <TextField

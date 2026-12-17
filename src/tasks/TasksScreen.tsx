@@ -1,15 +1,15 @@
-// Tasks (spec 8.5): the header line, four count tiles, filters, the tasks grouped by when they
+// Tasks (spec 8.5): the page header with its facts line (phase 2), filters, the tasks grouped by when they
 // are due (List), and the Quick tasks and To buy lists at the bottom.
+import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
-import { Button, Segmented, TextField, withAlpha } from '../ui/controls';
+import { Segmented, TextField } from '../ui/controls';
 import { Dropdown } from '../ui/Dropdown';
 import { CheckCircle, FilterChip } from '../ui/FilterChip';
-import { DoneIcon, OpenIcon, OverdueIcon, WeekIcon } from './taskIcons';
 import { ConflictBanner } from '../ui/ConflictBanner';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { GlassCard } from '../ui/glass';
@@ -23,7 +23,6 @@ import { useNewTask } from './NewTask';
 import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
-import { TitleRow } from '../ui/TitleRow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
@@ -44,8 +43,6 @@ const PRIORITIES = [
 /** The area filters (owner's mockup 2026-12-14): All but Work, then each area. */
 const FILTER_AREAS = [{ id: NOT_WORK, name: 'All but Work' }, ...AREAS];
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
 /** Projects by id, for the name shown on each task. */
 export function useProjectNames(): Map<string, string> {
   const entries = useRecordList('projects');
@@ -55,37 +52,6 @@ export function useProjectNames(): Map<string, string> {
 export function useTasks(): Task[] {
   const entries = useRecordList('tasks');
   return useMemo(() => entries.map(toTask), [entries]);
-}
-
-export function StatTile({
-  label,
-  value,
-  warn,
-  icon,
-  color,
-}: {
-  label: string;
-  value: number;
-  warn?: boolean;
-  /** A line icon in a tinted square (owner's mockup 2026-12-14). */
-  icon?: (p: { color: string; size?: number }) => React.ReactElement;
-  color?: string;
-}) {
-  const t = useTheme();
-  const Icon = icon;
-  return (
-    <GlassCard accessible accessibilityLabel={`${label}: ${value}`} style={[styles.tile, Icon && styles.tileRow]}>
-      {Icon && color && (
-        <View style={[styles.tileIcon, { backgroundColor: withAlpha(color, 0.18) }]}>
-          <Icon color={color} size={20} />
-        </View>
-      )}
-      <View style={{ gap: 0 }}>
-        <Text style={[styles.tileValue, { color: warn && value > 0 && !Icon ? t.danger : t.ink }]}>{value}</Text>
-        <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
-      </View>
-    </GlassCard>
-  );
 }
 
 /** A List group's heading (owner's mockup 2026-12-14): a coloured dot, the name and a count badge. */
@@ -163,40 +129,32 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.head, { gap: t.space.sm }]}>
-        <TitleRow>
-          <View style={{ flexShrink: 1 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              Tasks
-            </Text>
-            <Text style={[styles.sub, { color: t.onWall2 }]}>
-              {`${counts.open} open across ${plural(counts.projects, 'project')} · ${counts.overdue} overdue`}
-            </Text>
-          </View>
-        </TitleRow>
-        <View style={[styles.chips, { alignItems: 'center', gap: t.space.sm }]}>
-          <Segmented
-            size="small"
-            accessibilityLabel="View"
-            options={[
-              { value: 'board', label: 'Board' },
-              { value: 'list', label: 'List' },
-            ]}
-            value={board ? 'board' : 'list'}
-            onChange={setView}
-          />
-          <Button label="New task" icon={<CheckCircle color="#ffffff" />} onPress={addNew} />
-        </View>
-      </View>
+      <PageHeader
+        title="Tasks"
+        facts={facts(
+          [
+            [counts.open, 'open'],
+            [counts.overdue, 'overdue', true],
+            [counts.dueThisWeek, 'due this week'],
+            [counts.doneThisWeek, 'done this week'],
+          ],
+          'No open tasks',
+        )}
+        action={{ label: 'New task', icon: <CheckCircle color="#ffffff" />, onPress: addNew }}
+      >
+        <Segmented
+          size="small"
+          accessibilityLabel="View"
+          options={[
+            { value: 'board', label: 'Board' },
+            { value: 'list', label: 'List' },
+          ]}
+          value={board ? 'board' : 'list'}
+          onChange={setView}
+        />
+      </PageHeader>
 
       <ConflictBanner />
-
-      <View style={[styles.tiles, { gap: t.space.sm }]}>
-        <StatTile label="Open" value={counts.open} icon={OpenIcon} color="#0A84FF" />
-        <StatTile label="Due this week" value={counts.dueThisWeek} icon={WeekIcon} color="#0A84FF" />
-        <StatTile label="Overdue" value={counts.overdue} icon={OverdueIcon} color="#FF3B30" />
-        <StatTile label="Done this week" value={counts.doneThisWeek} icon={DoneIcon} color="#34C759" />
-      </View>
 
       {/* One row of filters (owner's mockup 2026-12-14): areas, a project list, priority, and search. */}
       <View style={[styles.filters, { zIndex: 20 }]}>
@@ -306,18 +264,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  sub: { fontSize: 15, fontWeight: '600' },
-  head: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { flexGrow: 1, flexBasis: 160, padding: 12, gap: 2 },
-  tileRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  tileIcon: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  tileValue: { fontSize: 26, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   group: { paddingHorizontal: 14, paddingTop: 0, paddingBottom: 4 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },

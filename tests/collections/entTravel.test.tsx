@@ -56,7 +56,7 @@ test('Entertainment counts films, series and albums; the watchlist, music to lis
 test('New asks the type; an album gets its artist and the listen status', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seedEnt, <EntertainmentScreen onOpen={(h) => opened.push(h)} />);
-  await fireEvent.press(screen.getByRole('button', { name: '+ New' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'New title' }));
   await fireEvent.press(within(screen.getByTestId('new-sheet')).getByRole('button', { name: 'Music (album)' }));
   await fireEvent.changeText(screen.getByLabelText('Title'), 'Blue');
   await fireEvent.changeText(screen.getByLabelText('Artist (albums)'), 'Joni Mitchell');

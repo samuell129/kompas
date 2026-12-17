@@ -148,8 +148,8 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="MONEY.webp"
       title="Money"
       sub={sub}
-      buttons={[
-        { label: 'Import bank CSV', onPress: () => setImporting(true) },
+      action={{ label: 'Import bank CSV', onPress: () => setImporting(true) }}
+      links={[
         { label: prices.status === 'loading' ? 'Updating…' : 'Update prices', onPress: () => void prices.refresh() },
         { label: 'New note', onPress: () => void money.newNote().then((id) => onOpen(`/note/${id}` as Href)) },
       ]}

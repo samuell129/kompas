@@ -57,7 +57,7 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="BIBLE VERSES.webp"
         title="Bible verses"
         sub={`${plural(studies.length, 'study passage')} · ${saved.length} saved`}
-        buttons={[{ label: 'New study', onPress: () => setAdding(true) }]}
+        action={{ label: 'New study', onPress: () => setAdding(true) }}
       />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>

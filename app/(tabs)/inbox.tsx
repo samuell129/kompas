@@ -2,6 +2,7 @@
 // note, a task or a project's note, archived or deleted. Archive and Delete show Undo for 5 s; a delete
 // happens only when that time is up, so Undo never has to restore a file. Make task opens the New task
 // dialog filled from the idea and archives the idea once the task is created.
+import { PageHeader } from '@/src/ui/PageHeader';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -23,7 +24,6 @@ import { CAPTURE_PLACEHOLDER, CaptureError, useCapture } from '@/src/ui/CaptureB
 import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
-import { TitleRow } from '@/src/ui/TitleRow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 interface Pending {
@@ -187,19 +187,7 @@ export default function InboxScreen() {
     : visible;
 
   return (
-    <TabScreen
-      back
-      header={
-        <TitleRow>
-          <View style={{ gap: 2 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              Inbox
-            </Text>
-            <Text style={[styles.sub, { color: t.onWall2 }]}>{visible.length ? `${visible.length} to go through` : 'Inbox zero'}</Text>
-          </View>
-        </TitleRow>
-      }
-    >
+    <TabScreen back header={<PageHeader title="Inbox" facts={visible.length ? `${visible.length} to go through` : 'Inbox zero'} />}>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"

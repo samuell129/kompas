@@ -1,7 +1,8 @@
 // Today, for any day (spec 8.3): the habits, verse, agenda and one card per habit, saving into
 // days/<date>.md as you tick and type. Opening a day writes nothing; the file appears with the
 // first tick or typed letter. Phone: one column; PC: two columns with the journal across both.
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { PageHeader } from '../ui/PageHeader';
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { activeHabits, dayStarted } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';
@@ -12,7 +13,6 @@ import { Button } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
-import { TitleRow } from '../ui/TitleRow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const OWN_CARDS = new Set(['workout', 'vitamins', 'journal']);
@@ -79,15 +79,7 @@ export function TodayScreen({
 
   return (
     <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.head, { gap: t.space.sm }]}>
-        <TitleRow>
-          <View style={styles.titles}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              Daily note
-            </Text>
-            <Text style={[styles.sub, { color: t.onWall2 }]}>{sub}</Text>
-          </View>
-        </TitleRow>
+      <PageHeader title="Daily note" facts={sub}>
         <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
@@ -99,7 +91,7 @@ export function TodayScreen({
             </>
           )}
         </View>
-      </View>
+      </PageHeader>
 
       {/* key: moving to another day starts every text box afresh from that day's file. */}
       <View key={dateKey} style={gap}>

@@ -4,10 +4,9 @@ import type { Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { homePicture } from '../settings/sharedSettings';
-import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { TitleRow } from '../ui/TitleRow';
+import { PageHeader, type Fact, type PageAction } from '../ui/PageHeader';
 
 export type Quick = { label: string; value: string; href: string };
 export type Part = { label: string; icon: string; picture?: string; sub: string; href: string; warn?: boolean };
@@ -79,39 +78,21 @@ export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Hre
   );
 }
 
-/** An area page's top (owner's mockup 2026-12-14): its picture, large title and line, and buttons on the right. */
+/** An area or collection page's top: the one page header (phase 2) with the page's picture. */
 export function AreaHeader({
   picture,
   title,
   sub,
-  buttons,
+  action,
+  links,
 }: {
   picture: string;
   title: string;
-  sub: string;
-  buttons: { label: string; onPress: () => void }[];
+  sub: string | Fact[];
+  action?: PageAction;
+  links?: PageAction[];
 }) {
-  const t = useTheme();
-  return (
-    <View style={[styles.head, { gap: t.space.md }]}>
-      <TitleRow>
-        <View style={[styles.wrap, { alignItems: 'center', gap: t.space.md, flexShrink: 1 }]}>
-          <Image source={homePicture(picture)} style={{ width: 60, height: 60, borderRadius: 15 }} contentFit="cover" />
-          <View style={{ flexShrink: 1 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              {title}
-            </Text>
-            <Text style={{ color: t.onWall2, fontSize: 15, fontWeight: '600' }}>{sub}</Text>
-          </View>
-        </View>
-      </TitleRow>
-      <View style={[styles.wrap, { gap: 6 }]}>
-        {buttons.map((b) => (
-          <Button key={b.label} label={b.label} variant="secondary" onPress={b.onPress} />
-        ))}
-      </View>
-    </View>
-  );
+  return <PageHeader picture={picture} title={title} facts={sub} action={action} links={links} />;
 }
 
 /** A number over its label in a light box (the Journal card's stats). */

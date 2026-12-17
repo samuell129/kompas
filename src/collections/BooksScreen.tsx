@@ -87,7 +87,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="BOOKS.webp"
       title="Books"
       sub={`${reading.length} reading · ${readThisYear.length} read in ${year} · ${want.length} on the list`}
-      buttons={[{ label: 'New book', onPress: () => setAdding(true) }]}
+      action={{ label: 'New book', onPress: () => setAdding(true) }}
     >
       <CardGrid>
         <Span s={8}>

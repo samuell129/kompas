@@ -26,7 +26,7 @@ test('the sidebar lights the section a screen belongs to, else the tab it was op
 });
 
 test('section pages draw their own title, so on the PC they need no header strip', () => {
-  expect(['tasks', 'projects', 'personal', 'work', 'habits', 'health'].every(hasOwnTitle)).toBe(true);
+  expect(['tasks', 'projects', 'goals', 'personal', 'work', 'habits', 'health'].every(hasOwnTitle)).toBe(true);
   expect(['task/[id]', 'note/[localId]', 'event/new'].some(hasOwnTitle)).toBe(false);
 });
 

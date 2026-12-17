@@ -1,6 +1,7 @@
 // The Money pages (Stage 8, owner's draft stage8-money-details.png), one per card, with pills between
 // them: Transactions (month, search, category filter, figures, spending ring, payees, 12 months),
 // Budget, Planned, Stocks and Crypto (holdings and trades), Children (goals) and Rules.
+import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -75,9 +76,7 @@ export function MoneyPageScreen({ page, onOpen }: { page: MoneyPage; onOpen: (hr
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <MoneyPills page={page} onOpen={onOpen} />
-      <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.ink }]}>
-        {title}
-      </Text>
+      <PageHeader title={title} />
       {page === 'transactions' && <TransactionsPage money={money} today={today} />}
       {page === 'budget' && <BudgetPage money={money} today={today} />}
       {page === 'planned' && <PlannedPage money={money} today={today} />}

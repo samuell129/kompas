@@ -1,5 +1,6 @@
 // Parts shared by the collection pages (inventory 0): covers (a picture, or a gradient card with the
 // title), stars, cover tiles, number tiles, bars, the hub page frame and the list hook.
+import type { PageAction } from '../ui/PageHeader';
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -179,19 +180,21 @@ export function Hub({
   picture,
   title,
   sub,
-  buttons,
+  action,
+  links,
   children,
 }: {
   picture: string;
   title: string;
   sub: string;
-  buttons: { label: string; onPress: () => void }[];
+  action?: PageAction;
+  links?: PageAction[];
   children: ReactNode;
 }) {
   const t = useTheme();
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <AreaHeader picture={picture} title={title} sub={sub} buttons={buttons} />
+      <AreaHeader picture={picture} title={title} sub={sub} action={action} links={links} />
       {children}
     </ScrollView>
   );

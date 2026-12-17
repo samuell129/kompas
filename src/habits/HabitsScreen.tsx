@@ -2,6 +2,7 @@
 // habit × day grid (any shown day can be ticked: none is in the future), a month of rings with the
 // day inside, and the year as a heat map with each habit's share of the year's days.
 // Percentages of days count started days only.
+import { PageHeader } from '../ui/PageHeader';
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, monthGrid, parseKey } from '../days/dates';
@@ -14,12 +15,11 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
-import { Button, withAlpha } from '../ui/controls';
+import { withAlpha } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
-import { TitleRow } from '../ui/TitleRow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 const HEAT = '#34C759';
@@ -394,22 +394,16 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
 
   return (
     <ScrollView contentContainerStyle={[styles.content, gap]}>
-      <View style={styles.head}>
-        <TitleRow>
-          <View style={{ flexShrink: 1 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              Habits
-            </Text>
-            <Text style={{ color: t.onWall2, fontSize: 15 }}>{longDay(todayKey)}</Text>
-          </View>
-        </TitleRow>
-        {onGo && (
-          <View style={[styles.row, { gap: 8 }]}>
-            <Button label="Home" variant="secondary" onPress={() => onGo('/')} />
-            <Button label="Personal journal" variant="secondary" onPress={() => onGo('/journal')} />
-          </View>
-        )}
-      </View>
+      <PageHeader
+        title="Habits"
+        facts={longDay(todayKey)}
+        links={
+          onGo && [
+            { label: 'Home', onPress: () => onGo('/') },
+            { label: 'Personal journal', onPress: () => onGo('/journal') },
+          ]
+        }
+      />
       {wide ? (
         <>
           <View style={[styles.columns, gap]}>

@@ -1,5 +1,6 @@
 // Projects (spec 8.6): the header line, New project, area and status filters, and a card per
 // project with its progress ring, the next 3 tasks and Add task.
+import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -19,7 +20,6 @@ import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { nextUp, projectProgress, tasksOf, toProject, type Project } from './project';
-import { TitleRow } from '../ui/TitleRow';
 import { EmptyState } from '../ui/EmptyState';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
@@ -30,8 +30,6 @@ const STATUS_FILTERS = [
   { value: 'all', label: 'All' },
 ] as const;
 export const STATUS_LABELS: Record<Project['status'], string> = { active: 'Active', 'on hold': 'On hold', done: 'Done' };
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export function useProjects(): Project[] {
   const entries = useRecordList('projects');
@@ -66,20 +64,18 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.head, { gap: t.space.sm }]}>
-        <TitleRow>
-          <View style={{ flexShrink: 1, gap: 2 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              Projects
-            </Text>
-            <Text style={[styles.sub, { color: t.onWall2 }]}>
-              {`${active} active · ${plural(openTasks.length, 'open task')} · `}
-              <Text style={overdue > 0 ? { color: t.danger } : undefined}>{`${overdue} overdue`}</Text>
-            </Text>
-          </View>
-        </TitleRow>
-        {!adding && <Button label="New project" onPress={() => setAdding(true)} />}
-      </View>
+      <PageHeader
+        title="Projects"
+        facts={facts(
+          [
+            [active, 'active'],
+            [openTasks.length, ['open task', 'open tasks']],
+            [overdue, 'overdue', true],
+          ],
+          'No active projects',
+        )}
+        action={adding ? undefined : { label: 'New project', onPress: () => setAdding(true) }}
+      />
 
       <ConflictBanner />
 

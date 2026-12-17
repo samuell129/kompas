@@ -1,10 +1,11 @@
 // Work (spec 8.9; owner's draft docs/mockups/work.png, 2026-12-14), laid out like Personal: the
-// picture, title and line; tiles Open tasks, Overdue, Active projects, Goals <year>; Due this week,
+// the one page header and its facts line (phase 2); Due this week,
 // Next deadline, Meetings this week and Done this week; tiles to the Work parts; then Projects (with
 // what's next) beside Goals, and the Work tasks beside the next 7 days of Work calendars.
 // No offers, orders or contacts (spec 13).
+import { facts } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { useGoals } from '../goals/GoalsScreen';
@@ -14,8 +15,7 @@ import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useNewTask } from '../tasks/NewTask';
 import { isOverdue, taskCounts } from '../tasks/task';
-import { DoneIcon, OpenIcon, OverdueIcon, ProjectIcon } from '../tasks/taskIcons';
-import { StatTile, useTasks } from '../tasks/TasksScreen';
+import { useTasks } from '../tasks/TasksScreen';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
@@ -78,7 +78,13 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     },
     { label: 'Projects', icon: '📁', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
     { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
-    { label: 'Calendar', icon: '📅', picture: 'CALENDAR.webp', sub: `${plural(meetings, 'event')} this week`, href: `/calendar?area=${AREA}` },
+    {
+      label: 'Calendar',
+      icon: '📅',
+      picture: 'CALENDAR.webp',
+      sub: `${plural(meetings, 'event')} this week`,
+      href: `/calendar?area=${AREA}`,
+    },
   ];
 
   return (
@@ -86,19 +92,18 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="WORK.webp"
         title="Work"
-        sub={`${plural(c.goals, 'goal')} · ${plural(c.openTasks, 'open task')} · ${plural(c.projects, 'project')}`}
-        buttons={[
-          { label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) },
-          { label: 'Home', onPress: () => onOpen('/' as Href) },
-        ]}
+        sub={facts(
+          [
+            [c.openTasks, ['open task', 'open tasks']],
+            [c.overdue, 'overdue', true],
+            [c.projects, ['project', 'projects']],
+            [c.goals, ['goal', 'goals']],
+          ],
+          'Nothing open yet',
+        )}
+        action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
+        links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
       />
-
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        <StatTile label="Open tasks" value={c.openTasks} icon={OpenIcon} color="#0A84FF" />
-        <StatTile label="Overdue" value={c.overdue} icon={OverdueIcon} color="#FF3B30" />
-        <StatTile label="Active projects" value={c.projects} icon={ProjectIcon} color="#AF52DE" />
-        <StatTile label={`Goals ${year}`} value={c.goals} icon={DoneIcon} color="#0A84FF" />
-      </View>
 
       <QuickTiles tiles={quick} onOpen={onOpen} />
 

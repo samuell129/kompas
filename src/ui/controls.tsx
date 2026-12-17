@@ -73,9 +73,11 @@ export function Button({
   icon,
   style,
   accessibilityLabel,
+  testID,
 }: {
   label: string;
   onPress: () => void;
+  testID?: string;
   variant?: ButtonVariant;
   disabled?: boolean;
   icon?: ReactNode;
@@ -87,6 +89,7 @@ export function Button({
   const color = variant === 'primary' ? '#ffffff' : variant === 'danger' ? t.danger : t.ink;
   return (
     <PressScale
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}

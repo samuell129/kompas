@@ -1,6 +1,7 @@
 // A review (spec 8.16): the period with ‹ ›, what happened in it (habits, tasks, events, goals; by
 // kind), the owner's text fields and the focus checklist. Opening a review writes nothing; its file
 // appears the first time something is typed or ticked (src/reviews/useReview.ts).
+import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -25,7 +26,6 @@ import { useReview, useReviewWriter } from './useReview';
 import { LongBody } from './LongBody';
 import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
-import { TitleRow } from '../ui/TitleRow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
@@ -85,15 +85,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
         : null;
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={styles.head}>
-        <TitleRow>
-          <View style={{ flexShrink: 1 }}>
-            <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-              {title}
-            </Text>
-            {sub && <Text style={{ color: t.onWall2, fontSize: 15 }}>{sub}</Text>}
-          </View>
-        </TitleRow>
+      <PageHeader title={title} facts={sub ?? undefined}>
         <View testID="review-nav" style={[styles.row, styles.nav]}>
           <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
           <Button
@@ -107,7 +99,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
           <Button label="Personal journal" variant="secondary" onPress={() => onOpen('/journal' as Href)} />
           <Button label="Home" variant="secondary" onPress={() => onOpen('/' as Href)} />
         </View>
-      </View>
+      </PageHeader>
 
       <CardGrid>
         {p.kind === 'week' && <WeekBody period={p} onOpen={onOpen} />}

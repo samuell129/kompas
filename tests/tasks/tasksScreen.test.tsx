@@ -32,13 +32,11 @@ async function seeded() {
 
 const group = (name: string) => within(screen.getByTestId(`group-${name}`));
 
-test('header and tiles count a fixture of tasks', async () => {
+test('one facts line in the header counts a fixture of tasks (the four tiles are gone, phase 2)', async () => {
   await seeded();
-  expect(screen.getByText('5 open across 2 projects · 1 overdue')).toBeTruthy();
-  expect(screen.getByLabelText('Open: 5')).toBeTruthy();
-  expect(screen.getByLabelText('Due this week: 3')).toBeTruthy();
-  expect(screen.getByLabelText('Overdue: 1')).toBeTruthy();
-  expect(screen.getByLabelText('Done this week: 1')).toBeTruthy();
+  expect(screen.getByText('5 open · 1 overdue · 3 due this week · 1 done this week')).toBeTruthy();
+  expect(screen.queryByLabelText('Open: 5')).toBeNull();
+  expect(screen.getByRole('button', { name: 'New task' })).toBeTruthy();
 });
 
 test('List view groups tasks under Overdue, Today, This week, Later, No date', async () => {
@@ -106,7 +104,7 @@ test('a conflict copy of a task is not listed as a second task (final review I-7
     <TasksScreen onOpenTask={onOpen} />,
   );
   await waitFor(() => expect(screen.getAllByText('Order parts')).toHaveLength(1));
-  expect(screen.getByLabelText('Open: 1')).toBeTruthy();
+  expect(screen.getByText('1 open')).toBeTruthy();
 });
 
 test('a project filter is cleared when that project is no longer active', async () => {
@@ -117,12 +115,6 @@ test('a project filter is cleared when that project is no longer active', async 
   await records.update(ids.kitchen, (f) => ({ ...f, status: 'done' }));
   await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
   expect(screen.getByRole('button', { name: 'All projects ▾', selected: false })).toBeTruthy();
-});
-
-test('"across N projects" counts only projects that exist', async () => {
-  const { records, ids } = await seeded();
-  await records.remove(ids.site);
-  await waitFor(() => expect(screen.getByText('5 open across 1 project · 1 overdue')).toBeTruthy());
 });
 
 test('opens with the Personal chip selected when initialArea is personal', async () => {

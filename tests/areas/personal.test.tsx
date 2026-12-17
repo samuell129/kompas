@@ -76,20 +76,21 @@ async function open(withEvents = false) {
   );
 }
 
-test('header and tiles count only Personal (a Work task is not counted)', async () => {
+test('the facts line counts only Personal (a Work task is not counted); the stat tiles are gone', async () => {
   await open();
-  expect(await screen.findByText('1 goal · 3 open tasks · 1 project')).toBeTruthy();
-  expect(screen.getByLabelText('Open tasks: 3')).toBeTruthy();
-  expect(screen.getByLabelText('Overdue: 1')).toBeTruthy();
-  expect(screen.getByLabelText('Goals 2026: 1')).toBeTruthy();
+  expect(await screen.findByText(/^3 open tasks · 1 overdue · 1 goal · 1 project/)).toBeTruthy();
+  expect(screen.queryByLabelText('Open tasks: 3')).toBeNull();
+  const head = within(screen.getByTestId('page-top').parent!);
+  expect(head.getByRole('button', { name: 'Today' })).toBeTruthy();
+  expect(head.getByRole('button', { name: 'Home' })).toBeTruthy();
   expect(screen.queryByText('Send invoice')).toBeNull();
   expect(screen.queryByText('Ship v2')).toBeNull();
   expect(screen.getByText('Garden')).toBeTruthy();
 });
 
-test('Day streak tile shows 3 for three started days ending yesterday', async () => {
+test('the facts line ends with a 3-day streak for three started days ending yesterday', async () => {
   await open();
-  expect(await screen.findByLabelText('Day streak: 3')).toBeTruthy();
+  expect(await screen.findByText(/· 3-day streak$/)).toBeTruthy();
 });
 
 test('Journal card: 30-day % leaves out days with no file', async () => {

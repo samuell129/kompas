@@ -54,7 +54,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="ZAMYSLENI.webp"
         title="Zamyšlení"
         sub={`${all.length} ${all.length === 1 ? 'reflection' : 'reflections'} · ${unread} not read`}
-        buttons={[{ label: 'New reflection', onPress: () => setAdding(true) }]}
+        action={{ label: 'New reflection', onPress: () => setAdding(true) }}
       />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>

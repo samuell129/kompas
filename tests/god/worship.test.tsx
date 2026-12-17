@@ -66,7 +66,7 @@ test('song search ignores accents; Favourites and Without key filter', async () 
 test('New song asks for a title and opens it', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seed, <WorshipScreen onOpen={(h) => opened.push(h)} />);
-  await fireEvent.press(screen.getByRole('button', { name: '+ New song' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'New song' }));
   await fireEvent.changeText(screen.getByLabelText('Title'), 'Goodness of God');
   await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
   expect((await store.getAll()).some((x) => x.path === 'god/songs/goodness-of-god.md')).toBe(true);

@@ -1,5 +1,6 @@
 // Goals (spec 8.15): the year's goals in sections Whole year, Q1–Q4, filtered by area, with each
 // goal's progress; New goal makes one for the chosen area and this year and opens it.
+import { PageHeader, facts } from '../ui/PageHeader';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useAreaParam } from '../areas/useAreaParam';
@@ -53,10 +54,17 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <View style={[styles.head, { gap: t.space.sm }]}>
-        <Text style={[styles.sub, { color: t.onWall2, flexShrink: 1 }]}>{`${active} active · ${done} done in ${year}`}</Text>
-        {!adding && <Button label="New goal" onPress={() => setAdding(true)} />}
-      </View>
+      <PageHeader
+        title="Goals"
+        facts={facts(
+          [
+            [active, 'active'],
+            [done, `done in ${year}`],
+          ],
+          `No goals in ${year}`,
+        )}
+        action={adding ? undefined : { label: 'New goal', onPress: () => setAdding(true) }}
+      />
 
       <ConflictBanner />
 

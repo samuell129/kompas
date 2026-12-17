@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: one page kit (phase 2), draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 14px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 22px; font-size: 15px; max-width: 1320px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 6px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 78px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+  ul.notes { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3a3a3c; line-height: 1.5; }
+  .minus { color: #a1260d; }
+
+  .pc { border-radius: 12px; background: linear-gradient(160deg,#2b3038,#14161a); padding: 14px 16px 14px; color: #f2f2f7; font-size: 11.5px; position: relative; min-height: 150px; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+  .pc + .pc { margin-top: 10px; }
+  .ph { width: 250px; border-radius: 26px; background: #000; padding: 8px; margin-top: 10px; }
+  .ph .scr { border-radius: 19px; background: linear-gradient(160deg,#2b3038,#14161a); height: 300px; position: relative; overflow: hidden; color: #f2f2f7; font-size: 11px; padding: 30px 12px 0; }
+  .menu3 { position: absolute; right: 12px; top: 12px; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; color: #d1d1d6; font-size: 14px; }
+  .ph .menu3 { top: 28px; right: 10px; }
+  .hd { display: flex; align-items: center; gap: 10px; padding-right: 40px; }
+  .pic { width: 40px; height: 40px; border-radius: 10px; flex: none; background: linear-gradient(135deg,#ff8a65,#d84315); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .tt { font: 700 22px "Segoe UI Variable Display","Segoe UI"; line-height: 1.1; }
+  .ph .tt { font-size: 20px; }
+  .sub { color: #aeaeb2; font-size: 11px; margin-top: 2px; }
+  .grow { flex: 1; min-width: 0; }
+  .btn { white-space: nowrap; background: #0a84ff; color: #fff; border-radius: 999px; padding: 6px 13px; font-size: 11.5px; font-weight: 600; }
+  .btn2 { white-space: nowrap; background: rgba(255,255,255,.12); color: #f2f2f7; border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 600; }
+  .ib { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.12); display: inline-flex; align-items: center; justify-content: center; font-size: 15px; color: #f2f2f7; flex: none; }
+  .ib.pri { background: #0a84ff; color: #fff; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px; gap: 2px; font-size: 10.5px; font-weight: 600; }
+  .seg span { padding: 3px 10px; border-radius: 999px; color: #d1d1d6; }
+  .seg span.on { background: #f2f2f7; color: #1d1d1f; }
+  .bar2 { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .chip { display: inline-block; background: rgba(255,255,255,.1); border-radius: 999px; padding: 3px 9px; font-size: 10.5px; color: #d1d1d6; }
+  .chip.on { background: #f2f2f7; color: #1d1d1f; }
+  .line { color: #aeaeb2; font-size: 11px; margin-top: 10px; }
+  .line b { color: #f2f2f7; font-weight: 600; }
+  .line .red { color: #ff6961; }
+  .content { margin-top: 10px; display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+  .content div { background: rgba(255,255,255,.07); border-radius: 8px; height: 38px; }
+  .ph .content { grid-template-columns: 1fr; }
+  .fab { position: absolute; right: 14px; bottom: 14px; width: 44px; height: 44px; border-radius: 50%; background: #0a84ff; color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+  .ph .fab { bottom: 70px; }
+  .tabs { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; justify-content: space-around; background: rgba(60,60,67,.75); border-radius: 999px; padding: 6px 4px; font-size: 8.5px; color: #d1d1d6; }
+  .tabs span { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .tabs i { font-style: normal; font-size: 13px; }
+  .tabs .on { color: #0a84ff; }
+  .hi { box-shadow: 0 0 0 2px #ff9f0a; border-radius: 999px; }
+  .hib { box-shadow: 0 0 0 2px #ff9f0a; }
+  .cap { font-size: 11.5px; color: #3a3a3c; margin: 4px 0 0; }
+
+  .box { background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; font-size: 13.5px; line-height: 1.5; color: #2c2c2e; margin-top: 22px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; margin-top: 10px; }
+  .mini { border-radius: 10px; background: linear-gradient(160deg,#2b3038,#14161a); color: #f2f2f7; padding: 12px 14px; font-size: 11.5px; min-height: 110px; }
+  .tiles { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-top: 6px; }
+  .tiles div { background: rgba(255,255,255,.08); border-radius: 8px; padding: 6px 8px; }
+  .tiles b { font-size: 16px; display: block; }
+  .tiles span { color: #aeaeb2; font-size: 10px; }
+  .lab { font-size: 11px; font-weight: 700; color: #ff9f0a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 4px; }
+  .lab.ok { color: #30d158; }
+  .empty { text-align: center; color: #aeaeb2; padding: 14px 0 4px; }
+  .empty .btn2 { display: inline-block; margin-top: 8px; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { text-align: left; padding: 5px 8px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { color: #6e6e73; font-weight: 600; font-size: 12px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; background: rgba(0,0,0,.06); border-radius: 4px; padding: 0 4px; }
+  .q { background: #fff4e0; border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+</style></head><body>
+
+<h1>One page kit: three header layouts</h1>
+<p class="lead">Phase 2 of the 17 Dec review. Today the headers come in five kinds: Personal, Work, God, Health and the six collections already share one (<code>AreaHeader</code>, 9 pages), while Tasks, Projects, Goals, Calendar, Habits, the tab pages and the detail pages each have their own. The main action is a blue button on Tasks, blue text on Projects, a grey pill on Books and a separate row on Goals. Each layout below puts every page on <b>one header</b>: picture or icon, title, one line of facts, <b>one</b> main action, the page's own switches on a second row, and ⋮ always in the same corner. Shown on Tasks, Personal and Books.</p>
+
+<div class="row">
+
+<!-- A -->
+<div class="col">
+  <div class="head"><span class="tag rec">A</span><h2>One labelled button</h2></div>
+  <p class="what">The main action is always a blue filled button with a word on it ("New task", "New book"), top right, left of ⋮. View switches and filters sit on a second row. The count tiles fold into the line under the title.</p>
+  <h3>PC · Tasks</h3>
+  <div class="pc">
+    <span class="menu3">⋮</span>
+    <div class="hd"><div class="grow"><div class="tt">Tasks</div><div class="sub hib" style="display:inline-block;border-radius:4px;padding:0 3px">5 open · <span style="color:#ff6961">1 overdue</span> · 2 done this week</div></div><span class="btn hi">New task</span></div>
+    <div class="bar2"><span class="seg"><span class="on">Board</span><span>List</span></span><span class="chip on">All areas</span><span class="chip">Personal</span><span class="chip">Work</span><span class="chip">Any priority ▾</span></div>
+    <div class="content"><div></div><div></div><div></div><div></div></div>
+  </div>
+  <h3>PC · Personal</h3>
+  <div class="pc">
+    <span class="menu3">⋮</span>
+    <div class="hd"><div class="pic">🙂</div><div class="grow"><div class="tt">Personal</div><div class="sub">2 goals · 3 open tasks · 1 project</div></div><span class="btn hi">Today</span></div>
+    <div class="bar2"><span class="chip">Home</span></div>
+  </div>
+  <div style="display:flex;gap:14px;align-items:flex-start">
+    <div class="ph"><div class="scr">
+      <span class="menu3">⋮</span>
+      <div class="hd" style="padding-right:30px"><div class="pic" style="width:34px;height:34px;background:linear-gradient(135deg,#8d6e63,#4e342e)">📚</div><div class="grow"><div class="tt">Books</div><div class="sub">2 reading · 5 on the list</div></div></div>
+      <div style="margin-top:8px"><span class="btn hi" style="display:block;text-align:center">New book</span></div>
+      <div class="content"><div></div><div></div><div></div></div>
+      <div class="tabs"><span><i>⌂</i>Home</span><span><i>☺</i>Personal</span><span><i>▢</i>Work</span><span class="on"><i>◈</i>Collections</span><span><i>▦</i>Calendar</span></div>
+    </div></div>
+    <p class="cap" style="margin-top:14px"><b>Phone:</b> the title row keeps only ⋮; the main button goes full width under it, where the thumb reaches.</p>
+  </div>
+  <ul class="notes">
+    <li>Clearest for a new user: the button says what it does.</li>
+    <li>Same as the Tasks page today, so the fewest surprises.</li>
+    <li class="minus">Takes the most room on the phone (one extra row).</li>
+  </ul>
+</div>
+
+<!-- B -->
+<div class="col">
+  <div class="head"><span class="tag">B</span><h2>Icon toolbar</h2></div>
+  <p class="what">Like Apple's own apps (Notes, Reminders): a row of round icon buttons top right, the main one a blue +, then the page's view switch, then ⋮. Hovering shows the word on the PC. Filters stay on the second row.</p>
+  <h3>PC · Tasks</h3>
+  <div class="pc">
+    <div class="hd" style="padding-right:0"><div class="grow"><div class="tt">Tasks</div><div class="sub">5 open · <span style="color:#ff6961">1 overdue</span> · 2 done this week</div></div><span class="ib">▦</span><span class="ib pri hi">+</span><span class="ib">⋮</span></div>
+    <div class="bar2"><span class="chip on">All areas</span><span class="chip">Personal</span><span class="chip">Work</span><span class="chip">Any priority ▾</span></div>
+    <div class="content"><div></div><div></div><div></div><div></div></div>
+  </div>
+  <h3>PC · Personal</h3>
+  <div class="pc">
+    <div class="hd" style="padding-right:0"><div class="pic">🙂</div><div class="grow"><div class="tt">Personal</div><div class="sub">2 goals · 3 open tasks · 1 project</div></div><span class="ib">☀</span><span class="ib pri hi">+</span><span class="ib">⋮</span></div>
+    <div class="bar2"><span class="chip">Home</span></div>
+  </div>
+  <div style="display:flex;gap:14px;align-items:flex-start">
+    <div class="ph"><div class="scr">
+      <div class="hd" style="padding-right:0"><div class="pic" style="width:34px;height:34px;background:linear-gradient(135deg,#8d6e63,#4e342e)">📚</div><div class="grow"><div class="tt">Books</div><div class="sub">2 reading · 5 on the list</div></div><span class="ib pri hi" style="width:28px;height:28px">+</span><span class="ib" style="width:28px;height:28px">⋮</span></div>
+      <div class="content"><div></div><div></div><div></div><div></div></div>
+      <div class="tabs"><span><i>⌂</i>Home</span><span><i>☺</i>Personal</span><span><i>▢</i>Work</span><span class="on"><i>◈</i>Collections</span><span><i>▦</i>Calendar</span></div>
+    </div></div>
+    <p class="cap" style="margin-top:14px"><b>Phone:</b> no extra row; content starts right under the title.</p>
+  </div>
+  <ul class="notes">
+    <li>Most compact; the most native on the iPhone.</li>
+    <li>⋮ joins the toolbar, so it can never cover a button again.</li>
+    <li class="minus">"+" on Personal is vague (a task? a goal?): it would open a small "New…" menu.</li>
+    <li class="minus">Icons must be learned; labels only on hover.</li>
+  </ul>
+</div>
+
+<!-- C -->
+<div class="col">
+  <div class="head"><span class="tag">C</span><h2>Floating + button</h2></div>
+  <p class="what">The header holds only the title, facts and ⋮. The main action is a round blue + floating at the bottom right of every page, always in the same spot. This was the "floating + button" idea from earlier.</p>
+  <h3>PC · Tasks</h3>
+  <div class="pc" style="min-height:170px">
+    <span class="menu3">⋮</span>
+    <div class="hd"><div class="grow"><div class="tt">Tasks</div><div class="sub">5 open · <span style="color:#ff6961">1 overdue</span> · 2 done this week</div></div></div>
+    <div class="bar2"><span class="seg"><span class="on">Board</span><span>List</span></span><span class="chip on">All areas</span><span class="chip">Personal</span><span class="chip">Work</span></div>
+    <div class="content"><div></div><div></div><div></div><div></div></div>
+    <span class="fab hib">+</span>
+  </div>
+  <h3>PC · Personal</h3>
+  <div class="pc">
+    <span class="menu3">⋮</span>
+    <div class="hd"><div class="pic">🙂</div><div class="grow"><div class="tt">Personal</div><div class="sub">2 goals · 3 open tasks · 1 project</div></div></div>
+    <div class="bar2"><span class="chip">Today</span><span class="chip">Home</span></div>
+    <span class="fab hib">+</span>
+  </div>
+  <div style="display:flex;gap:14px;align-items:flex-start">
+    <div class="ph"><div class="scr">
+      <span class="menu3">⋮</span>
+      <div class="hd" style="padding-right:30px"><div class="pic" style="width:34px;height:34px;background:linear-gradient(135deg,#8d6e63,#4e342e)">📚</div><div class="grow"><div class="tt">Books</div><div class="sub">2 reading · 5 on the list</div></div></div>
+      <div class="content"><div></div><div></div><div></div><div></div></div>
+      <span class="fab hib">+</span>
+      <div class="tabs"><span><i>⌂</i>Home</span><span><i>☺</i>Personal</span><span><i>▢</i>Work</span><span class="on"><i>◈</i>Collections</span><span><i>▦</i>Calendar</span></div>
+    </div></div>
+    <p class="cap" style="margin-top:14px"><b>Phone:</b> easy to reach with the thumb, but it sits over the last rows.</p>
+  </div>
+  <ul class="notes">
+    <li>Cleanest header; the action is always in one place.</li>
+    <li class="minus">An Android habit: Apple's guidelines put actions in the toolbar, not floating.</li>
+    <li class="minus">Covers content on the phone; on the PC it's far from the title.</li>
+  </ul>
+</div>
+</div>
+
+<div class="box">
+  <h2 style="margin-bottom:4px">The same in all three: count rows and empty pages</h2>
+  <div class="grid3">
+    <div class="mini">
+      <div class="lab">Today: Tasks, nothing in it</div>
+      <div class="tiles"><div><b>0</b><span>Open</span></div><div><b>0</b><span>Due this week</span></div><div><b>0</b><span>Overdue</span></div><div><b>0</b><span>Done this week</span></div></div>
+      <div style="color:#8e8e93;margin-top:8px">…then an empty board below.</div>
+    </div>
+    <div class="mini">
+      <div class="lab ok">Kit: while everything is 0</div>
+      <div class="sub" style="font-size:11.5px">No open tasks</div>
+      <div class="empty">Nothing to do yet.<br><span class="btn2">Add a task</span></div>
+    </div>
+    <div class="mini">
+      <div class="lab ok">Kit: with data</div>
+      <div class="sub" style="font-size:11.5px">5 open · <span style="color:#ff6961">1 overdue</span> · 2 done this week</div>
+      <div style="color:#aeaeb2;margin-top:8px">The four tiles become this one line. Zero parts are left out ("1 overdue" only shows when there is one). Personal's 4 stat tiles do the same.</div>
+    </div>
+  </div>
+</div>
+
+<div class="box">
+  <h2 style="margin-bottom:8px">What moves where</h2>
+  <table>
+    <tr><th style="width:22%">Page</th><th>Main action (A)</th><th>Second row</th><th>Facts line</th></tr>
+    <tr><td>Tasks</td><td>New task</td><td>Board / List · areas · priority · filter</td><td>open · overdue · done this week (the 4 tiles)</td></tr>
+    <tr><td>Projects</td><td>New project (blue text → button)</td><td>areas · Active / Done / All</td><td>active · open tasks · overdue</td></tr>
+    <tr><td>Goals</td><td>New goal (moves up from its own row)</td><td>year · areas</td><td>active · on track</td></tr>
+    <tr><td>Calendar</td><td>New event</td><td>Month / Week · calendars</td><td>today's events</td></tr>
+    <tr><td>Personal · Work</td><td>Today</td><td>Home</td><td>goals · open tasks · projects (the 4 tiles)</td></tr>
+    <tr><td>Health</td><td>Start workout</td><td>Today · Habits · Home</td><td>streak · this week</td></tr>
+    <tr><td>Books, Food, … , Money</td><td>New book / recipe / …</td><td>their filters</td><td>as today</td></tr>
+    <tr><td>Inbox · Notes · Settings</td><td>— (capture box / New note / none)</td><td>tag filters (Notes)</td><td>"3 to go through" (Inbox)</td></tr>
+    <tr><td>Detail pages (a task, a book)</td><td>— (edit in place)</td><td>—</td><td>status · dates</td></tr>
+  </table>
+  <p style="margin:10px 0 0">Built as one <code>PageHeader</code> plus <code>FactsLine</code>; <code>AreaHeader</code> becomes it. A test checks every page uses it, so the menu overlap can't come back. Pages move over one by one; nothing in your files changes.</p>
+  <div class="q"><b>Your call:</b> the <b>Home</b> pill on Personal, Work and Health is yours from your mockups. The review found it doubles the sidebar and tab bar (on the phone's Health page there are two Home buttons). The draft keeps it on the second row. Say if it should go.</div>
+</div>
+</body></html>

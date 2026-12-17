@@ -44,7 +44,7 @@ test('a conflict copy of a project is not listed as a second project (final revi
     await r.create('projects', 'project', 'Kitchen copy', { name: 'Kitchen', status: 'active', conflictOf: id });
   }, ui);
   await waitFor(() => expect(screen.getAllByText('Kitchen')).toHaveLength(1));
-  expect(screen.getByText('1 active · 0 open tasks · 0 overdue')).toBeTruthy();
+  expect(screen.getByText('1 active')).toBeTruthy();
 });
 
 test('opens with the Work chip selected when initialArea is work', async () => {
