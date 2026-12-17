@@ -1,0 +1,228 @@
+// One God record (spec 8.14): a saved verse, a study, a reflection, a song, a setlist, a Školka lesson
+// or a KD event. Each kind lists its fields; choices save at once, typed text after a short pause, and
+// the body (notes, the reflection's text, the lyrics) is plain Markdown. Some kinds add a part of
+// their own below the fields (a song's Stage view, a setlist's songs, a lesson's plan, a KD's teams).
+import type { Href } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { IndexEntry } from '../data/fileIndex';
+import { dayKey } from '../days/dates';
+import { useRecordWriter } from '../records/useRecordWriter';
+import { useRecordById, useRecords } from '../records/useRecords';
+import { confirmDelete } from '../ui/confirm';
+import { Button, Chip, TextField } from '../ui/controls';
+import { GlassCard } from '../ui/glass';
+import { MissingRecord } from '../ui/MissingRecord';
+import { useTheme } from '../ui/useTheme';
+import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { EXTRAS } from './godExtras';
+import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
+import './sborParts';
+import './worshipParts';
+
+export type FieldSpec = {
+  key: string;
+  label: string;
+  kind?: 'text' | 'choice' | 'date' | 'list';
+  options?: readonly { value: string; label: string }[];
+  placeholder?: string;
+};
+export type Schema = { what: string; nameLabel: string; fields: FieldSpec[]; bodyLabel: string; bodyHint?: string };
+
+const date = (key: string, label: string): FieldSpec => ({ key, label, kind: 'date', placeholder: 'YYYY-MM-DD' });
+
+export const SCHEMAS: Record<string, Schema> = {
+  [GOD_FOLDERS.verses]: {
+    what: 'saved verse',
+    nameLabel: 'Name',
+    fields: [{ key: 'ref', label: 'Reference' }, date('date', 'Date'), { key: 'theme', label: 'Theme' }],
+    bodyLabel: 'Text and notes',
+  },
+  [GOD_FOLDERS.studies]: {
+    what: 'study passage',
+    nameLabel: 'Theme',
+    fields: [{ key: 'ref', label: 'Reference', placeholder: 'Jeremiáš 29:10-14' }],
+    bodyLabel: 'Notes',
+  },
+  [GOD_FOLDERS.reflections]: {
+    what: 'reflection',
+    nameLabel: 'Title',
+    fields: [
+      { key: 'kind', label: 'Kind', kind: 'choice', options: KINDS },
+      { key: 'ref', label: 'Key verse', placeholder: 'Marek 9:35' },
+    ],
+    bodyLabel: 'Text',
+  },
+  [GOD_FOLDERS.songs]: {
+    what: 'song',
+    nameLabel: 'Title',
+    fields: [
+      { key: 'author', label: 'Author' },
+      { key: 'key', label: 'Key', placeholder: 'G' },
+      { key: 'tempo', label: 'Tempo', placeholder: '72' },
+      { key: 'time', label: 'Time signature', placeholder: '4/4' },
+      { key: 'lang', label: 'Language', kind: 'choice', options: LANGS.map((l) => ({ value: l, label: l })) },
+      { key: 'style', label: 'Style' },
+      { key: 'pace', label: 'Pace', kind: 'choice', options: ['pomalá', 'střední', 'rychlá'].map((p) => ({ value: p, label: p })) },
+      { key: 'order', label: 'Order', placeholder: 'V1, REF, V2, REF' },
+      { key: 'themes', label: 'Themes', kind: 'list', placeholder: 'láska, milost' },
+      { key: 'use', label: 'Use', placeholder: 'úvod, odpověď na slovo…' },
+      { key: 'verse', label: 'Verse', placeholder: 'Žalm 23' },
+      { key: 'youtube', label: 'YouTube link' },
+      { key: 'pdf', label: 'PDF link' },
+      { key: 'pptx', label: 'PPTX link' },
+    ],
+    bodyLabel: 'Lyrics and chords',
+    bodyHint: 'Start each part with a line like "## V1" or "## REF"; put chords in brackets: [G]Bůh je [D]láska',
+  },
+  [GOD_FOLDERS.setlists]: {
+    what: 'setlist',
+    nameLabel: 'Name',
+    fields: [date('date', 'Date'), { key: 'place', label: 'Place' }, { key: 'band', label: 'Band' }],
+    bodyLabel: 'Notes and words between songs',
+  },
+  [GOD_FOLDERS.lessons]: {
+    what: 'lesson',
+    nameLabel: 'Title',
+    fields: [
+      date('date', 'Date'),
+      { key: 'goal', label: 'Goal' },
+      { key: 'age', label: 'Age', placeholder: '6–10' },
+      { key: 'verse', label: 'Verse' },
+      { key: 'idea', label: 'Main idea' },
+      { key: 'materials', label: 'Materials' },
+    ],
+    bodyLabel: 'Lesson text',
+  },
+  [GOD_FOLDERS.kd]: {
+    what: 'KD event',
+    nameLabel: 'Name',
+    fields: [date('start', 'First day'), date('end', 'Last day'), { key: 'theme', label: 'Theme' }],
+    bodyLabel: 'Program by day',
+    bodyHint: 'One "## Day 1" heading per day, then the program',
+  },
+};
+
+type Nav = { onBack: () => void; onOpen: (href: Href) => void };
+
+export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
+  const entry = useRecordById(id);
+  const schema = entry && SCHEMAS[entry.folder];
+  if (!entry || !schema) return <MissingRecord what="page" onBack={nav.onBack} />;
+  return <ItemForm key={id} entry={entry} schema={schema} {...nav} />;
+}
+
+const asText = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+
+function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema: Schema } & Nav) {
+  const t = useTheme();
+  const id = String(entry.fields.id);
+  const writer = useRecordWriter(id);
+  const records = useRecords();
+  const [text, setText] = useState<Record<string, string>>(() =>
+    Object.fromEntries([['name', asText(entry.fields.name)], ...schema.fields.map((f) => [f.key, asText(entry.fields[f.key])])]),
+  );
+  const [body, setBody] = useState(entry.body);
+  const Extra = EXTRAS[entry.folder];
+  const readOn = typeof entry.fields.readOn === 'string' ? entry.fields.readOn : '';
+
+  const typed = (f: FieldSpec | { key: string; kind?: undefined }, v: string) => {
+    setText((x) => ({ ...x, [f.key]: v }));
+    if (f.kind === 'list') {
+      const list = v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      void writer.change((x) => ({ ...x, [f.key]: list.length ? list : undefined }));
+    } else if (f.key !== 'name' || v.trim()) writer.type(f.key, v.trim());
+  };
+
+  const remove = () =>
+    confirmDelete(`Delete this ${schema.what}? This can't be undone.`, () => {
+      void records.remove(id).then(onBack);
+    });
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <GlassCard style={{ gap: t.space.md }}>
+        <TextField
+          accessibilityLabel={schema.nameLabel}
+          placeholder={schema.nameLabel}
+          value={text.name}
+          onChangeText={(v) => typed({ key: 'name' }, v)}
+          style={styles.name}
+        />
+        {schema.fields.map((f) =>
+          f.kind === 'choice' ? (
+            <View key={f.key} style={{ gap: 6 }}>
+              <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+              <View style={styles.chips}>
+                {f.options!.map((o) => (
+                  <Chip
+                    key={o.value}
+                    label={o.label}
+                    accessibilityLabel={o.label}
+                    selected={entry.fields[f.key] === o.value}
+                    onPress={() => void writer.change((x) => ({ ...x, [f.key]: x[f.key] === o.value ? undefined : o.value }))}
+                  />
+                ))}
+              </View>
+            </View>
+          ) : (
+            <View key={f.key} style={{ gap: 4 }}>
+              <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+              <TextField accessibilityLabel={f.label} placeholder={f.placeholder} value={text[f.key]} onChangeText={(v) => typed(f, v)} />
+            </View>
+          ),
+        )}
+        {entry.folder === GOD_FOLDERS.reflections && (
+          <View style={styles.chips}>
+            <Button
+              label={readOn ? `Read on ${readOn}` : 'Mark read'}
+              variant={readOn ? 'secondary' : 'primary'}
+              onPress={() => void writer.change((x) => ({ ...x, readOn: readOn ? undefined : dayKey(new Date()) }))}
+            />
+          </View>
+        )}
+        {entry.folder === GOD_FOLDERS.songs && (
+          <View style={styles.chips}>
+            <Chip
+              label={entry.fields.favourite === true ? '★ Favourite' : '☆ Favourite'}
+              accessibilityLabel="Favourite"
+              selected={entry.fields.favourite === true}
+              onPress={() => void writer.change((x) => ({ ...x, favourite: x.favourite === true ? undefined : true }))}
+            />
+          </View>
+        )}
+      </GlassCard>
+
+      {Extra && <Extra entry={entry} onOpen={onOpen} />}
+
+      <GlassCard style={{ gap: 6 }}>
+        <Text style={[t.type.small, { color: t.mute }]}>{schema.bodyLabel}</Text>
+        {!!schema.bodyHint && <Text style={[t.type.small, { color: t.mute }]}>{schema.bodyHint}</Text>}
+        <TextField
+          accessibilityLabel={schema.bodyLabel}
+          multiline
+          value={body}
+          onChangeText={(v) => {
+            setBody(v);
+            writer.typeBody(v);
+          }}
+          style={styles.body}
+        />
+      </GlassCard>
+
+      <View style={styles.chips}>
+        <Button label={`Delete ${schema.what}`} variant="danger" onPress={remove} />
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  name: { fontSize: 24, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  body: { minHeight: 240, textAlignVertical: 'top', fontSize: 16, lineHeight: 24 },
+});

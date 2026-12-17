@@ -1,0 +1,139 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+body{background:#d9d6cf;font-family:"Segoe UI",-apple-system,sans-serif;color:#1d1d1f;padding:28px;width:1560px}
+.top{font-size:26px;font-weight:700}.lead{color:#55575c;font-size:14px;margin-top:4px;max-width:1500px}
+.row{display:flex;gap:30px;margin-top:20px;align-items:flex-start}
+.col h3{font-size:16px;margin-bottom:4px}.col p{font-size:13px;color:#55575c;height:38px;max-width:520px}
+.wall{background:linear-gradient(170deg,#f3f1ec 0%,#e7e3db 40%,#cfcac0 70%,#e9e6e0 100%)}
+/* PC window */
+.pc{width:1080px;height:760px;border-radius:12px;overflow:hidden;border:1px solid #b9b4aa;display:flex;position:relative}
+.side{width:184px;margin:10px;border-radius:16px;background:#faf9f7ee;padding:14px 10px;font-size:13px}
+.side b{display:block;font-size:15px;margin:0 6px 14px}.side div{padding:7px 10px;border-radius:14px;margin-bottom:2px}
+.side .on{background:#1f6fd6;color:#fff}
+.page{flex:1;padding:16px 22px;overflow:hidden}
+.menu{position:absolute;top:12px;right:16px;font-size:18px;color:#555}
+/* shared parts */
+.head{display:flex;align-items:center;gap:12px}
+.bp{display:flex;align-items:center;gap:5px;height:40px;padding:0 14px;border-radius:20px;background:#ffffffb8;border:1px solid #0001;box-shadow:0 4px 14px #0002;color:#1a73e8;font-weight:600;font-size:15px;white-space:nowrap}
+.pic{width:56px;height:56px;border-radius:14px;object-fit:cover}
+h1{font-size:32px;font-weight:700;line-height:1.05}.sub{font-size:13px;color:#55575c;font-weight:600}
+.tools{display:flex;gap:8px;margin-top:14px;align-items:center}
+.search{flex:1;height:40px;border-radius:12px;background:#fffc;border:1px solid #0001;display:flex;align-items:center;gap:8px;padding:0 12px;color:#8a8c91;font-size:14px}
+.search.q{color:#1d1d1f}
+.btn{height:36px;border-radius:18px;padding:0 14px;display:flex;align-items:center;font-weight:600;font-size:14px;white-space:nowrap}
+.btn.pri{background:#1a73e8;color:#fff}.btn.sec{background:#fffc;border:1px solid #0001}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.card{background:#fffd;border:1px solid #0000000f;border-radius:18px;padding:12px 14px}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:4px}.ch b{font-size:16px;flex:1}.ch i{font-style:normal;color:#8a8c91;font-size:13px}
+.ch .dots{color:#8a8c91;font-size:16px;padding:0 4px}.ch .plus{color:#1a73e8;font-size:20px;line-height:1}
+.note{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #0000000d}
+.note:first-of-type{border-top:0}
+.note .t{flex:1;min-width:0}.note .t div{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note .t span{display:block;font-size:12px;color:#8a8c91;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note small{font-size:12px;color:#8a8c91;white-space:nowrap}
+.clip{font-size:12px;background:#eef3fd;color:#1a73e8;border-radius:6px;padding:1px 6px;margin-left:4px;font-weight:600}
+.more{color:#1a73e8;font-size:13px;font-weight:600;padding-top:6px}
+.unsorted .ch b{color:#55575c}
+mark{background:#ffe27a;border-radius:3px;padding:0 1px;color:inherit}
+/* phone */
+.phone{position:relative;width:390px;height:800px;border-radius:46px;overflow:hidden;border:8px solid #2b2d31}
+.status{height:46px;display:flex;justify-content:space-between;padding:15px 28px 0;font-size:15px;font-weight:600}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:118px;height:34px;border-radius:20px;background:#000}
+.pp{padding:8px 14px}
+.phone h1{font-size:28px}.phone .pic{width:44px;height:44px;border-radius:11px}
+.phone .card{margin-top:10px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 18px 30px;box-shadow:0 -10px 40px #0003}
+.grab{width:38px;height:5px;border-radius:3px;background:#d0d0d4;margin:0 auto 14px}
+.field{height:44px;border-radius:12px;border:2px solid #1a73e8;display:flex;align-items:center;padding:0 12px;font-size:16px;margin:10px 0 6px}
+.dim{position:absolute;inset:0;background:#0006}
+.hint{font-size:12px;color:#8a8c91}
+.tag{display:inline-block;font-size:11px;font-weight:700;color:#55575c;background:#0000000d;border-radius:6px;padding:1px 6px;margin-bottom:4px}
+.num{position:absolute;width:26px;height:26px;border-radius:13px;background:#e0446a;color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center;box-shadow:0 2px 8px #0004;z-index:9}
+.legend{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:6px 30px;max-width:1500px;font-size:14px;color:#2d2f33}
+.legend span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:10px;background:#e0446a;color:#fff;font-weight:700;font-size:12px;margin-right:8px}
+
+.pop{position:absolute;background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:5px;width:200px;z-index:8;font-size:14px}
+.pop div{padding:8px 10px;border-radius:7px;display:flex;gap:10px}.pop .hl{background:#0000000a}.pop .red{color:#d92d20}
+.pop hr{border:0;border-top:1px solid #0000000f;margin:4px 0}
+.picker{display:flex;align-items:center;gap:8px;background:#fffc;border:1px solid #0001;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
+.picker b{flex:1}.list{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:5px;margin-top:6px;font-size:14px}
+.list div{padding:9px 12px;border-radius:7px}.list .on{background:#1a73e8;color:#fff}
+.body{font-size:14px;line-height:1.5;color:#2d2f33;margin-top:12px}
+
+body{width:1600px}
+.g12{display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-top:14px}
+.s8{grid-column:span 8}.s4{grid-column:span 4}.s6{grid-column:span 6}.s12{grid-column:span 12}
+blockquote{font-size:17px;line-height:1.45;font-style:italic;color:#1d1d1f;margin:6px 0}
+.ref{font-size:13px;color:#55575c;font-weight:600}.lnk{color:#1a73e8;font-weight:600;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{display:flex;gap:10px;align-items:center;background:#ffffffa8;border-radius:14px;padding:10px}
+.tile img{width:52px;height:52px;border-radius:12px;object-fit:cover}.tile b{display:block;font-size:15px}.tile small{font-size:12px;color:#8a8c91}
+.week{display:flex;gap:6px;margin:8px 0}.week span{flex:1;height:30px;border-radius:8px;background:#0000000d;font-size:11px;display:grid;place-items:center;color:#8a8c91}
+.week .on{background:#8e6bd6;color:#fff}
+.big{font-size:30px;font-weight:700}
+.chips{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}.chips span{padding:6px 12px;border-radius:16px;background:#fffc;border:1px solid #0001;font-size:13px;font-weight:600}
+.chips .on{background:#1d1d1f;color:#fff}
+.kind{font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.k1{background:#efe7fb;color:#6b44c2}.k2{background:#e4f4e8;color:#1f7a3a}.k3{background:#fdeedd;color:#b4630d}
+.readb{font-size:12px;font-weight:600;border-radius:12px;padding:4px 10px;border:1px solid #0002;white-space:nowrap}.readb.on{background:#34c759;color:#fff;border-color:#34c759}
+.ev{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #0000000d;font-size:14px}.ev:first-of-type{border-top:0}
+.ev .d{width:44px;text-align:center;font-size:11px;color:#8a8c91;line-height:1.1}.ev .d b{display:block;font-size:17px;color:#1d1d1f}
+.ok{font-size:11px;font-weight:700;background:#e4f4e8;color:#1f7a3a;border-radius:6px;padding:2px 7px;margin-left:auto}
+.plan{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:8px 0;font-size:11px;color:#fff;font-weight:600}
+.plan span{display:grid;place-items:center;white-space:nowrap;overflow:hidden}
+.key{font-size:12px;font-weight:700;background:#eef3fd;color:#1a73e8;border-radius:6px;padding:1px 7px}
+.star{color:#ffb400}
+.stage{background:#111;color:#fff}.stage .pp{padding:20px 22px}
+.stage .part{font-size:13px;color:#ffb400;font-weight:700;letter-spacing:.06em;margin-top:18px}
+.stage p{height:auto;max-width:none;color:#fff;font-size:27px;line-height:1.35;font-weight:600;margin-top:6px}
+.stage .chord{color:#7fb2ff;font-size:16px;font-weight:700;display:block;margin-bottom:-4px}
+.seg{display:flex;background:#0000000d;border-radius:10px;padding:2px;font-size:13px;font-weight:600;margin-top:10px}
+.seg span{flex:1;text-align:center;padding:6px;border-radius:8px}.seg .on{background:#fff;box-shadow:0 1px 4px #0002}
+</style></head><body>
+<div class="top">Stage 6 · God: Worship and Sbor</div>
+<div class="lead">Songs with key, chords and a large-text Stage view to sing from; setlists; Sobotní školka lessons with a timed plan; KD events. Made-up examples. Draft only: nothing built.</div>
+<div class="row"><div class="col"><h3>PC: Worship</h3><p>Search ignores accents; favourites and "without key" filter; the next setlist is highlighted.</p>
+<div class="pc wall" style="height:640px"><div class="side"><b>⊘ Kompas</b><div>⌂ Home</div><div>▭ Inbox</div><div>▦ Calendar</div><div>✓ Ongoing</div><div>▦ Areas</div><div class="on">◈ Collections</div><div>▤ Notes</div><div>⚙ Settings</div></div><div class="page" style="position:relative"><div class="menu">⋮</div><div class="num" style="left:300px;top:104px">1</div><div class="num" style="left:10px;top:250px">2</div><div class="num" style="left:505px;top:150px">3</div>
+ <div class="head"><div class="bp">‹ God</div><img class="pic" src="../../assets/home/WORSHIP.webp"><div><h1>Worship</h1><div class="sub">96 songs · 14 setlists</div></div></div>
+ <div class="tools"><div class="search">⌕ Search songs, authors, themes…</div><div class="btn sec">★ Favourites</div><div class="btn sec">Without key</div><div class="btn sec">New setlist</div><div class="btn pri">+ New song</div></div>
+ <div class="g12"><div class="card s7" style="grid-column:span 7"><div class="ch"><b>Songs</b><i>96</i></div>
+  <div class="note"><span class="star">★</span><div class="t"><div>Bůh je láska</div><span>V1, REF, V2, REF, BR · cs · pomalá</span></div><span class="key">G</span></div>
+  <div class="note"><span class="star">★</span><div class="t"><div>Jsi můj pastýř</div><span>V1, REF, V2, REF · cs · střední</span></div><span class="key">D</span></div>
+  <div class="note"><span style="color:#ccc">★</span><div class="t"><div>Goodness of God</div><span>V1, CH, V2, CH, BR · en · pomalá</span></div><span class="key">A</span></div>
+  <div class="note"><span style="color:#ccc">★</span><div class="t"><div>Pán je můj štít</div><span>no order yet · sk</span></div><span class="key" style="background:#fdeedd;color:#b4630d">no key</span></div>
+  <div class="more">92 more</div></div>
+  <div class="card" style="grid-column:span 5"><div class="ch"><b>Setlists</b><i>14</i></div>
+   <div class="note" style="background:#eef3fd;border-radius:10px;padding:8px"><div class="t"><div>Sobota 20. 12.</div><span>5 songs · Sbor Praha · band A</span></div><small>next</small></div>
+   <div class="note"><div class="t"><div>Sobota 13. 12.</div><span>6 songs · Sbor Praha</span></div><small>13 Dec</small></div>
+   <div class="note"><div class="t"><div>Mládež 6. 12.</div><span>4 songs · klub</span></div><small>6 Dec</small></div></div>
+ </div></div></div></div>
+<div class="col"><h3>Phone: a song in Stage view</h3><p>Large text to sing from, chords on or off, the parts in the song's order.</p>
+<div class="phone stage"><div class="island"></div><div class="status"><span>10:02</span><span>●●● ▮</span></div><div class="pp" style="position:relative"><div class="num" style="left:300px;top:0px">4</div>
+ <div style="display:flex;align-items:center;gap:10px"><span style="font-size:15px;color:#7fb2ff;font-weight:600">‹ Song</span><span style="margin-left:auto;font-size:13px;color:#aaa">Key G · ♩ 72</span></div>
+ <div class="seg" style="background:#ffffff1a"><span>Lyrics</span><span class="on" style="background:#ffffff30;box-shadow:none">Chords</span></div>
+ <div style="font-size:22px;font-weight:700;margin-top:14px">Bůh je láska</div>
+ <div class="part">VERSE 1</div><p><span class="chord">G &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;D</span>Bůh je láska, láska je Bůh,<br><span class="chord">Em &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;C</span>v něm je život, v něm je duch</p>
+ <div class="part">REFRÉN</div><p><span class="chord">C &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;G</span>Chválím tě, Pane,<br><span class="chord">D &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Em</span>celým srdcem svým</p>
+</div></div></div></div>
+<div class="row"><div class="col"><h3>PC: Sbor</h3><p>The next Školka lesson with its timed plan, church tasks, lessons and KD events with program and teams.</p>
+<div class="pc wall" style="height:560px"><div class="side"><b>⊘ Kompas</b><div>⌂ Home</div><div>▭ Inbox</div><div>▦ Calendar</div><div>✓ Ongoing</div><div>▦ Areas</div><div class="on">◈ Collections</div><div>▤ Notes</div><div>⚙ Settings</div></div><div class="page" style="position:relative"><div class="menu">⋮</div><div class="num" style="left:10px;top:200px">5</div><div class="num" style="left:10px;top:410px">6</div><div class="num" style="left:600px;top:410px">7</div>
+ <div class="head"><div class="bp">‹ God</div><img class="pic" src="../../assets/home/SBOR.webp"><div><h1>Sbor</h1><div class="sub">22 lessons · 2 KD events · 3 open tasks</div></div><div style="margin-left:auto;display:flex;gap:8px"><div class="btn sec">New KD event</div><div class="btn pri">New lesson</div></div></div>
+ <div class="g12"><div class="card s8"><div class="ch"><b>Next Školka · Sat 20 Dec</b><i>45–55 min</i></div><div style="font-size:18px;font-weight:700">Daniel ve lvích jámě</div><div class="hint" style="font-size:13px">Cíl: Bůh chrání ty, kdo mu věří · věk 6–10</div>
+  <div class="plan"><span style="flex:5;background:#34c759">Úvod 5′</span><span style="flex:15;background:#ff9500">Příběh 15′</span><span style="flex:15;background:#5856d6">Hra 10–15′</span><span style="flex:10;background:#30b0c7">Tvoření 10′</span><span style="flex:5;background:#af52de">Modlitba 5′</span></div>
+  <div class="hint" style="font-size:13px">Materiály: papírové lvy, lepidlo, Bible pro děti</div></div>
+  <div class="card s4"><div class="ch"><b>Church tasks</b><i>3</i></div>
+   <div class="note"><span style="font-size:18px">○</span><div class="t"><div>Koupit papíry na Školku</div><span>due 19 Dec</span></div></div>
+   <div class="note"><span style="font-size:18px">○</span><div class="t"><div>Napsat rodičům o KD</div></div></div>
+   <div class="note"><span style="font-size:18px">○</span><div class="t"><div>Vrátit klíče</div></div></div></div>
+  <div class="card s6"><div class="ch"><b>Školka lessons</b><i>22</i></div>
+   <div class="note"><div class="t"><div>Daniel ve lvích jámě</div><span>45–55 min</span></div><small>20 Dec</small></div>
+   <div class="note"><div class="t"><div>Tři mládenci v ohni</div><span>50 min</span></div><small>13 Dec</small></div></div>
+  <div class="card s6"><div class="ch"><b>KD events</b><i>2</i></div>
+   <div class="note"><div class="t"><div>Letní KD 2027 · Odvaha</div><span>5 days · 4 teams</span></div><small>Jul</small></div>
+   <div class="note"><div class="t"><div>Jarní víkend</div><span>2 days · 2 teams</span></div><small>Apr</small></div></div></div>
+</div></div></div></div>
+<div class="legend"><div><span>1</span>Search ignores accents ("buh" finds "Bůh"); Favourites and Without key filter the list.</div><div><span>2</span>Song rows: favourite star, order, language, pace, and the key.</div>
+<div><span>3</span>Setlists: the next one highlighted; New setlist picks songs in order, with key and singer per song.</div><div><span>4</span>Song screen opens on facts and lyrics; Stage view is the big-text mode.</div>
+<div><span>5</span>Next Školka lesson with its plan as a coloured bar of minutes.</div><div><span>6</span>Lessons and KD events open their own screens (plan steps, program by day, teams).</div>
+<div><span>7</span>KD events: dates, theme, program by day, teams with who and notes.</div></div>
+</body></html>

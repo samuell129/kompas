@@ -1,0 +1,180 @@
+// Parts shared by the God pages (Stage 6): a row, an empty line, filter chips, the 56 px section
+// picture, the list hooks and the small "New …" sheet.
+import type { Href } from 'expo-router';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import type { IndexEntry } from '../data/fileIndex';
+import { useRecordList } from '../records/useRecords';
+import { homePicture } from '../settings/sharedSettings';
+import { Button, Chip, TextField } from '../ui/controls';
+import { GlassCard } from '../ui/glass';
+import { useTheme } from '../ui/useTheme';
+import type { GodFolder } from './godModel';
+
+export const itemHref = (id: string): Href => `/god-item/${id}` as Href;
+
+/** The live records of one God folder, converted. */
+export function useGodList<T>(folder: GodFolder, to: (e: IndexEntry) => T): T[] {
+  const entries = useRecordList(folder);
+  return useMemo(() => entries.map(to), [entries, to]);
+}
+
+export function GodRow({
+  title,
+  line,
+  left,
+  right,
+  onPress,
+  label,
+}: {
+  title: string;
+  line?: string;
+  left?: ReactNode;
+  right?: ReactNode;
+  onPress?: () => void;
+  label?: string;
+}) {
+  const t = useTheme();
+  return (
+    <View style={[styles.row, { borderTopColor: t.line, gap: t.space.sm }]}>
+      {left}
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={label ?? title}
+        onPress={onPress}
+        disabled={!onPress}
+        style={({ pressed }) => [{ flex: 1, minWidth: 0, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}
+      >
+        <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
+          {title}
+        </Text>
+        {!!line && (
+          <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
+            {line}
+          </Text>
+        )}
+      </Pressable>
+      {right}
+    </View>
+  );
+}
+
+export function Empty({ text }: { text: string }) {
+  const t = useTheme();
+  return <Text style={[t.type.small, { color: t.mute, paddingVertical: 4 }]}>{text}</Text>;
+}
+
+/** A small count on a card's title row. */
+export function Count({ n }: { n: number }) {
+  const t = useTheme();
+  return n ? <Text style={[t.type.small, { color: t.mute }]}>{String(n)}</Text> : null;
+}
+
+export function FilterChips<V extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { value: V; label: string }[];
+  value: V;
+  onChange: (v: V) => void;
+}) {
+  return (
+    <View style={styles.chips} accessibilityRole="radiogroup">
+      {options.map((o) => (
+        <Chip key={o.value} label={o.label} accessibilityLabel={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />
+      ))}
+    </View>
+  );
+}
+
+/** A God section's picture (owner, 2026-12-16: bigger section icons, 56 px). */
+export function SectionPicture({ picture, size = 56 }: { picture: string; size?: number }) {
+  return (
+    <Image
+      testID="god-section-icon"
+      source={homePicture(picture)}
+      style={{ width: size, height: size, borderRadius: size / 4 }}
+      contentFit="cover"
+    />
+  );
+}
+
+/** A small kind or key label. */
+export function Tag({ text, color, bg }: { text: string; color?: string; bg?: string }) {
+  const t = useTheme();
+  return (
+    <Text style={[styles.tag, { color: color ?? t.mute, backgroundColor: bg ?? t.glass2, borderColor: t.edge }]} numberOfLines={1}>
+      {text}
+    </Text>
+  );
+}
+
+export type SheetField = { key: string; label: string; placeholder?: string; required?: boolean };
+
+/** "New study", "New reflection"…: a few fields and Create. */
+export function NewSheet({
+  title,
+  fields,
+  onCreate,
+  onClose,
+}: {
+  title: string;
+  fields: SheetField[];
+  onCreate: (values: Record<string, string>) => void;
+  onClose: () => void;
+}) {
+  const t = useTheme();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const ok = fields.every((f) => !f.required || (values[f.key] ?? '').trim());
+  const create = () => {
+    if (!ok) return;
+    onCreate(Object.fromEntries(fields.map((f) => [f.key, (values[f.key] ?? '').trim()])));
+  };
+  return (
+    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+      <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
+        <GlassCard floating style={[styles.sheet, { gap: t.space.md }]}>
+          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            {title}
+          </Text>
+          {fields.map((f, i) => (
+            <View key={f.key} style={{ gap: 4 }}>
+              <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+              <TextField
+                accessibilityLabel={f.label}
+                autoFocus={i === 0}
+                placeholder={f.placeholder}
+                value={values[f.key] ?? ''}
+                onChangeText={(v) => setValues((x) => ({ ...x, [f.key]: v }))}
+                onSubmitEditing={create}
+              />
+            </View>
+          ))}
+          <View style={[styles.buttons, { gap: t.space.sm }]}>
+            <Button label="Cancel" variant="secondary" onPress={onClose} />
+            <Button label="Create" onPress={create} disabled={!ok} />
+          </View>
+        </GlassCard>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, minHeight: 48 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  tag: {
+    fontSize: 12,
+    fontWeight: '700',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
+  sheet: { width: '100%', maxWidth: 440 },
+  buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
+});

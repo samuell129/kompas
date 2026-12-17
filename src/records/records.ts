@@ -2,6 +2,7 @@
 // created (tasks/buy-milk.md). Each has a ULID `id` in its frontmatter, and records point at each
 // other by that id (a task's `project`, `dependsOn`, `linked`), so renaming changes no link and
 // never renames the file. Fields are kept flat so two devices editing different fields merge (5.3).
+import type { GodFolder } from '../god/godModel';
 import type { Store } from '../store/types';
 import type { FileRecord } from '../model/types';
 import { withStoreLock } from '../store/lock';
@@ -9,7 +10,7 @@ import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/no
 import { slugify, uniqueName } from '../model/naming';
 
 export type RecordFields = Record<string, unknown>;
-export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines';
+export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder;
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 

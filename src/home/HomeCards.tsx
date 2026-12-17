@@ -1,7 +1,6 @@
 // Home's cards after the calendar (spec 8.2): Habits, Ongoing, Areas and Collections. God is a
-// collection (owner, 2026-12-14): its tile opens /god, which shows GodCard.
+// collection (owner, 2026-12-14): its tile opens /god (src/god/GodScreen).
 // Links into later stages go to /later, which says which stage brings them.
-import { useVerseOfTheDay } from '../calendar/useVerse';
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -14,10 +13,9 @@ import { toGoal } from '../goals/goal';
 import { isConflictCopy } from '../records/useRecords';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
-import { TitleRow } from '../ui/TitleRow';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
-import { GlassCard, Surface } from '../ui/glass';
+import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 
@@ -44,21 +42,6 @@ function Tile({ picture, size = 44, testID }: { picture: string; size?: number; 
       style={{ width: size, height: size, borderRadius: size * 0.24 }}
       contentFit="cover"
     />
-  );
-}
-
-/** The God page's head (owner, 2026-12-16): the yellow crown beside the title, as the other hubs. */
-export function GodHeader() {
-  const t = useTheme();
-  return (
-    <TitleRow>
-      <View style={[styles.godHead, { gap: t.space.md }]}>
-        <Image testID="god-crown" source={homePicture('GOD.webp')} style={{ width: 60, height: 60, borderRadius: 15 }} contentFit="cover" />
-        <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
-          God
-        </Text>
-      </View>
-    </TitleRow>
   );
 }
 
@@ -132,43 +115,6 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
         line={`${goals} active in ${year}`}
         onPress={() => onOpen('/goals' as Href)}
       />
-    </Card>
-  );
-}
-
-const GOD_TILES = [
-  { name: 'Bible verses', picture: 'BIBLE VERSES.webp' },
-  { name: 'Sbor', picture: 'SBOR.webp' },
-  { name: 'Worship', picture: 'WORSHIP.webp' },
-  { name: 'Zamyšlení', picture: 'ZAMYSLENI.webp' },
-];
-
-export function GodCard({ todayKey, wide, onOpen }: { todayKey: string; wide: boolean; onOpen: Open }) {
-  const t = useTheme();
-  useVerseOfTheDay(todayKey, true);
-  const verse = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields.verse);
-  const text = typeof verse === 'string' ? verse.trim() : '';
-  return (
-    <Card title="Sections" foldKey="home.god">
-      <View style={[styles.godGrid, { gap: t.space.sm }]}>
-        {GOD_TILES.map((g) => (
-          <Pressable
-            key={g.name}
-            accessibilityRole="button"
-            accessibilityLabel={g.name}
-            onPress={() => onOpen(later(g.name, 6))}
-            style={({ pressed }) => [{ width: wide ? '48%' : '100%' }, pressed && { opacity: 0.6 }]}
-          >
-            <Surface style={[styles.godTile, { gap: t.space.sm }]}>
-              <Tile testID="god-section-icon" picture={g.picture} size={56} />
-              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{g.name}</Text>
-            </Surface>
-          </Pressable>
-        ))}
-      </View>
-      <View style={[styles.divider, { backgroundColor: t.line, marginVertical: t.space.md }]} />
-      <Text style={[t.type.small, { color: t.mute, marginBottom: 4 }]}>Verse of the day</Text>
-      <Text style={[t.type.body, { color: text ? t.ink : t.mute }]}>{text || 'No verse yet today'}</Text>
     </Card>
   );
 }
@@ -257,10 +203,6 @@ export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open 
 const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
-  godGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  godTile: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, minHeight: 76 },
-  godHead: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  divider: { height: StyleSheet.hairlineWidth },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   collection: { alignItems: 'center', gap: 6, paddingHorizontal: 2 },
   collectionName: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
