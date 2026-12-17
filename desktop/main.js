@@ -64,6 +64,13 @@ ipcMain.handle('kompas:auth', async (e, method, arg) => {
 });
 
 // ----- the window -----
+const COLOUR = /^#[0-9a-f]{3,8}$|^rgba?\([\d\s.,%]+\)$/i;
+ipcMain.on('kompas:titlebar', (e, symbolColor) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || !isKompas(e.senderFrame?.url ?? '') || !COLOUR.test(symbolColor)) return;
+  w.setTitleBarOverlay({ color: '#00000000', symbolColor, height: 32 });
+});
+
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 function readState() {
   try {
@@ -87,6 +94,10 @@ function openWindow() {
     icon: path.join(__dirname, 'build', 'icon.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f2f2f7',
+    // No Windows title bar: Kompas draws a 32 px strip in its own colours (src/ui/DesktopBar.web.tsx) and
+    // Windows draws only minimize, maximize and close over it, see-through, in the colour Kompas asks for.
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#00000000', symbolColor: '#1d1d1f', height: 32 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   if (state.maximized) win.maximize();

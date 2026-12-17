@@ -12,6 +12,9 @@ contextBridge.exposeInMainWorld('kompasDesktop', {
     getAccessToken: (forceRefresh) => call('getAccessToken', forceRefresh === true),
     getAccountId: () => call('getAccountId'),
   },
+  window: {
+    setTitleBar: (symbolColor) => ipcRenderer.send('kompas:titlebar', String(symbolColor)),
+  },
   onDeviceCode: (cb) => {
     const listener = (_e, code, uri) => cb(code, uri);
     ipcRenderer.on('kompas:code', listener);

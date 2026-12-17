@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kompas PC app: window top bar drafts</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1360px; }
+  h1 { font-size: 26px; margin: 0 0 4px; font-weight: 700; }
+  .lead { color: #48484a; margin: 0 0 28px; font-size: 15px; }
+  .opt { margin-bottom: 34px; }
+  .head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head h2 { font-size: 19px; margin: 0; }
+  .what { margin: 0 0 12px; color: #48484a; font-size: 14px; max-width: 1180px; line-height: 1.45; }
+  .win { position: relative; width: 1280px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.18), 0 18px 40px rgba(0,0,0,.22); background: #f3f1ef; }
+  .page { height: 260px; background: url(window-bar-base.png) top left / 1280px auto no-repeat; position: relative; }
+  /* Windows 11 caption buttons: 46 x 32, thin glyphs */
+  .caps { z-index: 3; display: flex; position: absolute; top: 0; right: 0; height: 32px; }
+  .cap { width: 46px; height: 32px; display: grid; place-items: center; }
+  .cap svg { width: 10px; height: 10px; stroke: #1d1d1f; stroke-width: 1; fill: none; }
+  .cap.hover { background: rgba(0,0,0,.06); }
+  .cap.close.hover { background: #c42b1c; }
+  .cap.close.hover svg { stroke: #fff; }
+  .bar { height: 32px; display: flex; align-items: center; gap: 10px; padding-left: 12px; font-size: 12px; position: relative; }
+  .note { position: absolute; font-size: 12px; font-weight: 600; color: #0066cc; background: #fff; border: 1px solid #0066cc; border-radius: 6px; padding: 3px 8px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .patch { position: absolute; background: #efede9; }
+  .dots { position: absolute; width: 36px; height: 36px; display: grid; place-items: center; font-size: 18px; color: #1d1d1f; letter-spacing: -1px; }
+  .moved { position: absolute; width: 100px; height: 34px; background: url(window-bar-base.png) -1064px -6px / 1280px auto no-repeat; }
+  .drag { z-index: 2; position: absolute; left: 0; right: 0; top: 0; height: 32px; background: repeating-linear-gradient(135deg, rgba(0,102,204,.10) 0 8px, transparent 8px 16px); border-bottom: 1px dashed rgba(0,102,204,.5); }
+  /* option B: Kompas pills */
+  .pills { z-index: 3; position: absolute; top: 9px; right: 14px; display: flex; gap: 6px; padding: 4px; border-radius: 22px; background: rgba(255,255,255,.72); box-shadow: 0 1px 2px rgba(0,0,0,.08), inset 0 0 0 1px rgba(0,0,0,.05); }
+  .pill { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; }
+  .pill svg { width: 11px; height: 11px; stroke: #1d1d1f; stroke-width: 1.6; fill: none; stroke-linecap: round; }
+  .pill.close { background: #ff3b30; }
+  .pill.close svg { stroke: #fff; }
+  .legend { display: flex; gap: 18px; font-size: 12px; color: #48484a; margin-top: 8px; }
+  .legend i { display: inline-block; width: 22px; height: 12px; vertical-align: -2px; margin-right: 6px; background: repeating-linear-gradient(135deg, rgba(0,102,204,.25) 0 4px, transparent 4px 8px); border: 1px dashed rgba(0,102,204,.6); }
+</style>
+</head>
+<body>
+<h1>The PC app's top bar</h1>
+<p class="lead">Drafts on a real screenshot of the Kompas PC app, 1280 px wide. Minimize, maximize and close; the window moves by dragging the top.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="min" viewBox="0 0 10 10"><path d="M0 5h10"/></symbol>
+  <symbol id="max" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1"/></symbol>
+  <symbol id="x" viewBox="0 0 10 10"><path d="M.5.5l9 9M9.5.5l-9 9"/></symbol>
+</svg>
+
+<!-- TODAY -->
+<div class="opt">
+  <div class="head"><span class="tag">Today</span><h2>Windows' own grey title bar</h2></div>
+  <p class="what">A separate strip above Kompas with the page title. It takes 32 px and doesn't match the page.</p>
+  <div class="win">
+    <div class="bar" style="background:#f9f9f9;border-bottom:1px solid #e5e5e5">
+      <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#6e6e73"/><path d="M10.5 5.5l-1.6 3.4-3.4 1.6 1.6-3.4z" fill="#e53935"/></svg>
+      <span>Home · Kompas</span>
+      <div class="caps">
+        <div class="cap"><svg><use href="#min"/></svg></div>
+        <div class="cap"><svg><use href="#max"/></svg></div>
+        <div class="cap"><svg><use href="#x"/></svg></div>
+      </div>
+    </div>
+    <div class="page" style="height:228px"></div>
+  </div>
+</div>
+
+<!-- A -->
+<div class="opt">
+  <div class="head"><span class="tag rec">A · recommended</span><h2>No bar: Windows buttons on Kompas's own background</h2></div>
+  <p class="what">The page goes to the very top. The three Windows buttons sit in its corner, in Kompas's ink colour (white in dark mode); close turns red on hover. Hovering maximize still shows Windows 11's snap layouts, and double-clicking the top still maximizes. The top 32 px (striped) move the window. The inbox, calendar and notes buttons and the ⋯ page menu move left, clear of the window buttons.</p>
+  <div class="win">
+    <div class="page">
+      <div class="drag"></div>
+      <div class="patch" style="left:1060px;top:0;width:220px;height:46px"></div>
+      <div class="moved" style="left:960px;top:6px"></div>
+      <div class="dots" style="left:1062px;top:5px">⋮</div>
+      <div class="caps">
+        <div class="cap"><svg><use href="#min"/></svg></div>
+        <div class="cap"><svg><use href="#max"/></svg></div>
+        <div class="cap close hover"><svg><use href="#x"/></svg></div>
+      </div>
+      <div class="note" style="right:10px;top:42px">close on hover</div>
+      <div class="note" style="left:620px;top:40px">drag here to move the window</div>
+    </div>
+  </div>
+  <div class="legend"><span><i></i>moves the window (invisible in the app)</span></div>
+</div>
+
+<!-- B -->
+<div class="opt">
+  <div class="head"><span class="tag">B</span><h2>Kompas pills</h2></div>
+  <p class="what">The three buttons as round Kompas buttons in a glass pill, same size as the inbox, calendar and notes buttons beside them; close is always red. It looks most like Kompas, but loses Windows 11's snap layouts on maximize, and it looks like a Mac, not Windows.</p>
+  <div class="win">
+    <div class="page">
+      <div class="drag"></div>
+      <div class="patch" style="left:1060px;top:0;width:220px;height:46px"></div>
+      <div class="moved" style="left:940px;top:10px"></div>
+      <div class="dots" style="left:1046px;top:9px">⋮</div>
+      <div class="pills">
+        <div class="pill"><svg viewBox="0 0 10 10"><use href="#min"/></svg></div>
+        <div class="pill"><svg viewBox="0 0 10 10"><use href="#max"/></svg></div>
+        <div class="pill close"><svg viewBox="0 0 10 10"><use href="#x"/></svg></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="opt">
+  <div class="head"><span class="tag">C</span><h2>A thin bar in Kompas colours</h2></div>
+  <p class="what">Keeps a 32 px bar like today, but in the page's own colour with no line under it, the compass and the page title on the left, Windows buttons on the right. Least change to the page; still takes 32 px.</p>
+  <div class="win">
+    <div class="bar" style="background:#f3f1ef">
+      <svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="#6e6e73"/><path d="M10.5 5.5l-1.6 3.4-3.4 1.6 1.6-3.4z" fill="#e53935"/></svg>
+      <span style="font-weight:600">Kompas</span><span style="color:#6e6e73">Home</span>
+      <div class="caps">
+        <div class="cap"><svg><use href="#min"/></svg></div>
+        <div class="cap"><svg><use href="#max"/></svg></div>
+        <div class="cap close"><svg><use href="#x"/></svg></div>
+      </div>
+    </div>
+    <div class="page" style="height:228px"></div>
+  </div>
+</div>
+</body>
+</html>

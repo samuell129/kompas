@@ -14,6 +14,8 @@ export interface DesktopBridge {
     getAccessToken(forceRefresh: boolean): Promise<BridgeResult<string>>;
     getAccountId(): Promise<BridgeResult<string | null>>;
   };
+  /** The window, in PC apps from 17 Dec 2026 on: colours Windows' minimize, maximize and close buttons. */
+  window?: { setTitleBar(symbolColor: string): void };
   /** The device code to show while signing in. Returns a function that stops listening. */
   onDeviceCode(cb: (userCode: string, verificationUri: string) => void): () => void;
 }

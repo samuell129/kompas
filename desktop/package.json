@@ -1,7 +1,7 @@
 {
   "name": "kompas-desktop",
   "productName": "Kompas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kompas for the PC: the live web app with its own long-lasting Microsoft sign-in",
   "main": "main.js",
   "private": true,
