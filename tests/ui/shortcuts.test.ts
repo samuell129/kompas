@@ -82,3 +82,10 @@ describe('pageTitle', () => {
     expect(pageTitle('/unknown-thing')).toBe('Kompas');
   });
 });
+
+test('? opens the keyboard shortcuts sheet (it needs Shift on most keyboards), but not while typing', () => {
+  expect(shortcutFor(key('?', { shiftKey: true }), false)).toBe('shortcuts');
+  expect(shortcutFor(key('?'), false)).toBe('shortcuts');
+  expect(shortcutFor(key('?', { shiftKey: true }), true)).toBeNull();
+  expect(shortcutFor(key('?', { ctrlKey: true }), false)).toBeNull();
+});

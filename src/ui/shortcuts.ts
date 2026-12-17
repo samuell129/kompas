@@ -2,7 +2,7 @@
 // browser tab's title per page, and the registry that lets Ctrl/⌘+Z undo the delete an Undo toast offers.
 // The key handler itself is useGlobalShortcuts (src/ui/useGlobalShortcuts.ts); this file stays pure.
 
-export type Shortcut = 'settings' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar';
+export type Shortcut = 'settings' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar' | 'shortcuts';
 
 export interface KeyLike {
   key: string;
@@ -22,6 +22,7 @@ export const SHORTCUT_LIST: { keys: string; does: string }[] = [
   { keys: '← →', does: 'Previous or next month in Calendar' },
   { keys: 'Ctrl+\\', does: 'Show or hide the sidebar' },
   { keys: 'Esc', does: 'Close a dialog' },
+  { keys: '?', does: 'This list of shortcuts' },
 ];
 
 // For a key press whose `key` is empty (some layouts and remote keyboards): its character by position.
@@ -39,6 +40,8 @@ export function shortcutFor(e: KeyLike, typing: boolean): Shortcut | null {
     if (k === 'z' && !e.shiftKey && !typing) return 'undo';
     return null;
   }
+  // ? needs Shift on most keyboards, so it is checked before plain keys refuse Shift.
+  if (k === '?' && !typing && !e.altKey) return 'shortcuts';
   if (typing || e.altKey || e.shiftKey) return null;
   if (k === 'n') return 'newTask';
   if (k === '/') return 'capture';

@@ -162,3 +162,26 @@ test('a recipe page: difficulty, categories, steps numbered for you, Open for th
   expect(await fieldsOf(store, ids.liv)).toMatchObject({ steps: ['Rozmíchej', 'Peč'], link: 'https://recepty.cz/livance' });
   expect(screen.getByRole('button', { name: 'Open ↗' })).toBeTruthy();
 });
+
+test("Books' page menu: Show picks which books All books lists, and New book… opens the new-book sheet", async () => {
+  const { PageMenu } = require('../../src/ui/PageMenu');
+  await withRecords(
+    seedBooks,
+    <>
+      <BooksScreen onOpen={() => undefined} />
+      <PageMenu />
+    </>,
+  );
+  await fireEvent.press(screen.getByLabelText('Page options'));
+  expect(screen.getByText('BOOKS')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Show' }));
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Want to read' }));
+  expect(
+    within(screen.getByTestId('all-books'))
+      .getAllByRole('link')
+      .map((x) => x.props.accessibilityLabel),
+  ).toEqual(['Sapiens']);
+  await fireEvent.press(screen.getByLabelText('Page options'));
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'New book…' }));
+  expect(screen.getByTestId('new-sheet')).toBeTruthy();
+});

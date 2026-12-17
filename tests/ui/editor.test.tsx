@@ -152,3 +152,23 @@ test('a save that fails as the editor closes is retried, so the typed text is no
     timeout: 4000,
   });
 });
+
+test("a note's page menu offers Delete note, which deletes it as the toolbar's button does", async () => {
+  const { PageMenu } = require('../../src/ui/PageMenu');
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'menu delete');
+  const onDeleted = jest.fn();
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} onDeleted={onDeleted} />
+      <PageMenu />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('menu delete')).toBeTruthy());
+  await fireEvent.press(screen.getByLabelText('Page options'));
+  expect(screen.getByText('NOTE')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Delete note' }));
+  await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+});

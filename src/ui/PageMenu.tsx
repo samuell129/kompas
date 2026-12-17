@@ -1,34 +1,144 @@
-// The page menu: a ⋮ button in the top right corner of every PC page that opens a short list (owner's
-// reference 2026-12-16: icon, label, a tick on the right for an option that is on, light rules between
-// groups). For now it holds one option, "Stretch to full width"; more come later.
+// The page menu: a ⋮ button in the top right corner of every PC page (owner's reference 2026-12-16:
+// icon, label, a tick on the right for an option that is on, light rules between groups). Layout C
+// (owner's pick 17 Dec, docs/mockups/page-menu.png): the page's own actions on top under its name
+// (src/ui/pageActions.ts), then page (Copy link, Print), view (Stretch, Text size) and app (Keyboard
+// shortcuts, Settings). Copy link, Print and Text size are web only.
+import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from './appearance';
+import { usePageGroup, type PageAction } from './pageActions';
 import { setStretched, useStretched } from './pageWidth';
+import { emitShortcut } from './shortcuts';
+import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
 
 const icon = (web: string, ios: string) => ({ ios, android: web, web }) as never;
+const web = Platform.OS === 'web';
+
+// Printing leaves out the sidebar, the menu and the PC bar: marked with data-print="hide".
+if (web && typeof document !== 'undefined' && !document.getElementById('kompas-print')) {
+  const style = document.createElement('style');
+  style.id = 'kompas-print';
+  style.textContent = '@media print { [data-print="hide"] { display: none !important; } }';
+  document.head.appendChild(style);
+}
 
 export function PageMenu() {
   const t = useTheme();
   const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const stretched = useStretched();
+  const size = useTextSize();
+  const group = usePageGroup();
+
+  const close = () => {
+    setOpen(false);
+    setChoosing(null);
+    setCopied(false);
+  };
 
   // Escape closes it, as menus do on the PC.
   useEffect(() => {
-    if (!open || Platform.OS !== 'web') return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    if (!open || !web) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
+  const row = (p: {
+    label: string;
+    glyph?: [string, string];
+    onPress?: () => void;
+    checked?: boolean;
+    danger?: boolean;
+    right?: ReactNode;
+    indent?: boolean;
+    expanded?: boolean;
+  }) => (
+    <Pressable
+      key={p.label}
+      accessibilityRole="menuitem"
+      accessibilityLabel={p.label}
+      accessibilityState={{ checked: p.checked, expanded: p.expanded }}
+      onPress={p.onPress}
+      style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
+        styles.item,
+        p.indent && styles.indent,
+        hovered && { backgroundColor: t.glass2 },
+        pressed && { opacity: 0.7 },
+      ]}
+    >
+      {p.glyph ? <SymbolView name={icon(...p.glyph)} tintColor={p.danger ? t.danger : t.ink} size={17} /> : <View style={styles.noGlyph} />}
+      <Text numberOfLines={1} style={[styles.label, { color: p.danger ? t.danger : t.ink }]}>
+        {p.label}
+      </Text>
+      {p.right}
+      {p.checked && <SymbolView name={icon('check', 'checkmark')} tintColor={t.ink} size={17} />}
+    </Pressable>
+  );
+
+  const hint = (keys: string) => <Text style={[styles.kbd, { color: t.mute, borderColor: t.line }]}>{keys}</Text>;
+  const rule = (key: string) => <View key={key} style={[styles.rule, { backgroundColor: t.line }]} />;
+  const act = (fn: () => void) => () => {
+    close();
+    fn();
+  };
+
+  const pageRows = (a: PageAction) => {
+    if (!a.options)
+      return [row({ label: a.label, glyph: a.icon, checked: a.checked, danger: a.danger, onPress: act(() => a.onPress?.()) })];
+    const now = a.options.find((o) => o.value === a.value)?.label;
+    const isOpen = choosing === a.label;
+    return [
+      row({
+        label: a.label,
+        glyph: a.icon,
+        expanded: isOpen,
+        onPress: () => setChoosing(isOpen ? null : a.label),
+        right: (
+          <>
+            {now && <Text style={[styles.meta, { color: t.mute }]}>{now}</Text>}
+            <SymbolView
+              name={icon(isOpen ? 'expand_more' : 'chevron_right', isOpen ? 'chevron.down' : 'chevron.right')}
+              tintColor={t.mute}
+              size={14}
+            />
+          </>
+        ),
+      }),
+      ...(isOpen
+        ? a.options.map((o) =>
+            row({ label: o.label, indent: true, checked: o.value === a.value, onPress: act(() => a.onChoose?.(o.value)) }),
+          )
+        : []),
+    ];
+  };
+
+  const sizeButton = (label: string, sign: string, dir: 1 | -1, disabled: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={() => stepTextSize(dir)}
+      style={({ hovered }: { hovered?: boolean }) => [
+        styles.step,
+        hovered && !disabled && { backgroundColor: t.glass2 },
+        disabled && { opacity: 0.35 },
+      ]}
+    >
+      <Text style={[styles.stepText, { color: t.ink }]}>{sign}</Text>
+    </Pressable>
+  );
+
   return (
-    <View style={styles.anchor} pointerEvents="box-none">
+    <View style={styles.anchor} pointerEvents="box-none" {...({ dataSet: { print: 'hide' } } as object)}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Page options"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={() => (open ? close() : setOpen(true))}
         style={({ hovered }: { hovered?: boolean }) => [styles.button, (hovered || open) && { backgroundColor: t.glass2 }]}
       >
         <SymbolView name={icon('more_vert', 'ellipsis')} tintColor={t.onWall} size={20} />
@@ -36,31 +146,63 @@ export function PageMenu() {
       {open && (
         <>
           {/* A click anywhere else closes the menu. */}
-          <Pressable accessibilityLabel="Close page options" onPress={() => setOpen(false)} style={styles.scrim} />
+          <Pressable accessibilityLabel="Close page options" onPress={close} style={styles.scrim} />
           <View
             accessibilityRole="menu"
             style={[styles.list, { backgroundColor: t.dark ? '#2c2c2e' : '#ffffff', borderColor: t.line, shadowColor: '#000000' }]}
           >
-            <Pressable
-              accessibilityRole="menuitem"
-              accessibilityLabel="Stretch to full width"
-              accessibilityState={{ checked: stretched }}
-              onPress={() => {
-                setStretched(!stretched);
-                setOpen(false);
-              }}
-              style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
-                styles.item,
-                hovered && { backgroundColor: t.glass2 },
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <SymbolView name={icon('open_in_full', 'arrow.left.and.right')} tintColor={t.ink} size={17} />
-              <Text numberOfLines={1} style={[styles.label, { color: t.ink }]}>
-                Stretch to full width
-              </Text>
-              {stretched && <SymbolView name={icon('check', 'checkmark')} tintColor={t.ink} size={17} />}
-            </Pressable>
+            {group && group.actions.length > 0 && (
+              <View testID="page-group">
+                <Text style={[styles.groupHead, { color: t.mute }]}>{group.title.toUpperCase()}</Text>
+                {group.actions.flatMap(pageRows)}
+                {rule('r0')}
+              </View>
+            )}
+            {web && (
+              <>
+                {row({
+                  label: copied ? 'Link copied' : 'Copy link to this page',
+                  glyph: copied ? ['check', 'checkmark'] : ['link', 'link'],
+                  onPress: () => {
+                    void navigator.clipboard?.writeText(window.location.href).catch(() => undefined);
+                    setCopied(true);
+                    setTimeout(close, 700);
+                  },
+                })}
+                {row({ label: 'Print…', glyph: ['print', 'printer'], right: hint('Ctrl+P'), onPress: act(() => window.print()) })}
+                {rule('r1')}
+              </>
+            )}
+            {row({
+              label: 'Stretch to full width',
+              glyph: ['open_in_full', 'arrow.left.and.right'],
+              checked: stretched,
+              onPress: act(() => setStretched(!stretched)),
+            })}
+            {web && (
+              <View style={[styles.item, styles.sizeRow]}>
+                <SymbolView name={icon('format_size', 'textformat.size')} tintColor={t.ink} size={17} />
+                <Text style={[styles.label, { color: t.ink }]}>Text size</Text>
+                {sizeButton('Smaller text', '−', -1, size <= TEXT_MIN)}
+                <Text accessibilityLabel={`Text size ${size} percent`} style={[styles.sizeValue, { color: t.ink }]}>
+                  {size}%
+                </Text>
+                {sizeButton('Larger text', '+', 1, size >= TEXT_MAX)}
+              </View>
+            )}
+            {rule('r2')}
+            {row({
+              label: 'Keyboard shortcuts',
+              glyph: ['keyboard', 'keyboard'],
+              right: hint('?'),
+              onPress: act(() => emitShortcut('shortcuts')),
+            })}
+            {row({
+              label: 'Settings',
+              glyph: ['settings', 'gearshape'],
+              right: hint('Ctrl+,'),
+              onPress: act(() => router.push('/settings' as Href)),
+            })}
           </View>
         </>
       )}
@@ -75,7 +217,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'fixed' as 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -1, cursor: 'default' as never },
   list: {
     marginTop: 4,
-    minWidth: 230,
+    minWidth: 270,
     borderRadius: 12,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: 5,
@@ -84,6 +226,16 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
+  groupHead: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, paddingHorizontal: 17, paddingTop: 6, paddingBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 34, paddingHorizontal: 12, marginHorizontal: 5, borderRadius: 7 },
+  indent: { paddingLeft: 41 },
+  noGlyph: { width: 0 },
   label: { flex: 1, fontSize: 14 },
+  meta: { fontSize: 13 },
+  kbd: { fontSize: 11, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  rule: { height: StyleSheet.hairlineWidth, marginVertical: 5, marginHorizontal: 12 },
+  sizeRow: { gap: 6 },
+  step: { width: 26, height: 26, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  stepText: { fontSize: 16, lineHeight: 18 },
+  sizeValue: { fontSize: 13, minWidth: 40, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });

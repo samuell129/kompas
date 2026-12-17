@@ -10,6 +10,7 @@ import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
+import { usePageActions } from '../ui/pageActions';
 import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
 import {
   COLLECTION_FOLDERS,
@@ -55,6 +56,18 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const todos = books.flatMap((b) => b.practice.map((p, i) => ({ b, p, i }))).filter((x) => !x.p.done);
   const shown = books.filter((b) => filter === 'all' || b.state === filter).sort(byName);
   const open = (b: Book) => onOpen(itemHref(b.id));
+
+  // The page menu (⋮, layout C): the same filter as All books, and New book.
+  usePageActions('Books', [
+    {
+      label: 'Show',
+      icon: ['filter_list', 'line.3.horizontal.decrease'],
+      options: FILTERS,
+      value: filter,
+      onChoose: (v) => setFilter(v as Filter),
+    },
+    { label: 'New book…', icon: ['add', 'plus'], onPress: () => setAdding(true) },
+  ]);
 
   const tick = (b: Book, i: number) =>
     void records.update(b.id, (f) => ({ ...f, practice: b.practice.map((p, j) => (j === i ? { ...p, done: true } : p)) }));

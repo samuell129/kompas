@@ -8,6 +8,7 @@ import { SymbolView } from 'expo-symbols';
 import { Segmented } from '../ui/controls';
 import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
+import { usePageActions } from '../ui/pageActions';
 import { useNoteRecord, useNotesService } from './useNotes';
 import { useNotesStore } from './NotesContext';
 import { confirmDelete } from '../ui/confirm';
@@ -59,8 +60,7 @@ export function NoteEditor({
     },
     [propId, onLocalIdChange],
   );
-  if (rec === undefined || (rec && rec.localId !== localId))
-    return <View style={{ flex: 1, backgroundColor: t.paper }} />;
+  if (rec === undefined || (rec && rec.localId !== localId)) return <View style={{ flex: 1, backgroundColor: t.paper }} />;
   if (rec === null) {
     return (
       <View style={[styles.center, { backgroundColor: t.paper }]}>
@@ -256,6 +256,9 @@ function Editor({
     });
   };
 
+  // The page menu (⋮) offers the same Delete, red and last (layout C).
+  usePageActions('Note', onDeleted ? [{ label: 'Delete note', icon: ['delete', 'trash'], danger: true, onPress: onDelete }] : []);
+
   const onChange = (next: string) => {
     if (deleted.current) return;
     const titleChanged = extractTitle(next) !== extractTitle(bodyRef.current);
@@ -323,12 +326,9 @@ function Editor({
           accessibilityLabel="Delete note"
           hitSlop={8}
           onPress={onDelete}
-          style={({ pressed }) => [styles.trash, pressed && { opacity: 0.6 }]}>
-          <SymbolView
-            name={{ ios: 'trash', android: 'delete', web: 'delete' } as never}
-            tintColor={t.danger}
-            size={20}
-          />
+          style={({ pressed }) => [styles.trash, pressed && { opacity: 0.6 }]}
+        >
+          <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' } as never} tintColor={t.danger} size={20} />
         </Pressable>
       )}
     </View>
@@ -351,7 +351,8 @@ function Editor({
           accessibilityRole="button"
           accessibilityHint="Dismiss"
           onPress={() => setNotice(null)}
-          style={[styles.banner, { backgroundColor: t.glass2, borderColor: t.line }]}>
+          style={[styles.banner, { backgroundColor: t.glass2, borderColor: t.line }]}
+        >
           <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
