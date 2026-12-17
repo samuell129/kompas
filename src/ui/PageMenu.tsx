@@ -1,8 +1,9 @@
 // The page menu: a ⋮ button in the top right corner of every PC page (owner's reference 2026-12-16:
 // icon, label, a tick on the right for an option that is on, light rules between groups). Layout C
 // (owner's pick 17 Dec, docs/mockups/page-menu.png): the page's own actions on top under its name
-// (src/ui/pageActions.ts), then page (Copy link, Print), view (Stretch, Text size) and app (Keyboard
-// shortcuts, Settings). Copy link, Print and Text size are web only.
+// (src/ui/pageActions.ts), then page (Copy link, Export to PDF, Open in new window), view (Stretch, Text size) and app (Keyboard
+// shortcuts, Settings). Copy link, Export to PDF, Open in new window and Text size are web only.
+// Export to PDF is the print dialog with "Save as PDF"; printing leaves out the sidebar and menus.
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -169,7 +170,17 @@ export function PageMenu() {
                     setTimeout(close, 700);
                   },
                 })}
-                {row({ label: 'Print…', glyph: ['print', 'printer'], right: hint('Ctrl+P'), onPress: act(() => window.print()) })}
+                {row({
+                  label: 'Export to PDF…',
+                  glyph: ['picture_as_pdf', 'doc.richtext'],
+                  right: hint('Ctrl+P'),
+                  onPress: act(() => window.print()),
+                })}
+                {row({
+                  label: 'Open in new window',
+                  glyph: ['open_in_new', 'macwindow.badge.plus'],
+                  onPress: act(() => window.open(window.location.href, '_blank')),
+                })}
                 {rule('r1')}
               </>
             )}

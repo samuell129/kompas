@@ -34,13 +34,15 @@ export default function NotesScreen() {
 
   // Tags (owner's pick A, 17 Dec): a row of filters, and #tag in the field; a note needs every tag picked.
   const [picked, setPicked] = useState<string[]>([]);
+  const [onlyBookmarked, setOnlyBookmarked] = useState(false);
+  const anyBookmarked = notes.some((r) => parseNote(r.content).extra.bookmark === true);
   const allTags = useMemo(() => tagCounts(notes.map((r) => parseNote(r.content).tags)), [notes]);
   const parts = searchParts(filter);
   const q = parts.text.toLowerCase();
   const wanted = [...new Set([...picked, ...parts.tags])];
   const tagged = (content: string) => {
-    const tags = parseNote(content).tags;
-    return wanted.every((x) => tags.includes(x));
+    const p = parseNote(content);
+    return wanted.every((x) => p.tags.includes(x)) && (!onlyBookmarked || p.extra.bookmark === true);
   };
   const togglePick = (tag: string) => setPicked((p) => (p.includes(tag) ? p.filter((x) => x !== tag) : [...p, tag]));
   const inPlace = (content: string) => {
@@ -88,8 +90,16 @@ export default function NotesScreen() {
           </Text>
         </View>
       )}
-      {allTags.length > 0 && (
+      {(allTags.length > 0 || anyBookmarked) && (
         <View testID="tag-filters" style={styles.tags}>
+          {anyBookmarked && (
+            <Chip
+              label="★ Bookmarked"
+              accessibilityLabel="Only bookmarked"
+              selected={onlyBookmarked}
+              onPress={() => setOnlyBookmarked(!onlyBookmarked)}
+            />
+          )}
           {allTags.map(({ tag }) => (
             <Chip
               key={tag}
@@ -109,7 +119,7 @@ export default function NotesScreen() {
           keyExtractor={(r) => r.localId}
           ListEmptyComponent={
             <Text style={[styles.empty, { color: t.mute }]}>
-              {q || wanted.length ? 'No notes match.' : 'No notes yet. Tap + to write one.'}
+              {q || wanted.length || onlyBookmarked ? 'No notes match.' : 'No notes yet. Tap + to write one.'}
             </Text>
           }
           renderItem={({ item, index }) => {
@@ -117,7 +127,9 @@ export default function NotesScreen() {
             return (
               <ListRow
                 title={noteTitle(item)}
-                subtitle={[timeAgo(p.updated ?? p.created), ...p.tags.map((x) => `#${x}`)].filter(Boolean).join(' · ')}
+                subtitle={[p.extra.bookmark === true ? '★' : '', timeAgo(p.updated ?? p.created), ...p.tags.map((x) => `#${x}`)]
+                  .filter(Boolean)
+                  .join(' · ')}
                 selected={wide && item.localId === selected}
                 last={index === shown.length - 1}
                 onPress={() => open(item.localId)}

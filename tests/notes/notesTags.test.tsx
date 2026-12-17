@@ -60,3 +60,24 @@ test('#tag in the filter field picks notes by tag; other words still match title
   await fireEvent.changeText(screen.getByLabelText('Filter titles or #tags'), '#recipe bre');
   expect(titles()).toEqual(['Bread']);
 });
+
+test('Bookmarked notes: a ★ filter first in the row, and a ★ on the row', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  for (const title of ['Week plan', 'Groceries']) {
+    const r = await service.createNote();
+    await service.saveBody(r.localId, `# ${title}`);
+    if (title === 'Week plan') await service.setFields(r.localId, { bookmark: true });
+  }
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NotesScreen />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByText('Groceries')).toBeTruthy());
+  const row = screen.getByTestId('tag-filters');
+  expect(within(row).getAllByRole('button')[0].props.accessibilityLabel).toBe('Only bookmarked');
+  await fireEvent.press(within(row).getByLabelText('Only bookmarked'));
+  expect(screen.queryByText('Groceries')).toBeNull();
+  expect(screen.getByText(/^★ · /)).toBeTruthy();
+});

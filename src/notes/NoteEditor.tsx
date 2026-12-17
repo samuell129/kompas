@@ -17,6 +17,11 @@ import { linkChoices, LinkPicker } from './LinkPicker';
 import { useNoteIndex, type IndexedNote } from './noteIndex';
 import { insertLink, linkQuery, resolveLinks } from './noteLinks';
 import { TagRow } from './TagRow';
+import * as Clipboard from 'expo-clipboard';
+import { HEALTH_SECTIONS } from '../fitness/healthSections';
+import type { FileRecord } from '../model/types';
+import { fullPath, isReadOnly, openInFileExplorer, setReadOnly } from './noteFile';
+import { NoteProperties } from './NoteProperties';
 
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
@@ -83,6 +88,7 @@ export function NoteEditor({
       localId={localId}
       initialBody={parseNote(rec.content).body}
       content={rec.content}
+      record={rec}
       onRecreated={onRecreated}
       onDeleted={onDeleted}
       toolbarInHeader={toolbarInHeader}
@@ -106,6 +112,7 @@ function Editor({
   onDeleted,
   toolbarInHeader,
   onOpenNote,
+  record,
 }: {
   localId: string;
   initialBody: string;
@@ -114,6 +121,7 @@ function Editor({
   onDeleted?: () => void;
   toolbarInHeader: boolean;
   onOpenNote: (localId: string) => void;
+  record: FileRecord;
 }) {
   const service = useNotesService();
   const store = useNotesStore();
@@ -267,8 +275,73 @@ function Editor({
     });
   };
 
-  // The page menu (⋮) offers the same Delete, red and last (layout C).
-  usePageActions('Note', onDeleted ? [{ label: 'Delete note', icon: ['delete', 'trash'], danger: true, onPress: onDelete }] : []);
+  // --- The note's page menu (⋮, owner 17 Dec). Lock is saved in the note (every device: no typing,
+  // tags, moving or deleting); Read only is a viewing choice for this note on this device.
+  const head = parseNote(content);
+  const locked = head.extra.locked === true;
+  const [readOnly, setReadOnlyState] = useState(() => isReadOnly(head.id));
+  const viewOnly = locked || readOnly;
+  const showPreview = preview || viewOnly;
+  const [properties, setProperties] = useState(false);
+  const setField = (patch: Record<string, unknown>) =>
+    void service.setFields(localId, patch).catch((e) => console.warn('Changing the note failed', e));
+  const place = head.extra.collection === 'health' && typeof head.extra.section === 'string' ? head.extra.section : 'none';
+  usePageActions('Note', [
+    {
+      label: 'Bookmark',
+      icon: ['bookmark', 'bookmark'],
+      checked: head.extra.bookmark === true,
+      onPress: () => setField({ bookmark: head.extra.bookmark === true ? null : true }),
+    },
+    {
+      label: 'Read only',
+      icon: ['visibility', 'eye'],
+      checked: readOnly,
+      onPress: () => {
+        void flush().catch(() => undefined);
+        setReadOnly(head.id, !readOnly);
+        setReadOnlyState(!readOnly);
+      },
+    },
+    {
+      label: locked ? 'Unlock' : 'Lock',
+      icon: locked ? ['lock_open', 'lock.open'] : ['lock', 'lock'],
+      checked: locked,
+      onPress: () => {
+        void flush().catch(() => undefined);
+        setField({ locked: locked ? null : true });
+      },
+    },
+    ...(locked
+      ? []
+      : [
+          {
+            label: 'Move to',
+            icon: ['drive_file_move', 'folder'] as [string, string],
+            options: [
+              { value: 'none', label: 'Notes' },
+              ...HEALTH_SECTIONS.map((x) => ({ value: x.id as string, label: x.label as string })),
+            ],
+            value: place,
+            onChoose: (v: string) =>
+              setField(v === 'none' ? { collection: null, section: null, group: null } : { collection: 'health', section: v, group: null }),
+          },
+        ]),
+    {
+      label: 'Copy path',
+      icon: ['content_copy', 'doc.on.doc'],
+      onPress: () => void Clipboard.setStringAsync(fullPath(record.path)).catch(() => undefined),
+    },
+    {
+      label: 'Open in file explorer',
+      icon: ['folder_open', 'folder'],
+      onPress: () => void openInFileExplorer(record.path).catch((e) => console.warn('Opening the folder failed', e)),
+    },
+    { label: 'File properties…', icon: ['info', 'info.circle'], onPress: () => setProperties(true) },
+    ...(onDeleted && !locked
+      ? [{ label: 'Delete note', icon: ['delete', 'trash'] as [string, string], danger: true, onPress: onDelete }]
+      : []),
+  ]);
 
   // --- Links between notes: [[ opens a list of notes; picking one puts a link to its id in the text.
   const index = useNoteIndex();
@@ -277,7 +350,7 @@ function Editor({
   const [dismissed, setDismissed] = useState<number | null>(null); // a [[ closed with Escape
   // The highlighted row, kept per query: typing more starts again at the top.
   const [mark, setMark] = useState({ query: '', at: 0 });
-  const query = preview ? null : linkQuery(body, cursor ?? body.length);
+  const query = showPreview ? null : linkQuery(body, cursor ?? body.length);
   const picking = query && query.start !== dismissed ? query : null;
   const choices = picking ? linkChoices(index, picking.query, localId) : [];
   const options = choices.length + (picking?.query.trim() ? 1 : 0);
@@ -393,14 +466,25 @@ function Editor({
   const toolbar = (
     // PC header: react-navigation's web header puts headerRight flush with the window edge.
     <View style={[styles.tools, toolbarInHeader && Platform.OS === 'web' && styles.toolsWebHeader]}>
-      <Segmented
-        size="small"
-        accessibilityLabel="Editor mode"
-        options={MODES}
-        value={preview ? 'preview' : 'edit'}
-        onChange={(v) => setPreview(v === 'preview')}
-      />
-      {onDeleted && (
+      {viewOnly ? (
+        <View style={styles.viewOnly}>
+          <SymbolView
+            name={{ ios: locked ? 'lock' : 'eye', android: locked ? 'lock' : 'visibility', web: locked ? 'lock' : 'visibility' } as never}
+            tintColor={t.mute}
+            size={15}
+          />
+          <Text style={[t.type.small, { color: t.mute }]}>{locked ? 'Locked' : 'Read only'}</Text>
+        </View>
+      ) : (
+        <Segmented
+          size="small"
+          accessibilityLabel="Editor mode"
+          options={MODES}
+          value={preview ? 'preview' : 'edit'}
+          onChange={(v) => setPreview(v === 'preview')}
+        />
+      )}
+      {onDeleted && !locked && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete note"
@@ -437,8 +521,9 @@ function Editor({
         </Pressable>
       )}
       <SectionPicker localId={localId} content={content} />
-      <TagRow localId={localId} content={content} index={index} />
-      {preview ? (
+      <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
+      {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
+      {showPreview ? (
         <ScrollView contentContainerStyle={styles.pad}>
           <Markdown style={mdStyle} onLinkPress={onLink}>
             {resolveLinks(body, (id) => byId.get(id)?.title ?? null)}
@@ -474,6 +559,7 @@ const styles = StyleSheet.create({
   toolsWebHeader: { marginRight: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   trash: { padding: 6 },
+  viewOnly: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   banner: {
     marginHorizontal: 12,
     marginTop: 10,

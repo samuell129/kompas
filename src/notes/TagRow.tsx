@@ -8,14 +8,25 @@ import { useNotesService } from './NotesContext';
 import type { IndexedNote } from './noteIndex';
 import { cleanTag, suggestTags, tagCounts } from './noteTags';
 
-export function TagRow({ localId, content, index }: { localId: string; content: string; index: IndexedNote[] }) {
+/** `readOnly` (a locked or read-only note): the tags show but can't be changed. */
+export function TagRow({
+  localId,
+  content,
+  index,
+  readOnly = false,
+}: {
+  localId: string;
+  content: string;
+  index: IndexedNote[];
+  readOnly?: boolean;
+}) {
   const t = useTheme();
   const service = useNotesService();
   const tags = parseNote(content).tags;
   const [adding, setAdding] = useState(false);
   const [typed, setTyped] = useState('');
   const counts = useMemo(() => tagCounts(index.map((n) => n.tags)), [index]);
-  const suggestions = adding ? suggestTags(counts, typed, tags) : [];
+  const suggestions = adding && !readOnly ? suggestTags(counts, typed, tags) : [];
 
   const save = (next: string[]) => void service.setTags(localId, next).catch((e) => console.warn('Saving tags failed', e));
   const add = (tag: string) => {
@@ -25,6 +36,7 @@ export function TagRow({ localId, content, index }: { localId: string; content: 
     setAdding(false);
   };
 
+  if (readOnly && !tags.length) return null;
   const chip = { backgroundColor: t.dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)' };
   return (
     <View testID="tag-row" style={styles.wrap}>
@@ -32,17 +44,19 @@ export function TagRow({ localId, content, index }: { localId: string; content: 
         {tags.map((tag) => (
           <View key={tag} style={[styles.chip, chip]}>
             <Text style={[styles.text, { color: t.ink }]}>{tag}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remove tag ${tag}`}
-              hitSlop={6}
-              onPress={() => save(tags.filter((x) => x !== tag))}
-            >
-              <Text style={[styles.x, { color: t.mute }]}>✕</Text>
-            </Pressable>
+            {!readOnly && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove tag ${tag}`}
+                hitSlop={6}
+                onPress={() => save(tags.filter((x) => x !== tag))}
+              >
+                <Text style={[styles.x, { color: t.mute }]}>✕</Text>
+              </Pressable>
+            )}
           </View>
         ))}
-        {adding ? (
+        {readOnly ? null : adding ? (
           <TextInput
             accessibilityLabel="New tag"
             autoFocus
