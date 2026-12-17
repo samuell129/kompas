@@ -9,7 +9,7 @@ import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
 import { useBrowserChrome } from '@/src/ui/browserChrome';
 import { Wallpaper } from '@/src/ui/Wallpaper';
 import { PcFrame } from '@/src/ui/PcFrame';
-import { DesktopBar } from '@/src/ui/DesktopBar';
+import { DesktopBar, DesktopBarTools, hasDesktopBar, useFocusPillOpen } from '@/src/ui/DesktopBar';
 import { SCREEN_TITLES } from '@/src/ui/sidebarRules';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
@@ -105,6 +105,8 @@ function ThemedStack() {
   const t = useTheme();
   const pathname = usePathname();
   useBrowserChrome(t.wall.color, t.dark);
+  const bar = hasDesktopBar();
+  const focusOpen = useFocusPillOpen();
   const base = t.dark ? DarkTheme : DefaultTheme;
   // Each screen draws the wallpaper itself (WallpaperScene); the navigator's own background stays clear.
   const nav = {
@@ -115,8 +117,6 @@ function ThemedStack() {
     <View style={{ flex: 1, backgroundColor: t.wall.color }}>
       {/* PC: the strip behind the sidebar shows the same (window-pinned) wallpaper. */}
       {Platform.OS === 'web' && <Wallpaper />}
-      {/* The Kompas PC app: an empty strip that moves the window; Windows' buttons sit on its right. */}
-      <DesktopBar ink={t.ink} />
       <View style={{ flex: 1 }}>
         <ThemeProvider value={nav}>
           <FocusProvider>
@@ -124,6 +124,10 @@ function ThemedStack() {
               <EventsProvider>
                 <NewTaskProvider>
                   <GlobalShortcuts />
+                  {/* The Kompas PC app: its top bar, which moves the window; Windows' buttons sit on its right. */}
+                  <DesktopBar ink={t.ink}>
+                    <DesktopBarTools />
+                  </DesktopBar>
                   {/* iPhone: a see-through header (Liquid Glass on iOS 26) over the wallpaper; screens start below it
             (useHeaderHeight / contentInsetAdjustmentBehavior). PC: a near-opaque header. */}
                   <Stack
@@ -155,9 +159,10 @@ function ThemedStack() {
                     ))}
                   </Stack>
                   {/* The running focus timer floats over every screen. */}
-                  <FocusPill onOpen={(id) => router.push(`/task/${id}` as Href)} />
+                  {/* In the PC app's bar it is a chip; the chip opens the pill under the bar. */}
+                  {(!bar || focusOpen) && <FocusPill docked={bar} onOpen={(id) => router.push(`/task/${id}` as Href)} />}
                   {/* The running workout too, except on its own timer screen. */}
-                  <SessionPill hidden={pathname === '/workout'} onOpen={() => router.push('/workout' as Href)} />
+                  <SessionPill hidden={bar || pathname === '/workout'} onOpen={() => router.push('/workout' as Href)} />
                 </NewTaskProvider>
               </EventsProvider>
             </SessionProvider>

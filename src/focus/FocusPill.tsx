@@ -12,7 +12,8 @@ import { useFocus, useFocusNow } from './FocusProvider';
 export const PILL_BOTTOM = 100;
 export const TOAST_ABOVE_PILL = 164;
 
-export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
+/** docked: opened from the PC app's top bar, so it sits just under the bar. */
+export function FocusPill({ onOpen, docked }: { onOpen: (taskId: string) => void; docked?: boolean }) {
   const t = useTheme();
   const focus = useFocus();
   const time = useFocusNow();
@@ -31,19 +32,21 @@ export function FocusPill({ onOpen }: { onOpen: (taskId: string) => void }) {
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}>
+      style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
+    >
       <Text style={[t.type.small, styles.buttonText, { color }]}>{text}</Text>
     </Pressable>
   );
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: wide ? 20 : PILL_BOTTOM }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, docked ? { top: 8 } : { bottom: wide ? 20 : PILL_BOTTOM }]}>
       <View style={[styles.pill, { backgroundColor: t.paper, gap: t.space.xs }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Open focus task ${title}`}
           onPress={() => onOpen(s.taskId)}
-          style={styles.title}>
+          style={styles.title}
+        >
           <Text numberOfLines={1} style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>
             {title}
           </Text>
