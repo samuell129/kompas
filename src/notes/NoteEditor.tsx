@@ -22,6 +22,7 @@ import { HEALTH_SECTIONS } from '../fitness/healthSections';
 import type { FileRecord } from '../model/types';
 import { fullPath, isReadOnly, openInFileExplorer, setReadOnly } from './noteFile';
 import { NoteProperties } from './NoteProperties';
+import { colorsAt } from './noteColors';
 import { FormatMenu, runCommand, type FormatCmd } from './FormatMenu';
 import { FormatRow } from './FormatRow';
 import { applyToField, listenForFormatting } from './formatField';
@@ -590,7 +591,7 @@ function Editor({
             style={mdStyle}
             onLinkPress={onLink}
             markdownit={MD}
-            rules={highlightRules(t.dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)')}
+            rules={highlightRules(t.dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)', t.dark)}
           >
             {resolveLinks(body, (id) => byId.get(id)?.title ?? null)}
           </Markdown>
@@ -621,6 +622,7 @@ function Editor({
             <FormatMenu
               at={menu.at}
               lineStyle={lineStyleAt(body, menu.sel.start)}
+              colors={colorsAt(body, menu.sel)}
               onPick={(cmd) => {
                 // After the menu has closed: while it is open it keeps the focus, and the text field
                 // would ignore the selection the command sets.

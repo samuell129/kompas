@@ -1,6 +1,8 @@
 // Formatting commands for a note's Markdown text (the right-click menu, layout A, 17 Dec, and the
 // phone's format row). Each command returns one replacement - `from`..`to` becomes `insert` - and
 // the selection after it, so the web editor can apply it as typing (Ctrl+Z still undoes it).
+import { stripColorTags } from './noteColors';
+
 export type Sel = { start: number; end: number };
 export type Edit = { from: number; to: number; insert: string; sel: Sel };
 export type Mark = '**' | '*' | '~~' | '==' | '`';
@@ -74,8 +76,7 @@ export function setLineStyle(text: string, sel: Sel, style: LineStyle): Edit {
 
 /** Takes bold, italic, strikethrough, highlight and code marks out of the selection. */
 export function clearFormat(text: string, sel: Sel): Edit {
-  const plain = text
-    .slice(sel.start, sel.end)
+  const plain = stripColorTags(text.slice(sel.start, sel.end))
     .replace(/(\*\*|__|~~|==|`)(.+?)\1/g, '$2')
     .replace(/(\*|_)(\S(?:.*?\S)?)\1/g, '$2');
   return { from: sel.start, to: sel.end, insert: plain, sel: { start: sel.start, end: sel.start + plain.length } };

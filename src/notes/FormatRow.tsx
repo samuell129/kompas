@@ -1,11 +1,12 @@
 // The phone's format row (layout A, 17 Dec): a phone has no right-click and iOS's long-press menu
 // can't take more items, so the menu's commands sit in a row while a note is edited. ＋ shows a
-// second row with the rest (Insert, highlight, code, web link).
+// second row with the rest (Insert, highlight, code, web link); 🎨 there shows text and highlight colours.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/useTheme';
 import type { FormatCmd } from './FormatMenu';
 import type { LineStyle } from './mdFormat';
+import { COLORS } from './noteColors';
 
 const NEXT_HEADING: Record<LineStyle, LineStyle> = {
   body: 'h1',
@@ -23,6 +24,7 @@ type Btn = { label: string; text: string; cmd: FormatCmd; style?: object };
 export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick: (cmd: FormatCmd) => void }) {
   const t = useTheme();
   const [more, setMore] = useState(false);
+  const [colors, setColors] = useState(false);
   const main: Btn[] = [
     { label: 'Bold', text: 'B', cmd: { wrap: '**' }, style: { fontWeight: '800' } },
     { label: 'Italic', text: 'I', cmd: { wrap: '*' }, style: { fontStyle: 'italic' } },
@@ -73,7 +75,48 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
       </ScrollView>
       {more && (
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Colors"
+            accessibilityState={{ expanded: colors }}
+            onPress={() => setColors(!colors)}
+            style={({ pressed }) => [styles.btn, { backgroundColor: colors ? t.fill : t.glass2 }, pressed && { opacity: 0.6 }]}
+          >
+            <Text style={styles.text}>🎨</Text>
+          </Pressable>
           {extra.map(button)}
+        </ScrollView>
+      )}
+      {more && colors && (
+        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          {/* Text colours as coloured letters, then highlights as filled squares. */}
+          {[null, ...COLORS].map((c) => (
+            <Pressable
+              key={`t${c?.name ?? ''}`}
+              accessibilityRole="button"
+              accessibilityLabel={c ? `Text color ${c.name}` : 'Default text color'}
+              onPress={() => onPick({ color: c?.name ?? null, kind: 'text' })}
+              style={({ pressed }) => [styles.swatch, { backgroundColor: t.glass2, borderColor: t.line }, pressed && { opacity: 0.6 }]}
+            >
+              <Text style={[styles.swatchA, { color: c ? (t.dark ? c.text : c.textLight) : t.ink }]}>A</Text>
+            </Pressable>
+          ))}
+          <View style={[styles.gap, { backgroundColor: t.line }]} />
+          {[null, ...COLORS].map((c) => (
+            <Pressable
+              key={`h${c?.name ?? ''}`}
+              accessibilityRole="button"
+              accessibilityLabel={c ? `Highlight ${c.name}` : 'No highlight'}
+              onPress={() => onPick({ color: c?.name ?? null, kind: 'highlight' })}
+              style={({ pressed }) => [
+                styles.swatch,
+                { backgroundColor: c ? c.highlight : 'transparent', borderColor: t.line },
+                pressed && { opacity: 0.6 },
+              ]}
+            >
+              {!c && <Text style={[styles.swatchA, { color: t.mute }]}>⌀</Text>}
+            </Pressable>
+          ))}
         </ScrollView>
       )}
     </View>
@@ -85,4 +128,7 @@ const styles = StyleSheet.create({
   row: { gap: 6, paddingHorizontal: 8, paddingVertical: 6 },
   btn: { minWidth: 36, height: 34, borderRadius: 8, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
   text: { fontSize: 15 },
+  swatch: { width: 34, height: 34, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  swatchA: { fontSize: 16, fontWeight: '700' },
+  gap: { width: StyleSheet.hairlineWidth, marginHorizontal: 4 },
 });

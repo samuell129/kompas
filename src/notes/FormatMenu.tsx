@@ -5,6 +5,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTheme } from '../ui/useTheme';
+import { COLORS, setColor, type ColorKind, type ColorName } from './noteColors';
 import {
   clearFormat,
   insertBlock,
@@ -19,13 +20,24 @@ import {
 } from './mdFormat';
 
 export type FormatCmd =
-  { wrap: Mark } | { line: LineStyle } | { block: Block } | 'clear' | 'webLink' | 'noteLink' | 'cut' | 'copy' | 'paste' | 'selectAll';
+  | { wrap: Mark }
+  | { line: LineStyle }
+  | { block: Block }
+  | { color: ColorName | null; kind: ColorKind }
+  | 'clear'
+  | 'webLink'
+  | 'noteLink'
+  | 'cut'
+  | 'copy'
+  | 'paste'
+  | 'selectAll';
 
 /** The text change a command makes; null for the clipboard and Select all, which the editor does itself. */
 export function runCommand(text: string, sel: Sel, cmd: FormatCmd): Edit | null {
   if (typeof cmd === 'object') {
     if ('wrap' in cmd) return toggleWrap(text, sel, cmd.wrap);
     if ('line' in cmd) return setLineStyle(text, sel, cmd.line);
+    if ('kind' in cmd) return setColor(text, sel, cmd.kind, cmd.color);
     return insertBlock(text, sel, cmd.block);
   }
   if (cmd === 'clear') return clearFormat(text, sel);
@@ -40,9 +52,18 @@ export function runCommand(text: string, sel: Sel, cmd: FormatCmd): Edit | null 
 }
 
 const icon = (web: string, ios: string) => ({ ios, android: web, web }) as never;
-type Row = { label: string; glyph: [string, string]; cmd?: FormatCmd; keys?: string; checked?: boolean };
+type Row = {
+  label: string;
+  glyph?: [string, string];
+  swatch?: ReactNode;
+  a11y?: string;
+  cmd?: FormatCmd;
+  keys?: string;
+  checked?: boolean;
+};
 const W = 232;
 const SUB_W = 214;
+const COLOR_W = 330; // Text and Highlight side by side
 
 const FORMAT: Row[] = [
   { label: 'Bold', glyph: ['format_bold', 'bold'], cmd: { wrap: '**' }, keys: 'Ctrl+B' },
@@ -68,16 +89,19 @@ const INSERT: Row[] = [
   { label: 'Code block', glyph: ['data_object', 'curlybraces'], cmd: { block: 'code' } },
   { label: 'Today’s date', glyph: ['calendar_today', 'calendar'], cmd: { block: 'date' } },
 ];
-type Sub = 'format' | 'paragraph' | 'insert';
+type Sub = 'format' | 'color' | 'paragraph' | 'insert';
 
 export function FormatMenu({
   at,
   lineStyle,
+  colors = { text: null, highlight: null },
   onPick,
   onClose,
 }: {
   at: { x: number; y: number };
   lineStyle: LineStyle;
+  /** The selected words' colours, ticked in the Color submenu. */
+  colors?: { text: ColorName | null; highlight: ColorName | null };
   onPick: (cmd: FormatCmd) => void;
   onClose: () => void;
 }) {
@@ -96,6 +120,7 @@ export function FormatMenu({
   const left = Math.max(8, Math.min(at.x, win.width - W - 8));
   const top = Math.max(8, Math.min(at.y, win.height - 372));
   const subLeft = left + W + SUB_W + 8 <= win.width ? left + W - 6 : left - SUB_W + 6;
+  const colorLeft = left + W + COLOR_W + 8 <= win.width ? left + W - 6 : Math.max(8, left - COLOR_W + 6);
 
   const pick = (cmd: FormatCmd) => {
     onClose();
@@ -107,7 +132,7 @@ export function FormatMenu({
     <Pressable
       key={r.label}
       accessibilityRole="menuitem"
-      accessibilityLabel={r.label}
+      accessibilityLabel={r.a11y ?? r.label}
       accessibilityState={{ checked: r.checked ?? false, expanded: r.open ? sub?.which === r.open : undefined }}
       onPress={r.onPress ?? (r.cmd ? () => pick(r.cmd!) : undefined)}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
@@ -116,7 +141,7 @@ export function FormatMenu({
         pressed && { opacity: 0.7 },
       ]}
     >
-      <SymbolView name={icon(...r.glyph)} tintColor={t.ink} size={17} />
+      {r.swatch ?? (r.glyph && <SymbolView name={icon(...r.glyph)} tintColor={t.ink} size={17} />)}
       <Text numberOfLines={1} style={[styles.label, { color: t.ink }]}>
         {r.label}
       </Text>
@@ -125,7 +150,7 @@ export function FormatMenu({
       {r.checked && <SymbolView name={icon('check', 'checkmark')} tintColor={t.link} size={16} />}
     </Pressable>
   );
-  const [rowY, setRowY] = useState<Record<Sub, number>>({ format: 150, paragraph: 184, insert: 218 });
+  const [rowY, setRowY] = useState<Record<Sub, number>>({ format: 150, color: 184, paragraph: 218, insert: 252 });
   const opener = (which: Sub, label: string, glyph: [string, string]) => {
     const open = () => setSub({ which, y: rowY[which] });
     return (
@@ -163,6 +188,7 @@ export function FormatMenu({
         {plain({ label: 'Paste', glyph: ['content_paste', 'doc.on.clipboard'], cmd: 'paste', keys: 'Ctrl+V' })}
         {rule('r1')}
         {opener('format', 'Format', ['format_bold', 'bold'])}
+        {opener('color', 'Color', ['palette', 'paintpalette'])}
         {opener('paragraph', 'Paragraph', ['format_paragraph', 'paragraphsign'])}
         {opener('insert', 'Insert', ['add', 'plus'])}
         {rule('r2')}
@@ -171,7 +197,42 @@ export function FormatMenu({
         {rule('r3')}
         {plain({ label: 'Select all', glyph: ['select_all', 'selection.pin.in.out'], cmd: 'selectAll', keys: 'Ctrl+A' })}
       </View>
-      {sub && (
+      {sub?.which === 'color' && (
+        <View
+          accessibilityRole="menu"
+          style={[
+            box,
+            styles.abs,
+            styles.colorCols,
+            { left: colorLeft, top: Math.max(8, Math.min(top + sub.y - 5, win.height - 400)), width: COLOR_W },
+          ]}
+        >
+          {(['text', 'highlight'] as const).map((kind) => (
+            <View key={kind} style={styles.colorCol}>
+              <Text style={[styles.colorHead, { color: t.mute }]}>{kind === 'text' ? 'Text' : 'Highlight'}</Text>
+              {[null, ...COLORS].map((c) =>
+                row({
+                  label: c ? c.name : kind === 'text' ? 'Default' : 'None',
+                  a11y: c
+                    ? `${kind === 'text' ? 'Text color' : 'Highlight'} ${c.name}`
+                    : kind === 'text'
+                      ? 'Default text color'
+                      : 'No highlight',
+                  checked: (c?.name ?? null) === colors[kind],
+                  cmd: { color: c?.name ?? null, kind },
+                  swatch:
+                    kind === 'text' ? (
+                      <Text style={[styles.swatchA, { color: c ? (t.dark ? c.text : c.textLight) : t.ink, borderColor: t.line }]}>A</Text>
+                    ) : (
+                      <View style={[styles.swatch, { backgroundColor: c ? c.highlight : 'transparent', borderColor: t.line }]} />
+                    ),
+                }),
+              )}
+            </View>
+          ))}
+        </View>
+      )}
+      {sub && sub.which !== 'color' && (
         <View accessibilityRole="menu" style={[box, styles.abs, { left: subLeft, top: top + sub.y - 5, width: SUB_W }]}>
           {sub.which === 'format' && (
             <>
@@ -206,5 +267,19 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 34, paddingHorizontal: 12, marginHorizontal: 5, borderRadius: 7 },
   label: { flex: 1, fontSize: 14 },
   kbd: { fontSize: 11, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 1 },
+  colorCols: { flexDirection: 'row' },
+  colorCol: { flex: 1 },
+  colorHead: { fontSize: 11, fontWeight: '600', paddingHorizontal: 17, paddingTop: 4, paddingBottom: 3 },
+  swatch: { width: 17, height: 17, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
+  swatchA: {
+    width: 17,
+    height: 17,
+    borderRadius: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '700',
+    lineHeight: 16,
+  },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 5, marginHorizontal: 12 },
 });

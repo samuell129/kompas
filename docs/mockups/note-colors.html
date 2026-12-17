@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: text and highlight colours, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 16px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 24px; font-size: 15px; max-width: 1280px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 10px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 96px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+  ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #3a3a3c; line-height: 1.5; }
+
+  /* the note, dark like the owner's app */
+  .stage { position: relative; height: 560px; border-radius: 12px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(0,0,0,.2); padding: 14px 16px; color: #e5e5ea; font-size: 14px; line-height: 1.6; overflow: hidden; }
+  .stage .t { font: 700 20px "Segoe UI Variable Display", "Segoe UI"; margin-bottom: 6px; color: #fff; }
+  .stage p { margin: 0 0 8px; }
+  .selx { background: rgba(10,132,255,.45); border-radius: 2px; }
+
+  .menu { position: absolute; background: #2c2c2e; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.5); padding: 5px 0; font-size: 13px; color: #f2f2f7; z-index: 2; }
+  .menu .o { display: flex; gap: 10px; align-items: center; padding: 5px 10px; margin: 0 5px; border-radius: 6px; white-space: nowrap; }
+  .menu .o.on { background: rgba(255,255,255,.1); }
+  .menu .o .k { margin-left: auto; padding-left: 18px; color: #8e8e93; font-size: 11.5px; }
+  .menu .o .chev { margin-left: auto; padding-left: 18px; color: #8e8e93; }
+  .menu .o .ic { width: 16px; text-align: center; color: #c7c7cc; font-size: 12.5px; flex: none; }
+  .menu .o.danger { color: #ff6961; }
+  .menu .sep { height: 1px; background: rgba(255,255,255,.09); margin: 5px 0; }
+  .menu .lab { font-size: 11px; color: #8e8e93; padding: 4px 15px 2px; }
+  .menu .search { margin: 3px 7px 5px; border-radius: 6px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); padding: 5px 9px; color: #8e8e93; font-size: 12.5px; }
+  .menu .foot { font-size: 11px; color: #8e8e93; padding: 4px 15px 3px; line-height: 1.5; }
+  .check { margin-left: auto; padding-left: 14px; color: #0a84ff; }
+
+  .bar { position: absolute; display: flex; white-space: nowrap; flex-wrap: nowrap; align-items: center; gap: 2px; background: #2c2c2e; border-radius: 9px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.5); padding: 4px; z-index: 3; }
+  .bar b, .bar span { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: 6px; color: #f2f2f7; font-size: 13px; padding: 0 6px; }
+  .bar .on { background: rgba(255,255,255,.1); }
+  .bar .div { width: 1px; min-width: 1px; height: 18px; background: rgba(255,255,255,.12); padding: 0; margin: 0 3px; }
+
+  .phone { margin-top: 18px; display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+  .ph { width: 300px; border-radius: 30px; background: #000; padding: 10px; }
+  .ph .scr { border-radius: 22px; background: #1c1c1e; height: 330px; position: relative; overflow: hidden; color: #e5e5ea; font-size: 13.5px; padding: 40px 14px 0; line-height: 1.55; }
+  .ph .fmt { position: absolute; left: 0; right: 0; bottom: 150px; display: flex; gap: 4px; background: #2c2c2e; padding: 6px 8px; border-top: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+  .ph .fmt span { flex: none; min-width: 30px; height: 30px; border-radius: 7px; background: #3a3a3c; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; padding: 0 7px; }
+  .ph .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #3a3a3c; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; padding: 10px 5px; }
+  .ph .kb i { background: #636366; border-radius: 5px; }
+  .box { background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; font-size: 13.5px; line-height: 1.5; color: #2c2c2e; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { color: #6e6e73; font-weight: 600; font-size: 12px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; background: rgba(0,0,0,.06); border-radius: 4px; padding: 0 4px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(255,255,255,.15) inset; }
+  .sq { width: 16px; height: 16px; border-radius: 4px; flex: none; display:inline-flex; align-items:center; justify-content:center; font-size: 11px; font-weight: 700; box-shadow: 0 0 0 1px rgba(255,255,255,.14) inset; }
+  .grid { display: grid; grid-template-columns: repeat(5, 26px); gap: 6px; padding: 4px 12px 6px; }
+  .grid span { width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; box-shadow: 0 0 0 1px rgba(255,255,255,.12) inset; }
+  .grid span.on { box-shadow: 0 0 0 2px #0a84ff; }
+  .pal { display: grid; grid-template-columns: 110px repeat(9, 1fr); gap: 6px 8px; align-items: center; font-size: 12.5px; }
+  .pal .sw { height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+  .light { background: #fbfaf8; color: #1d1d1f; }
+</style>
+</head><body>
+<h1>Text colour and highlight colours</h1>
+<p class="lead">Nine colours plus Default, the same nine for text and for highlight (Notion’s set, without white). Markdown has no colours, so a coloured word is saved as a small HTML tag that Obsidian also shows in colour: <code>&lt;mark style="background:#FF525259"&gt;word&lt;/mark&gt;</code> and <code>&lt;span style="color:#FF6B6B"&gt;word&lt;/span&gt;</code>. Plain yellow keeps <code>==word==</code>. Edit mode shows the tags; Preview shows the colour.</p>
+<div class="row">
+  <div class="col">
+    <div class="head"><span class="tag rec">A · recommended</span><h2>One Color menu</h2></div>
+    <p class="what">A new <b>Color</b> item under Format, like Notion: one submenu with <b>Text</b> and <b>Highlight</b> sections, a ✓ on the colour the words have. Two clicks from right-click, and Format stays short.</p>
+    <div class="stage"><div class="t">Week plan</div>
+<p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+<p>Pray before email.</p>
+      <div class="menu" style="left:14px; top:104px; width:200px"><div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+<div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+<div class="o"><span class="ic">📋</span>Paste<span class="k">Ctrl+V</span></div>
+<div class="sep"></div>
+<div class="o"><span class="ic">B</span>Format<span class="chev">›</span></div>
+<div class="o on"><span class="ic">🎨</span>Color<span class="chev">›</span></div>
+<div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+<div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+<div class="sep"></div>
+<div class="o"><span class="ic">🔗</span>Link to a note…<span class="k">[[</span></div>
+<div class="o"><span class="ic">⬚</span>Select all<span class="k">Ctrl+A</span></div></div>
+      <div class="menu" style="left:206px; top:18px; width:200px">
+        <div class="lab">Text</div>
+        <div class="o"><span class="sq" style="color:#e5e5ea">A</span>Default<span class="check">✓</span></div>
+        <div class="o"><span class="sq" style="color:#ff6b6b">A</span>Red</div><div class="o"><span class="sq" style="color:#ff9f43">A</span>Orange</div><div class="o"><span class="sq" style="color:#f5c542">A</span>Yellow</div><div class="o"><span class="sq" style="color:#4cd07d">A</span>Green</div><div class="o"><span class="sq" style="color:#4da3ff">A</span>Blue</div>
+        <div class="o" style="color:#8e8e93"><span class="ic">⋯</span>Gray, Brown, Purple, Pink</div>
+        <div class="sep"></div>
+        <div class="lab">Highlight</div>
+        <div class="o"><span class="sq" style="background:rgba(255,255,255,.06)"></span>None<span class="check">✓</span></div>
+        <div class="o"><span class="sq" style="background:rgba(255,82,82,.35)"></span>Red</div><div class="o"><span class="sq" style="background:rgba(255,159,67,.38)"></span>Orange</div><div class="o"><span class="sq" style="background:rgba(255,214,10,.40)"></span>Yellow</div><div class="o"><span class="sq" style="background:rgba(52,199,89,.35)"></span>Green</div><div class="o"><span class="sq" style="background:rgba(10,132,255,.35)"></span>Blue</div>
+      </div>
+    </div>
+    <ul class="notes"><li>The real menu lists all nine in both sections; the draft cuts four so it fits.</li><li>Recently used colour sits first in each section.</li></ul>
+  </div>
+  <div class="col">
+    <div class="head"><span class="tag">B</span><h2>Inside Format, like Obsidian</h2></div>
+    <p class="what"><b>Format › Highlight ›</b> and <b>Format › Text color ›</b>, as in your Obsidian screenshot. Nothing new on the top level, but a third menu level: right-click, Format, Highlight, Red.</p>
+    <div class="stage"><div class="t">Week plan</div>
+<p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+<p>Pray before email.</p>
+      <div class="menu" style="left:8px; top:104px; width:150px"><div class="o"><span class="ic">✂</span>Cut<span class="k"></span></div>
+<div class="o"><span class="ic">⧉</span>Copy<span class="k"></span></div>
+<div class="o"><span class="ic">📋</span>Paste<span class="k"></span></div>
+<div class="sep"></div>
+<div class="o on"><span class="ic">B</span>Format<span class="chev">›</span></div>
+
+<div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+<div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+<div class="sep"></div>
+<div class="o"><span class="ic">🔗</span>Link to a note…<span class="k"></span></div>
+<div class="o"><span class="ic">⬚</span>Select all<span class="k"></span></div></div>
+      <div class="menu" style="left:150px; top:204px; width:150px">
+        <div class="o"><span class="ic"><b>B</b></span>Bold</div>
+        <div class="o"><span class="ic"><i>I</i></span>Italic</div>
+        <div class="o"><span class="ic"><s>S</s></span>Strikethrough</div>
+        <div class="o on"><span class="ic">🖍</span>Highlight<span class="chev">›</span></div>
+        <div class="o"><span class="ic" style="color:#ff6b6b">A</span>Text color<span class="chev">›</span></div>
+        <div class="o"><span class="ic">&lt;/&gt;</span>Code</div>
+      </div>
+      <div class="menu" style="left:292px; top:150px; width:124px">
+        <div class="o"><span class="sq" style="background:rgba(255,214,10,.40)"></span>Default<span class="check">✓</span></div>
+        <div class="o"><span class="sq" style="background:rgba(142,142,147,.35)"></span>Gray</div><div class="o"><span class="sq" style="background:rgba(181,131,90,.35)"></span>Brown</div><div class="o"><span class="sq" style="background:rgba(255,82,82,.35)"></span>Red</div><div class="o"><span class="sq" style="background:rgba(255,159,67,.38)"></span>Orange</div><div class="o"><span class="sq" style="background:rgba(52,199,89,.35)"></span>Green</div><div class="o"><span class="sq" style="background:rgba(10,132,255,.35)"></span>Blue</div><div class="o"><span class="sq" style="background:rgba(175,82,222,.38)"></span>Purple</div><div class="o"><span class="sq" style="background:rgba(255,55,145,.35)"></span>Pink</div>
+      </div>
+    </div>
+    <ul class="notes"><li>Ctrl+Shift+H still gives the default (yellow) highlight.</li></ul>
+  </div>
+  <div class="col">
+    <div class="head"><span class="tag">C</span><h2>Swatch grid in Format</h2></div>
+    <p class="what">Two rows of colour squares at the bottom of <b>Format</b>: <b>A</b> letters for text colour, filled squares for highlight. One click once Format is open and the most compact, but the squares are small and have no names until you hover.</p>
+    <div class="stage"><div class="t">Week plan</div>
+<p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+<p>Pray before email.</p>
+      <div class="menu" style="left:8px; top:104px; width:150px"><div class="o"><span class="ic">✂</span>Cut<span class="k"></span></div>
+<div class="o"><span class="ic">⧉</span>Copy<span class="k"></span></div>
+<div class="o"><span class="ic">📋</span>Paste<span class="k"></span></div>
+<div class="sep"></div>
+<div class="o on"><span class="ic">B</span>Format<span class="chev">›</span></div>
+
+<div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+<div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+<div class="sep"></div>
+<div class="o"><span class="ic">🔗</span>Link to a note…<span class="k"></span></div>
+<div class="o"><span class="ic">⬚</span>Select all<span class="k"></span></div></div>
+      <div class="menu" style="left:150px; top:204px; width:200px">
+        <div class="o"><span class="ic"><b>B</b></span>Bold<span class="k">Ctrl+B</span></div>
+        <div class="o"><span class="ic"><i>I</i></span>Italic<span class="k">Ctrl+I</span></div>
+        <div class="o"><span class="ic"><s>S</s></span>Strikethrough</div>
+        <div class="o"><span class="ic">&lt;/&gt;</span>Code</div>
+        <div class="sep"></div>
+        <div class="lab">Text color</div>
+        <div class="grid"><span class="on" style="color:#e5e5ea">A</span><span class="" style="color:#8e8e93">A</span><span class="" style="color:#b5835a">A</span><span class="" style="color:#ff6b6b">A</span><span class="" style="color:#ff9f43">A</span><span class="" style="color:#f5c542">A</span><span class="" style="color:#4cd07d">A</span><span class="" style="color:#4da3ff">A</span><span class="" style="color:#b48cff">A</span><span class="" style="color:#ff7eb6">A</span></div>
+        <div class="lab">Highlight</div>
+        <div class="grid"><span class="" style="background:rgba(255,255,255,.06)"></span><span class="" style="background:rgba(142,142,147,.35)"></span><span class="" style="background:rgba(181,131,90,.35)"></span><span class="" style="background:rgba(255,82,82,.35)"></span><span class="" style="background:rgba(255,159,67,.38)"></span><span class="on" style="background:rgba(255,214,10,.40)"></span><span class="" style="background:rgba(52,199,89,.35)"></span><span class="" style="background:rgba(10,132,255,.35)"></span><span class="" style="background:rgba(175,82,222,.38)"></span><span class="" style="background:rgba(255,55,145,.35)"></span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">⌫</span>Clear formatting</div>
+      </div>
+    </div>
+    <ul class="notes"><li>Hovering a square shows its name.</li></ul>
+  </div>
+</div>
+<div class="box" style="margin-top:18px">
+  <h2 style="margin-bottom:10px">The nine colours, dark and light mode</h2>
+  <div class="pal">
+    <div>Text · dark</div><div class="sw" style="color:#8e8e93;background:#1c1c1e">Gray</div><div class="sw" style="color:#b5835a;background:#1c1c1e">Brown</div><div class="sw" style="color:#ff6b6b;background:#1c1c1e">Red</div><div class="sw" style="color:#ff9f43;background:#1c1c1e">Orange</div><div class="sw" style="color:#f5c542;background:#1c1c1e">Yellow</div><div class="sw" style="color:#4cd07d;background:#1c1c1e">Green</div><div class="sw" style="color:#4da3ff;background:#1c1c1e">Blue</div><div class="sw" style="color:#b48cff;background:#1c1c1e">Purple</div><div class="sw" style="color:#ff7eb6;background:#1c1c1e">Pink</div>
+    <div>Highlight · dark</div><div class="sw" style="background:linear-gradient(rgba(142,142,147,.35),rgba(142,142,147,.35)),#1c1c1e;color:#e5e5ea">Gray</div><div class="sw" style="background:linear-gradient(rgba(181,131,90,.35),rgba(181,131,90,.35)),#1c1c1e;color:#e5e5ea">Brown</div><div class="sw" style="background:linear-gradient(rgba(255,82,82,.35),rgba(255,82,82,.35)),#1c1c1e;color:#e5e5ea">Red</div><div class="sw" style="background:linear-gradient(rgba(255,159,67,.38),rgba(255,159,67,.38)),#1c1c1e;color:#e5e5ea">Orange</div><div class="sw" style="background:linear-gradient(rgba(255,214,10,.40),rgba(255,214,10,.40)),#1c1c1e;color:#e5e5ea">Yellow</div><div class="sw" style="background:linear-gradient(rgba(52,199,89,.35),rgba(52,199,89,.35)),#1c1c1e;color:#e5e5ea">Green</div><div class="sw" style="background:linear-gradient(rgba(10,132,255,.35),rgba(10,132,255,.35)),#1c1c1e;color:#e5e5ea">Blue</div><div class="sw" style="background:linear-gradient(rgba(175,82,222,.38),rgba(175,82,222,.38)),#1c1c1e;color:#e5e5ea">Purple</div><div class="sw" style="background:linear-gradient(rgba(255,55,145,.35),rgba(255,55,145,.35)),#1c1c1e;color:#e5e5ea">Pink</div>
+    <div>Text · light</div><div class="sw light" style="color:#636366">Gray</div><div class="sw light" style="color:#8a5a33">Brown</div><div class="sw light" style="color:#d1242f">Red</div><div class="sw light" style="color:#c2570c">Orange</div><div class="sw light" style="color:#9a6b00">Yellow</div><div class="sw light" style="color:#1f8a4c">Green</div><div class="sw light" style="color:#0b63c9">Blue</div><div class="sw light" style="color:#7a3fc9">Purple</div><div class="sw light" style="color:#c4246f">Pink</div>
+    <div>Highlight · light</div><div class="sw" style="background:linear-gradient(rgba(142,142,147,.35),rgba(142,142,147,.35)),#fbfaf8;color:#1d1d1f">Gray</div><div class="sw" style="background:linear-gradient(rgba(181,131,90,.35),rgba(181,131,90,.35)),#fbfaf8;color:#1d1d1f">Brown</div><div class="sw" style="background:linear-gradient(rgba(255,82,82,.35),rgba(255,82,82,.35)),#fbfaf8;color:#1d1d1f">Red</div><div class="sw" style="background:linear-gradient(rgba(255,159,67,.38),rgba(255,159,67,.38)),#fbfaf8;color:#1d1d1f">Orange</div><div class="sw" style="background:linear-gradient(rgba(255,214,10,.40),rgba(255,214,10,.40)),#fbfaf8;color:#1d1d1f">Yellow</div><div class="sw" style="background:linear-gradient(rgba(52,199,89,.35),rgba(52,199,89,.35)),#fbfaf8;color:#1d1d1f">Green</div><div class="sw" style="background:linear-gradient(rgba(10,132,255,.35),rgba(10,132,255,.35)),#fbfaf8;color:#1d1d1f">Blue</div><div class="sw" style="background:linear-gradient(rgba(175,82,222,.38),rgba(175,82,222,.38)),#fbfaf8;color:#1d1d1f">Purple</div><div class="sw" style="background:linear-gradient(rgba(255,55,145,.35),rgba(255,55,145,.35)),#fbfaf8;color:#1d1d1f">Pink</div>
+  </div>
+  <h3>Proposals</h3>
+  <ul class="notes" style="margin:0">
+    <li><b>Text and highlight can be combined</b> on the same words (red text on a yellow highlight).</li>
+    <li><b>Picking another colour replaces</b> the old one; <b>Default / None</b> takes it off; <b>Clear formatting</b> removes colours too.</li>
+    <li>Highlights are see-through, so the same saved colour works in dark and light mode. Text colours are a shade darker in light mode (yellow becomes dark gold) so they stay readable.</li>
+    <li><b>Phone:</b> the format row’s ＋ row gets a 🎨 button that opens the same Text and Highlight choices as a sheet.</li>
+  </ul>
+</div>
+</body></html>
