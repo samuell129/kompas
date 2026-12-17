@@ -198,3 +198,17 @@ test('a note opened from a section uses the shared page width, not the whole win
   const box = screen.getByTestId('note-page');
   expect(box.props.style).toEqual(expect.objectContaining({ maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }));
 });
+
+test('#tag in the search picks notes by tag (owner, 17 Dec: tags on notes)', async () => {
+  const { store } = await open();
+  await screen.findByText('Dental plan');
+  await createNotesService(store, 'pc').setTags('n5', ['checkup']);
+  await createNotesService(store, 'pc').setTags('n2', ['checkup']);
+  await fireEvent.changeText(screen.getByLabelText('Search all of Health'), '#checkup');
+  expect(await screen.findByText('2 notes match')).toBeTruthy();
+  expect(screen.getByText('Dental plan')).toBeTruthy();
+  expect(screen.queryByText('Blood test Nov')).toBeNull();
+  await fireEvent.changeText(screen.getByLabelText('Search all of Health'), '#checkup range');
+  expect(await screen.findByText('1 note matches')).toBeTruthy();
+  expect(screen.getByText('Blood test May')).toBeTruthy();
+});

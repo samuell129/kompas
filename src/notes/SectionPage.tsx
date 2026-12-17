@@ -23,6 +23,7 @@ import { useTheme } from '../ui/useTheme';
 import { useNotesService, useSettings } from './NotesContext';
 import { addGroup, deleteGroup, groupKey, groupsOf, moveGroup, newGroupId, renameGroup, type NoteGroups } from './noteGroups';
 import { highlight, matchNote } from './noteSearch';
+import { searchParts } from './noteTags';
 import { useNotes } from './useNotes';
 
 const COLLECTION = 'health';
@@ -67,10 +68,13 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
   const byGroup = (() => {
     const ids = new Set(groups.map((g) => g.id));
     const map = new Map<string, Row[]>();
+    // #words pick notes by tag; the other words search titles and text.
+    const parts = searchParts(query);
     for (const rec of mine) {
       const p = parseNote(rec.content);
+      if (!parts.tags.every((x) => p.tags.includes(x))) continue;
       const title = noteTitle(rec);
-      const m = matchNote(title, p.body, query);
+      const m = matchNote(title, p.body, parts.text);
       if (!m) continue;
       const g = typeof p.extra.group === 'string' && ids.has(p.extra.group) ? p.extra.group : UNSORTED;
       const at = p.updated ?? p.created ?? '';
@@ -319,7 +323,7 @@ function GroupCard(props: {
             </Text>
             {r.snippet ? (
               <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-                {highlight(r.snippet, query).map((p, j) =>
+                {highlight(r.snippet, searchParts(query).text).map((p, j) =>
                   p.hit ? (
                     <Text key={j} style={{ backgroundColor: 'rgba(255, 214, 10, 0.55)', color: t.ink }}>
                       {p.text}

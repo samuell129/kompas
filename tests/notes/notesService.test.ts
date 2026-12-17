@@ -463,3 +463,41 @@ test('setFields sets a field, and null removes it, keeping the body', async () =
   expect(p.extra).toEqual({ collection: 'health', section: 'health' });
   expect(p.body).toBe('');
 });
+
+describe('tags and ids (links between notes, tags on notes)', () => {
+  it('setTags saves clean, unique tags in the header and keeps the text', async () => {
+    const { svc, store } = setup();
+    const r = await svc.createNote();
+    await svc.saveBody(r.localId, '# Bean soup\nSoak.');
+    await svc.setTags(r.localId, ['Recipe', 'recipe', ' winter ', '']);
+    const p = parseNote((await store.get(r.localId))!.content);
+    expect(p.tags).toEqual(['recipe', 'winter']);
+    expect(p.body).toBe('# Bean soup\nSoak.');
+  });
+
+  it('ensureId returns a note\'s id; a file written without a header (by hand) gets one once', async () => {
+    const { svc, store } = setup();
+    const made = await svc.createNote();
+    expect(await svc.ensureId(made.localId)).toBe(parseNote(made.content).id);
+    const r: FileRecord = { localId: 'L1', driveItemId: null, path: 'notes/hand.md', content: '# By hand', baseContent: null, remoteETag: null, remoteCTag: null, dirty: false, pendingRename: null, deleted: false };
+    await store.put(r);
+    const id = await svc.ensureId(r.localId);
+    expect(id).toMatch(/^[0-9A-Z]{26}$/);
+    expect(parseNote((await store.get(r.localId))!.content).id).toBe(id);
+    expect(await svc.ensureId(r.localId)).toBe(id);
+  });
+
+  it('renameTag changes it in every note (merging duplicates); removeTag takes it out', async () => {
+    const { svc, store } = setup();
+    const a = await svc.createNote();
+    const b = await svc.createNote();
+    await svc.setTags(a.localId, ['recipes', 'soup']);
+    await svc.setTags(b.localId, ['recipe', 'recipes']);
+    await svc.renameTag('recipes', 'Recipe');
+    const tags = async (id: string) => parseNote((await store.get(id))!.content).tags;
+    expect(await tags(a.localId)).toEqual(['recipe', 'soup']);
+    expect(await tags(b.localId)).toEqual(['recipe']);
+    await svc.removeTag('soup');
+    expect(await tags(a.localId)).toEqual(['recipe']);
+  });
+});

@@ -13,6 +13,9 @@ import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard, Surface } from '@/src/ui/glass';
 import { Button } from '@/src/ui/controls';
 import { NameCard } from '@/src/settings/NameCard';
+import { TagsEditor } from '@/src/settings/TagsEditor';
+import { useNoteIndex } from '@/src/notes/noteIndex';
+import { tagCounts } from '@/src/notes/noteTags';
 import { HabitsEditor } from '@/src/settings/HabitsEditor';
 import { BibleEditor, JournalQuestionsEditor, FitnessEditor, VitaminsEditor } from '@/src/settings/ListEditor';
 import { translationName } from '@/src/settings/bibleTranslations';
@@ -46,6 +49,7 @@ export default function SettingsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const shared = useSharedSettings();
+  const noteIndex = useNoteIndex();
   const appearance = useAppearance();
 
   const check = useCallback(() => {
@@ -164,6 +168,7 @@ export default function SettingsScreen() {
     </GlassCard>
   );
 
+  const tagCount = tagCounts(noteIndex.map((n) => n.tags)).length;
   const shownCalendars = shared.calendars.filter((c) => c.show).length + shared.icalCalendars.filter((c) => c.show).length;
   const panes: Pane[] = [
     {
@@ -222,6 +227,15 @@ export default function SettingsScreen() {
       color: '#B8860B',
       sub: `Verse of the day: ${translationName(shared.verseTranslation)}`,
       render: () => <BibleEditor />,
+    },
+    {
+      id: 'tags',
+      label: 'Tags',
+      icon: 'tags',
+      color: '#636366',
+      sub: tagCount === 1 ? '1 tag on notes' : `${tagCount} tags on notes`,
+      group: 'Notes',
+      render: () => <TagsEditor />,
     },
     {
       id: 'calendar',

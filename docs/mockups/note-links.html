@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kompas: links between notes, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 14px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 24px; font-size: 15px; max-width: 1240px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 6px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 78px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+
+  .note { position: relative; border-radius: 12px; background: #fbfaf8; box-shadow: 0 0 0 1px rgba(0,0,0,.08); padding: 14px 16px 16px; font-size: 14px; line-height: 1.55; }
+  .note .t { font: 700 20px "Segoe UI Variable Display", "Segoe UI"; margin-bottom: 6px; }
+  .note p { margin: 0 0 8px; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; color: #1d1d1f; }
+  .caret { display: inline-block; width: 1.5px; height: 16px; background: #0066cc; vertical-align: -3px; }
+  .typed { color: #0066cc; }
+
+  .pick { position: absolute; left: 60px; width: 250px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 8px 24px rgba(0,0,0,.18); padding: 4px 0; font-size: 13.5px; z-index: 2; }
+  .pick .o { display: flex; gap: 9px; align-items: center; padding: 6px 12px; margin: 0 4px; border-radius: 6px; }
+  .pick .o.sel { background: #0066cc; color: #fff; }
+  .pick .o small { color: #8e8e93; margin-left: auto; font-size: 11.5px; }
+  .pick .o.sel small { color: rgba(255,255,255,.8); }
+  .pick .new { color: #0066cc; border-top: 1px solid rgba(0,0,0,.07); margin-top: 3px; padding-top: 7px; }
+  .doc { width: 14px; height: 14px; flex: none; }
+
+  .lnk { color: #0066cc; text-decoration: underline; text-decoration-color: rgba(0,102,204,.35); text-underline-offset: 3px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,102,204,.1); color: #0058b0; border-radius: 6px; padding: 0 6px 0 4px; font-weight: 500; line-height: 1.5; }
+  .pill svg { width: 13px; height: 13px; }
+
+  .back { margin-top: 12px; border-top: 1px solid rgba(0,0,0,.08); padding-top: 9px; }
+  .back .h { font-size: 11.5px; font-weight: 600; color: #8e8e93; letter-spacing: .03em; margin-bottom: 4px; }
+  .back .r { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 13.5px; }
+  .back .r span { color: #8e8e93; font-size: 12.5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+  .side { display: grid; grid-template-columns: 1fr 128px; gap: 10px; }
+  .rel { border-radius: 12px; background: rgba(255,255,255,.75); box-shadow: 0 0 0 1px rgba(0,0,0,.06); padding: 10px; font-size: 13px; }
+  .rel .h { font-size: 11.5px; font-weight: 600; color: #8e8e93; margin-bottom: 6px; }
+  .rel .r { padding: 5px 6px; border-radius: 6px; background: #fff; margin-bottom: 5px; box-shadow: 0 0 0 .5px rgba(0,0,0,.08); }
+  .rel .add { color: #0066cc; padding: 4px 6px; }
+
+  ul.notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: #48484a; line-height: 1.5; }
+  ul.notes li { margin-bottom: 4px; }
+  .store { margin-top: 10px; background: #fff; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+  .store b { font-size: 11.5px; color: #8e8e93; font-weight: 600; display: block; margin-bottom: 3px; }
+
+  .cat { margin-top: 26px; background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { font-size: 12px; color: #6e6e73; font-weight: 600; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="doc" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z M9 1.5v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+</svg>
+
+<h1>Links between notes</h1>
+<p class="lead">Three ways to point from one note to another. All three are rename-safe: the link stores the note's <b>id</b> (every note has one in its header), so renaming "Morning routine" keeps every link working and the shown name updates. All three also show <b>Linked from</b>: the notes that point here, found automatically.</p>
+
+<div class="row">
+  <!-- A -->
+  <div class="col">
+    <div class="head"><span class="tag rec">A · recommended</span><h2>Typed link, shown as a link</h2></div>
+    <p class="what">Type <b>[[</b> while writing; a list of notes opens under the cursor, filtered as you type. Enter puts the link in. In Preview it reads as ordinary blue link text inside the sentence. Familiar from Obsidian and wikis; quiet on the page.</p>
+    <h3>Writing</h3>
+    <div class="note">
+      <div class="t">Week plan</div>
+      <p class="mono">Start every day with the <span class="typed">[[morn</span><span class="caret"></span></p>
+      <div style="height:110px"></div>
+      <div class="pick" style="top:84px">
+        <div class="o sel"><svg class="doc"><use href="#doc"/></svg>Morning routine<small>Health</small></div>
+        <div class="o"><svg class="doc"><use href="#doc"/></svg>Morning prayer<small>God</small></div>
+        <div class="o new">+ New note "morn"</div>
+      </div>
+    </div>
+    <h3>Reading (Preview)</h3>
+    <div class="note">
+      <div class="t">Week plan</div>
+      <p>Start every day with the <span class="lnk">Morning routine</span>, then plan the top three tasks. Budget notes are in <span class="lnk">December budget</span>.</p>
+      <div class="back">
+        <div class="h">LINKED FROM</div>
+        <div class="r">Year goals <span>… keep the week plan every Sunday …</span></div>
+        <div class="r">Review 2026-W50 <span>… moved to the week plan …</span></div>
+      </div>
+    </div>
+    <div class="store"><b>Saved in the file as</b><span class="mono">[Morning routine](note:01JF8Z…Q2)</span></div>
+    <ul class="notes">
+      <li>A plain Markdown link: readable in any Markdown app, never a broken [[name]].</li>
+      <li>Ctrl+click (PC) or tap (phone) opens the note; a deleted note shows the name struck through.</li>
+    </ul>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <div class="head"><span class="tag">B</span><h2>Note pill</h2></div>
+    <p class="what">Type <b>@</b> (or Apple Notes' <b>&gt;&gt;</b>) and pick a note; it shows as a small tinted pill with a page icon, like a mention in Notion or a link in Apple Notes. Stands out more, so links are easy to spot when skimming.</p>
+    <h3>Writing</h3>
+    <div class="note">
+      <div class="t">Week plan</div>
+      <p class="mono">Start every day with the <span class="typed">@morn</span><span class="caret"></span></p>
+      <div style="height:110px"></div>
+      <div class="pick" style="top:84px">
+        <div class="o sel"><svg class="doc"><use href="#doc"/></svg>Morning routine<small>Health</small></div>
+        <div class="o"><svg class="doc"><use href="#doc"/></svg>Morning prayer<small>God</small></div>
+        <div class="o new">+ New note "morn"</div>
+      </div>
+    </div>
+    <h3>Reading (Preview)</h3>
+    <div class="note">
+      <div class="t">Week plan</div>
+      <p>Start every day with the <span class="pill"><svg><use href="#doc"/></svg>Morning routine</span>, then plan the top three tasks. Budget notes are in <span class="pill"><svg><use href="#doc"/></svg>December budget</span>.</p>
+      <div class="back">
+        <div class="h">LINKED FROM</div>
+        <div class="r">Year goals <span>… keep the week plan every Sunday …</span></div>
+        <div class="r">Review 2026-W50 <span>… moved to the week plan …</span></div>
+      </div>
+    </div>
+    <div class="store"><b>Saved in the file as</b><span class="mono">[Morning routine](note:01JF8Z…Q2)</span></div>
+    <ul class="notes">
+      <li>Same file format as A; only the look differs.</li>
+      <li>Risk: @ is also typed in e-mail addresses, so the list pops up when not wanted.</li>
+      <li>Several pills in a paragraph look busy.</li>
+    </ul>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="head"><span class="tag">C</span><h2>Related notes beside the text</h2></div>
+    <p class="what">No links inside the text. A <b>Related</b> list sits beside the note on the PC (under it on the phone); + Add picks a note. Links go both ways automatically. Simplest to use, but you can't say <i>where</i> in the text a note is meant.</p>
+    <h3>Reading (and writing: same view)</h3>
+    <div class="side">
+      <div class="note">
+        <div class="t">Week plan</div>
+        <p>Start every day with the morning routine, then plan the top three tasks. Budget notes are in the December budget.</p>
+        <div style="height:34px"></div>
+      </div>
+      <div class="rel">
+        <div class="h">RELATED</div>
+        <div class="r">Morning routine</div>
+        <div class="r">December budget</div>
+        <div class="r">Year goals</div>
+        <div class="add">+ Add</div>
+      </div>
+    </div>
+    <div class="store" style="margin-top:14px"><b>Saved in the file as</b><span class="mono">related: [01JF8Z…Q2, 01JF9A…7K]</span> <span style="font-size:12px;color:#8e8e93">(in the note's header)</span></div>
+    <ul class="notes">
+      <li>Works the same in edit and preview; nothing to learn.</li>
+      <li>Two-way: adding "Morning routine" here lists Week plan on that note too.</li>
+      <li>No context: you see that notes are related, not why.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cat">
+  <h2>Small decisions that go with any of them</h2>
+  <table>
+    <tr><th>Question</th><th>Proposal</th></tr>
+    <tr><td>Link to more than notes?</td><td>Later: the same picker could offer tasks, projects, books and days (e.g. [[17 Dec]]). Start with notes only.</td></tr>
+    <tr><td>Link to a heading inside a note?</td><td>Not at first.</td></tr>
+    <tr><td>Linking to a note that doesn't exist yet</td><td>"+ New note" at the bottom of the list makes it empty, in the same section.</td></tr>
+    <tr><td>Phone</td><td>Same typing trigger; the list shows above the keyboard.</td></tr>
+    <tr><td>Older notes without an id</td><td>Kompas gives them one the first time they are linked.</td></tr>
+  </table>
+</div>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { usePageHide } from '../ui/usePageHide';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
-import { Stack, useFocusEffect } from 'expo-router';
+import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Segmented } from '../ui/controls';
 import { extractTitle, parseNote } from '../model/note';
@@ -12,6 +12,11 @@ import { usePageActions } from '../ui/pageActions';
 import { useNoteRecord, useNotesService } from './useNotes';
 import { useNotesStore } from './NotesContext';
 import { confirmDelete } from '../ui/confirm';
+import { LinkedFrom } from './LinkedFrom';
+import { linkChoices, LinkPicker } from './LinkPicker';
+import { useNoteIndex, type IndexedNote } from './noteIndex';
+import { insertLink, linkQuery, resolveLinks } from './noteLinks';
+import { TagRow } from './TagRow';
 
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
@@ -24,17 +29,20 @@ const RENAME_DELAY = 5000;
  * the parent should close the editor (clear the selection / go back).
  * `toolbarInHeader`: on a pushed screen, Edit/Preview and Delete go into the navigation header (right side);
  * otherwise (the PC's split view, tests) they are a row at the top of the editor.
+ * `onOpenNote` opens a linked note (Preview links, Linked from); by default it goes to /note/<id>.
  */
 export function NoteEditor({
   localId: propId,
   onLocalIdChange,
   onDeleted,
   toolbarInHeader = false,
+  onOpenNote,
 }: {
   localId: string;
   onLocalIdChange?: (id: string) => void;
   onDeleted?: () => void;
   toolbarInHeader?: boolean;
+  onOpenNote?: (localId: string) => void;
 }) {
   const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const localId = moved && moved.from === propId ? moved.to : propId;
@@ -78,6 +86,7 @@ export function NoteEditor({
       onRecreated={onRecreated}
       onDeleted={onDeleted}
       toolbarInHeader={toolbarInHeader}
+      onOpenNote={onOpenNote ?? ((id) => router.push(`/note/${id}` as Href))}
     />
   );
 }
@@ -96,6 +105,7 @@ function Editor({
   onRecreated,
   onDeleted,
   toolbarInHeader,
+  onOpenNote,
 }: {
   localId: string;
   initialBody: string;
@@ -103,6 +113,7 @@ function Editor({
   onRecreated: (id: string) => void;
   onDeleted?: () => void;
   toolbarInHeader: boolean;
+  onOpenNote: (localId: string) => void;
 }) {
   const service = useNotesService();
   const store = useNotesStore();
@@ -259,8 +270,77 @@ function Editor({
   // The page menu (⋮) offers the same Delete, red and last (layout C).
   usePageActions('Note', onDeleted ? [{ label: 'Delete note', icon: ['delete', 'trash'], danger: true, onPress: onDelete }] : []);
 
+  // --- Links between notes: [[ opens a list of notes; picking one puts a link to its id in the text.
+  const index = useNoteIndex();
+  const [cursor, setCursor] = useState<number | null>(null); // null: at the end (just typed)
+  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
+  const [dismissed, setDismissed] = useState<number | null>(null); // a [[ closed with Escape
+  // The highlighted row, kept per query: typing more starts again at the top.
+  const [mark, setMark] = useState({ query: '', at: 0 });
+  const query = preview ? null : linkQuery(body, cursor ?? body.length);
+  const picking = query && query.start !== dismissed ? query : null;
+  const choices = picking ? linkChoices(index, picking.query, localId) : [];
+  const options = choices.length + (picking?.query.trim() ? 1 : 0);
+  const highlight = picking && mark.query === picking.query ? mark.at : 0;
+
+  const putLink = async (at: { start: number; query: string }, get: () => Promise<{ title: string; id: string }>) => {
+    const end = at.start + 2 + at.query.length;
+    try {
+      const { title, id } = await get();
+      if (bodyRef.current.slice(at.start, end) !== `[[${at.query}`) return; // the text changed meanwhile
+      const r = insertLink(bodyRef.current, at.start, end, title, id);
+      onChange(r.text);
+      setCursor(r.cursor);
+      setSelection({ start: r.cursor, end: r.cursor });
+      setTimeout(() => setSelection(undefined), 0);
+    } catch (e) {
+      console.warn('Linking the note failed', e);
+    }
+  };
+  const pick = (n: IndexedNote) => {
+    if (picking) void putLink(picking, async () => ({ title: n.title, id: n.id ?? (await service.ensureId(n.localId)) }));
+  };
+  const pickNew = (title: string) => {
+    if (!picking) return;
+    void putLink(picking, async () => {
+      // The new note goes where this one lives (a Health section's notes stay together).
+      const extra = parseNote(content).extra;
+      const place = extra.collection ? { collection: extra.collection, ...(extra.section ? { section: extra.section } : {}) } : {};
+      const rec = await service.createNote(place);
+      await service.saveBody(rec.localId, `# ${title}`);
+      await service.applyTitleRename(rec.localId);
+      return { title, id: await service.ensureId(rec.localId) };
+    });
+  };
+  const onKeyPress = (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
+    if (!picking) return;
+    const key = e.nativeEvent.key;
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      e.preventDefault?.();
+      if (options) setMark({ query: picking.query, at: (highlight + (key === 'ArrowDown' ? 1 : options - 1)) % options });
+    } else if (key === 'Enter' && options) {
+      e.preventDefault?.();
+      if (highlight < choices.length) pick(choices[highlight]);
+      else pickNew(picking.query.trim());
+    } else if (key === 'Escape') {
+      e.preventDefault?.();
+      setDismissed(picking.start);
+    }
+  };
+
+  // Preview: links read as the linked note's current name and open it.
+  const byId = new Map(index.filter((n) => n.id).map((n) => [n.id as string, n]));
+  const onLink = (url: string) => {
+    if (!url.startsWith('note:')) return true;
+    const n = byId.get(url.slice(5));
+    if (n) onOpenNote(n.localId);
+    return false;
+  };
+  const myId = parseNote(content).id;
+
   const onChange = (next: string) => {
     if (deleted.current) return;
+    setCursor(null);
     const titleChanged = extractTitle(next) !== extractTitle(bodyRef.current);
     bodyRef.current = next;
     setBody(next);
@@ -357,20 +437,31 @@ function Editor({
         </Pressable>
       )}
       <SectionPicker localId={localId} content={content} />
+      <TagRow localId={localId} content={content} index={index} />
       {preview ? (
         <ScrollView contentContainerStyle={styles.pad}>
-          <Markdown style={mdStyle}>{body}</Markdown>
+          <Markdown style={mdStyle} onLinkPress={onLink}>
+            {resolveLinks(body, (id) => byId.get(id)?.title ?? null)}
+          </Markdown>
+          <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
         </ScrollView>
       ) : (
-        <TextInput
-          multiline
-          value={body}
-          onChangeText={onChange}
-          placeholder="Write in Markdown…"
-          placeholderTextColor={t.mute}
-          textAlignVertical="top"
-          style={[styles.input, { color: t.ink }]}
-        />
+        <View style={styles.flex}>
+          <TextInput
+            multiline
+            value={body}
+            onChangeText={onChange}
+            selection={selection}
+            onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
+            onKeyPress={onKeyPress as never}
+            placeholder="Write in Markdown…"
+            placeholderTextColor={t.mute}
+            textAlignVertical="top"
+            style={[styles.input, { color: t.ink }]}
+          />
+          {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
+          <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+        </View>
       )}
     </View>
   );

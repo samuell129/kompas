@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PHONE_BAR_ROOM, SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,8 +12,9 @@ import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
-import { ListRow, PressScale, TextField } from '@/src/ui/controls';
+import { Chip, ListRow, PressScale, TextField } from '@/src/ui/controls';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { searchParts, tagCounts } from '@/src/notes/noteTags';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -31,13 +32,23 @@ export default function NotesScreen() {
   const refresh = useRefresh();
   const [selected, setSelected] = useState<string | null>(null);
 
-  const q = filter.trim().toLowerCase();
+  // Tags (owner's pick A, 17 Dec): a row of filters, and #tag in the field; a note needs every tag picked.
+  const [picked, setPicked] = useState<string[]>([]);
+  const allTags = useMemo(() => tagCounts(notes.map((r) => parseNote(r.content).tags)), [notes]);
+  const parts = searchParts(filter);
+  const q = parts.text.toLowerCase();
+  const wanted = [...new Set([...picked, ...parts.tags])];
+  const tagged = (content: string) => {
+    const tags = parseNote(content).tags;
+    return wanted.every((x) => tags.includes(x));
+  };
+  const togglePick = (tag: string) => setPicked((p) => (p.includes(tag) ? p.filter((x) => x !== tag) : [...p, tag]));
   const inPlace = (content: string) => {
     if (!collection) return true;
     const extra = parseNote(content).extra;
     return extra.collection === collection && (!section || extra.section === section);
   };
-  const shown = notes.filter((r) => inPlace(r.content) && (!q || noteTitle(r).toLowerCase().includes(q)));
+  const shown = notes.filter((r) => inPlace(r.content) && tagged(r.content) && (!q || noteTitle(r).toLowerCase().includes(q)));
 
   const open = (id: string) => (wide ? setSelected(id) : router.push(`/note/${id}`));
   const add = async () => {
@@ -51,8 +62,8 @@ export default function NotesScreen() {
         <TextField
           value={filter}
           onChangeText={setFilter}
-          placeholder="Filter titles…"
-          accessibilityLabel="Filter titles"
+          placeholder="Filter titles or #tags…"
+          accessibilityLabel="Filter titles or #tags"
           containerStyle={styles.filter}
           style={{ backgroundColor: t.solid ? t.solidCard : t.glass2 }}
         />
@@ -77,6 +88,19 @@ export default function NotesScreen() {
           </Text>
         </View>
       )}
+      {allTags.length > 0 && (
+        <View testID="tag-filters" style={styles.tags}>
+          {allTags.map(({ tag }) => (
+            <Chip
+              key={tag}
+              label={`#${tag}`}
+              accessibilityLabel={`Only #${tag}`}
+              selected={picked.includes(tag)}
+              onPress={() => togglePick(tag)}
+            />
+          ))}
+        </View>
+      )}
       <ConflictBanner />
       <GlassCard style={styles.card}>
         <FlatList
@@ -84,14 +108,16 @@ export default function NotesScreen() {
           data={shown}
           keyExtractor={(r) => r.localId}
           ListEmptyComponent={
-            <Text style={[styles.empty, { color: t.mute }]}>{q ? 'No titles match.' : 'No notes yet. Tap + to write one.'}</Text>
+            <Text style={[styles.empty, { color: t.mute }]}>
+              {q || wanted.length ? 'No notes match.' : 'No notes yet. Tap + to write one.'}
+            </Text>
           }
           renderItem={({ item, index }) => {
             const p = parseNote(item.content);
             return (
               <ListRow
                 title={noteTitle(item)}
-                subtitle={timeAgo(p.updated ?? p.created)}
+                subtitle={[timeAgo(p.updated ?? p.created), ...p.tags.map((x) => `#${x}`)].filter(Boolean).join(' · ')}
                 selected={wide && item.localId === selected}
                 last={index === shown.length - 1}
                 onPress={() => open(item.localId)}
@@ -110,7 +136,7 @@ export default function NotesScreen() {
         {wide && (
           <View style={[styles.editor, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
             {selected ? (
-              <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} />
+              <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} onOpenNote={setSelected} />
             ) : (
               <View style={styles.center}>
                 <Text style={{ color: t.mute }}>Select a note</Text>
@@ -124,12 +150,22 @@ export default function NotesScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, flexDirection: 'row', gap: 14, paddingHorizontal: 16, paddingBottom: 16, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  screen: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    maxWidth: PAGE_MAX,
+    width: '100%',
+    alignSelf: 'center',
+  },
   list: { gap: 12 },
   listNarrow: { flex: 1 },
   // Fixed column: no flex here, or react-native-web sets flex-basis 0 and the column collapses.
   listWide: { width: 340, flexShrink: 0 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   filter: { flex: 1 },
   plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   plusText: { color: '#fff', fontSize: 26, lineHeight: 30, fontWeight: '300' },

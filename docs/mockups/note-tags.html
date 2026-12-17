@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kompas: tags on notes, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 14px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 24px; font-size: 15px; max-width: 1240px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 6px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 78px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+
+  .note { position: relative; border-radius: 12px; background: #fbfaf8; box-shadow: 0 0 0 1px rgba(0,0,0,.08); padding: 14px 16px 16px; font-size: 14px; line-height: 1.55; }
+  .note .t { font: 700 20px "Segoe UI Variable Display", "Segoe UI"; margin-bottom: 6px; }
+  .note p { margin: 0 0 8px; }
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+  .caret { display: inline-block; width: 1.5px; height: 15px; background: #0066cc; vertical-align: -3px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: rgba(0,0,0,.06); color: #3a3a3c; }
+  .chip.add { background: none; color: #0066cc; box-shadow: inset 0 0 0 1px rgba(0,102,204,.35); }
+  .chip.typing { background: #fff; box-shadow: inset 0 0 0 1.5px #0066cc; color: #1d1d1f; }
+  .chip.on { background: #0066cc; color: #fff; }
+  .x { color: #8e8e93; font-size: 11px; }
+  .hash { color: #0066cc; }
+  .hash.raw { color: #8e8e93; }
+  .hash.raw b { color: #0066cc; font-weight: 400; }
+
+  .pick { position: absolute; width: 210px; background: #fff; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(0,0,0,.14), 0 8px 24px rgba(0,0,0,.18); padding: 4px 0; font-size: 13px; z-index: 2; }
+  .pick .o { display: flex; padding: 5px 12px; margin: 0 4px; border-radius: 6px; }
+  .pick .o.sel { background: #0066cc; color: #fff; }
+  .pick .o small { margin-left: auto; color: #8e8e93; font-size: 11.5px; }
+  .pick .o.sel small { color: rgba(255,255,255,.8); }
+  .pick .new { color: #0066cc; border-top: 1px solid rgba(0,0,0,.07); margin-top: 3px; padding-top: 6px; }
+
+  .store { margin-top: 10px; background: #fff; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+  .store b { font-size: 11.5px; color: #8e8e93; font-weight: 600; display: block; margin-bottom: 3px; }
+  ul.notes { margin: 12px 0 0; padding-left: 18px; font-size: 13px; color: #48484a; line-height: 1.5; }
+  ul.notes li { margin-bottom: 4px; }
+
+  .find { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+  .panel { background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; }
+  .list { background: #fbfaf8; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.08); padding: 12px 14px; margin-top: 10px; }
+  .search { background: rgba(0,0,0,.05); border-radius: 8px; padding: 6px 10px; font-size: 13.5px; color: #1d1d1f; margin-bottom: 10px; }
+  .nr { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 14px; }
+  .nr:last-child { border-bottom: none; }
+  .nr small { color: #8e8e93; font-size: 12px; }
+  .cloud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 14px; font-size: 14px; }
+  .cloud div { display: flex; justify-content: space-between; padding: 6px 2px; border-bottom: 1px solid rgba(0,0,0,.06); }
+  .cloud small { color: #8e8e93; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 8px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { font-size: 12px; color: #6e6e73; font-weight: 600; }
+  .cat { margin-top: 22px; background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; }
+</style>
+</head>
+<body>
+<h1>Tags on notes</h1>
+<p class="lead">Sections say <b>where</b> a note lives (one place: Health, Work…). Tags say <b>what it's about</b>, and a note can have several: <i>#recipe</i>, <i>#idea</i>, <i>#to-read</i>. Notes already have a <span class="mono">tags:</span> line in their header that nothing uses yet, so tags can start there. Three ways to add them, then how you find notes by tag (same for all three).</p>
+
+<div class="row">
+  <!-- A -->
+  <div class="col">
+    <div class="head"><span class="tag rec">A · recommended</span><h2>Tag row under the title</h2></div>
+    <p class="what">A row of small tags right under the note's title, in edit and preview alike. <b>+ Tag</b> opens a field that suggests tags you already use, so <i>recipe</i> never becomes <i>recipes</i>. The text stays clean.</p>
+    <h3>Adding a tag</h3>
+    <div class="note">
+      <div class="t">Bean soup</div>
+      <div class="chips"><span class="chip">recipe <span class="x">✕</span></span><span class="chip">winter <span class="x">✕</span></span><span class="chip typing">so<span class="caret"></span></span></div>
+      <p style="color:#8e8e93">Soak the beans overnight…</p>
+      <div style="height:72px"></div>
+      <div class="pick" style="left:150px; top:92px">
+        <div class="o sel">soup<small>4 notes</small></div>
+        <div class="o">sourdough<small>2 notes</small></div>
+        <div class="o new">+ New tag "so"</div>
+      </div>
+    </div>
+    <h3>Reading</h3>
+    <div class="note">
+      <div class="t">Bean soup</div>
+      <div class="chips"><span class="chip">recipe</span><span class="chip">winter</span><span class="chip">soup</span><span class="chip add">+ Tag</span></div>
+      <p>Soak the beans overnight, then cook with smoked meat for two hours.</p>
+    </div>
+    <div class="store"><b>Saved in the note's header as</b><span class="mono">tags: [recipe, winter, soup]</span></div>
+    <ul class="notes">
+      <li>Uses the header line notes already have; nothing in the text changes.</li>
+      <li>Click a tag to see every note with it.</li>
+    </ul>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <div class="head"><span class="tag">B</span><h2>#tags typed in the text</h2></div>
+    <p class="what">Write <b>#recipe</b> anywhere in the note, as in Bear or Obsidian; Kompas collects them. Fastest while writing, and a tag can sit right where it matters. The text carries the tags, so they show in other Markdown apps too.</p>
+    <h3>Writing</h3>
+    <div class="note">
+      <div class="t">Bean soup</div>
+      <p class="mono">Soak the beans overnight, then cook with smoked meat. <span class="hash">#recipe</span> <span class="hash">#so</span><span class="caret"></span></p>
+      <div style="height:78px"></div>
+      <div class="pick" style="left:110px; top:94px">
+        <div class="o sel">soup<small>4 notes</small></div>
+        <div class="o">sourdough<small>2 notes</small></div>
+        <div class="o new">+ New tag "so"</div>
+      </div>
+    </div>
+    <h3>Reading</h3>
+    <div class="note">
+      <div class="t">Bean soup</div>
+      <p>Soak the beans overnight, then cook with smoked meat. <span class="hash">#recipe</span> <span class="hash">#soup</span></p>
+      <p>Good in <span class="hash">#winter</span>.</p>
+    </div>
+    <div class="store"><b>Saved in the text as</b><span class="mono">… smoked meat. #recipe #soup</span></div>
+    <ul class="notes">
+      <li>Rule needed: # followed by a letter is a tag; "# Title" (with a space) stays a heading, "#1" isn't a tag.</li>
+      <li>Renaming a tag means rewriting the text of every note that has it.</li>
+    </ul>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="head"><span class="tag">C</span><h2>Both: type # or use the row</h2></div>
+    <p class="what">The row from A, and #words typed in the text count too. The row shows all of a note's tags whichever way they came in. Most flexible, but two places to look and two ways to remove a tag.</p>
+    <h3>Reading</h3>
+    <div class="note">
+      <div class="t">Bean soup</div>
+      <div class="chips"><span class="chip">recipe</span><span class="chip">soup</span><span class="chip" style="font-style:italic">winter <span class="x">in text</span></span><span class="chip add">+ Tag</span></div>
+      <p>Soak the beans overnight, then cook with smoked meat. Good in <span class="hash">#winter</span>.</p>
+    </div>
+    <div class="store"><b>Saved as</b><span class="mono">tags: [recipe, soup]</span> in the header, <span class="mono">#winter</span> in the text</div>
+    <ul class="notes">
+      <li>Removing "winter" from the row can't work: it lives in the text. Confusing.</li>
+      <li>Easy to grow into later: start with A, add typed # if you miss it.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="find">
+  <div class="panel">
+    <h2>Finding notes by tag: in Notes</h2>
+    <p class="what" style="min-height:0;margin-top:6px">Tags show as a row of filters above the sections; picking one (or two) narrows every section to the notes that have it. Search understands <b>#recipe</b> too.</p>
+    <div class="list">
+      <div class="search">Search notes</div>
+      <div class="chips"><span class="chip on">recipe</span><span class="chip">idea</span><span class="chip">to-read</span><span class="chip">winter</span><span class="chip">soup</span><span class="chip">work</span></div>
+      <div class="nr">Bean soup <small>recipe · winter · soup</small></div>
+      <div class="nr">Sourdough starter <small>recipe · sourdough</small></div>
+      <div class="nr">Grandma's goulash <small>recipe</small></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>All tags: in Settings › Tags</h2>
+    <p class="what" style="min-height:0;margin-top:6px">Every tag with how many notes use it. Here you rename a tag (every note follows) or merge two (<i>recipes</i> into <i>recipe</i>) or delete one.</p>
+    <div class="list">
+      <div class="cloud">
+        <div>recipe <small>12</small></div><div>idea <small>9</small></div><div>to-read <small>7</small></div>
+        <div>work <small>6</small></div><div>soup <small>4</small></div><div>winter <small>3</small></div>
+        <div>sourdough <small>2</small></div><div>gift <small>2</small></div><div>travel <small>1</small></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cat">
+  <h2>Small decisions that go with any of them</h2>
+  <table>
+    <tr><th>Question</th><th>Proposal</th></tr>
+    <tr><td>Tag colours?</td><td>No: grey for all, as in Apple Notes. Colour is kept for meaning elsewhere in Kompas.</td></tr>
+    <tr><td>Nested tags (recipe/soup)?</td><td>Not at first. Sections already give one level of grouping.</td></tr>
+    <tr><td>Spelling</td><td>Small letters, spaces become dashes ("to read" → to-read); accents kept (zamyšlení).</td></tr>
+    <tr><td>Tags on tasks, books, projects?</td><td>Later, with the same row; start with notes.</td></tr>
+    <tr><td>Phone</td><td>Same row under the title; + Tag opens the suggestions above the keyboard.</td></tr>
+  </table>
+</div>
+</body>
+</html>

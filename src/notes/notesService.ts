@@ -5,6 +5,7 @@ import type { FileRecord } from '../model/types';
 import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
 import { inboxFileName, slugify, uniqueName } from '../model/naming';
 import { makeConflictCopy } from '../sync/decide';
+import { cleanTag, cleanTags } from './noteTags';
 
 export type SaveResult =
   | { kind: 'saved' }
@@ -184,6 +185,19 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     await store.put({ ...copy, content: serializeNote(p), dirty: true });
   }
 
+  async function retag(from: string, to: string | null): Promise<void> {
+    if (!from || from === to) return;
+    const iso = now().toISOString();
+    for (const r of await store.getAll()) {
+      if (r.deleted || folderOf(r.path) !== 'notes') continue;
+      const p = noteOf(r);
+      if (!p.tags.includes(from)) continue;
+      p.tags = cleanTags(p.tags.flatMap((t) => (t === from ? (to ? [to] : []) : [t])));
+      p.updated = iso;
+      await store.put({ ...r, content: serializeNote(p), dirty: true });
+    }
+  }
+
   return {
     /** An Inbox idea; a pasted link also saves `url` (the link stays the body, spec 8.6). */
     createIdea: (text: string, extra?: { url?: string }): Promise<FileRecord> => locked(async () => {
@@ -210,6 +224,34 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       p.updated = now().toISOString();
       await store.put({ ...r, content: serializeNote(p), dirty: true });
     }),
+
+    /** Sets a note's tags (clean and unique) in its header. */
+    setTags: (localId: string, tags: string[]): Promise<void> => locked(async () => {
+      const r = await mustGet(localId);
+      if (r.deleted) return;
+      const p = noteOf(r);
+      const next = cleanTags(tags);
+      if (next.join('\n') === p.tags.join('\n')) return;
+      p.tags = next;
+      p.updated = now().toISOString();
+      await store.put({ ...r, content: serializeNote(p), dirty: true });
+    }),
+
+    /** The note's id for links to it, given once the first time something links to the note. */
+    ensureId: (localId: string): Promise<string> => locked(async () => {
+      const r = await mustGet(localId);
+      const p = noteOf(r);
+      if (p.id) return p.id;
+      p.id = newUlid();
+      await store.put({ ...r, content: serializeNote(p), dirty: true });
+      return p.id;
+    }),
+
+    /** Renames a tag in every note (Settings › Tags); a note that has both keeps one. */
+    renameTag: (from: string, to: string): Promise<void> => locked(() => retag(cleanTag(from), cleanTag(to))),
+
+    /** Takes a tag out of every note. */
+    removeTag: (tag: string): Promise<void> => locked(() => retag(cleanTag(tag), null)),
 
     /** Archived ideas leave the list; `archived: true` is a field, so it merges like any other. */
     archive: (localId: string): Promise<void> => locked(() => setArchived(localId, true)),

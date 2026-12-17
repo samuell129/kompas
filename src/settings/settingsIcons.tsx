@@ -4,7 +4,7 @@
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 export type SettingsGlyph =
-  'general' | 'habits' | 'journal' | 'vitamins' | 'fitness' | 'bible' | 'calendar' | 'account' | 'shortcuts' | 'about';
+  'general' | 'habits' | 'journal' | 'vitamins' | 'fitness' | 'bible' | 'calendar' | 'account' | 'shortcuts' | 'about' | 'tags';
 
 function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
   const line = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -74,6 +74,13 @@ function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
       );
     case 'shortcuts':
       return <Path d="M9 9H7.5A2 2 0 1 1 9 7.5V16.5A2 2 0 1 1 7.5 15H16.5A2 2 0 1 1 15 16.5V7.5A2 2 0 1 1 16.5 9Z" {...line} />;
+    case 'tags':
+      return (
+        <>
+          <Path d="M4 4.5v6.3l8.7 8.7a1.5 1.5 0 0 0 2.1 0l4.7-4.7a1.5 1.5 0 0 0 0-2.1L10.8 4H4.5a.5.5 0 0 0-.5.5z" {...line} />
+          <Circle cx={8.2} cy={8.2} r={1.4} fill={color} />
+        </>
+      );
     case 'about':
       return (
         <>
