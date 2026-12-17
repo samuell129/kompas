@@ -21,13 +21,32 @@ function meta(html: string, prop: string): string {
   return m ? decode(m[1]) : '';
 }
 
+const REF = /([1-3A-Z]{3})\.(\d+)\.(\d+)(?:-(\d+))?/g;
+
+/**
+ * The day's verse on bible.com's verse-of-the-day page. Since December 2026 it is only in the page's
+ * data ("usfm":["PHP.4.4"], a range as a list or as ROM.8.38-39; the link on the page is the chapter's);
+ * before, it was a link like /bible/509/JHN.14.27.CSP.
+ */
+function reference(page: string): { book: string; ch: string; v1: string; v2?: string } | null {
+  const data = /usfm\\?"\s*:\s*(\[[^\]]*\]|\\?"[^"\\]*)/.exec(page)?.[1];
+  const refs = data ? [...data.matchAll(REF)] : [];
+  if (refs.length) {
+    const [, book, ch, v1] = refs[0];
+    const ends = refs.filter((r) => r[1] === book && r[2] === ch).map((r) => Number(r[4] ?? r[3]));
+    const end = Math.max(...ends);
+    return { book, ch, v1, v2: end > Number(v1) ? String(end) : undefined };
+  }
+  const m = /\/bible\/\d+\/([1-3A-Z]{3})\.(\d+)\.(\d+)(?:-(\d+))?\./.exec(page);
+  return m ? { book: m[1], ch: m[2], v1: m[3], v2: m[4] } : null;
+}
+
 /** `get(url)` gives a page's text; it throws when bible.com does not answer. */
 export async function verseOfTheDay(version: string, get: (url: string) => Promise<string>): Promise<{ verse: string; url: string }> {
   const v = String(version).replace(/\D/g, '') || '509';
-  const day = await get('https://www.bible.com/cs/verse-of-the-day');
-  const m = /\/bible\/\d+\/([1-3A-Z]{3})\.(\d+)\.(\d+)(?:-(\d+))?\./.exec(day);
-  if (!m) throw new Error('No verse reference found');
-  const [, book, ch, v1, v2] = m;
+  const found = reference(await get('https://www.bible.com/cs/verse-of-the-day'));
+  if (!found) throw new Error('No verse reference found');
+  const { book, ch, v1, v2 } = found;
   const last = v2 ? Math.min(+v2, +v1 + 5) : +v1; // at most six verses
   const texts: string[] = [];
   let ref = '';

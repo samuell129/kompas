@@ -51,6 +51,33 @@ test('a range reads each verse, at most six, and writes the range', async () => 
   expect(long.asked.filter((u) => u.includes('PSA.23.'))).toHaveLength(6);
 });
 
+// bible.com's page since December 2026: a chapter link and the verse only in the page's data.
+const todayPage = (usfm: string) =>
+  `<a href="/bible/15/PHP.4.BIBLE21">Filipským 4</a><script>self.__next_f.push([1,"{\\"usfm\\":${usfm}}"])</script>`;
+
+test("reads the verse from the page's data, not the chapter link", async () => {
+  const { get, asked } = pages({
+    'https://www.bible.com/cs/verse-of-the-day': todayPage('[\\"PHP.4.4\\"]'),
+    'https://www.bible.com/bible/509/PHP.4.4': page('Filipským 4:4 (CSP) - Radujte se - Bible App', 'Radujte se v Pánu vždycky'),
+  });
+  expect(await verseOfTheDay('509', get)).toEqual({
+    verse: '„Radujte se v Pánu vždycky“ Filipským 4:4',
+    url: 'https://www.bible.com/bible/509/PHP.4.4',
+  });
+  expect(asked).toHaveLength(2);
+});
+
+test('a range in the data, as a list or as 38-39, reads each verse', async () => {
+  for (const usfm of ['[\\"ROM.8.38\\",\\"ROM.8.39\\"]', '[\\"ROM.8.38-39\\"]']) {
+    const { get } = pages({
+      'https://www.bible.com/cs/verse-of-the-day': todayPage(usfm),
+      'https://www.bible.com/bible/509/ROM.8.38': page('Řím 8:38 (CSP) - x - Bible App', 'Jsem si jist,'),
+      'https://www.bible.com/bible/509/ROM.8.39': page('Řím 8:39 (CSP) - x - Bible App', 'že nás nic neodloučí.'),
+    });
+    expect((await verseOfTheDay('509', get)).verse).toBe('„Jsem si jist, že nás nic neodloučí.“ Řím 8:38–39');
+  }
+});
+
 test('a non-digit version falls back to 509', async () => {
   const { get, asked } = pages({
     'https://www.bible.com/cs/verse-of-the-day': '<a href="/bible/509/JHN.3.16.CSP">',

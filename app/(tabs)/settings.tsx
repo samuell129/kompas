@@ -14,7 +14,8 @@ import { GlassCard, Surface } from '@/src/ui/glass';
 import { Button } from '@/src/ui/controls';
 import { NameCard } from '@/src/settings/NameCard';
 import { HabitsEditor } from '@/src/settings/HabitsEditor';
-import { JournalQuestionsEditor, FitnessEditor, VitaminsEditor } from '@/src/settings/ListEditor';
+import { BibleEditor, JournalQuestionsEditor, FitnessEditor, VitaminsEditor } from '@/src/settings/ListEditor';
+import { translationName } from '@/src/settings/bibleTranslations';
 import Constants from 'expo-constants';
 import { SHORTCUT_LIST } from '@/src/ui/shortcuts';
 import { SettingsPanes, type Pane } from '@/src/settings/SettingsPanes';
@@ -213,6 +214,14 @@ export default function SettingsScreen() {
       color: '#FF2D55',
       sub: shared.workoutWeeklyGoal > 0 ? `${shared.workoutWeeklyGoal} workouts a week` : 'No weekly goal',
       render: () => <FitnessEditor />,
+    },
+    {
+      id: 'bible',
+      label: 'Bible',
+      icon: 'bible',
+      color: '#B8860B',
+      sub: `Verse of the day: ${translationName(shared.verseTranslation)}`,
+      render: () => <BibleEditor />,
     },
     {
       id: 'calendar',

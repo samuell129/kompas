@@ -10,6 +10,7 @@ import { useSettings } from '../notes/NotesContext';
 import { Button, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { BIBLE_TRANSLATIONS } from './bibleTranslations';
 import type { SharedSettings } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
 
@@ -245,6 +246,9 @@ export function VitaminsEditor() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1 },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 10, height: 10, borderRadius: 5 },
   icon: {
     width: 32,
     height: 32,
@@ -254,6 +258,46 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
+/** Bible: the translation the verse of the day comes in (a bible.com version number). */
+export function BibleEditor() {
+  const t = useTheme();
+  const { verseTranslation } = useSharedSettings();
+  const { save, error } = useSaveSettings();
+  const languages = [...new Set(BIBLE_TRANSLATIONS.map((x) => x.language))];
+  return (
+    <EditorCard
+      title="Verse of the day"
+      hint="The translation the verse comes in. A verse already saved for today stays; tomorrow's comes in the new one."
+      error={error}
+    >
+      {languages.map((lang) => (
+        <View key={lang} accessibilityRole="radiogroup" accessibilityLabel={lang} style={{ gap: 2 }}>
+          <Text style={[t.type.small, { color: t.mute, marginTop: 4 }]}>{lang}</Text>
+          {BIBLE_TRANSLATIONS.filter((x) => x.language === lang).map((x) => {
+            const on = x.id === verseTranslation;
+            return (
+              <Pressable
+                key={x.id}
+                accessibilityRole="radio"
+                accessibilityLabel={`${x.name} (${x.short})`}
+                accessibilityState={{ checked: on }}
+                onPress={() => save(() => ({ verseTranslation: x.id }))}
+                style={[styles.choice, { borderColor: on ? t.link : t.line, backgroundColor: 'transparent' }]}
+              >
+                <View style={[styles.radio, { borderColor: on ? t.link : t.mute }]}>
+                  {on ? <View style={[styles.radioDot, { backgroundColor: t.link }]} /> : null}
+                </View>
+                <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>{x.name}</Text>
+                <Text style={[t.type.small, { color: t.mute }]}>{x.short}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </EditorCard>
+  );
+}
 
 const sameWord = (a: string, b: string) => a.toLocaleLowerCase('cs') === b.toLocaleLowerCase('cs');
 
