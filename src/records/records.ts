@@ -4,6 +4,7 @@
 // never renames the file. Fields are kept flat so two devices editing different fields merge (5.3).
 import type { CollectionFolder } from '../collections/collectionsModel';
 import type { GodFolder } from '../god/godModel';
+import type { MoneyFolder } from '../money/moneyModel';
 import type { Store } from '../store/types';
 import type { FileRecord } from '../model/types';
 import { withStoreLock } from '../store/lock';
@@ -11,7 +12,7 @@ import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/no
 import { slugify, uniqueName } from '../model/naming';
 
 export type RecordFields = Record<string, unknown>;
-export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder;
+export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder | MoneyFolder;
 
 const isEmpty = (v: unknown) => v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -66,6 +67,45 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
           localId: newUlid(),
           driveItemId: null,
           path,
+          content,
+          baseContent: null,
+          remoteETag: null,
+          remoteCTag: null,
+          dirty: true,
+          pendingRename: null,
+          deleted: false,
+        });
+        return id;
+      }),
+
+    /** The id of folder/<name>.md, made with `fields` when it is not there yet (Money's data files). */
+    ensure: (folder: RecordFolder, type: string, name: string, fields: RecordFields): Promise<string> =>
+      locked(async () => {
+        const path = `${folder}/${slugify(name)}.md`.toLowerCase();
+        const r = (await store.getAll()).find((x) => !x.deleted && x.path.toLowerCase() === path);
+        if (r) {
+          const p = parseNote(r.content);
+          if (p.id) return p.id;
+          p.id = newUlid();
+          await store.put({ ...r, content: serializeNote(p), dirty: true });
+          return p.id;
+        }
+        const id = newUlid();
+        const iso = now().toISOString();
+        const content = serializeNote({
+          id,
+          type,
+          created: iso,
+          updated: iso,
+          tags: [],
+          extra: clean(fields),
+          body: '',
+          hadFrontmatter: true,
+        });
+        await store.put({
+          localId: newUlid(),
+          driveItemId: null,
+          path: `${folder}/${slugify(name)}.md`,
           content,
           baseContent: null,
           remoteETag: null,

@@ -166,12 +166,11 @@ export function AreasCard({ onOpen, fill }: { onOpen: Open; fill?: boolean }) {
   );
 }
 
-const COLLECTION_STAGE: Record<string, number> = { money: 8 };
-/** The collections with a page of their own; the rest say which stage brings them. */
+/** The collections with a page of their own (all of them since Stage 8); any other says it comes later. */
 const COLLECTION_PAGE: Record<string, Href> = Object.fromEntries(
-  ['god', 'health', 'books', 'food', 'entertainment', 'travel', 'tools', 'interesting'].map((id) => [id, `/${id}` as Href]),
+  ['god', 'health', 'books', 'food', 'entertainment', 'travel', 'tools', 'interesting', 'money'].map((id) => [id, `/${id}` as Href]),
 );
-const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAGE[c.id] ?? later(c.name, COLLECTION_STAGE[c.id] ?? 7);
+const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAGE[c.id] ?? later(c.name, 9);
 
 export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
   const t = useTheme();

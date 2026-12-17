@@ -22,6 +22,34 @@ function pick(base: unknown, local: unknown, remote: unknown): unknown {
   return CONFLICT;
 }
 
+type Row = Record<string, unknown> & { id: string };
+/** A list whose every item is an object with a string id (Money's transactions, trades, bills…). */
+const isRows = (v: unknown): v is Row[] =>
+  Array.isArray(v) && v.length > 0 && v.every((x) => !!x && typeof x === 'object' && typeof (x as Row).id === 'string');
+
+/**
+ * Two versions of a list of rows, merged row by row (spec risk 6): a row added on either side is kept,
+ * a row removed on one side and untouched on the other goes, a row changed on one side takes that
+ * change. The same row changed differently on both sides is a real conflict. Remote order first.
+ */
+function pickRows(base: unknown, local: unknown, remote: unknown): unknown {
+  const listed = [base, local, remote].filter((v) => v !== undefined);
+  if (!listed.length || !listed.every((v) => isRows(v) || (Array.isArray(v) && v.length === 0))) return CONFLICT;
+  const byId = (v: unknown) => new Map(((v as Row[] | undefined) ?? []).map((r) => [r.id, r]));
+  const b = byId(base);
+  const l = byId(local);
+  const r = byId(remote);
+  const ids = [...r.keys()];
+  for (const id of [...l.keys(), ...b.keys()]) if (!ids.includes(id)) ids.push(id);
+  const out: Row[] = [];
+  for (const id of ids) {
+    const v = pick(b.get(id), l.get(id), r.get(id));
+    if (v === CONFLICT) return CONFLICT;
+    if (v !== undefined) out.push(v as Row);
+  }
+  return out;
+}
+
 function later(a: unknown, b: unknown): unknown {
   if (typeof a !== 'string') return b;
   if (typeof b !== 'string') return a;
@@ -47,6 +75,7 @@ export function mergeNote(base: string | null, local: string, remote: string): M
       v = later(l.fields[k], r.fields[k]);
     } else {
       v = pick(b.fields[k], l.fields[k], r.fields[k]);
+      if (v === CONFLICT) v = pickRows(b.fields[k], l.fields[k], r.fields[k]);
       if (v === CONFLICT) return { ok: false };
     }
     if (v !== undefined) out[k] = v;

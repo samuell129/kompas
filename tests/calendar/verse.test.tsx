@@ -26,6 +26,7 @@ function fakeClient(verse: HelperClient['verse'] = jest.fn(async () => VERSE)): 
     addMember: jest.fn(),
     removeMember: jest.fn(),
     ical: jest.fn(),
+    prices: jest.fn(),
   } as HelperClient;
 }
 

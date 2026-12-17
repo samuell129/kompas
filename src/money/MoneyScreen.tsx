@@ -1,0 +1,469 @@
+// Money (spec 8.17, inventory 7, owner's draft stage8-money-hub.png): what is left to spend this month,
+// total wealth, cashflow, stocks, crypto, children's savings, budget, spending, planned expenses, the
+// newest payments and the money notes. Each card's › opens its own page. Kompas starts empty.
+import type { Href } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { dayKey } from '../days/dates';
+import { Hub } from '../collections/collectionsUi';
+import { Empty, GodRow } from '../god/godUi';
+import { Card } from '../ui/Card';
+import { CardGrid, Span } from '../ui/CardGrid';
+import { Button, Segmented } from '../ui/controls';
+import { useNow } from '../ui/useNow';
+import { useTheme } from '../ui/useTheme';
+import {
+  budgetTotal,
+  colorOf,
+  flowOf,
+  goalIn,
+  kc,
+  lastMonths,
+  leftToSpend,
+  monthName,
+  monthOf,
+  monthsToGoal,
+  openPlanned,
+  pct,
+  positions,
+  short,
+  spendingByCategory,
+  ticker,
+  totals,
+  valued,
+  type Tx,
+} from './moneyModel';
+import { CsvImportSheet } from './moneySheets';
+import {
+  CategoryPicker,
+  CategoryPill,
+  FlowBars,
+  GREEN,
+  Initial,
+  LegendRow,
+  Progress,
+  RED,
+  Ring,
+  Signed,
+  Ticker,
+  moneyHref,
+  type MoneyPage,
+} from './moneyUi';
+import { TradeSheet, PlannedTick } from './moneyForms';
+import { useMoney } from './useMoney';
+import { pricesAge, usePrices } from './usePrices';
+
+const STOCK_COLORS = ['#0A84FF', '#1d4ed8', '#3a3a3c', '#5E5CE6', '#0f766e'];
+const COIN_COLORS = ['#F7931A', '#627EEA', '#14F195', '#0033AD', '#8E8E93'];
+
+/** The › on a card's title row: opens that card's page. */
+function Open({ page, label, onOpen, text }: { page: MoneyPage; label: string; onOpen: (href: Href) => void; text?: string }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`Open ${label}`}
+      onPress={() => onOpen(moneyHref(page))}
+      hitSlop={8}
+      style={styles.open}
+    >
+      {!!text && <Text style={[t.type.small, { color: t.mute }]}>{text}</Text>}
+      <Text style={{ color: t.link, fontSize: 18 }}>›</Text>
+    </Pressable>
+  );
+}
+
+export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
+  const t = useTheme();
+  const money = useMoney();
+  const today = dayKey(useNow(60_000));
+  const month = monthOf(today);
+  const [flowView, setFlowView] = useState<'month' | 'year'>('month');
+  const [budgetView, setBudgetView] = useState<'month' | 'year'>('month');
+  const [importing, setImporting] = useState(false);
+  const [trade, setTrade] = useState<'stocks' | 'crypto' | null>(null);
+  const [picking, setPicking] = useState<Tx | null>(null);
+
+  const stockPos = positions(money.stocks);
+  const coinPos = positions(money.crypto);
+  const prices = usePrices(
+    stockPos.filter((p) => p.qty > 0).map((p) => p.symbol),
+    coinPos.filter((p) => p.qty > 0).map((p) => p.symbol),
+  );
+  const stocks = valued(stockPos, prices.stocks);
+  const coins = valued(coinPos, prices.crypto);
+  const st = totals(stocks, stockPos);
+  const ct = totals(coins, coinPos);
+  const kids = money.kids.reduce((s, a) => s + a.balance, 0);
+  const wealth = st.value + ct.value + kids;
+  const gain = st.gain + ct.gain;
+  const pricedCost = [...stocks, ...coins].filter((v) => v.quote).reduce((s, v) => s + v.cost, 0);
+
+  const monthTxs = money.txs.filter((x) => monthOf(x.date) === month);
+  const yearTxs = money.txs.filter((x) => x.date.startsWith(month.slice(0, 4)));
+  const flow =
+    flowView === 'month'
+      ? flowOf(month, money.txs)
+      : lastMonths(month)
+          .map((m) => flowOf(m, money.txs))
+          .reduce((a, f) => ({ month, income: a.income + f.income, expenses: a.expenses + f.expenses, saved: a.saved + f.saved }), {
+            month,
+            income: 0,
+            expenses: 0,
+            saved: 0,
+          });
+  const spending = spendingByCategory(monthTxs);
+  const spent = spending.reduce((s, x) => s + x.spent, 0);
+  const left = leftToSpend(money.budget, money.txs, money.planned, today);
+  const bills = openPlanned(money.planned);
+  const budgetSpent = spendingByCategory(budgetView === 'month' ? monthTxs : yearTxs);
+  const empty = !money.txs.length && !money.stocks.length && !money.crypto.length && !money.kids.length && !money.budget.length;
+
+  const sub = empty
+    ? 'Import a bank statement to begin'
+    : left === null
+      ? `${kc(flowOf(month, money.txs).expenses)} spent in ${monthName(month)}`
+      : left >= 0
+        ? `${kc(left)} left to spend in ${monthName(month)} after planned bills`
+        : `${kc(-left)} over the ${monthName(month)} budget, planned bills included`;
+
+  const holding = (v: (typeof stocks)[number], i: number, crypto: boolean) => (
+    <GodRow
+      key={v.symbol}
+      title={v.name}
+      line={`${v.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 6 })} × ${v.quote ? kc(v.quote.priceKc) : 'no price yet'}${v.quote ? ` · ${pct(v.quote.change)}` : ''}`}
+      left={<Ticker text={ticker(v.symbol, crypto)} color={(crypto ? COIN_COLORS : STOCK_COLORS)[i % 5]} />}
+      right={
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(v.value)}</Text>
+          {v.quote ? <Signed text={pct(v.gainPct)} n={v.gain} /> : null}
+        </View>
+      }
+      onPress={() => onOpen(moneyHref(crypto ? 'crypto' : 'stocks'))}
+    />
+  );
+
+  return (
+    <Hub
+      picture="MONEY.webp"
+      title="Money"
+      sub={sub}
+      buttons={[
+        { label: 'Import bank CSV', onPress: () => setImporting(true) },
+        { label: prices.status === 'loading' ? 'Updating…' : 'Update prices', onPress: () => void prices.refresh() },
+        { label: 'New note', onPress: () => void money.newNote().then((id) => onOpen(`/note/${id}` as Href)) },
+      ]}
+    >
+      {(stocks.length > 0 || coins.length > 0) && (prices.status === 'no-helper' || prices.status === 'error') ? (
+        <Text accessibilityRole="alert" style={[t.type.small, { color: t.mute }]}>
+          {prices.status === 'error'
+            ? 'Prices could not be updated (offline, or the helper has no prices yet). The last prices stay.'
+            : 'Prices need the helper; it is not set up on this device.'}
+        </Text>
+      ) : null}
+      <CardGrid>
+        <Span s={4}>
+          <Card title="Total wealth" testID="money-wealth" right={<Open page="stocks" label="Stocks" onOpen={onOpen} />}>
+            <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
+            {pricedCost > 0 && (
+              <Text style={[t.type.small, { color: gain >= 0 ? GREEN : RED, fontWeight: '600' }]}>
+                {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))} · ${pct((gain / pricedCost) * 100)} on investments`}
+              </Text>
+            )}
+            <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
+            {wealth > 0 && (
+              <View style={[styles.split, { marginVertical: 8 }]}>
+                {[
+                  [st.value, '#0A84FF'],
+                  [ct.value, '#FF9F0A'],
+                  [kids, '#30D158'],
+                ].map(
+                  ([v, c]) => (v as number) > 0 && <View key={c as string} style={{ flex: v as number, backgroundColor: c as string }} />,
+                )}
+              </View>
+            )}
+            <LegendRow color="#0A84FF" label="Stocks" right={kc(st.value)} />
+            <LegendRow color="#FF9F0A" label="Crypto" right={kc(ct.value)} />
+            <LegendRow color="#30D158" label="Children" right={kc(kids)} />
+          </Card>
+        </Span>
+        <Span s={8}>
+          <Card title="Cashflow" testID="money-cashflow" right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}>
+            <Segmented
+              size="small"
+              accessibilityLabel="Cashflow period"
+              options={[
+                { value: 'month', label: 'This month' },
+                { value: 'year', label: '12 months' },
+              ]}
+              value={flowView}
+              onChange={setFlowView}
+            />
+            <View style={[styles.kpis, { marginTop: 8 }]}>
+              <Kpi n={kc(flow.income)} label="Income" />
+              <Kpi n={kc(flow.expenses)} label="Expenses" />
+              <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? GREEN : RED} />
+            </View>
+            {money.txs.length ? (
+              <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
+            ) : (
+              <Empty text="No payments yet: import a bank statement." />
+            )}
+          </Card>
+        </Span>
+
+        <Span s={4}>
+          <Card
+            title="Stocks"
+            testID="money-stocks"
+            right={<Open page="stocks" label="Stocks" onOpen={onOpen} text={st.value ? kc(st.value) : undefined} />}
+          >
+            {stocks.length ? stocks.slice(0, 3).map((v, i) => holding(v, i, false)) : <Empty text="No stocks yet." />}
+            {stocks.length > 3 && <Text style={[t.type.small, { color: t.mute }]}>{`+ ${stocks.length - 3} more`}</Text>}
+            <View style={styles.row}>
+              <Button label="Add trade" variant="secondary" onPress={() => setTrade('stocks')} />
+            </View>
+          </Card>
+        </Span>
+        <Span s={4}>
+          <Card
+            title="Crypto"
+            testID="money-crypto"
+            right={<Open page="crypto" label="Crypto" onOpen={onOpen} text={ct.value ? kc(ct.value) : undefined} />}
+          >
+            {coins.length ? coins.slice(0, 3).map((v, i) => holding(v, i, true)) : <Empty text="No coins yet." />}
+            {coins.length > 3 && <Text style={[t.type.small, { color: t.mute }]}>{`+ ${coins.length - 3} more`}</Text>}
+            <View style={styles.row}>
+              <Button label="Add trade" variant="secondary" onPress={() => setTrade('crypto')} />
+            </View>
+          </Card>
+        </Span>
+        <Span s={4}>
+          <Card
+            title="Children’s savings"
+            testID="money-children"
+            right={<Open page="children" label="Children" onOpen={onOpen} text={kids ? kc(kids) : undefined} />}
+          >
+            {money.kids.length ? (
+              money.kids.map((a, i) => {
+                const m = monthsToGoal(a);
+                return (
+                  <GodRow
+                    key={a.id}
+                    title={a.child}
+                    line={`${a.account || 'Savings'}${a.monthly ? ` · ${kc(a.monthly)} a month` : ''}`}
+                    left={<Initial text={a.child} color={['#30D158', '#0A84FF', '#FF375F', '#FF9F0A'][i % 4]} />}
+                    right={
+                      <View style={{ alignItems: 'flex-end', maxWidth: 150 }}>
+                        <Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(a.balance)}</Text>
+                        {!!a.goal && (
+                          <Text
+                            style={[t.type.small, { color: t.mute }]}
+                          >{`${Math.round((a.balance / a.goal) * 100)} % · ${goalIn(m)}`}</Text>
+                        )}
+                      </View>
+                    }
+                    onPress={() => onOpen(moneyHref('children'))}
+                  />
+                );
+              })
+            ) : (
+              <Empty text="No savings accounts yet." />
+            )}
+          </Card>
+        </Span>
+
+        <Span s={4}>
+          <Card title="Budget" testID="money-budget" right={<Open page="budget" label="Budget" onOpen={onOpen} text={monthName(month)} />}>
+            <Segmented
+              size="small"
+              accessibilityLabel="Budget period"
+              options={[
+                { value: 'month', label: 'Month' },
+                { value: 'year', label: 'Year' },
+              ]}
+              value={budgetView}
+              onChange={setBudgetView}
+            />
+            {money.budget.length ? (
+              <>
+                <Text style={[t.type.small, { color: t.ink, marginTop: 8 }]}>
+                  {`${kc(budgetSpent.filter((s) => money.budget.some((l) => l.category === s.category)).reduce((s, x) => s + x.spent, 0))} of ${kc(budgetTotal(money.budget, budgetView === 'year'))}`}
+                </Text>
+                {money.budget.slice(0, 6).map((l) => {
+                  const used = budgetSpent.find((s) => s.category === l.category)?.spent ?? 0;
+                  const limit = budgetView === 'year' ? l.yearly : l.monthly;
+                  return (
+                    <View key={l.id} style={styles.budgetRow}>
+                      <View style={{ width: 92 }}>
+                        <LegendRow color={colorOf(l.category)} label={l.category} />
+                      </View>
+                      <Progress value={used} max={limit} color={colorOf(l.category)} />
+                      <Text
+                        style={[t.type.small, { color: used > limit ? RED : t.mute, width: 84, textAlign: 'right' }]}
+                      >{`${short(used)} / ${short(limit)}`}</Text>
+                    </View>
+                  );
+                })}
+              </>
+            ) : (
+              <Empty text="No budget yet: set a limit per category." />
+            )}
+          </Card>
+        </Span>
+        <Span s={4}>
+          <Card title="Spending" testID="money-spending" right={<Open page="rules" label="Rules" onOpen={onOpen} text="Rules" />}>
+            {spending.length ? (
+              <View style={styles.spending}>
+                <Ring slices={spending.map((s) => ({ value: s.spent, color: colorOf(s.category) }))} center={short(spent)} sub="spent" />
+                <View style={{ flex: 1, minWidth: 120 }}>
+                  {spending.slice(0, 6).map((s) => (
+                    <LegendRow
+                      key={s.category}
+                      color={colorOf(s.category)}
+                      label={s.category}
+                      right={`${Math.round((s.spent / spent) * 100)} %`}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : (
+              <Empty text={`Nothing spent in ${monthName(month)} yet.`} />
+            )}
+          </Card>
+        </Span>
+        <Span s={4}>
+          <Card
+            title="Planned expenses"
+            testID="money-planned"
+            right={
+              <Open
+                page="planned"
+                label="Planned"
+                onOpen={onOpen}
+                text={bills.length ? kc(bills.reduce((s, p) => s + p.amount, 0)) : undefined}
+              />
+            }
+          >
+            {bills.length ? (
+              bills
+                .slice(0, 5)
+                .map((p) => (
+                  <GodRow
+                    key={p.id}
+                    title={p.item}
+                    line={[
+                      p.date ? `${Number(p.date.slice(8))} ${monthName(p.date.slice(0, 7)).slice(0, 3)}` : '',
+                      p.date && p.date < today ? 'overdue' : '',
+                      p.category,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: true }))} />}
+                    right={<Text style={[t.type.small, { color: p.date && p.date < today ? RED : t.ink }]}>{kc(p.amount)}</Text>}
+                    onPress={() => onOpen(moneyHref('planned'))}
+                  />
+                ))
+            ) : (
+              <Empty text="No bills planned." />
+            )}
+          </Card>
+        </Span>
+
+        <Span s={8}>
+          <Card
+            title="Transactions"
+            testID="money-transactions"
+            right={
+              <Open
+                page="transactions"
+                label="Transactions"
+                onOpen={onOpen}
+                text={money.txs.length ? `All ${money.txs.length}` : undefined}
+              />
+            }
+          >
+            {money.txs.length ? (
+              money.txs.slice(0, 6).map((x) => (
+                <GodRow
+                  key={x.id}
+                  title={x.payee || x.note || '–'}
+                  line={`${Number(x.date.slice(8))} ${monthName(x.date.slice(0, 7)).slice(0, 3)}`}
+                  left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
+                  right={
+                    <View style={styles.txRight}>
+                      <CategoryPill category={x.category} onPress={() => setPicking(x)} />
+                      <Text
+                        style={[t.type.small, { color: x.amount > 0 ? GREEN : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}
+                      >
+                        {`${x.amount > 0 ? '+' : ''}${kc(x.amount, 2)}`}
+                      </Text>
+                    </View>
+                  }
+                  onPress={() => onOpen(moneyHref('transactions'))}
+                />
+              ))
+            ) : (
+              <Empty text="No payments yet." />
+            )}
+          </Card>
+        </Span>
+        <Span s={4}>
+          <Card title="Notes" testID="money-notes">
+            {money.notes.length ? (
+              money.notes
+                .slice(0, 6)
+                .map((n) => (
+                  <GodRow
+                    key={n.localId}
+                    title={n.title}
+                    line={n.updated.slice(0, 10)}
+                    onPress={() => onOpen(`/note/${n.localId}` as Href)}
+                  />
+                ))
+            ) : (
+              <Empty text="No money notes yet." />
+            )}
+          </Card>
+        </Span>
+      </CardGrid>
+
+      {importing && <CsvImportSheet rules={money.rules} onImport={money.importTxs} onClose={() => setImporting(false)} />}
+      {trade && <TradeSheet kind={trade} money={money} onClose={() => setTrade(null)} />}
+      {picking && (
+        <CategoryPicker
+          title={`Category of ${picking.payee || picking.note || 'this payment'}`}
+          value={picking.category}
+          onPick={(c) => {
+            void money.setCategory(picking, c);
+            setPicking(null);
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
+    </Hub>
+  );
+}
+
+export function Kpi({ n, label, color }: { n: string; label: string; color?: string }) {
+  const t = useTheme();
+  return (
+    <View style={[styles.kpi, { backgroundColor: t.glass2 }]} accessible accessibilityLabel={`${label} ${n}`}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: color ?? t.ink, fontSize: 19, fontWeight: '700' }}>
+        {n}
+      </Text>
+      <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  open: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
+  split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
+  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kpi: { flexBasis: 140, flexGrow: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  row: { flexDirection: 'row', marginTop: 8 },
+  budgetRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  spending: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
+  txRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+});

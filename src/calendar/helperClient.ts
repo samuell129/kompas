@@ -58,6 +58,22 @@ export interface HelperClient {
   removeMember(driveId: string): Promise<void>;
   /** An iCal address's text, fetched by the helper (the address goes in the body, never a URL). */
   ical(url: string): Promise<string>;
+  /** Today's prices in Kč: Yahoo symbols and CoinGecko ids (Money, Stage 8). */
+  prices(stocks: string[], crypto: string[]): Promise<HelperPrices>;
+}
+
+export interface HelperQuote {
+  price: number;
+  currency: string;
+  priceKc: number;
+  change: number;
+  name?: string;
+}
+export interface HelperPrices {
+  stocks: Record<string, HelperQuote>;
+  crypto: Record<string, HelperQuote>;
+  missing: string[];
+  at: string;
 }
 
 const enc = encodeURIComponent;
@@ -137,6 +153,11 @@ export function createHelperClient(
     },
     series: (cal, id) => request(`/events/${enc(cal)}/${enc(id)}/series`),
     verse: async (version) => (await request<{ verse: string }>(`/verse?version=${enc(version)}`)).verse,
+    prices: async (stocks, crypto) => {
+      const r = await request<Partial<HelperPrices>>(`/prices?stocks=${enc(stocks.join(','))}&crypto=${enc(crypto.join(','))}`);
+      // An older helper without the route answers 404 (failed); a helper that answers oddly gives nothing.
+      return { stocks: r.stocks ?? {}, crypto: r.crypto ?? {}, missing: r.missing ?? [], at: r.at ?? '' };
+    },
     whoami: () => request('/whoami'),
     connectGoogle: async () => (await request<{ url: string }>('/google/connect', 'POST')).url,
     disconnectGoogle: async () => {

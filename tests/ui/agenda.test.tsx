@@ -42,6 +42,7 @@ const client = (): HelperClient =>
     addMember: jest.fn(),
     removeMember: jest.fn(),
     ical: jest.fn(async () => ICS),
+    prices: jest.fn(),
   }) as HelperClient;
 const ICS = [
   'BEGIN:VCALENDAR',

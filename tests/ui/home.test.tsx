@@ -80,12 +80,12 @@ describe('home', () => {
     expect(within(screen.getByRole('button', { name: 'Inbox, 2' })).getByText('2')).toBeTruthy();
   });
 
-  test('the Collections card has God and the eight tiles in order; God opens /god, Money opens stage 8', async () => {
+  test('the Collections card has God and the eight tiles in order; God opens /god, Money opens /money', async () => {
     await setup();
     const names = screen.getAllByTestId('collection-tile').map((n) => n.props.accessibilityLabel);
     expect(names).toEqual(['God', 'Food', 'Travel', 'Entertainment', 'Health & Fitness', 'Books', 'Money', 'Tools', 'Interesting']);
     await fireEvent.press(screen.getByRole('button', { name: 'Money' }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/later', params: { title: 'Money', stage: '8' } });
+    expect(mockPush).toHaveBeenCalledWith('/money');
     await fireEvent.press(screen.getByRole('button', { name: 'God' }));
     expect(mockPush).toHaveBeenLastCalledWith('/god');
     await fireEvent.press(screen.getByRole('button', { name: 'Health & Fitness' }));

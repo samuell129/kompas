@@ -8,6 +8,7 @@ import { createConnectRoute, oauthRoute } from './oauth';
 import { createMembersRoute } from './membersRoute';
 import { createMemberCheck } from './members';
 import { icalRoute } from './ical';
+import { pricesRoute } from './prices';
 import { verseRoute } from './verse';
 
 export type { Env } from './env';
@@ -76,5 +77,7 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
   };
 }
 
-const handle = createHandler({ routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute(), verseRoute, icalRoute] });
+const handle = createHandler({
+  routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute(), verseRoute, icalRoute, pricesRoute],
+});
 export default { fetch: (req: Request, env: Env) => handle(req, env) };

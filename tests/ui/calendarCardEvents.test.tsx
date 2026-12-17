@@ -32,6 +32,7 @@ const client = (): HelperClient =>
     addMember: jest.fn(),
     removeMember: jest.fn(),
     ical: jest.fn(),
+    prices: jest.fn(),
   }) as HelperClient;
 
 test('days have no event marks, even with events (owner, 2026-12-14)', async () => {

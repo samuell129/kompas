@@ -64,7 +64,11 @@ describe('mergeNote', () => {
     const local = fm({ id: 'L', type: 'day', created: '2026-12-08T07:00:00.000Z', weight: 80 });
     const remote = fm({ id: 'R', type: 'day', created: '2026-12-08T06:00:00.000Z', sleep: 7 });
     expect(fields(merged(mergeNote(null, local, remote)))).toMatchObject({
-      id: 'R', type: 'day', created: '2026-12-08T06:00:00.000Z', weight: 80, sleep: 7,
+      id: 'R',
+      type: 'day',
+      created: '2026-12-08T06:00:00.000Z',
+      weight: 80,
+      sleep: 7,
     });
   });
 
@@ -81,5 +85,41 @@ describe('mergeNote', () => {
   test('tags merge like any other field', () => {
     const r = mergeNote(fm({ id: 'x', tags: ['a'] }), fm({ id: 'x', tags: ['a', 'b'] }), fm({ id: 'x', tags: ['a'], w: 1 }));
     expect(fields(merged(r))).toMatchObject({ tags: ['a', 'b'], w: 1 });
+  });
+});
+
+// Stage 8 (spec risk 6): Money's month files hold many rows; two devices importing offline must merge
+// by row id, not become a conflict copy.
+describe('mergeNote: lists of rows with ids', () => {
+  const row = (id: string, amount: number) => ({ id, amount });
+  test('rows added on both sides (the same month imported on two devices): all kept, once each', () => {
+    const base = fm({ id: 'm', items: [row('a', 1)] });
+    const local = fm({ id: 'm', items: [row('a', 1), row('b', 2), row('c', 3)] });
+    const remote = fm({ id: 'm', items: [row('a', 1), row('c', 3), row('d', 4)] });
+    const items = fields(merged(mergeNote(base, local, remote))).items as { id: string }[];
+    expect(items.map((i) => i.id).sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('both files made separately (no base): the union', () => {
+    const items = fields(merged(mergeNote(null, fm({ id: 'm', items: [row('a', 1)] }), fm({ id: 'm', items: [row('b', 2)] })))).items as {
+      id: string;
+    }[];
+    expect(items.map((i) => i.id).sort()).toEqual(['a', 'b']);
+  });
+
+  test('a row changed on one side and another removed on the other: both happen', () => {
+    const base = fm({ id: 'm', items: [row('a', 1), row('b', 2)] });
+    const local = fm({ id: 'm', items: [row('a', 9), row('b', 2)] });
+    const remote = fm({ id: 'm', items: [row('a', 1)] });
+    expect(fields(merged(mergeNote(base, local, remote))).items).toEqual([row('a', 9)]);
+  });
+
+  test('the same row changed differently on both sides: a real conflict', () => {
+    const base = fm({ id: 'm', items: [row('a', 1)] });
+    expect(mergeNote(base, fm({ id: 'm', items: [row('a', 2)] }), fm({ id: 'm', items: [row('a', 3)] })).ok).toBe(false);
+  });
+
+  test('lists without ids still compare as one value', () => {
+    expect(mergeNote(fm({ id: 'x', l: [1] }), fm({ id: 'x', l: [1, 2] }), fm({ id: 'x', l: [1, 3] })).ok).toBe(false);
   });
 });

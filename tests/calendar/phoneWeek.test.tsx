@@ -67,6 +67,7 @@ const client = (): HelperClient =>
     addMember: jest.fn(),
     removeMember: jest.fn(),
     ical: jest.fn(),
+    prices: jest.fn(),
   }) as HelperClient;
 
 async function openPhoneWeek() {
