@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kompas: right-click formatting in notes, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 16px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 24px; font-size: 15px; max-width: 1280px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 10px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 96px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+  ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #3a3a3c; line-height: 1.5; }
+
+  /* the note, dark like the owner's app */
+  .stage { position: relative; height: 560px; border-radius: 12px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(0,0,0,.2); padding: 14px 16px; color: #e5e5ea; font-size: 14px; line-height: 1.6; overflow: hidden; }
+  .stage .t { font: 700 20px "Segoe UI Variable Display", "Segoe UI"; margin-bottom: 6px; color: #fff; }
+  .stage p { margin: 0 0 8px; }
+  .selx { background: rgba(10,132,255,.45); border-radius: 2px; }
+
+  .menu { position: absolute; background: #2c2c2e; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.5); padding: 5px 0; font-size: 13px; color: #f2f2f7; z-index: 2; }
+  .menu .o { display: flex; gap: 10px; align-items: center; padding: 5px 10px; margin: 0 5px; border-radius: 6px; white-space: nowrap; }
+  .menu .o.on { background: rgba(255,255,255,.1); }
+  .menu .o .k { margin-left: auto; padding-left: 18px; color: #8e8e93; font-size: 11.5px; }
+  .menu .o .chev { margin-left: auto; padding-left: 18px; color: #8e8e93; }
+  .menu .o .ic { width: 16px; text-align: center; color: #c7c7cc; font-size: 12.5px; flex: none; }
+  .menu .o.danger { color: #ff6961; }
+  .menu .sep { height: 1px; background: rgba(255,255,255,.09); margin: 5px 0; }
+  .menu .lab { font-size: 11px; color: #8e8e93; padding: 4px 15px 2px; }
+  .menu .search { margin: 3px 7px 5px; border-radius: 6px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); padding: 5px 9px; color: #8e8e93; font-size: 12.5px; }
+  .menu .foot { font-size: 11px; color: #8e8e93; padding: 4px 15px 3px; line-height: 1.5; }
+  .check { margin-left: auto; padding-left: 14px; color: #0a84ff; }
+
+  .bar { position: absolute; display: flex; white-space: nowrap; flex-wrap: nowrap; align-items: center; gap: 2px; background: #2c2c2e; border-radius: 9px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.5); padding: 4px; z-index: 3; }
+  .bar b, .bar span { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: 6px; color: #f2f2f7; font-size: 13px; padding: 0 6px; }
+  .bar .on { background: rgba(255,255,255,.1); }
+  .bar .div { width: 1px; min-width: 1px; height: 18px; background: rgba(255,255,255,.12); padding: 0; margin: 0 3px; }
+
+  .phone { margin-top: 18px; display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+  .ph { width: 300px; border-radius: 30px; background: #000; padding: 10px; }
+  .ph .scr { border-radius: 22px; background: #1c1c1e; height: 330px; position: relative; overflow: hidden; color: #e5e5ea; font-size: 13.5px; padding: 40px 14px 0; line-height: 1.55; }
+  .ph .fmt { position: absolute; left: 0; right: 0; bottom: 150px; display: flex; gap: 4px; background: #2c2c2e; padding: 6px 8px; border-top: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+  .ph .fmt span { flex: none; min-width: 30px; height: 30px; border-radius: 7px; background: #3a3a3c; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; padding: 0 7px; }
+  .ph .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #3a3a3c; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; padding: 10px 5px; }
+  .ph .kb i { background: #636366; border-radius: 5px; }
+  .box { background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; font-size: 13.5px; line-height: 1.5; color: #2c2c2e; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { color: #6e6e73; font-weight: 600; font-size: 12px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; background: rgba(0,0,0,.06); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<h1>Right-click formatting in notes</h1>
+<p class="lead">From your Notion and Obsidian screenshots. Kompas notes are plain Markdown text, so every command puts Markdown marks around the selected text or at the start of the line (Bold → <code>**word**</code>, Heading 2 → <code>## </code>). Edit mode shows the marks; Preview shows the result. Notion's block actions (Duplicate block, Synced block, columns, Ask AI, Comment) don't fit a text note and are left out. Colours for highlight are left out too: Markdown has one highlight, <code>==text==</code>.</p>
+
+<div class="row">
+  <!-- A -->
+  <div class="col">
+    <div class="head"><span class="tag rec">A · recommended</span><h2>Obsidian-style menu</h2></div>
+    <p class="what">Right-click in the text: Cut, Copy, Paste on top, then three submenus, <b>Format</b>, <b>Paragraph</b> and <b>Insert</b>, like Obsidian. Same look as the ⋮ page menu, so the app has one kind of menu. Shortcut keys show on the right.</p>
+    <div class="stage">
+      <div class="t">Week plan</div>
+      <p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+      <p>Pray before email.</p>
+      <div class="menu" style="left:14px; top:104px; width:200px">
+        <div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+        <div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+        <div class="o"><span class="ic">📋</span>Paste<span class="k">Ctrl+V</span></div>
+        <div class="o"><span class="ic">⎘</span>Paste as plain text</div>
+        <div class="sep"></div>
+        <div class="o on"><span class="ic">B</span>Format<span class="chev">›</span></div>
+        <div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+        <div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">🔗</span>Link to a note…<span class="k">[[</span></div>
+        <div class="o"><span class="ic">↗</span>Web link…<span class="k">Ctrl+K</span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">⬚</span>Select all<span class="k">Ctrl+A</span></div>
+      </div>
+      <div class="menu" style="left:206px; top:232px; width:190px">
+        <div class="o"><span class="ic"><b>B</b></span>Bold<span class="k">Ctrl+B</span></div>
+        <div class="o"><span class="ic"><i>I</i></span>Italic<span class="k">Ctrl+I</span></div>
+        <div class="o"><span class="ic"><s>S</s></span>Strikethrough</div>
+        <div class="o"><span class="ic">🖍</span>Highlight<span class="k">Ctrl+Shift+H</span></div>
+        <div class="o"><span class="ic">&lt;/&gt;</span>Code</div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">⌫</span>Clear formatting</div>
+      </div>
+    </div>
+    <h3>The other two submenus</h3>
+    <div style="display:flex; gap:12px; position:relative; height:262px">
+      <div class="menu" style="position:relative; width:190px">
+        <div class="lab">Paragraph</div>
+        <div class="o"><span class="ic">≡</span>Body<span class="check">✓</span></div>
+        <div class="o"><span class="ic">H1</span>Heading 1</div>
+        <div class="o"><span class="ic">H2</span>Heading 2</div>
+        <div class="o"><span class="ic">H3</span>Heading 3</div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">•</span>Bullet list</div>
+        <div class="o"><span class="ic">1.</span>Numbered list</div>
+        <div class="o"><span class="ic">☑</span>Task list</div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">❝</span>Quote</div>
+      </div>
+      <div class="menu" style="position:relative; width:180px; align-self:start">
+        <div class="lab">Insert</div>
+        <div class="o"><span class="ic">▦</span>Table</div>
+        <div class="o"><span class="ic">💡</span>Callout</div>
+        <div class="o"><span class="ic">—</span>Divider</div>
+        <div class="o"><span class="ic">&lt;/&gt;</span>Code block</div>
+        <div class="o"><span class="ic">📅</span>Today’s date</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B -->
+  <div class="col">
+    <div class="head"><span class="tag">B</span><h2>Notion-style menu</h2></div>
+    <p class="what">A search box on top ("Search actions…": type <i>head</i>, Enter), one <b>Turn into</b> list for the line (Text, headings, lists, quote, callout, code), then Format, and the note’s word count at the bottom. More to read, but every command is one search away.</p>
+    <div class="stage">
+      <div class="t">Week plan</div>
+      <p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+      <p>Pray before email.</p>
+      <div class="menu" style="left:24px; top:104px; width:214px">
+        <div class="search">Search actions…</div>
+        <div class="lab">Text</div>
+        <div class="o on"><span class="ic">⟳</span>Turn into<span class="chev">›</span></div>
+        <div class="o"><span class="ic">B</span>Format<span class="chev">›</span></div>
+        <div class="o"><span class="ic">🔗</span>Link to a note…</div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+        <div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+        <div class="o"><span class="ic">📋</span>Paste<span class="k">Ctrl+V</span></div>
+        <div class="o"><span class="ic">⇅</span>Duplicate line<span class="k">Ctrl+D</span></div>
+        <div class="o danger"><span class="ic">🗑</span>Delete line</div>
+        <div class="sep"></div>
+        <div class="foot">Changed today, 17:43<br>165 words · 988 characters</div>
+      </div>
+      <div class="menu" style="left:230px; top:150px; width:180px">
+        <div class="o"><span class="ic">T</span>Text<span class="check">✓</span></div>
+        <div class="o"><span class="ic">H1</span>Heading 1</div>
+        <div class="o"><span class="ic">H2</span>Heading 2</div>
+        <div class="o"><span class="ic">H3</span>Heading 3</div>
+        <div class="o"><span class="ic">•</span>Bulleted list</div>
+        <div class="o"><span class="ic">1.</span>Numbered list</div>
+        <div class="o"><span class="ic">☑</span>To-do list</div>
+        <div class="o"><span class="ic">&lt;/&gt;</span>Code</div>
+        <div class="o"><span class="ic">❝</span>Quote</div>
+        <div class="o"><span class="ic">💡</span>Callout</div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Tables, dividers and dates go in Turn into or nowhere: Notion has no Insert menu in the right-click.</li>
+      <li>The search box is extra work to build and test, and it only pays off with a long list.</li>
+    </ul>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="head"><span class="tag">C</span><h2>Bar on selection + short menu</h2></div>
+    <p class="what">Selecting text shows a small bar above it: <b>B</b> <i>I</i> <s>S</s> highlight, code, link, H▾. Right-click then only needs Cut/Copy/Paste, Paragraph and Insert. Fastest for bold and italic, but two things to learn and the bar can cover the line above.</p>
+    <div class="stage">
+      <div class="t">Week plan</div>
+      <div class="bar" style="left:16px; top:34px">
+        <b class="on">B</b><span><i>I</i></span><span><s>S</s></span><span>🖍</span><span>&lt;/&gt;</span><span class="div"></span><span>🔗</span><span>[[</span><span class="div"></span><span>H▾</span><span>•▾</span>
+      </div>
+      <p>Start every day with the Morning routine, then plan the <span class="selx">three things that matter</span> most today.</p>
+      <p>Pray before email.</p>
+      <div class="menu" style="left:40px; top:200px; width:200px">
+        <div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+        <div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+        <div class="o"><span class="ic">📋</span>Paste<span class="k">Ctrl+V</span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+        <div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">⬚</span>Select all<span class="k">Ctrl+A</span></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>The bar shows only when text is selected; Esc hides it.</li>
+      <li>Paragraph and Insert submenus are the same as in A.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="ph"><div class="scr">
+    <div style="font-weight:700;font-size:18px;color:#fff;margin-bottom:4px">Week plan</div>
+    Start every day with the Morning routine, then plan the <span class="selx">three things</span> that matter most.
+    <div class="fmt"><span><b>B</b></span><span><i>I</i></span><span><s>S</s></span><span>H</span><span>•</span><span>1.</span><span>☑</span><span>❝</span><span>[[</span><span>＋</span></div>
+    <div class="kb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div></div>
+  <div class="box">
+    <h2 style="margin-bottom:8px">On the iPhone (all three layouts)</h2>
+    A phone has no right-click, and the long-press menu (Cut, Copy, Paste, Look Up) belongs to iOS: an app can’t add Format or Paragraph to it from React Native. So on the phone the same commands sit in a row above the keyboard while you edit a note: Bold, Italic, Strikethrough, Heading, lists, Quote, link to a note, and ＋ for Insert. It scrolls sideways if it doesn’t fit.
+    <h3>What each command writes</h3>
+    <table>
+      <tr><th>Command</th><th>Writes</th><th>Command</th><th>Writes</th></tr>
+      <tr><td>Bold / Italic</td><td><code>**x**</code> / <code>*x*</code></td><td>Heading 1–3</td><td><code># </code> … <code>### </code> at the line start</td></tr>
+      <tr><td>Strikethrough</td><td><code>~~x~~</code></td><td>Bullet / Numbered / Task</td><td><code>- </code> / <code>1. </code> / <code>- [ ] </code></td></tr>
+      <tr><td>Highlight</td><td><code>==x==</code> (Preview shows it yellow)</td><td>Quote / Callout</td><td><code>&gt; </code> / <code>&gt; [!note]</code></td></tr>
+      <tr><td>Code</td><td><code>`x`</code></td><td>Table / Divider</td><td>a 2×2 table / <code>---</code></td></tr>
+      <tr><td>Web link</td><td><code>[x](https://…)</code></td><td>Clear formatting</td><td>removes the marks above</td></tr>
+    </table>
+    <p style="margin:8px 0 0">Picking the same command again takes it off (Bold on bold text unbolds it). With nothing selected, Bold puts <code>****</code> and the cursor in the middle. Paragraph commands work on every selected line. Ctrl+Z undoes any of them.</p>
+  </div>
+</div>
+</body>
+</html>

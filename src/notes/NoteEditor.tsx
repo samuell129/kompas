@@ -1,7 +1,7 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { InputAccessoryView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Markdown from 'react-native-markdown-display';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -22,6 +22,14 @@ import { HEALTH_SECTIONS } from '../fitness/healthSections';
 import type { FileRecord } from '../model/types';
 import { fullPath, isReadOnly, openInFileExplorer, setReadOnly } from './noteFile';
 import { NoteProperties } from './NoteProperties';
+import { FormatMenu, runCommand, type FormatCmd } from './FormatMenu';
+import { FormatRow } from './FormatRow';
+import { applyToField, listenForFormatting } from './formatField';
+import { highlightRules, markdownWithHighlight } from './markdownHighlight';
+import { apply, lineStyleAt, type Edit, type Sel } from './mdFormat';
+
+const MD = markdownWithHighlight(); // Preview shows ==highlight==
+const FORMAT_BAR_ID = 'note-format';
 
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
@@ -450,6 +458,59 @@ function Editor({
     [rename, service],
   );
 
+  // --- Formatting (layout A, 17 Dec): right-click menu and Ctrl+B/I/K on the PC, a format row on the phone.
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const selRef = useRef<Sel>({ start: initialBody.length, end: initialBody.length });
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; sel: Sel } | null>(null);
+  const field = () => (Platform.OS === 'web' ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null);
+  const put = (edit: Edit) => {
+    const el = field();
+    selRef.current = edit.sel;
+    if (!(el && applyToField(el, edit))) {
+      onChange(apply(bodyRef.current, edit));
+      setSelection(edit.sel);
+      setTimeout(() => setSelection(undefined), 0);
+    }
+    setCursor(edit.sel.end);
+  };
+  const runFormat = (cmd: FormatCmd, s: Sel = selRef.current) => {
+    const el = field();
+    const text = bodyRef.current;
+    if (cmd === 'selectAll') {
+      el?.focus();
+      el?.select();
+    } else if (cmd === 'copy' || cmd === 'cut') {
+      const part = text.slice(s.start, s.end);
+      if (!part) return;
+      void Clipboard.setStringAsync(part).catch(() => undefined);
+      if (cmd === 'cut') put({ from: s.start, to: s.end, insert: '', sel: { start: s.start, end: s.start } });
+      else el?.focus();
+    } else if (cmd === 'paste') {
+      void Clipboard.getStringAsync()
+        .then((clip) => {
+          const at = s.start + clip.length;
+          if (clip) put({ from: s.start, to: s.end, insert: clip, sel: { start: at, end: at } });
+        })
+        .catch((e) => console.warn('Pasting failed', e));
+    } else {
+      const edit = runCommand(text, s, cmd);
+      if (edit) put(edit);
+    }
+  };
+  const formatRef = useRef(runFormat);
+  useEffect(() => {
+    formatRef.current = runFormat;
+  });
+  useEffect(() => {
+    const el = Platform.OS === 'web' && !showPreview ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null;
+    if (!el || typeof el.addEventListener !== 'function') return;
+    return listenForFormatting(el, {
+      enabled: () => true,
+      onMenu: (at, sel) => setMenu({ at, sel }),
+      onFormat: (cmd, sel) => formatRef.current(cmd, sel),
+    });
+  }, [showPreview]);
+
   const mdStyle = {
     body: { color: t.ink, fontSize: 16, lineHeight: 24 },
     heading1: { ...t.type.largeTitle, fontSize: 28, color: t.ink, marginTop: 8, marginBottom: 6 },
@@ -525,7 +586,12 @@ function Editor({
       {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
       {showPreview ? (
         <ScrollView contentContainerStyle={styles.pad}>
-          <Markdown style={mdStyle} onLinkPress={onLink}>
+          <Markdown
+            style={mdStyle}
+            onLinkPress={onLink}
+            markdownit={MD}
+            rules={highlightRules(t.dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)')}
+          >
             {resolveLinks(body, (id) => byId.get(id)?.title ?? null)}
           </Markdown>
           <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
@@ -536,8 +602,13 @@ function Editor({
             multiline
             value={body}
             onChangeText={onChange}
+            ref={inputRef}
             selection={selection}
-            onSelectionChange={(e) => setCursor(e.nativeEvent.selection.end)}
+            onSelectionChange={(e) => {
+              selRef.current = e.nativeEvent.selection;
+              setCursor(e.nativeEvent.selection.end);
+            }}
+            inputAccessoryViewID={Platform.OS === 'ios' ? FORMAT_BAR_ID : undefined}
             onKeyPress={onKeyPress as never}
             placeholder="Write in Markdown…"
             placeholderTextColor={t.mute}
@@ -546,6 +617,26 @@ function Editor({
           />
           {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
           <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+          {menu && (
+            <FormatMenu
+              at={menu.at}
+              lineStyle={lineStyleAt(body, menu.sel.start)}
+              onPick={(cmd) => {
+                // After the menu has closed: while it is open it keeps the focus, and the text field
+                // would ignore the selection the command sets.
+                const sel = menu.sel;
+                setTimeout(() => runFormat(cmd, sel), 0);
+              }}
+              onClose={() => setMenu(null)}
+            />
+          )}
+          {Platform.OS === 'ios' ? (
+            <InputAccessoryView nativeID={FORMAT_BAR_ID}>
+              <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
+            </InputAccessoryView>
+          ) : (
+            Platform.OS !== 'web' && <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
+          )}
         </View>
       )}
     </View>
