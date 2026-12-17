@@ -1,12 +1,13 @@
 // PC (web) tab bar. Wide windows: a floating glass sidebar (232 px, 14 px from the window edges, radius 22,
 // the current page a blue pill). Narrow windows: a glass bar at the bottom.
 import { Image } from 'expo-image';
-import type { Tabs } from 'expo-router';
+import { router, type Href, type Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMaybeNotes } from '../notes/NotesContext';
+import { PHONE_ITEMS, SIDEBAR_ITEMS, tabHref } from './sidebarRules';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
 import { toggleSidebar } from './useGlobalShortcuts';
@@ -19,13 +20,16 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 /** Room a page leaves at its foot on the phone so its last row scrolls clear of the floating bar. */
 export const PHONE_BAR_ROOM = 120;
 
-/** The phone's bottom bar holds only these, in this order; Inbox, Notes and Settings open from Home. */
-export const PHONE_TABS = ['index', 'ongoing', 'areas', 'collections', 'calendar'];
+/** The phone bar's pages (owner, 2026-12-17); Inbox, Notes and Settings open from Home. */
+export const PHONE_TABS: string[] = PHONE_ITEMS.map((x) => x.name);
 
 const ICONS: Record<string, { ios: string; web: string }> = {
   index: { ios: 'house', web: 'home' },
   inbox: { ios: 'tray', web: 'inbox' },
-  ongoing: { ios: 'checkmark.circle', web: 'task_alt' },
+  tasks: { ios: 'checkmark.circle', web: 'task_alt' },
+  projects: { ios: 'folder', web: 'folder' },
+  personal: { ios: 'person', web: 'person' },
+  work: { ios: 'briefcase', web: 'work' },
   areas: { ios: 'square.grid.2x2', web: 'grid_view' },
   collections: { ios: 'square.stack.3d.up', web: 'layers' },
   calendar: { ios: 'calendar', web: 'calendar_month' },
@@ -40,25 +44,36 @@ function Icon({ route, color, size }: { route: string; color: string; size: numb
 }
 
 export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }: TabBarProps & { wide: boolean }) {
-  const t = useTheme();
-  const insets = useSafeAreaInsets();
-  const extra = useWebAppInsets();
-
-  const all = state.routes.map((route, index) => {
+  const tabs = state.routes.map((route, index): SidebarItem => {
     const focused = state.index === index;
     const label = descriptors[route.key].options.title ?? route.name;
     const onPress = () => {
       const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !e.defaultPrevented) navigateToTab(route.key);
     };
-    return { route, focused, label, onPress };
+    return { key: route.key, name: route.name, focused, label, onPress };
   });
-  const items = wide ? all : PHONE_TABS.flatMap((name) => all.filter((i) => i.route.name === name));
+  // A listed page that is not a tab (Tasks, Personal…) opens by its address.
+  const items = (wide ? SIDEBAR_ITEMS : PHONE_ITEMS).map(
+    ({ name, title }): SidebarItem =>
+      tabs.find((x) => x.name === name) ?? {
+        key: name,
+        name,
+        label: title,
+        focused: false,
+        onPress: () => router.navigate(tabHref(name) as Href),
+      },
+  );
 
-  if (wide) return <Sidebar items={items.map(({ route, ...x }) => ({ ...x, key: route.key, name: route.name }))} />;
+  if (wide) return <Sidebar items={items} />;
+  return <PhoneBar items={items} />;
+}
 
-  // Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab
-  // sits on a lighter rounded highlight.
+/** Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab sits on a lighter rounded highlight. */
+export function PhoneBar({ items }: { items: SidebarItem[] }) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const extra = useWebAppInsets();
   return (
     <View
       testID="phone-tab-bar"
@@ -66,9 +81,9 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
       style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}
     >
       <GlassCard floating style={[styles.capsule, { borderRadius: t.radii.pill }]}>
-        {items.map(({ route, focused, label, onPress }) => (
+        {items.map(({ key, name, focused, label, onPress }) => (
           <Pressable
-            key={route.key}
+            key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
@@ -80,7 +95,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
               pressed && { transform: [{ scale: t.motion.pressScale }] },
             ]}
           >
-            <Icon route={route.name} color={focused ? t.fill : t.ink} size={24} />
+            <Icon route={name} color={focused ? t.fill : t.ink} size={24} />
             <Text numberOfLines={1} style={[styles.bottomLabel, { color: focused ? t.fill : t.ink }]}>
               {label}
             </Text>

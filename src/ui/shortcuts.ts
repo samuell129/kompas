@@ -94,7 +94,6 @@ const TITLES: Record<string, string> = {
   '': 'Home',
   inbox: 'Inbox',
   calendar: 'Calendar',
-  ongoing: 'Ongoing',
   areas: 'Areas',
   collections: 'Collections',
   notes: 'Notes',

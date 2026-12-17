@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: app map A and C in detail, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 20px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 0 0 6px; }
+  .lead { color: #48484a; margin: 0 0 22px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .sec { background: rgba(255,255,255,.45); border-radius: 16px; padding: 18px 20px 20px; margin-bottom: 26px; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .what { margin: 0 0 14px; color: #48484a; font-size: 14px; line-height: 1.45; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 18px; align-items: start; }
+  .cap { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin-top: 6px; }
+  .cap b { color: #1d1d1f; }
+
+  /* PC window */
+  .pc { height: 360px; border-radius: 12px; background: linear-gradient(160deg,#2b3038,#14161a); display: flex; gap: 10px; padding: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.2); position: relative; }
+  .side { width: 150px; flex: none; border-radius: 12px; background: rgba(255,255,255,.07); padding: 10px 7px; color: #f2f2f7; font-size: 12px; }
+  .side .brand { font-weight: 700; font-size: 13px; padding: 2px 7px 10px; }
+  .side .it { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 999px; margin-bottom: 1px; }
+  .side .it.on { background: #0a84ff; }
+  .side .it .n { margin-left: auto; color: #8e8e93; font-size: 11px; font-variant: tabular-nums; }
+  .side .it.on .n { color: #fff; }
+  .side .sub { padding-left: 27px; color: #c7c7cc; font-size: 11.5px; }
+  .side .sub.on { background: rgba(255,255,255,.14); color: #fff; }
+  .side .gap { height: 10px; }
+  .main { flex: 1; color: #f2f2f7; font-size: 11.5px; overflow: hidden; position: relative; }
+  .top { display: flex; align-items: center; gap: 10px; margin: 2px 0 2px; }
+  .top .tt { font: 700 21px "Segoe UI Variable Display","Segoe UI"; }
+  .kick { color: #aeaeb2; font-size: 11px; }
+  .menu3 { position: absolute; right: 2px; top: 0; color: #c7c7cc; font-size: 15px; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px; gap: 2px; font-size: 11px; font-weight: 600; }
+  .seg span { padding: 3px 10px; border-radius: 999px; color: #d1d1d6; }
+  .seg span.on { background: #f2f2f7; color: #1d1d1f; }
+  .btn { white-space: nowrap; background: #0a84ff; color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 600; }
+  .btn2 { background: rgba(255,255,255,.12); color: #f2f2f7; border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 600; }
+  .cap1 { background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 10px; color: #8e8e93; margin: 6px 0 8px; font-size: 11px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .card { background: rgba(255,255,255,.08); border-radius: 10px; padding: 7px 9px; min-height: 74px; }
+  .card b { display: block; font-size: 11.5px; margin-bottom: 4px; }
+  .card .l { color: #aeaeb2; font-size: 10.5px; line-height: 1.55; }
+  .card .row { display: flex; justify-content: space-between; color: #d1d1d6; font-size: 10.5px; line-height: 1.6; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
+  .chip { display: inline-block; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px 8px; font-size: 10.5px; color: #d1d1d6; margin-right: 3px; }
+  .chip.on { background: #f2f2f7; color: #1d1d1f; }
+  .hi { box-shadow: 0 0 0 2px #ff9f0a; border-radius: 999px; }
+  .hibox { box-shadow: 0 0 0 2px #ff9f0a; }
+  .pill { display: inline-flex; align-items: center; background: rgba(255,255,255,.12); border-radius: 999px; padding: 3px 10px; font-size: 11px; color: #64d2ff; font-weight: 600; }
+  .cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 8px; }
+  .colk { background: rgba(255,255,255,.06); border-radius: 10px; padding: 7px; min-height: 150px; }
+  .colk b { font-size: 11px; display: block; margin-bottom: 6px; }
+  .task { background: rgba(255,255,255,.09); border-radius: 7px; padding: 5px 7px; margin-bottom: 5px; font-size: 10.5px; }
+  .task .m { color: #8e8e93; font-size: 9.5px; }
+
+  /* phone */
+  .ph { width: 100%; max-width: 300px; border-radius: 30px; background: #000; padding: 9px; }
+  .ph .scr { border-radius: 22px; background: linear-gradient(160deg,#2b3038,#14161a); height: 520px; position: relative; overflow: hidden; color: #f2f2f7; font-size: 11.5px; padding: 34px 12px 0; }
+  .ph .tt { font: 700 22px "Segoe UI Variable Display","Segoe UI"; margin-bottom: 4px; }
+  .ph .kick { margin-bottom: 2px; }
+  .ph .card { min-height: 0; margin-bottom: 7px; }
+  .ph .rb { display: flex; gap: 6px; justify-content: flex-end; margin-top: -4px; margin-bottom: 4px; }
+  .ph .rb i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.12); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; position: relative; }
+  .ph .tabs { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; justify-content: space-around; background: rgba(60,60,67,.75); border-radius: 999px; padding: 6px 4px; }
+  .ph .tabs span { display: flex; flex-direction: column; align-items: center; font-size: 9px; color: #d1d1d6; gap: 2px; position: relative; }
+  .ph .tabs span i { font-style: normal; font-size: 15px; }
+  .ph .tabs span.on { color: #0a84ff; }
+  .badge { position: absolute; top: -3px; right: -6px; background: #ff3b30; color: #fff; border-radius: 999px; font-size: 8px; padding: 0 4px; font-weight: 700; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: #2c2c2e; border-radius: 18px 18px 0 0; padding: 8px 14px; box-shadow: 0 -10px 30px rgba(0,0,0,.5); }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: #636366; margin: 0 auto 10px; }
+  .sheet .r { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 13px; }
+  .sheet .r i { font-style: normal; width: 26px; height: 26px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+  .sheet .r .chev { margin-left: auto; color: #8e8e93; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .gone { text-decoration: line-through; color: #ff6961 !important; }
+
+  .box { background: rgba(255,255,255,.55); border-radius: 14px; padding: 14px 18px; font-size: 13.5px; line-height: 1.5; color: #2c2c2e; }
+  .box ul { margin: 4px 0 0; padding-left: 18px; }
+  .minus { color: #a1260d; }
+</style></head><body>
+
+<h1>App map, A and C in detail</h1>
+<p class="lead">The two layouts you picked from <code>app-map.png</code>, drawn out screen by screen with example data, PC and phone. Orange outlines mark what's new. In both, no files change: areas, folders and old links (<code>/ongoing</code>, <code>/personal</code>…) stay and open the new place.</p>
+
+<!-- =============================== A =============================== -->
+<div class="sec">
+  <div class="head"><span class="tag rec">A</span><h2>Areas become a filter</h2></div>
+  <p class="what">One switch, <b>All · Personal · Work</b>, on Home, Tasks, Projects, Goals and Calendar. It's one setting for the whole app: pick Work on Home and Tasks opens on Work too. Personal and Work stop being separate pages: they're Home with that area on, so the Journal, Goals and Week cards they had now live on Home.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>PC · Home, All</h3>
+      <div class="pc">
+        <div class="side">
+          <div class="brand">Kompas</div>
+          <div class="it on">⌂ Home</div>
+          <div class="it">▭ Inbox <span class="n hibox" style="border-radius:999px;padding:0 5px">3</span></div>
+          <div class="it">▦ Calendar</div>
+          <div class="it">✓ Tasks <span class="n">5</span></div>
+          <div class="it sub hibox" style="border-radius:999px">Projects</div>
+          <div class="it sub hibox" style="border-radius:999px">Goals</div>
+          <div class="it">▤ Notes</div>
+          <div class="it">◈ Collections</div>
+          <div class="gap"></div><div class="gap"></div><div class="gap"></div>
+          <div class="it">⚙ Settings</div>
+        </div>
+        <div class="main">
+          <span class="menu3">⋮</span>
+          <div class="kick">Thursday 17 December · Week 51</div>
+          <div class="top"><span class="tt">Good evening.</span><span class="seg hi"><span class="on">All</span><span>Personal</span><span>Work</span></span></div>
+          <div class="cap1">Capture to Inbox…</div>
+          <div class="cards">
+            <div class="card"><b>Today</b><div class="row"><span>14:00 Dentist</span></div><div class="row"><span>☐ Buy tiles</span><span class="dot" style="background:#ff9f0a"></span></div><div class="row"><span>☐ Send offer</span><span class="dot" style="background:#0a84ff"></span></div></div>
+            <div class="card"><b>Habits</b><div class="l">2 of 7 done<br>◯ Work out · ◯ Bible · ● Journal</div></div>
+            <div class="card"><b>Next 7 days</b><div class="l">Fri · Team call<br>Sat · Lipno trip<br>Mon · Kitchen tiles</div></div>
+            <div class="card"><b>Goals 2026</b><div class="l">4 active · 38 %<br>Read 20 books · 50 %</div></div>
+            <div class="card"><b>Projects</b><div class="l">Kitchen · 50 %<br>Website v2 · 20 %</div></div>
+            <div class="card"><b>Collections</b><div class="l">God · Food · Travel · Books · Money…</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>Sidebar:</b> Ongoing and Areas are gone. Tasks has Projects and Goals right under it. Inbox shows its count. The Calendar and Habits cards stay; the ones from the old Ongoing page become the Projects and Goals cards.</p>
+    </div>
+
+    <div>
+      <h3>PC · Home, Work on (was the Work page)</h3>
+      <div class="pc">
+        <div class="side">
+          <div class="brand">Kompas</div>
+          <div class="it on">⌂ Home</div>
+          <div class="it">▭ Inbox <span class="n">3</span></div>
+          <div class="it">▦ Calendar</div>
+          <div class="it">✓ Tasks <span class="n">2</span></div>
+          <div class="it sub">Projects</div>
+          <div class="it sub">Goals</div>
+          <div class="it">▤ Notes</div>
+          <div class="it">◈ Collections</div>
+          <div class="gap"></div><div class="gap"></div><div class="gap"></div>
+          <div class="it">⚙ Settings</div>
+        </div>
+        <div class="main">
+          <span class="menu3">⋮</span>
+          <div class="kick">Thursday 17 December · Week 51</div>
+          <div class="top"><span class="tt">Work</span><span class="seg hi"><span>All</span><span>Personal</span><span class="on">Work</span></span></div>
+          <div class="cap1">Capture to Inbox… (saved as Work)</div>
+          <div class="cards">
+            <div class="card"><b>Today</b><div class="row"><span>☐ Send offer</span></div><div class="row"><span>☐ Review PR</span></div></div>
+            <div class="card"><b>This week</b><div class="l">2 tasks due · next deadline Fri<br>0 meetings tomorrow</div></div>
+            <div class="card"><b>Next 7 days</b><div class="l">Fri · Team call<br>Tue · Client demo</div></div>
+            <div class="card"><b>Goals 2026 · Work</b><div class="l">Ship v2 · 40 %</div></div>
+            <div class="card"><b>Projects · Work</b><div class="l">Website v2 · 20 %<br>Next: Review PR</div></div>
+            <div class="card hibox"><b>Hidden here</b><div class="l">Habits, Journal, Collections: shown under All and Personal only</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>The title follows the switch:</b> "Good evening." under All, "Personal" or "Work" when one is on. Each area keeps its own cards (Work: This week; Personal: Journal, Habits). The Tasks count in the sidebar follows the switch too.</p>
+    </div>
+  </div>
+
+  <div class="grid4">
+    <div>
+      <h3>PC · Tasks, Work on</h3>
+      <div class="pc" style="height:300px">
+        <div class="main" style="padding:2px 4px">
+          <span class="menu3">⋮</span>
+          <div class="top"><span class="tt" style="font-size:18px">Tasks</span><span class="seg hi"><span>All</span><span>Personal</span><span class="on">Work</span></span><span class="btn" style="margin-left:auto;margin-right:18px">New task</span></div>
+          <div class="kick">2 open · 1 overdue</div>
+          <div class="cols">
+            <div class="colk"><b>To do</b><div class="task">Send offer<div class="m">Fri · Website v2</div></div></div>
+            <div class="colk"><b>In progress</b><div class="task">Review PR<div class="m">Today</div></div></div>
+            <div class="colk"><b>Waiting</b></div>
+            <div class="colk"><b>Done</b></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">The old "All areas / All but Work / Personal / Work" chips become the same switch. "All but Work" goes away (Personal says the same now that Family is calendar-only).</p>
+    </div>
+    <div>
+      <h3>Phone · Home</h3>
+      <div class="ph"><div class="scr">
+        <div class="kick">Thu 17 December · Week 51</div>
+        <div class="tt">Good evening.</div>
+        <div style="margin:2px 0 8px"><span class="chip on hi">All</span><span class="chip">Personal</span><span class="chip">Work</span></div>
+        <div class="card" style="color:#8e8e93">Capture to Inbox…</div>
+        <div class="card"><b>Today</b><div class="row"><span>14:00 Dentist</span></div><div class="row"><span>☐ Buy tiles</span></div></div>
+        <div class="card"><b>Habits</b><div class="l">2 of 7 done</div></div>
+        <div class="card"><b>Next 7 days</b><div class="l">Fri · Team call · Sat · Lipno</div></div>
+        <div class="card"><b>Projects</b><div class="l">Kitchen · 50 %</div></div>
+        <div class="tabs hibox"><span class="on"><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span><i>✓</i>Tasks</span><span><i>•••</i>More</span></div>
+      </div></div>
+      <p class="cap">The round buttons in Home's header go: Inbox is a tab now, Today is the Today card, Notes and Settings are in More.</p>
+    </div>
+    <div>
+      <h3>Phone · More</h3>
+      <div class="ph"><div class="scr">
+        <div class="kick">Thu 17 December</div>
+        <div class="tt">Good evening.</div>
+        <div class="scrim"></div>
+        <div class="sheet hibox">
+          <div class="grab"></div>
+          <div class="r"><i style="background:#5e5ce6">▤</i>Notes<span class="chev">›</span></div>
+          <div class="r"><i style="background:#30b0c7">◈</i>Collections<span class="chev">›</span></div>
+          <div class="r"><i style="background:#ff9f0a">◎</i>Goals<span class="chev">›</span></div>
+          <div class="r"><i style="background:#34c759">▣</i>Projects<span class="chev">›</span></div>
+          <div class="r"><i style="background:#8e8e93">⚙</i>Settings<span class="chev">›</span></div>
+        </div>
+        <div class="tabs"><span><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span><i>✓</i>Tasks</span><span class="on"><i>•••</i>More</span></div>
+      </div></div>
+      <p class="cap">A sheet, not a page: one tap away, closes with a swipe.</p>
+    </div>
+    <div>
+      <h3>Phone · Tasks</h3>
+      <div class="ph"><div class="scr">
+        <div class="tt">Tasks</div>
+        <div style="margin:2px 0 8px"><span class="chip on">All</span><span class="chip">Personal</span><span class="chip">Work</span></div>
+        <div class="kick" style="margin-bottom:8px">5 open · 1 overdue · <span style="color:#64d2ff">Board</span></div>
+        <div class="card"><b style="font-weight:600">☐ Buy tiles</b><div class="l">Today · Kitchen</div></div>
+        <div class="card"><b style="font-weight:600">☐ Send offer</b><div class="l">Fri · Website v2</div></div>
+        <div class="card"><b style="font-weight:600">☐ Call mum</b><div class="l">Sat</div></div>
+        <div class="card"><b>Quick tasks · To buy</b><div class="l">Milk, batteries</div></div>
+        <div class="tabs"><span><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span class="on"><i>✓</i>Tasks</span><span><i>•••</i>More</span></div>
+      </div></div>
+      <p class="cap">Tasks first: the four count tiles shrink to one line. The tab bar stays on every screen.</p>
+    </div>
+  </div>
+
+  <div class="box" style="margin-top:16px">
+    <b>What you'd notice</b>
+    <ul>
+      <li>One place per thing; the area is a switch, not a page.</li>
+      <li>The phone gets Inbox and Tasks as tabs; Home's small round buttons go.</li>
+      <li class="minus">The Personal and Work pages as separate pages go; their cards come back when you pick that area on Home.</li>
+      <li class="minus">About 2–3 days, the biggest of the two.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- =============================== C =============================== -->
+<div class="sec">
+  <div class="head"><span class="tag">C</span><h2>Smallest change</h2></div>
+  <p class="what">Only the obvious repeats go. The Ongoing page goes (its 3 links are on Home and Tasks gets its own sidebar entry), and the phone's tabs swap Ongoing, Areas and Collections for Inbox, Tasks and Notes. Areas, Personal and Work stay as they are today.</p>
+
+  <div class="grid2">
+    <div>
+      <h3>PC · Home</h3>
+      <div class="pc">
+        <div class="side">
+          <div class="brand">Kompas</div>
+          <div class="it on">⌂ Home</div>
+          <div class="it">▭ Inbox <span class="n">3</span></div>
+          <div class="it">▦ Calendar</div>
+          <div class="it hibox">✓ Tasks <span class="n">5</span></div>
+          <div class="it" style="color:#8e8e93"><span class="gone">◎ Ongoing</span></div>
+          <div class="it">▦ Areas</div>
+          <div class="it">◈ Collections</div>
+          <div class="it">▤ Notes</div>
+          <div class="gap"></div>
+          <div class="it">⚙ Settings</div>
+        </div>
+        <div class="main">
+          <span class="menu3">⋮</span>
+          <div class="kick">Thursday 17 December · Week 51</div>
+          <div class="top"><span class="tt">Good evening.</span><span style="margin-left:auto;margin-right:22px;font:200 26px 'Segoe UI'">19:30</span></div>
+          <div class="cap1">Capture to Inbox…</div>
+          <div class="cards">
+            <div class="card"><b>December 2026</b><div class="l">calendar grid<br>Habit tracker · Daily note</div></div>
+            <div class="card"><b>Habits</b><div class="l">2 of 7 done</div></div>
+            <div class="card"><b>Ongoing</b><div class="l">Tasks · 5 open<br>Projects · 2 active<br>Goals · 4 in 2026</div></div>
+            <div class="card"><b>Areas</b><div class="l">Personal · Work</div></div>
+            <div class="card" style="grid-column: span 2"><b>Collections</b><div class="l">God · Food · Travel · Entertainment · Health · Books · Money · Tools · Interesting</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap"><b>Home stays as it is today.</b> The Ongoing card stays on Home; only the page of the same name goes. Tasks gets a sidebar entry with its count, and Projects and Goals open from Tasks and from the card.</p>
+    </div>
+    <div>
+      <h3>PC · Personal (unchanged), reached from Areas</h3>
+      <div class="pc">
+        <div class="side">
+          <div class="brand">Kompas</div>
+          <div class="it">⌂ Home</div>
+          <div class="it">▭ Inbox <span class="n">3</span></div>
+          <div class="it">▦ Calendar</div>
+          <div class="it">✓ Tasks <span class="n">5</span></div>
+          <div class="it on">▦ Areas</div>
+          <div class="it">◈ Collections</div>
+          <div class="it">▤ Notes</div>
+          <div class="gap"></div>
+          <div class="it">⚙ Settings</div>
+        </div>
+        <div class="main">
+          <span class="menu3">⋮</span>
+          <div class="top"><span class="pill">‹ Areas</span><span class="tt">Personal</span><span class="btn2" style="margin-left:auto;margin-right:22px">Today</span></div>
+          <div class="kick">2 goals · 3 open tasks · 1 project</div>
+          <div class="cards" style="margin-top:8px">
+            <div class="card"><b>Today</b><div class="l">Thu 17 Dec</div></div>
+            <div class="card"><b>This week</b><div class="l">Week 51</div></div>
+            <div class="card"><b>Journal</b><div class="l">5-day streak</div></div>
+            <div class="card"><b>Goals 2026</b><div class="l">Read 20 books · 50 %</div></div>
+            <div class="card"><b>Tasks</b><div class="l">Buy tiles · Call mum</div></div>
+            <div class="card"><b>Next 7 days</b><div class="l">Sat · Lipno</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Areas, Personal and Work stay exactly as today, including their link tiles. Tasks and Calendar keep their area chips. This is the part C doesn't fix.</p>
+    </div>
+  </div>
+
+  <div class="grid4">
+    <div>
+      <h3>Phone · Home</h3>
+      <div class="ph"><div class="scr">
+        <div class="rb"><i>☀</i><i>⚙</i></div>
+        <div class="kick">Thu 17 December · Week 51</div>
+        <div class="tt">Good evening.</div>
+        <div class="card" style="color:#8e8e93">Capture to Inbox…</div>
+        <div class="card"><b>December 2026</b><div class="l">calendar grid</div></div>
+        <div class="card"><b>Habits</b><div class="l">2 of 7 done</div></div>
+        <div class="card"><b>Ongoing</b><div class="l">Tasks · Projects · Goals</div></div>
+        <div class="card"><b>Areas</b><div class="l">Personal · Work</div></div>
+        <div class="card"><b>Collections</b><div class="l">God · Food · Travel…</div></div>
+        <div class="tabs hibox"><span class="on"><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span><i>✓</i>Tasks</span><span><i>▤</i>Notes</span></div>
+      </div></div>
+      <p class="cap"><b>Tabs:</b> Home · Inbox · Calendar · Tasks · Notes. Inbox and Notes leave Home's header; Today and Settings stay as round buttons. Collections opens from Home's card.</p>
+    </div>
+    <div>
+      <h3>Phone · Inbox (now a tab)</h3>
+      <div class="ph"><div class="scr">
+        <div class="tt">Inbox</div>
+        <div class="kick" style="margin-bottom:8px">3 to go through</div>
+        <div class="card" style="color:#8e8e93">Capture to Inbox…</div>
+        <div class="card"><b style="font-weight:600">Call dentist tomorrow 10:00</b><div class="l" style="color:#64d2ff">Make task · Move to · Make note · Archive</div></div>
+        <div class="card"><b style="font-weight:600">Book for Kristina</b><div class="l" style="color:#64d2ff">Make task · Move to · Make note · Archive</div></div>
+        <div class="card"><b style="font-weight:600">https://mapy.cz/…</b><div class="l" style="color:#64d2ff">Make task · Move to · Make note · Archive</div></div>
+        <div class="tabs"><span><i>⌂</i>Home</span><span class="on"><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span><i>✓</i>Tasks</span><span><i>▤</i>Notes</span></div>
+      </div></div>
+      <p class="cap">No more "‹ Home" back pill on Inbox: it's a tab.</p>
+    </div>
+    <div>
+      <h3>Phone · Areas</h3>
+      <div class="ph"><div class="scr">
+        <div class="pill" style="margin-bottom:6px">‹ Home</div>
+        <div class="tt">Areas</div>
+        <div class="card"><b>Personal</b><div class="l">2 goals · 3 tasks</div></div>
+        <div class="card"><b>Work</b><div class="l">1 project · 2 tasks</div></div>
+        <div class="tabs"><span class="on"><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span><i>✓</i>Tasks</span><span><i>▤</i>Notes</span></div>
+      </div></div>
+      <p class="cap">Areas leaves the tab bar and opens from Home's Areas card. The page itself stays.</p>
+    </div>
+    <div>
+      <h3>Phone · Tasks</h3>
+      <div class="ph"><div class="scr">
+        <div class="tt">Tasks</div>
+        <div class="kick" style="margin-bottom:6px">5 open · 1 overdue</div>
+        <div style="margin-bottom:8px"><span class="chip on">All areas</span><span class="chip">All but Work</span><span class="chip">Personal</span><span class="chip">Work</span></div>
+        <div class="card"><b style="font-weight:600">☐ Buy tiles</b><div class="l">Today · Kitchen</div></div>
+        <div class="card"><b style="font-weight:600">☐ Send offer</b><div class="l">Fri · Website v2</div></div>
+        <div class="card"><b>Quick tasks · To buy</b><div class="l">Milk, batteries</div></div>
+        <div class="tabs"><span><i>⌂</i>Home</span><span><i>▭</i><em class="badge">3</em>Inbox</span><span><i>▦</i>Calendar</span><span class="on"><i>✓</i>Tasks</span><span><i>▤</i>Notes</span></div>
+      </div></div>
+      <p class="cap">Tasks keeps today's area chips. As in A, the count tiles shrink to one line so tasks come first.</p>
+    </div>
+  </div>
+
+  <div class="box" style="margin-top:16px">
+    <b>What you'd notice</b>
+    <ul>
+      <li>The phone gets Inbox, Tasks and Notes as tabs; the Ongoing page goes everywhere.</li>
+      <li>Almost nothing to relearn on the PC.</li>
+      <li class="minus">Areas stay both pages and filters; Personal and Work still repeat Tasks, Projects, Goals and Calendar.</li>
+      <li class="minus">About half a day. Doing A later reuses most of it (tabs, Tasks entry, smaller tiles).</li>
+    </ul>
+  </div>
+</div>
+</body></html>

@@ -1,4 +1,5 @@
 import {
+  SIDEBAR_ITEMS,
   SIDEBAR_TABS,
   backTitle,
   freshBack,
@@ -10,9 +11,11 @@ import {
 } from '../../src/ui/sidebarRules';
 
 test('the sidebar lights the section a screen belongs to, else the tab it was opened from', () => {
-  expect(sidebarTabFor('tasks', 'index')).toBe('ongoing');
-  expect(sidebarTabFor('task/[id]', 'index')).toBe('ongoing');
-  expect(sidebarTabFor('projects', 'areas')).toBe('ongoing');
+  expect(sidebarTabFor('tasks', 'index')).toBe('tasks');
+  expect(sidebarTabFor('task/[id]', 'index')).toBe('tasks');
+  expect(sidebarTabFor('projects', 'areas')).toBe('projects');
+  expect(sidebarTabFor('project/[id]', 'index')).toBe('projects');
+  expect(sidebarTabFor('goals', 'index')).toBe('projects');
   expect(sidebarTabFor('work', 'index')).toBe('areas');
   expect(sidebarTabFor('health', 'index')).toBe('collections');
   expect(sidebarTabFor('day/[date]', 'index')).toBe('calendar');
@@ -27,10 +30,22 @@ test('section pages draw their own title, so on the PC they need no header strip
   expect(['task/[id]', 'note/[localId]', 'event/new'].some(hasOwnTitle)).toBe(false);
 });
 
-test('each sidebar tab has an address', () => {
-  expect(SIDEBAR_TABS.map((x) => x.name)).toEqual(['index', 'inbox', 'calendar', 'ongoing', 'areas', 'collections', 'notes', 'settings']);
+test('the sidebar: Tasks and Projects where Ongoing was (owner, 2026-12-17); each item has an address', () => {
+  expect(SIDEBAR_ITEMS.map((x) => x.name)).toEqual([
+    'index',
+    'inbox',
+    'calendar',
+    'tasks',
+    'projects',
+    'areas',
+    'collections',
+    'notes',
+    'settings',
+  ]);
+  expect(SIDEBAR_TABS.map((x) => x.name)).toEqual(['index', 'inbox', 'calendar', 'areas', 'collections', 'notes', 'settings']);
   expect(tabHref('index')).toBe('/');
-  expect(tabHref('ongoing')).toBe('/ongoing');
+  expect(tabHref('tasks')).toBe('/tasks');
+  expect(tabHref('projects')).toBe('/projects');
 });
 
 test('the back pill names the screen it goes back to', () => {
@@ -42,7 +57,8 @@ test('the back pill names the screen it goes back to', () => {
   expect(freshBack({ name: '(tabs)' })).toBe(true);
   expect(freshBack({ name: '(tabs)', tab: 'index' })).toBe(false);
   expect(backTitle({ name: '(tabs)', tab: 'index' })).toBe('Home');
-  expect(backTitle({ name: '(tabs)', tab: 'ongoing' })).toBe('Ongoing');
+  expect(backTitle({ name: '(tabs)', tab: 'areas' })).toBe('Areas');
+  expect(backTitle(undefined, 'tasks')).toBe('Tasks');
   expect(backTitle({ name: 'tasks' })).toBe('Tasks');
   expect(backTitle({ name: 'project/[id]' })).toBe('Project');
   expect(backTitle({ name: 'something-new' })).toBe('Back');

@@ -1,18 +1,19 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { GlassTabBar } from '../../src/ui/GlassTabBar';
 
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+const mockNavigate = jest.fn();
+jest.mock('expo-router', () => ({ router: { navigate: (h: string) => mockNavigate(h) } }));
 
 const ROUTES: [string, string][] = [
   ['index', 'Home'],
   ['inbox', 'Inbox'],
   ['calendar', 'Calendar'],
-  ['ongoing', 'Ongoing'],
   ['areas', 'Areas'],
   ['collections', 'Collections'],
   ['notes', 'Notes'],
@@ -34,14 +35,18 @@ function props(): BarProps {
 
 const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
 
-test('narrow bar shows exactly Home, Ongoing, Areas, Collections, Calendar', async () => {
+test('narrow bar shows exactly Home, Personal, Work, Collections, Calendar (owner, 2026-12-17)', async () => {
   await render(<GlassTabBar {...props()} wide={false} />);
-  expect(tabs()).toEqual(['Home', 'Ongoing', 'Areas', 'Collections', 'Calendar']);
+  expect(tabs()).toEqual(['Home', 'Personal', 'Work', 'Collections', 'Calendar']);
+  await fireEvent.press(screen.getByRole('tab', { name: 'Work' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/work');
 });
 
-test('wide sidebar shows all eight in order', async () => {
+test('wide sidebar shows all nine in order; Tasks and Projects open their pages', async () => {
   await render(<GlassTabBar {...props()} wide />);
-  expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Ongoing', 'Areas', 'Collections', 'Notes', 'Settings']);
+  expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Tasks', 'Projects', 'Areas', 'Collections', 'Notes', 'Settings']);
+  await fireEvent.press(screen.getByRole('tab', { name: 'Projects' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/projects');
 });
 
 test('narrow bar floats in front of the page, which scrolls on behind it (owner, 2026-12-15)', async () => {

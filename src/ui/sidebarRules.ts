@@ -3,28 +3,49 @@ import { healthSection } from '../fitness/healthSections';
 // PC (wide web windows): pushed screens (Tasks, Work, a task…) keep the sidebar beside them, so the
 // app never drops to a bare back-arrow strip. This file decides what the sidebar shows for each screen.
 
-/** The sidebar's tabs, in order (app/(tabs)/_layout.web.tsx builds its Tabs from this list). */
+/** The tab pages, in order (app/(tabs)/_layout.web.tsx builds its Tabs from this list). */
 export const SIDEBAR_TABS = [
   { name: 'index', title: 'Home' },
   { name: 'inbox', title: 'Inbox' },
   { name: 'calendar', title: 'Calendar' },
-  { name: 'ongoing', title: 'Ongoing' },
   { name: 'areas', title: 'Areas' },
   { name: 'collections', title: 'Collections' },
   { name: 'notes', title: 'Notes' },
   { name: 'settings', title: 'Settings' },
 ] as const;
 
-export type SidebarTab = (typeof SIDEBAR_TABS)[number]['name'];
+/**
+ * What the PC sidebar lists, in order: the tab pages plus Tasks and Projects, which took the Ongoing
+ * page's place (owner, 2026-12-17). Tasks and Projects are pushed pages, so the sidebar opens them by address.
+ */
+export const SIDEBAR_ITEMS = [
+  SIDEBAR_TABS[0],
+  SIDEBAR_TABS[1],
+  SIDEBAR_TABS[2],
+  { name: 'tasks', title: 'Tasks' },
+  { name: 'projects', title: 'Projects' },
+  ...SIDEBAR_TABS.slice(3),
+] as const;
+
+/** The phone's bottom bar (owner, 2026-12-17). Personal and Work are pushed pages that keep the bar (PcFrame). */
+export const PHONE_ITEMS = [
+  { name: 'index', title: 'Home' },
+  { name: 'personal', title: 'Personal' },
+  { name: 'work', title: 'Work' },
+  { name: 'collections', title: 'Collections' },
+  { name: 'calendar', title: 'Calendar' },
+] as const;
+
+export type SidebarTab = (typeof SIDEBAR_ITEMS)[number]['name'];
 
 /** The section each pushed screen belongs to (the route name up to its first slash). */
 const SECTION: Record<string, SidebarTab> = {
-  tasks: 'ongoing',
-  task: 'ongoing',
-  projects: 'ongoing',
-  project: 'ongoing',
-  goals: 'ongoing',
-  goal: 'ongoing',
+  tasks: 'tasks',
+  task: 'tasks',
+  projects: 'projects',
+  project: 'projects',
+  goals: 'projects',
+  goal: 'projects',
   personal: 'areas',
   work: 'areas',
   god: 'collections',
@@ -58,14 +79,15 @@ const SECTION: Record<string, SidebarTab> = {
 export function sidebarTabFor(screen: string, from: string | undefined): SidebarTab {
   const own = SECTION[screen.split('/')[0]];
   if (own) return own;
-  return SIDEBAR_TABS.some((x) => x.name === from) ? (from as SidebarTab) : 'index';
+  return SIDEBAR_ITEMS.some((x) => x.name === from) ? (from as SidebarTab) : 'index';
 }
 
 /** Screens that draw their own big title (headerTitle ''): on the PC they show no header strip at all. */
 const OWN_TITLE = new Set(['tasks', 'projects', 'personal', 'work', 'habits', 'health', 'god', 'day/[date]', 'review/[period]']);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
-export const tabHref = (name: SidebarTab) => (name === 'index' ? '/' : `/${name}`);
+/** The address of a sidebar or phone-bar item. */
+export const tabHref = (name: string) => (name === 'index' ? '/' : `/${name}`);
 
 /** Titles of the pushed screens (the root Stack's titles, app/_layout.tsx). */
 export const SCREEN_TITLES: Record<string, string> = {
@@ -117,7 +139,7 @@ export const freshBack = (prev: { name: string; tab?: string } | undefined): boo
 
 /** `fallback`: the sidebar section a page opened fresh goes back to (see freshBack). */
 export function backTitle(prev: { name: string; tab?: string; params?: object } | undefined, fallback?: string): string {
-  if (freshBack(prev)) return SIDEBAR_TABS.find((x) => x.name === fallback)?.title ?? 'Home';
+  if (freshBack(prev)) return SIDEBAR_ITEMS.find((x) => x.name === fallback)?.title ?? 'Home';
   if (!prev) return 'Home';
   // A Health & Fitness section's page is named after its section ("Health"), not "Section".
   if (prev.name === 'section/[id]') return healthSection((prev.params as { id?: string } | undefined)?.id)?.label ?? 'Section';

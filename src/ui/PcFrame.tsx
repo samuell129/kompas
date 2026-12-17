@@ -7,9 +7,10 @@ import { Platform, Text, View, useWindowDimensions } from 'react-native';
 import { useTheme } from './appearance';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackPill } from './BackPill';
-import { SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar';
+import { PhoneBar, SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar';
 import {
-  SIDEBAR_TABS,
+  PHONE_ITEMS,
+  SIDEBAR_ITEMS,
   backTitle,
   freshBack,
   frameTitle,
@@ -65,7 +66,9 @@ export function PcFrame({
   const prevInfo = prev && { name: prev.name, tab: shownTab(prev.state), params: prev.params };
   const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(lit) as Href));
   const title = frameTitle(screen);
-  const pill = wide && hasOwnTitle(screen) ? null : <BackPill label={backTitle(prevInfo, lit)} onPress={back} />;
+  // On the phone, Personal and Work are in the bottom bar: they keep it and need no way back.
+  const phoneTab = !wide && PHONE_ITEMS.some((x) => x.name === screen);
+  const pill = (wide && hasOwnTitle(screen)) || phoneTab ? null : <BackPill label={backTitle(prevInfo, lit)} onPress={back} />;
   const page = (
     <SafeAreaView
       edges={wide ? [] : ['top', 'left']}
@@ -98,15 +101,23 @@ export function PcFrame({
       {wide && <PageMenu />}
     </SafeAreaView>
   );
-  if (!wide) return <WallpaperScene>{page}</WallpaperScene>;
+  const nav = (list: readonly { name: string; title: string }[], on: string) =>
+    list.map(({ name, title }) => ({
+      key: name,
+      name,
+      label: title,
+      focused: name === on,
+      onPress: () => router.navigate(tabHref(name) as Href),
+    }));
+  if (!wide)
+    return (
+      <WallpaperScene>
+        {page}
+        {phoneTab && <PhoneBar items={nav(PHONE_ITEMS, screen)} />}
+      </WallpaperScene>
+    );
 
-  const items = SIDEBAR_TABS.map(({ name, title }) => ({
-    key: name,
-    name,
-    label: title,
-    focused: name === lit,
-    onPress: () => router.navigate(tabHref(name) as Href),
-  }));
+  const items = nav(SIDEBAR_ITEMS, lit);
   return (
     <WallpaperScene>
       <View style={{ flex: 1, flexDirection: 'row' }}>
