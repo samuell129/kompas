@@ -28,7 +28,9 @@ export function CardGrid({ children }: { children: ReactNode }) {
   const [width, setWidth] = useState(0);
   return (
     <View
-      onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}
+      // One pixel of slack: a measured width like 1092.8 can arrive rounded up, and a row that is a
+      // fraction of a pixel too wide wraps its last card.
+      onLayout={(e) => setWidth(Math.max(0, Math.floor(e.nativeEvent.layout.width) - 1))}
       style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: GAP }}
     >
       <GridWidth.Provider value={width}>{children}</GridWidth.Provider>

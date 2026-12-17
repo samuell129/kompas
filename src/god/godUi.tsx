@@ -111,7 +111,17 @@ export function Tag({ text, color, bg }: { text: string; color?: string; bg?: st
   );
 }
 
-export type SheetField = { key: string; label: string; placeholder?: string; required?: boolean };
+/** A typed field, or with `options` a row of choices (one, or several with `multi`: then the value is
+ * the chosen options joined by commas). `initial` preselects a value. */
+export type SheetField = {
+  key: string;
+  label: string;
+  placeholder?: string;
+  required?: boolean;
+  options?: readonly { value: string; label: string }[];
+  multi?: boolean;
+  initial?: string;
+};
 
 /** "New study", "New reflection"…: a few fields and Create. */
 export function NewSheet({
@@ -126,7 +136,18 @@ export function NewSheet({
   onClose: () => void;
 }) {
   const t = useTheme();
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string>>(() =>
+    Object.fromEntries(fields.filter((f) => f.initial !== undefined).map((f) => [f.key, f.initial as string])),
+  );
+  const toggle = (f: SheetField, v: string) =>
+    setValues((x) => {
+      if (!f.multi) return { ...x, [f.key]: x[f.key] === v ? '' : v };
+      const set = new Set((x[f.key] ?? '').split(',').filter(Boolean));
+      if (set.has(v)) set.delete(v);
+      else set.add(v);
+      return { ...x, [f.key]: [...set].join(',') };
+    });
+  const chosen = (f: SheetField, v: string) => (f.multi ? (values[f.key] ?? '').split(',').includes(v) : values[f.key] === v);
   const ok = fields.every((f) => !f.required || (values[f.key] ?? '').trim());
   const create = () => {
     if (!ok) return;
@@ -135,21 +156,35 @@ export function NewSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard floating style={[styles.sheet, { gap: t.space.md }]}>
+        <GlassCard testID="new-sheet" floating style={[styles.sheet, { gap: t.space.md }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>
           {fields.map((f, i) => (
             <View key={f.key} style={{ gap: 4 }}>
               <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
-              <TextField
-                accessibilityLabel={f.label}
-                autoFocus={i === 0}
-                placeholder={f.placeholder}
-                value={values[f.key] ?? ''}
-                onChangeText={(v) => setValues((x) => ({ ...x, [f.key]: v }))}
-                onSubmitEditing={create}
-              />
+              {f.options ? (
+                <View style={styles.chips}>
+                  {f.options.map((o) => (
+                    <Chip
+                      key={o.value}
+                      label={o.label}
+                      accessibilityLabel={o.label}
+                      selected={chosen(f, o.value)}
+                      onPress={() => toggle(f, o.value)}
+                    />
+                  ))}
+                </View>
+              ) : (
+                <TextField
+                  accessibilityLabel={f.label}
+                  autoFocus={i === 0}
+                  placeholder={f.placeholder}
+                  value={values[f.key] ?? ''}
+                  onChangeText={(v) => setValues((x) => ({ ...x, [f.key]: v }))}
+                  onSubmitEditing={create}
+                />
+              )}
             </View>
           ))}
           <View style={[styles.buttons, { gap: t.space.sm }]}>

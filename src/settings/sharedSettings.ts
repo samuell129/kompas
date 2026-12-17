@@ -76,7 +76,7 @@ export const AREAS: readonly Area[] = [
 ];
 
 export const COLLECTIONS: readonly Collection[] = [
-  { id: 'god', name: 'God', picture: 'GOD.webp' }, // opens /god, the only collection with a page so far
+  { id: 'god', name: 'God', picture: 'GOD.webp' },
   { id: 'food', name: 'Food', picture: 'FOOD.webp' },
   { id: 'travel', name: 'Travel', picture: 'TRAVEL.webp' },
   { id: 'entertainment', name: 'Entertainment', picture: 'ENTERTAINMENT.webp' },
