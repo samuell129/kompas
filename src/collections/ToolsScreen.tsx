@@ -183,7 +183,10 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         {!tools.length && (
           <Span s={12}>
             <Card title="Tools">
-              <Empty text={all.length ? 'No tool matches.' : 'No tools yet. Use New tool.'} />
+              <Empty
+                text={all.length ? 'No tool matches.' : 'No tools yet.'}
+                action={all.length ? undefined : { label: 'Add a tool', onPress: () => setAdding('') }}
+              />
             </Card>
           </Span>
         )}

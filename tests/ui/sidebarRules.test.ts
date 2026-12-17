@@ -1,4 +1,13 @@
-import { SIDEBAR_TABS, backTitle, frameTitle, stackHolding, hasOwnTitle, sidebarTabFor, tabHref } from '../../src/ui/sidebarRules';
+import {
+  SIDEBAR_TABS,
+  backTitle,
+  freshBack,
+  frameTitle,
+  stackHolding,
+  hasOwnTitle,
+  sidebarTabFor,
+  tabHref,
+} from '../../src/ui/sidebarRules';
 
 test('the sidebar lights the section a screen belongs to, else the tab it was opened from', () => {
   expect(sidebarTabFor('tasks', 'index')).toBe('ongoing');
@@ -26,6 +35,12 @@ test('each sidebar tab has an address', () => {
 
 test('the back pill names the screen it goes back to', () => {
   expect(backTitle(undefined)).toBe('Home');
+  // Opened fresh (reload, new window): the pill names the section it goes back to.
+  expect(backTitle(undefined, 'collections')).toBe('Collections');
+  // A fresh load puts the tabs under the page without ever showing them: no tab chosen yet.
+  expect(backTitle({ name: '(tabs)' }, 'collections')).toBe('Collections');
+  expect(freshBack({ name: '(tabs)' })).toBe(true);
+  expect(freshBack({ name: '(tabs)', tab: 'index' })).toBe(false);
   expect(backTitle({ name: '(tabs)', tab: 'index' })).toBe('Home');
   expect(backTitle({ name: '(tabs)', tab: 'ongoing' })).toBe('Ongoing');
   expect(backTitle({ name: 'tasks' })).toBe('Tasks');

@@ -14,6 +14,9 @@ import { setStretched, useStretched } from './pageWidth';
 import { emitShortcut } from './shortcuts';
 import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
 
+/** Room the page leaves on its right for the ⋮ button (36 wide, 16 from the edge) so it covers no page button. */
+export const MENU_GUTTER = 36;
+
 const icon = (web: string, ios: string) => ({ ios, android: web, web }) as never;
 const web = Platform.OS === 'web';
 

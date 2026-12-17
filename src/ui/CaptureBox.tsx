@@ -7,14 +7,18 @@ import { Platform, StyleSheet, Text, TextInput, View, type TextInputKeyPressEven
 import { useFocusEffect } from 'expo-router';
 import { useNotesService } from '../notes/NotesContext';
 import { asLink } from '../inbox/link';
+import type { FileRecord } from '../model/types';
 import { useFocusOnActive } from './useFocusOnActive';
 import { GlassCard } from './glass';
 import { onShortcut } from './shortcuts';
 import { Button, TextField } from './controls';
 import { useTheme } from './useTheme';
 
+/** What every capture box says (Home, Inbox, the PC bar): where the text goes. */
+export const CAPTURE_PLACEHOLDER = 'Capture to Inbox…';
+
 /** Text, submit and the "Not saved: …" message of a capture box. A failed save keeps the text. */
-export function useCapture() {
+export function useCapture(onSaved?: (r: FileRecord) => void) {
   const service = useNotesService();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +31,8 @@ export function useCapture() {
     setError(null);
     try {
       const url = asLink(value);
-      await service.createIdea(url ?? value, url ? { url } : undefined);
+      const saved = await service.createIdea(url ?? value, url ? { url } : undefined);
+      onSaved?.(saved);
     } catch (e) {
       console.warn('Saving idea failed', e); // keep the text so nothing is lost
       setError(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
@@ -54,8 +59,9 @@ export function CaptureError({ error }: { error: string | null }) {
   return error ? <Text style={{ color: t.danger }}>{error}</Text> : null;
 }
 
-export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
-  const { text, setText, submit, onKeyPress, error } = useCapture();
+/** `onSaved`: the saved idea, for the page's "Saved to Inbox · Undo" toast. */
+export function CaptureBox({ autoFocus, onSaved }: { autoFocus?: boolean; onSaved?: (r: FileRecord) => void }) {
+  const { text, setText, submit, onKeyPress, error } = useCapture(onSaved);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   // PC: / or Ctrl/⌘+K puts the cursor here.
   // Only while this screen is the one showing (tabs stay mounted).
@@ -83,7 +89,7 @@ export function CaptureBox({ autoFocus }: { autoFocus?: boolean }) {
         onChangeText={setText}
         onSubmitEditing={submit}
         onKeyPress={onKeyPress}
-        placeholder="Capture a thought, task or event…"
+        placeholder={CAPTURE_PLACEHOLDER}
         returnKeyType="done"
         style={styles.field}
       />

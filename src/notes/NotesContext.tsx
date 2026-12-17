@@ -80,6 +80,8 @@ function useCtx(): FullValue {
 }
 
 export const useNotesService = () => useCtx().service;
+/** The notes, or null outside a NotesProvider (for chrome like the sidebar that also renders alone). */
+export const useMaybeNotes = () => useContext(NotesContext);
 export const useNotesStore = () => useCtx().store;
 export const useNotesDeviceTag = () => useCtx().deviceTag ?? 'unknown';
 export const useFileIndex = () => useCtx().index;

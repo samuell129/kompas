@@ -8,17 +8,32 @@ import { useTheme } from './appearance';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackPill } from './BackPill';
 import { SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar';
-import { SIDEBAR_TABS, backTitle, frameTitle, hasOwnTitle, sidebarTabFor, stackHolding, tabHref, type NavState } from './sidebarRules';
+import {
+  SIDEBAR_TABS,
+  backTitle,
+  freshBack,
+  frameTitle,
+  hasOwnTitle,
+  sidebarTabFor,
+  stackHolding,
+  tabHref,
+  type NavState,
+} from './sidebarRules';
 import { useSidebarHidden } from './useGlobalShortcuts';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
-import { PageMenu } from './PageMenu';
+import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PAGE_MAX } from './pageWidth';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
 
 const focusedTab = (s: NavState | undefined) => s?.routes[s.index ?? 0]?.name;
+/** The tab that was really shown: the tabs the router puts under a freshly opened page carry no path yet. */
+const shownTab = (s: NavState | undefined) => {
+  const r = s?.routes[s.index ?? 0] as { name: string; path?: string } | undefined;
+  return r?.path ? r.name : undefined;
+};
 
 export function PcFrame({
   screen,
@@ -47,14 +62,15 @@ export function PcFrame({
   const prev = at > 0 ? routes[at - 1] : undefined;
   const tabsState = routes.find((r) => r.name === '(tabs)')?.state;
   const lit = sidebarTabFor(screen, focusedTab(tabsState));
-  const back = () => (navigation.canGoBack() ? navigation.goBack() : router.navigate(tabHref(lit) as Href));
+  const prevInfo = prev && { name: prev.name, tab: shownTab(prev.state), params: prev.params };
+  const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(lit) as Href));
   const title = frameTitle(screen);
-  const pill =
-    wide && hasOwnTitle(screen) ? null : (
-      <BackPill label={backTitle(prev && { name: prev.name, tab: focusedTab(prev.state), params: prev.params })} onPress={back} />
-    );
+  const pill = wide && hasOwnTitle(screen) ? null : <BackPill label={backTitle(prevInfo, lit)} onPress={back} />;
   const page = (
-    <SafeAreaView edges={wide ? [] : ['top', 'left']} style={{ flex: 1, minWidth: 0, paddingTop: extra.top }}>
+    <SafeAreaView
+      edges={wide ? [] : ['top', 'left']}
+      style={{ flex: 1, minWidth: 0, paddingTop: extra.top, paddingRight: wide ? MENU_GUTTER : 0 }}
+    >
       {(pill || title) && !claimed && (
         <View
           style={{

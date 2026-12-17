@@ -12,6 +12,7 @@ import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
 import {
   COLLECTION_FOLDERS,
   DIFFICULTIES,
+  valueLabel,
   DIFFICULTY_COLOR,
   FOOD_CATEGORIES,
   byName,
@@ -111,7 +112,12 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 </Pressable>
               ))}
             </View>
-            {!shown.length && <Empty text={recipes.length ? 'No recipes in this category.' : 'No recipes yet. Use New recipe.'} />}
+            {!shown.length && (
+              <Empty
+                text={recipes.length ? 'No recipes in this category.' : 'No recipes yet.'}
+                action={recipes.length ? undefined : { label: 'Add a recipe', onPress: () => setAdding('recipe') }}
+              />
+            )}
           </Card>
         </Span>
         <Span s={6}>
@@ -143,13 +149,17 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   onPress={() => open(x.id)}
                 />
               ))}
-            {!tips.length && <Empty text="No tips yet. Use New tip." />}
+            {!tips.length && <Empty text="No tips yet." action={{ label: 'Add a tip', onPress: () => setAdding('tip') }} />}
           </Card>
         </Span>
         <Span s={6}>
           <Card title="Difficulty" style={{ flex: 1 }}>
             <Bars
-              rows={DIFFICULTIES.map((d) => ({ label: d, n: shown.filter((r) => r.difficulty === d).length, color: DIFFICULTY_COLOR[d] }))}
+              rows={DIFFICULTIES.map((d) => ({
+                label: valueLabel(d),
+                n: shown.filter((r) => r.difficulty === d).length,
+                color: DIFFICULTY_COLOR[d],
+              }))}
             />
           </Card>
         </Span>

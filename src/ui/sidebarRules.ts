@@ -109,7 +109,15 @@ export const SCREEN_TITLES: Record<string, string> = {
 };
 
 /** What the floating back pill says: the screen under this one (for the tabs, the tab that was open). */
-export function backTitle(prev: { name: string; tab?: string; params?: object } | undefined): string {
+/**
+ * Opened fresh (reload, bookmark, new window): nothing before the page, or only the tabs the router puts
+ * under it without ever showing them (no tab chosen). Back then goes to the page's own sidebar section.
+ */
+export const freshBack = (prev: { name: string; tab?: string } | undefined): boolean => !prev || (prev.name === '(tabs)' && !prev.tab);
+
+/** `fallback`: the sidebar section a page opened fresh goes back to (see freshBack). */
+export function backTitle(prev: { name: string; tab?: string; params?: object } | undefined, fallback?: string): string {
+  if (freshBack(prev)) return SIDEBAR_TABS.find((x) => x.name === fallback)?.title ?? 'Home';
   if (!prev) return 'Home';
   // A Health & Fitness section's page is named after its section ("Health"), not "Section".
   if (prev.name === 'section/[id]') return healthSection((prev.params as { id?: string } | undefined)?.id)?.label ?? 'Section';

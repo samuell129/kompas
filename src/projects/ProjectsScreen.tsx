@@ -20,6 +20,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { nextUp, projectProgress, tasksOf, toProject, type Project } from './project';
 import { TitleRow } from '../ui/TitleRow';
+import { EmptyState } from '../ui/EmptyState';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 type StatusFilter = 'active' | 'done' | 'all';
@@ -77,7 +78,7 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
             </Text>
           </View>
         </TitleRow>
-        {!adding && <LinkButton label="New project" onPress={() => setAdding(true)} />}
+        {!adding && <Button label="New project" onPress={() => setAdding(true)} />}
       </View>
 
       <ConflictBanner />
@@ -106,7 +107,13 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
         </View>
       </View>
 
-      {shown.length === 0 && <Text style={[t.type.body, { color: t.onWall2 }]}>No projects here yet</Text>}
+      {shown.length === 0 && !adding && (
+        <EmptyState
+          onWall
+          text={projects.length ? 'No projects here' : 'No projects yet'}
+          action={projects.length ? undefined : { label: 'Add a project', onPress: () => setAdding(true) }}
+        />
+      )}
       <View style={styles.grid}>
         {shown.map((p) => (
           <View key={p.id} style={[styles.cell, { width: `${100 / columns}%` }]}>

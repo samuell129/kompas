@@ -1,5 +1,6 @@
 // Parts shared by the God pages (Stage 6): a row, an empty line, filter chips, the 56 px section
 // picture, the list hooks and the small "New …" sheet.
+import { EmptyState } from '../ui/EmptyState';
 import type { Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -60,8 +61,10 @@ export function GodRow({
   );
 }
 
-export function Empty({ text }: { text: string }) {
+/** `action`: the button that fills the card (Add a book), so an empty card offers its next step. */
+export function Empty({ text, action }: { text: string; action?: { label: string; onPress: () => void } }) {
   const t = useTheme();
+  if (action) return <EmptyState text={text} action={action} />;
   return <Text style={[t.type.small, { color: t.mute, paddingVertical: 4 }]}>{text}</Text>;
 }
 

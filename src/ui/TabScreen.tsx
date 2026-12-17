@@ -10,7 +10,7 @@ import { BackPill } from './BackPill';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
-import { PageMenu } from './PageMenu';
+import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PAGE_MAX } from './pageWidth';
 
 /** `header` replaces the title block (Home draws its own greeting, clock and buttons). */
@@ -38,7 +38,13 @@ export function TabScreen({
   return (
     <WallpaperScene>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
-        <View style={[styles.head, { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 }]}>
+        <View
+          style={[
+            styles.head,
+            { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 },
+            width >= SIDEBAR_MIN_WIDTH && { paddingRight: 16 + MENU_GUTTER },
+          ]}
+        >
           {showBack && header && !claimed ? <HomeButton /> : null}
           <PillSlot.Provider value={showBack && header ? { pill: <HomeButton />, claim } : null}>
             {header ?? (

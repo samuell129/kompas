@@ -111,7 +111,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   </View>
                 </Pressable>
               ))}
-              {!reading.length && <Empty text="Nothing on the go. Set a book’s status to “čtu” and it shows up here." />}
+              {!reading.length && <Empty text="Nothing on the go. Set a book to Reading now and it shows up here." />}
             </View>
           </Card>
         </Span>
@@ -134,7 +134,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 items={want.slice(0, 12).map((b) => ({ id: b.id, title: b.name, caption: b.author, url: b.cover }))}
                 onOpen={(id) => onOpen(itemHref(id))}
               />
-              {!want.length && <Empty text="Books with the status “chci číst” collect here." />}
+              {!want.length && <Empty text="Books you mark Want to read collect here." />}
             </View>
           </Card>
         </Span>
@@ -221,7 +221,12 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   onPress={() => open(b)}
                 />
               ))}
-              {!shown.length && <Empty text={books.length ? 'No books here.' : 'No books yet. Use New book.'} />}
+              {!shown.length && (
+                <Empty
+                  text={books.length ? 'No books here.' : 'No books yet.'}
+                  action={books.length ? undefined : { label: 'Add a book', onPress: () => setAdding(true) }}
+                />
+              )}
             </View>
           </Card>
         </Span>

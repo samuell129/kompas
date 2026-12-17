@@ -15,7 +15,7 @@ import { MissingRecord } from '../ui/MissingRecord';
 import { usePageHide } from '../ui/usePageHide';
 import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
-import { coverUrl, practiceOf, ratingOf, str, strs, type Chapter, type PracticeItem } from './collectionsModel';
+import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, type PracticeItem } from './collectionsModel';
 import { Cover, Stars } from './collectionsUi';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 
@@ -139,8 +139,8 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               {c.options.map((o) => (
                 <Chip
                   key={o}
-                  label={o}
-                  accessibilityLabel={o}
+                  label={valueLabel(o)}
+                  accessibilityLabel={valueLabel(o)}
                   selected={list.includes(o)}
                   onPress={() =>
                     void save.now((x) => {

@@ -68,3 +68,10 @@ test('an unknown initialArea on Projects shows All', async () => {
   );
   expect(await screen.findByText('Kitchen')).toBeTruthy();
 });
+
+test('with no projects, the empty page has its own Add a project button', async () => {
+  await withRecords(async () => undefined, ui);
+  expect(await screen.findByText('No projects yet')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a project' }));
+  expect(screen.getByLabelText('Project name')).toBeTruthy();
+});

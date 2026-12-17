@@ -139,6 +139,6 @@ test('a place page: Visited writes today, Want to go clears it; GPS offers Mapy.
   expect((await fieldsOf(store, ids.lipno)).visited).toBe('2026-12-17');
   await fireEvent.press(screen.getByRole('radio', { name: 'Want to go' }));
   expect((await fieldsOf(store, ids.lipno)).visited).toBeUndefined();
-  await fireEvent.press(screen.getByRole('button', { name: 'výhled' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Viewpoint' }));
   expect((await fieldsOf(store, ids.lipno)).kind).toBe('výhled');
 });

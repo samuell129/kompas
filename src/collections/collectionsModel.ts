@@ -226,14 +226,37 @@ export function sortCategories(cats: string[]): string[] {
   };
   return [...new Set(cats)].sort((a, b) => order(a) - order(b) || a.localeCompare(b, 'cs'));
 }
+/** The owner's Czech values stay in the files; the screens show them in English. Unknown values show as they are. */
+const SHOWN: Record<string, string> = {
+  Snadné: 'Easy',
+  Střední: 'Medium',
+  Náročné: 'Hard',
+  'chci číst': 'Want to read',
+  čtu: 'Reading',
+  přečteno: 'Read',
+  'chci vidět': 'Want to watch',
+  sleduji: 'Watching',
+  viděno: 'Watched',
+  'chci poslechnout': 'Want to listen',
+  poslechnuto: 'Listened',
+  seriál: 'Series',
+  příroda: 'Nature',
+  výhled: 'Viewpoint',
+  jídlo: 'Food',
+  ubytování: 'Stay',
+  památka: 'Landmark',
+  muzeum: 'Museum',
+  'pro děti': 'For kids',
+};
+export const valueLabel = (v: string): string => SHOWN[v] ?? v;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type Tip = Base;
 export const toTip = (e: IndexEntry): Tip => base(e, 'Untitled tip');
-/** The meta line under a recipe: "25 min · Snadné · 4 porce". */
+/** The meta line under a recipe: "25 min · Easy · 4 servings". */
 export function recipeLine(r: Recipe): string {
   const n = Number(r.servings);
-  const servings = r.servings ? `${r.servings} ${n === 1 ? 'porce' : n >= 2 && n <= 4 ? 'porce' : 'porcí'}` : '';
-  const parts = [r.minutes ? `${r.minutes} min` : '', r.difficulty ?? '', servings].filter(Boolean);
+  const servings = r.servings ? `${r.servings} ${n === 1 ? 'serving' : 'servings'}` : '';
+  const parts = [r.minutes ? `${r.minutes} min` : '', r.difficulty ? valueLabel(r.difficulty) : '', servings].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'Add time and difficulty';
 }
 

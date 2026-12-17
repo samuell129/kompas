@@ -29,3 +29,10 @@ test('without back, or on a wide window, there is no Home button', async () => {
   await render(page(true));
   expect(screen.queryByRole('button', { name: 'Back to Home' })).toBeNull();
 });
+
+test('on a wide window the page keeps a gutter on the right for the ⋮ menu', async () => {
+  mockWidth = 1200;
+  await render(page(false));
+  const head = screen.getByRole('header').parent?.parent;
+  expect(head).toHaveStyle({ paddingRight: 52 });
+});

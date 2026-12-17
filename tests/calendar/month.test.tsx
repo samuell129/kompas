@@ -117,11 +117,15 @@ async function open(
   return out;
 }
 
-test('header: month, event count, Previous / Today / Next, Month / Week, New task', async () => {
+test('header: month, event count, Previous / Today / Next, Month / Week, New event', async () => {
   await open();
   expect(screen.getByText('December 2026')).toBeTruthy();
   for (const name of ['Previous', 'Today', 'Next']) expect(screen.getByRole('button', { name })).toBeTruthy();
-  expect(screen.getAllByRole('button', { name: 'New task' }).length).toBeGreaterThan(0); // toolbar, and the day panel's
+  // A calendar's main button makes an event, on the selected day; tasks are added from the day panel.
+  nav.onNewEvent.mockClear();
+  await fireEvent.press(screen.getAllByRole('button', { name: 'New event' })[0]);
+  expect(nav.onNewEvent).toHaveBeenCalledWith('2026-12-08');
+  expect(screen.queryByText('New task')).toBeNull();
   expect(screen.getByRole('radio', { name: 'Month', selected: true })).toBeTruthy();
   expect(screen.getByRole('radio', { name: 'Week' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));

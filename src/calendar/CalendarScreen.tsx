@@ -12,7 +12,8 @@ import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
 import { ArrowButton } from '../ui/ArrowButton';
 import { Button, Segmented } from '../ui/controls';
-import { CheckCircle, FilterChip } from '../ui/FilterChip';
+import { SymbolView } from 'expo-symbols';
+import { FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
@@ -234,7 +235,11 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
             value={view}
             onChange={setView}
           />
-          <Button label="New task" icon={<CheckCircle color="#ffffff" />} onPress={() => addTask(selected)} />
+          <Button
+            label="New event"
+            icon={<SymbolView name={{ ios: 'plus', android: 'add', web: 'add' } as never} tintColor="#ffffff" size={18} />}
+            onPress={() => onNewEvent(selected)}
+          />
         </View>
       </View>
 

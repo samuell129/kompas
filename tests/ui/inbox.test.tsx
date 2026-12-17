@@ -7,7 +7,10 @@ import { createRecordService } from '../../src/records/records';
 import { NewTaskProvider } from '../../src/tasks/NewTask';
 import { splitFrontmatter } from '../../src/model/note';
 
-jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: () => undefined, navigate: () => undefined }) }));
+jest.mock('expo-router', () => ({
+  useFocusEffect: () => undefined,
+  useRouter: () => ({ push: () => undefined, navigate: () => undefined }),
+}));
 
 describe('inbox', () => {
   async function setup() {
@@ -25,16 +28,16 @@ describe('inbox', () => {
 
   test('typing text and pressing Enter saves an idea and clears the box', async () => {
     await setup();
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, 'buy milk');
     await fireEvent(input, 'submitEditing');
     await waitFor(() => expect(screen.getByText('buy milk')).toBeTruthy());
-    await waitFor(() => expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe(''));
+    await waitFor(() => expect(screen.getByPlaceholderText('Capture to Inbox…').props.value).toBe(''));
   });
 
   test('whitespace-only text is ignored', async () => {
     const { store } = await setup();
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, '   ');
     await fireEvent(input, 'submitEditing');
     await new Promise((r) => setTimeout(r, 20));
@@ -45,11 +48,11 @@ describe('inbox', () => {
     const { service } = await setup();
     jest.spyOn(service, 'createIdea').mockRejectedValue(new Error('boom'));
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, 'keep me');
     await fireEvent(input, 'submitEditing');
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe('keep me');
+    expect(screen.getByPlaceholderText('Capture to Inbox…').props.value).toBe('keep me');
   });
 });
 
@@ -74,7 +77,7 @@ describe('inbox, stage 1', () => {
 
   test('pasting a link saves an idea with url', async () => {
     const { service } = await setup();
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, ' https://www.a.cz/x ');
     await fireEvent(input, 'submitEditing');
     await waitFor(async () => expect(await service.list('inbox')).toHaveLength(1));
@@ -111,7 +114,7 @@ describe('inbox, stage 1', () => {
   test('search appears with 7 items and filters by text', async () => {
     await setup(['a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
     expect(screen.queryByLabelText('Search the inbox')).toBeNull();
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, 'milk run');
     await fireEvent(input, 'submitEditing');
     await waitFor(() => expect(screen.getByLabelText('Search the inbox')).toBeTruthy());
@@ -134,11 +137,11 @@ describe('inbox, stage 1', () => {
     const { service } = await setup();
     jest.spyOn(service, 'createIdea').mockRejectedValue(new Error('disk full'));
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const input = screen.getByPlaceholderText('Capture an idea…');
+    const input = screen.getByPlaceholderText('Capture to Inbox…');
     await fireEvent.changeText(input, 'keep me');
     await fireEvent(input, 'submitEditing');
     await waitFor(() => expect(screen.getByText('Not saved: disk full')).toBeTruthy());
-    expect(screen.getByPlaceholderText('Capture an idea…').props.value).toBe('keep me');
+    expect(screen.getByPlaceholderText('Capture to Inbox…').props.value).toBe('keep me');
   });
 });
 
@@ -225,4 +228,3 @@ describe('inbox, stage 2', () => {
     await waitFor(async () => expect(await service.list('inbox')).toHaveLength(1));
   });
 });
-

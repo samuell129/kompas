@@ -19,7 +19,7 @@ import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
 import { Button, Chip, TextField, withAlpha } from '@/src/ui/controls';
-import { CaptureError, useCapture } from '@/src/ui/CaptureBox';
+import { CAPTURE_PLACEHOLDER, CaptureError, useCapture } from '@/src/ui/CaptureBox';
 import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
@@ -215,7 +215,7 @@ export default function InboxScreen() {
             onChangeText={setText}
             onSubmitEditing={submit}
             onKeyPress={onKeyPress}
-            placeholder="Capture an idea…"
+            placeholder={CAPTURE_PLACEHOLDER}
             returnKeyType="done"
             style={styles.captureField}
           />

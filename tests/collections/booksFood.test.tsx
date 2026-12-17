@@ -118,13 +118,13 @@ test('Food shows counts, category chips in order, recipe cards, Ready in 30 minu
   expect(screen.getByText('3 recipes · 1 tip · 2 ready in 30 minutes')).toBeTruthy();
   const chips = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
   expect(chips.slice(chips.indexOf('All'), chips.indexOf('All') + 5)).toEqual(['All', 'Breakfast', 'Lunch', 'Traditional', 'Kristina']);
-  expect(within(screen.getByTestId('recipes')).getByText('25 min · Snadné · 4 porce')).toBeTruthy();
+  expect(within(screen.getByTestId('recipes')).getByText('25 min · Easy · 4 servings')).toBeTruthy();
   expect(
     within(screen.getByTestId('quick'))
       .getAllByRole('link')
       .map((x) => x.props.accessibilityLabel),
   ).toEqual(['Salát', 'Lívance']);
-  expect(screen.getByLabelText('Náročné 1')).toBeTruthy();
+  expect(screen.getByLabelText('Hard 1')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Traditional' }));
   expect(
     within(screen.getByTestId('recipes'))
@@ -184,4 +184,10 @@ test("Books' page menu: Show picks which books All books lists, and New book… 
   await fireEvent.press(screen.getByLabelText('Page options'));
   await fireEvent.press(screen.getByRole('menuitem', { name: 'New book…' }));
   expect(screen.getByTestId('new-sheet')).toBeTruthy();
+});
+
+test('an empty Food page offers Add a recipe and Add a tip in its cards', async () => {
+  await withRecords(async () => undefined, <FoodScreen onOpen={() => undefined} />);
+  expect(screen.getByRole('button', { name: 'Add a recipe' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add a tip' })).toBeTruthy();
 });

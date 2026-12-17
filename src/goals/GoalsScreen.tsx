@@ -12,6 +12,7 @@ import { ArrowButton } from '../ui/ArrowButton';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { ConflictBanner } from '../ui/ConflictBanner';
+import { EmptyState } from '../ui/EmptyState';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { ProgressRing } from '../ui/ProgressRing';
@@ -95,9 +96,9 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
             </View>
           </Card>
         </Span>
-        {shown.length === 0 && (
+        {shown.length === 0 && !adding && (
           <Span>
-            <Text style={[t.type.body, { color: t.onWall2 }]}>No goals here yet</Text>
+            <EmptyState onWall text={`No goals for ${year} yet`} action={{ label: 'Add a goal', onPress: () => setAdding(true) }} />
           </Span>
         )}
         {SECTIONS.map((s) => {

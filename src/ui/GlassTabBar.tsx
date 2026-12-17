@@ -3,9 +3,10 @@
 import { Image } from 'expo-image';
 import type { Tabs } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import type { ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useMaybeNotes } from '../notes/NotesContext';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
 import { toggleSidebar } from './useGlobalShortcuts';
@@ -99,8 +100,27 @@ export interface SidebarItem {
 }
 
 /** The floating glass sidebar: on the tabs, and beside pushed screens on the PC (PcFrame). */
+/** How many things wait in the Inbox; 0 outside a NotesProvider. */
+function useInboxCount(): number {
+  const notes = useMaybeNotes();
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!notes) return;
+    let alive = true;
+    const load = () => void notes.service.list('inbox').then((l) => alive && setN(l.length));
+    load();
+    const unsub = notes.store.subscribe(load);
+    return () => {
+      alive = false;
+      unsub();
+    };
+  }, [notes]);
+  return n;
+}
+
 export function Sidebar({ items }: { items: SidebarItem[] }) {
   const t = useTheme();
+  const inbox = useInboxCount();
   return (
     <View style={styles.sideWrap}>
       <GlassCard floating style={styles.side}>
@@ -113,7 +133,7 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
-            accessibilityLabel={label}
+            accessibilityLabel={name === 'inbox' && inbox ? `${label}, ${inbox} to go through` : label}
             onPress={onPress}
             style={({ hovered }: { hovered?: boolean }) => [
               styles.sideItem,
@@ -123,6 +143,9 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
           >
             <Icon route={name} color={focused ? '#ffffff' : t.ink} size={20} />
             <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
+            {name === 'inbox' && inbox > 0 && (
+              <Text style={[styles.sideCount, { color: focused ? '#ffffff' : t.mute }]}>{String(inbox)}</Text>
+            )}
           </Pressable>
         ))}
       </GlassCard>
@@ -168,7 +191,8 @@ const styles = StyleSheet.create({
   logo: { width: 28, height: 28, borderRadius: 7 },
   brandText: { fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   sideItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingHorizontal: 14 },
-  sideLabel: { fontSize: 15, fontWeight: '600' },
+  sideLabel: { fontSize: 15, fontWeight: '600', flex: 1 },
+  sideCount: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // Floats in front of the page: the page runs on behind the capsule and shows around its rounded ends
   // (owner, 2026-12-15). Pages leave PHONE_BAR_ROOM at their foot so the last row can scroll clear of it.
   bottomWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 8, paddingTop: 6, backgroundColor: 'transparent' },

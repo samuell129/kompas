@@ -2,9 +2,12 @@
 // areas and collections cards. PC: three columns of equal height (calendar | habits | ongoing
 // over areas) once the content is at least THREE_COLUMNS wide, two rows of two below that (the
 // calendar's weekday names ran together at 900 px), so no card leaves a gap; phone: one column.
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { useNotes } from '@/src/notes/useNotes';
+import { useNotes, useNotesService } from '@/src/notes/useNotes';
+import type { FileRecord } from '@/src/model/types';
+import { UndoToast } from '@/src/ui/UndoToast';
 import { useSharedSettings } from '@/src/settings/useSharedSettings';
 import { dayKey } from '@/src/days/dates';
 import { useTheme } from '@/src/ui/useTheme';
@@ -26,6 +29,9 @@ export default function HomeScreen() {
   const { width } = useWindowDimensions();
   const { name } = useSharedSettings();
   const inboxCount = useNotes('inbox').length;
+  const service = useNotesService();
+  // The idea just captured: "Saved to Inbox" with Undo for 5 s.
+  const [saved, setSaved] = useState<FileRecord | null>(null);
   const now = useNow(60_000);
   const todayKey = dayKey(now);
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -38,7 +44,7 @@ export default function HomeScreen() {
   return (
     <TabScreen header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} />}>
       <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
-        <CaptureBox autoFocus />
+        <CaptureBox autoFocus onSaved={setSaved} />
         {wide && !three ? (
           <>
             <View style={[styles.columns, gap]}>
@@ -79,6 +85,17 @@ export default function HomeScreen() {
         )}
         <CollectionsCard wide={wide} onOpen={open} />
       </ScrollView>
+      {saved && (
+        <UndoToast
+          key={saved.localId}
+          message="Saved to Inbox"
+          onUndo={() => {
+            void service.deleteFile(saved.localId);
+            setSaved(null);
+          }}
+          onDone={() => setSaved(null)}
+        />
+      )}
     </TabScreen>
   );
 }

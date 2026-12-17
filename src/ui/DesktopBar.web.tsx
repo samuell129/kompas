@@ -14,7 +14,7 @@ import { useSession } from '../fitness/SessionProvider';
 import { clock, remaining } from '../focus/focus';
 import { useFocus, useFocusNow } from '../focus/FocusProvider';
 import { useSyncStatus, type SyncStatusState } from '../sync/syncStatus';
-import { useCapture } from './CaptureBox';
+import { CAPTURE_PLACEHOLDER, useCapture } from './CaptureBox';
 import { onShortcut } from './shortcuts';
 import { toggleSidebar } from './useGlobalShortcuts';
 import { useTheme } from './useTheme';
@@ -193,14 +193,14 @@ function CaptureField() {
     <View ref={ref} style={{ flexShrink: 1, width: 420, minWidth: 160 }}>
       <TextInput
         ref={input}
-        accessibilityLabel="Capture a thought, task or event"
+        accessibilityLabel="Capture to Inbox"
         value={text}
         onChangeText={setText}
         onSubmitEditing={() => void save()}
         onKeyPress={(e) => {
           if ((e.nativeEvent as { key: string }).key === 'Escape') input.current?.blur();
         }}
-        placeholder={error ? error : saved ? 'Saved to Inbox' : 'Capture a thought, task or event…   Ctrl+K'}
+        placeholder={error ? error : saved ? 'Saved to Inbox' : `${CAPTURE_PLACEHOLDER}   Ctrl+K`}
         placeholderTextColor={error ? t.danger : t.mute}
         style={
           {

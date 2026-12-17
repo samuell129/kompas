@@ -118,7 +118,12 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
               {want.slice(0, 8).map((p) => (
                 <GodRow key={p.id} title={p.name} line={sub(p)} onPress={() => open(p.id)} />
               ))}
-              {!want.length && <Empty text={places.length ? 'Everything here is visited.' : 'No places yet. Use New place.'} />}
+              {!want.length && (
+                <Empty
+                  text={places.length ? 'Everything here is visited.' : 'No places yet.'}
+                  action={places.length ? undefined : { label: 'Add a place', onPress: () => setAdding(true) }}
+                />
+              )}
             </View>
           </Card>
         </Span>

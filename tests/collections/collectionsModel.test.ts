@@ -12,6 +12,7 @@ import {
   minutesOf,
   ratingOf,
   recipeLine,
+  valueLabel,
   regionName,
   regionsOf,
   sortCategories,
@@ -79,8 +80,9 @@ test('difficulty reads the Czech words, numbers and English', () => {
 test('food categories keep their order; a recipe line says time, difficulty and servings', () => {
   expect(sortCategories(['Kristina', 'zzz', 'breakfast', 'dessert'])).toEqual(['breakfast', 'dessert', 'Kristina', 'zzz']);
   const r = { minutes: 25, difficulty: 'Snadné', servings: '4' } as Recipe;
-  expect(recipeLine(r)).toBe('25 min · Snadné · 4 porce');
-  expect(recipeLine({ ...r, servings: '6' })).toBe('25 min · Snadné · 6 porcí');
+  expect(recipeLine(r)).toBe('25 min · Easy · 4 servings');
+  expect(recipeLine({ ...r, servings: '6' })).toBe('25 min · Easy · 6 servings');
+  expect(recipeLine({ ...r, servings: '1' })).toBe('25 min · Easy · 1 serving');
   expect(recipeLine({} as Recipe)).toBe('Add time and difficulty');
 });
 
@@ -127,4 +129,12 @@ test('tool addresses lose tracking parameters; Claude clips become Claude skills
 test('tags read a list or text, without # and in lower case', () => {
   expect(tagsOf(['#Věda', 'spánek'])).toEqual(['věda', 'spánek']);
   expect(tagsOf('#věda, #Vesmír')).toEqual(['věda', 'vesmír']);
+});
+
+test('Czech values are shown in English; the files keep the Czech word', () => {
+  expect(valueLabel('Náročné')).toBe('Hard');
+  expect(valueLabel('chci číst')).toBe('Want to read');
+  expect(valueLabel('viděno')).toBe('Watched');
+  expect(valueLabel('pro děti')).toBe('For kids');
+  expect(valueLabel('Kristina')).toBe('Kristina');
 });
