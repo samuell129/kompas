@@ -1,8 +1,7 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
-import { InputAccessoryView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Markdown from 'react-native-markdown-display';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { InputAccessoryView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Segmented } from '../ui/controls';
@@ -15,7 +14,7 @@ import { confirmDelete } from '../ui/confirm';
 import { LinkedFrom } from './LinkedFrom';
 import { linkChoices, LinkPicker } from './LinkPicker';
 import { useNoteIndex, type IndexedNote } from './noteIndex';
-import { insertLink, linkQuery, resolveLinks } from './noteLinks';
+import { insertLink, linkQuery, retitleLinks } from './noteLinks';
 import { TagRow } from './TagRow';
 import * as Clipboard from 'expo-clipboard';
 import { HEALTH_SECTIONS } from '../fitness/healthSections';
@@ -26,10 +25,10 @@ import { colorsAt } from './noteColors';
 import { FormatMenu, runCommand, type FormatCmd } from './FormatMenu';
 import { FormatRow } from './FormatRow';
 import { applyToField, listenForFormatting } from './formatField';
-import { highlightRules, markdownWithHighlight } from './markdownHighlight';
+import { RichEditor } from './rich/richEditorLoader';
+import type { RichMenu, RichRef } from './rich/RichEditor';
 import { apply, lineStyleAt, type Edit, type Sel } from './mdFormat';
 
-const MD = markdownWithHighlight(); // Preview shows ==highlight==
 const FORMAT_BAR_ID = 'note-format';
 
 const SAVE_DELAY = 500;
@@ -106,9 +105,10 @@ export function NoteEditor({
   );
 }
 
+// Rich text: the note as it looks, typed in directly (option C, owner 18 Dec). Markdown: the file itself.
 const MODES = [
-  { value: 'edit', label: 'Edit' },
-  { value: 'preview', label: 'Preview' },
+  { value: 'rich', label: 'Rich text' },
+  { value: 'markdown', label: 'Markdown' },
 ] as const;
 
 const CONFLICT_NOTICE = 'Changed on another device — your version was saved as a copy';
@@ -136,7 +136,8 @@ function Editor({
   const store = useNotesStore();
   const t = useTheme();
   const [body, setBody] = useState(initialBody);
-  const [preview, setPreview] = useState(false);
+  const [mode, setMode] = useState<'rich' | 'markdown'>('rich');
+  const [docKey, setDocKey] = useState(0); // bumped when the text changes elsewhere: the rich editor reads it again
   const [saveFailed, setSaveFailed] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -165,7 +166,10 @@ function Editor({
   const show = useCallback((next: string) => {
     bodyRef.current = next;
     baseBodyRef.current = next;
-    if (alive.current) setBody(next);
+    if (alive.current) {
+      setBody(next);
+      setDocKey((k) => k + 1);
+    }
   }, []);
 
   // Adopt the stored body when nothing typed is pending (so the cursor never jumps while typing).
@@ -290,7 +294,7 @@ function Editor({
   const locked = head.extra.locked === true;
   const [readOnly, setReadOnlyState] = useState(() => isReadOnly(head.id));
   const viewOnly = locked || readOnly;
-  const showPreview = preview || viewOnly;
+  const showRich = mode === 'rich' || viewOnly;
   const [properties, setProperties] = useState(false);
   const setField = (patch: Record<string, unknown>) =>
     void service.setFields(localId, patch).catch((e) => console.warn('Changing the note failed', e));
@@ -359,8 +363,10 @@ function Editor({
   const [dismissed, setDismissed] = useState<number | null>(null); // a [[ closed with Escape
   // The highlighted row, kept per query: typing more starts again at the top.
   const [mark, setMark] = useState({ query: '', at: 0 });
-  const query = showPreview ? null : linkQuery(body, cursor ?? body.length);
-  const picking = query && query.start !== dismissed ? query : null;
+  const richRef = useRef<RichRef>(null);
+  const [richQuery, setRichQuery] = useState<string | null>(null); // [[ typed in the rich editor
+  const query = showRich ? (richQuery === null ? null : { start: -1, query: richQuery }) : linkQuery(body, cursor ?? body.length);
+  const picking = query && (showRich || query.start !== dismissed) ? query : null;
   const choices = picking ? linkChoices(index, picking.query, localId) : [];
   const options = choices.length + (picking?.query.trim() ? 1 : 0);
   const highlight = picking && mark.query === picking.query ? mark.at : 0;
@@ -369,6 +375,12 @@ function Editor({
     const end = at.start + 2 + at.query.length;
     try {
       const { title, id } = await get();
+      if (at.start < 0) {
+        // Rich text: the editor swaps the typed [[words for the link itself.
+        richRef.current?.insertNoteLink(title, id);
+        setRichQuery(null);
+        return;
+      }
       if (bodyRef.current.slice(at.start, end) !== `[[${at.query}`) return; // the text changed meanwhile
       const r = insertLink(bodyRef.current, at.start, end, title, id);
       onChange(r.text);
@@ -397,6 +409,10 @@ function Editor({
   const onKeyPress = (e: { nativeEvent: { key: string }; preventDefault?: () => void }) => {
     if (!picking) return;
     const key = e.nativeEvent.key;
+    if (key === 'Escape' && showRich) {
+      setRichQuery(null);
+      return;
+    }
     if (key === 'ArrowDown' || key === 'ArrowUp') {
       e.preventDefault?.();
       if (options) setMark({ query: picking.query, at: (highlight + (key === 'ArrowDown' ? 1 : options - 1)) % options });
@@ -410,14 +426,17 @@ function Editor({
     }
   };
 
-  // Preview: links read as the linked note's current name and open it.
+  // A link to a note opens that note; a web link opens in the browser.
   const byId = new Map(index.filter((n) => n.id).map((n) => [n.id as string, n]));
   const onLink = (url: string) => {
-    if (!url.startsWith('note:')) return true;
+    if (!url.startsWith('note:')) {
+      if (/^https?:/i.test(url)) void Linking.openURL(url).catch(() => undefined);
+      return;
+    }
     const n = byId.get(url.slice(5));
     if (n) onOpenNote(n.localId);
-    return false;
   };
+  const [richMenu, setRichMenu] = useState<RichMenu | null>(null);
   const myId = parseNote(content).id;
 
   const onChange = (next: string) => {
@@ -503,31 +522,17 @@ function Editor({
     formatRef.current = runFormat;
   });
   useEffect(() => {
-    const el = Platform.OS === 'web' && !showPreview ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null;
+    const el = Platform.OS === 'web' && !showRich ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null;
     if (!el || typeof el.addEventListener !== 'function') return;
     return listenForFormatting(el, {
       enabled: () => true,
       onMenu: (at, sel) => setMenu({ at, sel }),
       onFormat: (cmd, sel) => formatRef.current(cmd, sel),
     });
-  }, [showPreview]);
-
-  const mdStyle = {
-    body: { color: t.ink, fontSize: 16, lineHeight: 24 },
-    heading1: { ...t.type.largeTitle, fontSize: 28, color: t.ink, marginTop: 8, marginBottom: 6 },
-    heading2: { ...t.type.section, color: t.ink, marginTop: 14, marginBottom: 4 },
-    heading3: { fontSize: 17, fontWeight: '700' as const, color: t.ink, marginTop: 12, marginBottom: 2 },
-    link: { color: t.link },
-    code_inline: { backgroundColor: t.glass2, color: t.ink, borderRadius: 6 },
-    code_block: { backgroundColor: t.glass2, color: t.ink, borderColor: t.line, borderRadius: t.radii.field },
-    fence: { backgroundColor: t.glass2, color: t.ink, borderColor: t.line, borderRadius: t.radii.field },
-    blockquote: { backgroundColor: t.glass2, borderLeftColor: t.fill, borderLeftWidth: 3 },
-    hr: { backgroundColor: t.line },
-  };
+  }, [showRich]);
 
   const toolbar = (
-    // PC header: react-navigation's web header puts headerRight flush with the window edge.
-    <View style={[styles.tools, toolbarInHeader && Platform.OS === 'web' && styles.toolsWebHeader]}>
+    <View style={styles.tools}>
       {viewOnly ? (
         <View style={styles.viewOnly}>
           <SymbolView
@@ -542,8 +547,11 @@ function Editor({
           size="small"
           accessibilityLabel="Editor mode"
           options={MODES}
-          value={preview ? 'preview' : 'edit'}
-          onChange={(v) => setPreview(v === 'preview')}
+          value={mode}
+          onChange={(v) => {
+            setRichQuery(null);
+            setMode(v);
+          }}
         />
       )}
       {onDeleted && !locked && (
@@ -562,7 +570,8 @@ function Editor({
 
   return (
     <View style={[styles.flex, { backgroundColor: t.solid ? t.solidCard : t.paper }]}>
-      {toolbarInHeader ? (
+      {/* The web has no header strip (a floating back pill instead): the toolbar keeps its own row there. */}
+      {toolbarInHeader && Platform.OS !== 'web' ? (
         <Stack.Screen options={{ headerRight: () => toolbar }} />
       ) : (
         <View style={[styles.toolbarRow, { borderColor: t.line }]}>{toolbar}</View>
@@ -585,18 +594,38 @@ function Editor({
       <SectionPicker localId={localId} content={content} />
       <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
       {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
-      {showPreview ? (
-        <ScrollView contentContainerStyle={styles.pad}>
-          <Markdown
-            style={mdStyle}
-            onLinkPress={onLink}
-            markdownit={MD}
-            rules={highlightRules(t.dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)', t.dark)}
-          >
-            {resolveLinks(body, (id) => byId.get(id)?.title ?? null)}
-          </Markdown>
+      {showRich ? (
+        <View style={styles.flex}>
+          <Suspense fallback={null}>
+            <RichEditor
+              ref={richRef}
+              dom={{ style: { flex: 1 } }}
+              value={retitleLinks(body, (id) => byId.get(id)?.title ?? null)}
+              docKey={docKey}
+              editable={!viewOnly}
+              dark={t.dark}
+              palette={{ ink: t.ink, mute: t.mute, link: t.link, line: t.line, glass: t.glass2, accent: t.fill, code: t.glass2 }}
+              onChange={onChange}
+              onMenu={setRichMenu}
+              onOpenLink={onLink}
+              onLinkQuery={setRichQuery}
+              onLinkKey={(key) =>
+                onKeyPress({ nativeEvent: { key: { up: 'ArrowUp', down: 'ArrowDown', enter: 'Enter', escape: 'Escape' }[key] } })
+              }
+            />
+          </Suspense>
+          {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
           <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
-        </ScrollView>
+          {richMenu && (
+            <FormatMenu
+              at={{ x: richMenu.x, y: richMenu.y }}
+              lineStyle={richMenu.lineStyle}
+              colors={richMenu.colors}
+              onPick={(cmd) => setTimeout(() => richRef.current?.exec(JSON.stringify(cmd)), 0)}
+              onClose={() => setRichMenu(null)}
+            />
+          )}
+        </View>
       ) : (
         <View style={styles.flex}>
           <TextInput
@@ -649,7 +678,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  toolsWebHeader: { marginRight: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   trash: { padding: 6 },
   viewOnly: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
@@ -662,5 +690,4 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   input: { flex: 1, padding: 16, fontSize: 16, lineHeight: 24 },
-  pad: { padding: 16 },
 });

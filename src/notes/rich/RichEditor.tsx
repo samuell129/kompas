@@ -1,0 +1,301 @@
+'use dom';
+// The note's rich text editor (option C, owner 18 Dec): the note looks like its preview and is typed in
+// directly. A DOM component: on the web it renders in the page; on the phone Expo runs it in a web view.
+// The note stays Markdown (markdownDoc.ts): untouched blocks are written back exactly as they were.
+import { useDOMImperativeHandle, type DOMImperativeFactory } from 'expo/dom';
+import { baseKeymap, chainCommands, exitCode, selectAll, setBlockType, toggleMark } from 'prosemirror-commands';
+import { history, redo, undo } from 'prosemirror-history';
+import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from 'prosemirror-inputrules';
+import { keymap } from 'prosemirror-keymap';
+import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
+import { EditorState, Plugin, TextSelection, type Transaction } from 'prosemirror-state';
+import { EditorView } from 'prosemirror-view';
+import { useEffect, useLayoutEffect, useRef, type Ref } from 'react';
+import type { FormatCmd } from '../FormatMenu';
+import type { LineStyle } from '../mdFormat';
+import { COLORS, type ColorName } from '../noteColors';
+import { colorsOfRich, lineStyleOfRich, runRich } from './commands';
+import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
+import { richSchema as s } from './schema';
+
+export interface RichRef extends DOMImperativeFactory {
+  /** A FormatCmd as JSON (refs across the web view carry plain values only). */
+  exec: (cmd: unknown) => void;
+  insertNoteLink: (title: unknown, id: unknown) => void;
+  focus: () => void;
+}
+
+export type RichPalette = { ink: string; mute: string; link: string; line: string; glass: string; accent: string; code: string };
+export type RichMenu = { x: number; y: number; lineStyle: LineStyle; colors: { text: ColorName | null; highlight: ColorName | null } };
+
+type Props = {
+  ref?: Ref<RichRef>;
+  dom?: import('expo/dom').DOMProps;
+  /** The note's Markdown; read again only when docKey changes (a change made elsewhere, e.g. by sync). */
+  value: string;
+  docKey: number;
+  editable: boolean;
+  dark: boolean;
+  palette: RichPalette;
+  onChange: (markdown: string) => void;
+  onMenu: (menu: RichMenu) => void;
+  onOpenLink: (href: string) => void;
+  /** The words typed after [[ (null when no link is being typed). */
+  onLinkQuery: (query: string | null) => void;
+  /** Arrow keys, Enter and Escape while the [[ list is open. */
+  onLinkKey: (key: 'up' | 'down' | 'enter' | 'escape') => void;
+};
+
+const LINK_QUERY = /\[\[([^\]\n]{0,60})$/;
+
+function linkQueryAt(state: EditorState): string | null {
+  const { $from, empty } = state.selection;
+  if (!empty || !$from.parent.isTextblock) return null;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
+  return before.match(LINK_QUERY)?.[1] ?? null;
+}
+
+function rules() {
+  return inputRules({
+    rules: [
+      textblockTypeInputRule(/^(#{1,6})\s$/, s.nodes.heading, (m) => ({ level: m[1].length })),
+      wrappingInputRule(/^\s*>\s$/, s.nodes.blockquote),
+      wrappingInputRule(/^\s*([-+*])\s$/, s.nodes.bullet_list, (m) => ({ bullet: m[1] === '+' ? '-' : m[1] })),
+      wrappingInputRule(
+        /^(\d+)\.\s$/,
+        s.nodes.ordered_list,
+        (m) => ({ order: +m[1] }),
+        (m, n) => n.childCount + n.attrs.order === +m[1],
+      ),
+      textblockTypeInputRule(/^```$/, s.nodes.code_block),
+      // "[ ] " at the start of a list item makes it a task.
+      new InputRule(/^\[( |x)\]\s$/, (state, m, start, end) => {
+        const $s = state.doc.resolve(start);
+        const item = $s.node($s.depth - 1);
+        if (!item || item.type !== s.nodes.list_item) return null;
+        return state.tr.delete(start, end).setNodeMarkup($s.before($s.depth - 1), null, { ...item.attrs, checked: m[1] === 'x' });
+      }),
+    ],
+  });
+}
+
+export default function RichEditor({ ref, ...props }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const parsed = useRef<ParsedNote | null>(null);
+  const linkOpen = useRef(false);
+  const live = useRef(props);
+  useLayoutEffect(() => {
+    live.current = props;
+  });
+
+  const emitLinkQuery = (state: EditorState) => {
+    const q = linkQueryAt(state);
+    if (q !== null || linkOpen.current) live.current.onLinkQuery(q);
+    linkOpen.current = q !== null;
+  };
+
+  const makeState = (markdown: string) => {
+    parsed.current = parseMarkdown(markdown);
+    return EditorState.create({
+      doc: parsed.current.doc,
+      plugins: [
+        rules(),
+        keymap({
+          // While the [[ list is open its keys go to the list.
+          ArrowUp: () => linkKey('up'),
+          ArrowDown: () => linkKey('down'),
+          Enter: (st, d) => linkKey('enter') || chainCommands(exitCode, splitListItem(s.nodes.list_item))(st, d),
+          Escape: () => linkKey('escape'),
+          'Mod-z': undo,
+          'Mod-y': redo,
+          'Mod-Shift-z': redo,
+          'Mod-b': toggleMark(s.marks.strong),
+          'Mod-i': toggleMark(s.marks.em),
+          'Mod-Shift-h': toggleMark(s.marks.highlight),
+          'Mod-k': () => (exec('webLink'), true),
+          Tab: sinkListItem(s.nodes.list_item),
+          'Shift-Tab': liftListItem(s.nodes.list_item),
+          'Shift-Enter': (st, d) => {
+            d?.(st.tr.replaceSelectionWith(s.nodes.hard_break.create()).scrollIntoView());
+            return true;
+          },
+          'Mod-Alt-0': setBlockType(s.nodes.paragraph),
+        }),
+        keymap(baseKeymap),
+        history(),
+        new Plugin({
+          props: {
+            // An empty note shows where to start.
+            attributes: (st: EditorState): Record<string, string> =>
+              st.doc.childCount === 1 && st.doc.firstChild!.content.size === 0 ? { class: 'kr-empty' } : {},
+          },
+        }),
+      ],
+    });
+  };
+
+  const linkKey = (key: 'up' | 'down' | 'enter' | 'escape') => {
+    if (!linkOpen.current) return false;
+    live.current.onLinkKey(key);
+    if (key === 'escape') linkOpen.current = false;
+    return true;
+  };
+
+  const exec = (cmd: FormatCmd) => {
+    const v = view.current;
+    if (!v) return;
+    v.focus();
+    if (runRich(cmd, v.state, v.dispatch)) return;
+    if (cmd === 'selectAll') selectAll(v.state, v.dispatch);
+    else if (cmd === 'cut' || cmd === 'copy') document.execCommand(cmd);
+    else if (cmd === 'paste')
+      void navigator.clipboard
+        ?.readText()
+        .then((text) => text && v.dispatch(v.state.tr.insertText(text).scrollIntoView()))
+        .catch(() => undefined);
+    else if (cmd === 'noteLink') {
+      const { from, to } = v.state.selection;
+      const words = v.state.doc.textBetween(from, to);
+      v.dispatch(v.state.tr.insertText('[[' + words, from, to));
+    } else if (cmd === 'webLink') {
+      const { from, to, empty } = v.state.selection;
+      const href = typeof window.prompt === 'function' ? window.prompt('Web address', 'https://') : null;
+      if (!href || href === 'https://') return;
+      const tr = empty ? v.state.tr.insertText(href, from, to) : v.state.tr;
+      const end = empty ? from + href.length : to;
+      v.dispatch(tr.addMark(from, end, s.marks.link.create({ href })));
+    }
+  };
+
+  useDOMImperativeHandle(
+    ref as Ref<RichRef>,
+    () => ({
+      exec: (cmd: unknown) => exec(JSON.parse(String(cmd)) as FormatCmd),
+      focus: () => view.current?.focus(),
+      insertNoteLink: (titleArg: unknown, idArg: unknown) => {
+        const title = String(titleArg);
+        const id = String(idArg);
+        const v = view.current;
+        if (!v) return;
+        const { $from } = v.state.selection;
+        const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
+        const m = before.match(LINK_QUERY);
+        const start = m ? $from.pos - m[0].length : $from.pos;
+        const link = s.marks.link.create({ href: `note:${id}` });
+        const tr = v.state.tr.replaceWith(start, $from.pos, s.text(title, [link]));
+        tr.setSelection(TextSelection.create(tr.doc, start + title.length)).setStoredMarks([]);
+        v.dispatch(tr.scrollIntoView());
+        v.focus();
+      },
+    }),
+    [],
+  );
+
+  // The editor, made once.
+  useEffect(() => {
+    if (!host.current) return;
+    const v = new EditorView(host.current, {
+      state: makeState(live.current.value),
+      editable: () => live.current.editable,
+      dispatchTransaction(tr: Transaction) {
+        const next = v.state.apply(tr);
+        v.updateState(next);
+        if (tr.docChanged && parsed.current) live.current.onChange(serializeDoc(next.doc, parsed.current));
+        if (tr.docChanged || tr.selectionSet) emitLinkQuery(next);
+      },
+      handleClick(vw, _pos, event) {
+        const a = (event.target as HTMLElement).closest?.('a');
+        if (a && (event.ctrlKey || event.metaKey || !live.current.editable)) {
+          event.preventDefault();
+          live.current.onOpenLink(a.getAttribute('href') ?? '');
+          return true;
+        }
+        return false;
+      },
+      handleDOMEvents: {
+        // A task's box sits in the item's left padding: clicking it ticks the task.
+        mousedown(vw, event) {
+          const li = (event.target as HTMLElement).closest?.('li.task');
+          if (!li || !live.current.editable) return false;
+          if (event.clientX - li.getBoundingClientRect().left > 22) return false;
+          const pos = vw.posAtDOM(li, 0) - 1;
+          const node = vw.state.doc.nodeAt(pos);
+          if (!node || node.type !== s.nodes.list_item) return false;
+          event.preventDefault();
+          vw.dispatch(vw.state.tr.setNodeMarkup(pos, null, { ...node.attrs, checked: !node.attrs.checked }));
+          return true;
+        },
+        contextmenu(vw, event) {
+          if (!live.current.editable) return false;
+          event.preventDefault();
+          live.current.onMenu({ x: event.clientX, y: event.clientY, lineStyle: lineStyleOfRich(vw.state), colors: colorsOfRich(vw.state) });
+          return true;
+        },
+      },
+    });
+    view.current = v;
+    return () => {
+      v.destroy();
+      view.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A change made elsewhere (sync, the Markdown view): read the note again.
+  const { docKey, editable } = props;
+  const seenKey = useRef(docKey);
+  useEffect(() => {
+    if (seenKey.current === docKey || !view.current) return;
+    seenKey.current = docKey;
+    view.current.updateState(makeState(live.current.value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docKey]);
+
+  useEffect(() => {
+    view.current?.setProps({ editable: () => editable });
+  }, [editable]);
+
+  return (
+    <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
+      <style>{css(props.palette, props.dark)}</style>
+      <div ref={host} />
+    </div>
+  );
+}
+
+function css(p: RichPalette, dark: boolean): string {
+  // Saved colours are the shades readable on dark; light mode shows the deeper shade (as Preview did).
+  const light = dark ? '' : COLORS.map((c) => `.kr span[data-color="${c.text}"]{color:${c.textLight}!important}`).join('\n');
+  return `
+html,body{margin:0;background:transparent}
+.kr{color:${p.ink};font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+.kr .ProseMirror{outline:none;padding:4px 16px 40px;min-height:100%;white-space:pre-wrap;word-wrap:break-word;caret-color:${p.accent}}
+.kr .ProseMirror.kr-empty>p:first-child::before{content:"Start writing…";color:${p.mute};pointer-events:none;float:left;height:0}
+.kr p{margin:0 0 8px}
+.kr h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:10px 0 6px;line-height:1.2}
+.kr h2{font-size:22px;font-weight:700;margin:14px 0 4px;line-height:1.25}
+.kr h3{font-size:18px;font-weight:700;margin:12px 0 2px}
+.kr h4,.kr h5,.kr h6{font-size:16px;font-weight:700;margin:10px 0 2px}
+.kr a{color:${p.link};text-decoration:none;cursor:text}
+.kr a:hover{text-decoration:underline}
+.kr ul,.kr ol{margin:0 0 8px;padding-left:24px}
+.kr li>p{margin:0 0 2px}
+.kr li.task{list-style:none;position:relative;margin-left:-22px;padding-left:24px}
+.kr li.task::before{content:"";position:absolute;left:1px;top:.28em;width:15px;height:15px;border-radius:4px;border:1.5px solid ${p.mute};box-sizing:border-box;cursor:pointer}
+.kr li.task[data-checked="true"]::before{background:${p.accent};border-color:${p.accent}}
+.kr li.task[data-checked="true"]::after{content:"";position:absolute;left:6px;top:calc(.28em + 2px);width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+.kr li.task[data-checked="true"]>p{color:${p.mute};text-decoration:line-through}
+.kr blockquote{margin:0 0 8px;padding:2px 0 2px 12px;border-left:3px solid ${p.line};color:${p.ink}}
+.kr pre{background:${p.code};border-radius:8px;padding:10px 12px;margin:0 0 8px;overflow-x:auto;font:13.5px/1.5 ui-monospace,"Cascadia Mono",Consolas,monospace;white-space:pre}
+.kr code{background:${p.code};border-radius:4px;padding:1px 4px;font:.9em ui-monospace,"Cascadia Mono",Consolas,monospace}
+.kr pre code{background:none;padding:0}
+.kr pre.raw{border:1px dashed ${p.line};color:${p.mute};cursor:default;user-select:text}
+.kr mark.hl{background:${dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)'};color:inherit;border-radius:2px}
+.kr mark[data-bg]{color:inherit;border-radius:2px}
+.kr hr{border:none;border-top:1px solid ${p.line};margin:14px 0}
+.kr img{max-width:100%;border-radius:8px}
+.kr .ProseMirror-selectednode{outline:2px solid ${p.accent};outline-offset:2px}
+${light}
+`;
+}

@@ -1,6 +1,6 @@
 // Links between notes (owner's pick A, 17 Dec, docs/mockups/note-links.png): typed with [[, saved as a
 // plain Markdown link to the note's id, so a rename never breaks it.
-import { insertLink, linkedFrom, linkQuery, linksIn, linkText, resolveLinks } from '../../src/notes/noteLinks';
+import { insertLink, linkedFrom, linkQuery, linksIn, linkText, resolveLinks, retitleLinks } from '../../src/notes/noteLinks';
 
 test('a link is a Markdown link to note:<id>; brackets in a title are left out', () => {
   expect(linkText('Morning routine', '01ABC')).toBe('[Morning routine](note:01ABC)');
@@ -35,6 +35,13 @@ test("preview shows each link under the note's current name; a deleted note is s
   const titles: Record<string, string> = { '01M': 'Morning routine (new)' };
   expect(resolveLinks('With [Morning routine](note:01M) and [Old](note:01X).', (id) => titles[id] ?? null)).toBe(
     'With [Morning routine (new)](note:01M) and ~~Old~~.',
+  );
+});
+
+test("the rich editor shows each link under the note's current name; a link to a deleted note is kept as it is", () => {
+  const titles: Record<string, string> = { '01M': 'Morning routine (new)' };
+  expect(retitleLinks('With [Morning routine](note:01M) and [Old](note:01X).', (id) => titles[id] ?? null)).toBe(
+    'With [Morning routine (new)](note:01M) and [Old](note:01X).',
   );
 });
 

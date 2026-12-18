@@ -61,15 +61,19 @@ test('Bookmark is saved in the note and ticked', async () => {
   await waitFor(async () => expect((await note()).extra.bookmark).toBeUndefined());
 });
 
-test('Read only shows the note as Preview with no typing, on this device; picking it again allows typing', async () => {
+const editable = () => screen.getByTestId('rich-editor').props.editable;
+
+test('Read only shows the note with no typing, on this device; picking it again allows typing', async () => {
   await setup();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Markdown' }));
   await openMenu();
   await fireEvent.press(item('Read only'));
   expect(screen.queryByPlaceholderText('Write in Markdown…')).toBeNull();
+  expect(editable()).toBe(false);
   expect(screen.getByText('Read only')).toBeTruthy();
   await openMenu();
   await fireEvent.press(item('Read only'));
-  expect(screen.getByPlaceholderText('Write in Markdown…')).toBeTruthy();
+  expect(screen.getByPlaceholderText('Write in Markdown…')).toBeTruthy(); // back where it was
 });
 
 test('Lock is saved in the note: no typing, no tag changes, no Delete or Move; Unlock undoes it', async () => {
@@ -77,7 +81,7 @@ test('Lock is saved in the note: no typing, no tag changes, no Delete or Move; U
   await openMenu();
   await fireEvent.press(item('Lock'));
   await waitFor(async () => expect((await note()).extra.locked).toBe(true));
-  await waitFor(() => expect(screen.queryByPlaceholderText('Write in Markdown…')).toBeNull());
+  await waitFor(() => expect(editable()).toBe(false));
   expect(screen.queryByRole('button', { name: 'Add tag' })).toBeNull();
   expect(screen.queryByLabelText('Delete note')).toBeNull();
   await openMenu();
@@ -85,7 +89,7 @@ test('Lock is saved in the note: no typing, no tag changes, no Delete or Move; U
   expect(labels()).not.toContain('Move to');
   await fireEvent.press(item('Unlock'));
   await waitFor(async () => expect((await note()).extra.locked).toBeUndefined());
-  await waitFor(() => expect(screen.getByPlaceholderText('Write in Markdown…')).toBeTruthy());
+  await waitFor(() => expect(editable()).toBe(true));
 });
 
 test('Move to puts the note in a Health section, or back to plain Notes', async () => {

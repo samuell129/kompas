@@ -36,6 +36,16 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
     "postal-mime": "^4.2.1",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-inputrules": "^1.7.0",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-markdown": "^1.14.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-schema-list": "^1.6.1",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.13.0",
+    "prosemirror-view": "^1.44.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
@@ -79,6 +89,9 @@
       {
         "displayName": "app",
         "preset": "jest-expo",
+        "setupFiles": [
+          "<rootDir>/tests/setupRichEditor.js"
+        ],
         "testPathIgnorePatterns": [
           "/node_modules/",
           "\\.web\\.test\\.tsx?$"

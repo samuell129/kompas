@@ -32,6 +32,7 @@ test('typing [[ lists notes by title; picking one puts a link to its id in the t
       <NoteEditor localId={s.ids.plan.localId} />
     </NotesProvider>,
   );
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Markdown' }));
   await waitFor(() => expect(input()).toBeTruthy());
   await fireEvent.changeText(input(), '# Plan\nStart [[wee');
   const list = screen.getByTestId('link-picker');
@@ -48,6 +49,7 @@ test('+ New note makes a note with the typed name and links to it', async () => 
       <NoteEditor localId={s.ids.plan.localId} />
     </NotesProvider>,
   );
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Markdown' }));
   await waitFor(() => expect(input()).toBeTruthy());
   await fireEvent.changeText(input(), '# Plan\nSee [[Bean soup');
   await fireEvent.press(screen.getByLabelText('New note "Bean soup"'));
@@ -59,7 +61,7 @@ test('+ New note makes a note with the typed name and links to it', async () => 
   });
 });
 
-test("Preview shows a link under the note's current name and opens it; Linked from lists notes that link here", async () => {
+test("Rich text shows a link under the note's current name and opens it; Linked from lists notes that link here", async () => {
   const s = await setup({ week: '# Week plan', goals: '# Goals' });
   await s.service.saveBody(s.ids.goals.localId, `# Goals\nKeep the [Old name](note:${s.ids.week.id}) every Sunday.`);
   const opened: string[] = [];
@@ -68,10 +70,15 @@ test("Preview shows a link under the note's current name and opens it; Linked fr
       <NoteEditor localId={s.ids.goals.localId} onOpenNote={(id) => opened.push(id)} />
     </NotesProvider>,
   );
-  await waitFor(() => expect(input()).toBeTruthy());
-  await fireEvent.press(screen.getByRole('radio', { name: 'Preview' }));
-  await fireEvent.press(await screen.findByText('Week plan'));
+  // A note opens in Rich text, its link under the linked note's current name.
+  await waitFor(() =>
+    expect(screen.getByTestId('rich-editor').props.value).toBe(`# Goals\nKeep the [Week plan](note:${s.ids.week.id}) every Sunday.`),
+  );
+  expect(screen.queryByPlaceholderText('Write in Markdown…')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Open first link'));
   expect(opened).toEqual([s.ids.week.localId]);
+  // Nothing was typed, so the file keeps its own text.
+  expect(await s.bodyOf('goals')).toBe(`# Goals\nKeep the [Old name](note:${s.ids.week.id}) every Sunday.`);
 
   await view.rerender(
     <NotesProvider value={{ store: s.store, service: s.service }}>
@@ -92,7 +99,7 @@ test('the tag row: + Tag suggests tags in use, Enter adds a new one, ✕ removes
       <NoteEditor localId={s.ids.soup.localId} />
     </NotesProvider>,
   );
-  await waitFor(() => expect(input()).toBeTruthy());
+  await waitFor(() => expect(screen.getByTestId('rich-editor')).toBeTruthy());
   await fireEvent.press(screen.getByRole('button', { name: 'Add tag' }));
   await fireEvent.changeText(screen.getByLabelText('New tag'), 'Re');
   await fireEvent.press(screen.getByRole('button', { name: 'Tag recipe' }));

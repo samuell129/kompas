@@ -35,6 +35,14 @@ export function resolveLinks(body: string, titleOf: (id: string) => string | nul
   });
 }
 
+/** For the rich editor: each link under its note's current name; a link to a deleted note stays as written. */
+export function retitleLinks(body: string, titleOf: (id: string) => string | null): string {
+  return body.replace(LINK, (m, _old: string, id: string) => {
+    const now = titleOf(id);
+    return now === null ? m : linkText(now, id);
+  });
+}
+
 export interface LinkableNote {
   localId: string;
   id: string | null;

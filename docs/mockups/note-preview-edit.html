@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kompas: notes open in Preview, formatting in Preview, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0; }
+  h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6e6e73; margin: 16px 0 6px; }
+  .lead { color: #48484a; margin: 0 0 24px; font-size: 15px; max-width: 1280px; line-height: 1.45; }
+  .tag { font-weight: 700; font-size: 13px; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  .tag.rec { background: #0066cc; }
+  .head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+  .what { margin: 0 0 10px; color: #48484a; font-size: 13.5px; line-height: 1.45; min-height: 96px; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 16px 16px 18px; }
+  ul.notes { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #3a3a3c; line-height: 1.5; }
+
+  /* the note, dark like the owner's app */
+  .stage { position: relative; height: 560px; border-radius: 12px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(0,0,0,.2); padding: 14px 16px; color: #e5e5ea; font-size: 14px; line-height: 1.6; overflow: hidden; }
+  .stage .t { font: 700 20px "Segoe UI Variable Display", "Segoe UI"; margin-bottom: 6px; color: #fff; }
+  .stage p { margin: 0 0 8px; }
+  .selx { background: rgba(10,132,255,.45); border-radius: 2px; }
+
+  .menu { position: absolute; background: #2c2c2e; border-radius: 10px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.5); padding: 5px 0; font-size: 13px; color: #f2f2f7; z-index: 2; }
+  .menu .o { display: flex; gap: 10px; align-items: center; padding: 5px 10px; margin: 0 5px; border-radius: 6px; white-space: nowrap; }
+  .menu .o.on { background: rgba(255,255,255,.1); }
+  .menu .o .k { margin-left: auto; padding-left: 18px; color: #8e8e93; font-size: 11.5px; }
+  .menu .o .chev { margin-left: auto; padding-left: 18px; color: #8e8e93; }
+  .menu .o .ic { width: 16px; text-align: center; color: #c7c7cc; font-size: 12.5px; flex: none; }
+  .menu .o.danger { color: #ff6961; }
+  .menu .sep { height: 1px; background: rgba(255,255,255,.09); margin: 5px 0; }
+  .menu .lab { font-size: 11px; color: #8e8e93; padding: 4px 15px 2px; }
+  .menu .search { margin: 3px 7px 5px; border-radius: 6px; background: #1c1c1e; box-shadow: 0 0 0 1px rgba(255,255,255,.1); padding: 5px 9px; color: #8e8e93; font-size: 12.5px; }
+  .menu .foot { font-size: 11px; color: #8e8e93; padding: 4px 15px 3px; line-height: 1.5; }
+  .check { margin-left: auto; padding-left: 14px; color: #0a84ff; }
+
+  .bar { position: absolute; display: flex; white-space: nowrap; flex-wrap: nowrap; align-items: center; gap: 2px; background: #2c2c2e; border-radius: 9px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.5); padding: 4px; z-index: 3; }
+  .bar b, .bar span { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: 6px; color: #f2f2f7; font-size: 13px; padding: 0 6px; }
+  .bar .on { background: rgba(255,255,255,.1); }
+  .bar .div { width: 1px; min-width: 1px; height: 18px; background: rgba(255,255,255,.12); padding: 0; margin: 0 3px; }
+
+  .phone { margin-top: 18px; display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+  .ph { width: 300px; border-radius: 30px; background: #000; padding: 10px; }
+  .ph .scr { border-radius: 22px; background: #1c1c1e; height: 330px; position: relative; overflow: hidden; color: #e5e5ea; font-size: 13.5px; padding: 40px 14px 0; line-height: 1.55; }
+  .ph .fmt { position: absolute; left: 0; right: 0; bottom: 150px; display: flex; gap: 4px; background: #2c2c2e; padding: 6px 8px; border-top: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+  .ph .fmt span { flex: none; min-width: 30px; height: 30px; border-radius: 7px; background: #3a3a3c; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; padding: 0 7px; }
+  .ph .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: #3a3a3c; display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; padding: 10px 5px; }
+  .ph .kb i { background: #636366; border-radius: 5px; }
+  .box { background: rgba(255,255,255,.55); border-radius: 14px; padding: 16px 18px; font-size: 13.5px; line-height: 1.5; color: #2c2c2e; }
+  table { border-collapse: collapse; font-size: 13px; width: 100%; }
+  td, th { text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(0,0,0,.07); vertical-align: top; }
+  th { color: #6e6e73; font-weight: 600; font-size: 12px; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; background: rgba(0,0,0,.06); border-radius: 4px; padding: 0 4px; }
+
+  .seg { display: inline-flex; background: #2c2c2e; border-radius: 8px; padding: 2px; font-size: 12.5px; margin: 0 0 10px; }
+  .seg span { padding: 3px 12px; border-radius: 6px; color: #c7c7cc; }
+  .seg span.on { background: #636366; color: #fff; font-weight: 600; }
+  .raw { color: #8e8e93; }
+  .hl { background: rgba(255,214,10,.35); border-radius: 2px; }
+  .lnk { color: #64a8ff; }
+  .cur { background: rgba(255,255,255,.05); margin: 0 -16px 8px; padding: 2px 16px; border-left: 2px solid #0a84ff; }
+  .caret { display: inline-block; width: 1.5px; height: 15px; background: #0a84ff; vertical-align: -2px; }
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 14px; background: #3a3a3c; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; color: #f2f2f7; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .toast b { color: #ff9f0a; }
+  .toast .btn { float: right; color: #0a84ff; font-weight: 600; }
+  .ok { color: #1a7f37; font-weight: 600; }
+  .bad { color: #c4314b; font-weight: 600; }
+  .mid { color: #b25000; font-weight: 600; }
+  .strip { display: grid; grid-template-columns: 420px 1fr; gap: 22px; align-items: center; margin-bottom: 26px; }
+  .mini { height: 190px; }
+  .ph .scr.tall { height: 250px; padding-top: 44px; }
+  .lp { position: absolute; display: flex; gap: 2px; background: #2c2c2e; border-radius: 9px; box-shadow: 0 0 0 .5px rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.6); padding: 4px; }
+  .lp span { min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; padding: 0 7px; border-radius: 6px; }
+  .lp .div { width: 1px; min-width: 1px; padding: 0; background: rgba(255,255,255,.14); height: 18px; align-self: center; }
+</style>
+</head>
+<body>
+<h1>Notes: open in Preview, and format without leaving it</h1>
+<p class="lead">Two parts. <b>Part 1</b> is small and the same in every option: a note opens in Preview; a new, empty note still opens in Edit so you can type. <b>Part 2</b> is the right-click menu you already have (Format, Paragraph, Insert, colours), used on the note as it looks, not on its Markdown. The same note is drawn in each option: a heading, a sentence with <b>bold</b>, a highlight and a link to another note. The notes stay plain Markdown files in OneDrive in every option.</p>
+
+<div class="strip">
+  <div class="stage mini">
+    <div class="seg"><span class="on">Preview</span><span>Edit</span></div>
+    <div class="t">Trip to Vienna</div>
+    <p>Book the train by <b>Friday</b>. Ask <span class="lnk">Packing list</span> first.</p>
+    <p class="raw" style="font-size:12px;margin-top:22px">Opened from Notes: Preview is already on.</p>
+  </div>
+  <div class="box">
+    <h2 style="margin-bottom:6px">Part 1: Preview by default</h2>
+    The Preview | Edit switch above every note starts on <b>Preview</b> instead of Edit. Exceptions: a <b>new note</b> opens in Edit (there is nothing to read yet), and a note you just switched to Edit stays in Edit while you are on it. Locked and Read only notes already show only Preview; nothing changes for them.
+  </div>
+</div>
+
+<div class="row">
+  <!-- A -->
+  <div class="col">
+    <div class="head"><span class="tag">A</span><h2>Find and apply</h2></div>
+    <p class="what">Preview stays as it is today. You select words and right-click: the menu opens. Kompas looks for the words you selected in the note's Markdown, adds the marks there, and the preview redraws. If it can't tell where they are, it says so and offers Edit.</p>
+    <div class="stage">
+      <div class="seg"><span class="on">Preview</span><span>Edit</span></div>
+      <div class="t">Trip to Vienna</div>
+      <p>Book the <span class="selx">train by</span> <b>Friday</b>. Ask <span class="lnk">Packing list</span> first.</p>
+      <p>Hotel near the <span class="hl">Ringstrasse</span>, two nights.</p>
+      <div class="menu" style="left:110px;top:118px;width:200px">
+        <div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+        <div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+        <div class="sep"></div>
+        <div class="o on"><span class="ic">B</span>Format<span class="chev">›</span></div>
+        <div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+        <div class="o"><span class="ic">◐</span>Text colour<span class="chev">›</span></div>
+        <div class="o"><span class="ic">✎</span>Highlight<span class="chev">›</span></div>
+      </div>
+      <div class="toast"><b>Can't format this here.</b> The selection runs into the bold word. <span class="btn">Edit</span></div>
+    </div>
+    <h3>Good and bad</h3>
+    <ul class="notes">
+      <li><span class="ok">Small</span>: about a day; the menu and commands are reused.</li>
+      <li><span class="bad">Fails</span> when the selection crosses bold, a link or a colour, or when the same words are in the note twice. Then you get the message above.</li>
+      <li>Typing still needs Edit.</li>
+    </ul>
+  </div>
+
+  <!-- B -->
+  <div class="col" style="box-shadow:0 0 0 2px #0066cc">
+    <div class="head"><span class="tag rec">B · recommended</span><h2>Live preview</h2></div>
+    <p class="what">One view, no switch. The note looks like Preview, and you can click anywhere and type. Only the line you are on shows its Markdown marks, faintly, so you can see what is there. Right-click works everywhere, because the editor always knows which characters you selected. Like Obsidian's Live Preview.</p>
+    <div class="stage">
+      <div class="seg"><span class="on">Live</span><span>Source</span></div>
+      <div class="t">Trip to Vienna</div>
+      <p class="cur">Book the <span class="selx">train by</span> <span class="raw">**</span><b>Friday</b><span class="raw">**</span>. Ask <span class="raw">[[</span><span class="lnk">Packing list</span><span class="raw">]]</span> first.<span class="caret"></span></p>
+      <p>Hotel near the <span class="hl">Ringstrasse</span>, two nights.</p>
+      <div class="menu" style="left:118px;top:124px;width:200px">
+        <div class="o"><span class="ic">✂</span>Cut<span class="k">Ctrl+X</span></div>
+        <div class="o"><span class="ic">⧉</span>Copy<span class="k">Ctrl+C</span></div>
+        <div class="sep"></div>
+        <div class="o on"><span class="ic">B</span>Format<span class="chev">›</span></div>
+        <div class="o"><span class="ic">¶</span>Paragraph<span class="chev">›</span></div>
+        <div class="o"><span class="ic">◐</span>Text colour<span class="chev">›</span></div>
+        <div class="o"><span class="ic">✎</span>Highlight<span class="chev">›</span></div>
+        <div class="o"><span class="ic">＋</span>Insert<span class="chev">›</span></div>
+        <div class="sep"></div>
+        <div class="o"><span class="ic">↗</span>Link to a note</div>
+      </div>
+      <p class="raw" style="position:absolute;bottom:14px;left:16px;right:16px;font-size:12px">Other lines look exactly like Preview. Ctrl+B, Ctrl+I keep working. Source shows the whole file as Markdown, for the rare fix.</p>
+    </div>
+    <h3>Good and bad</h3>
+    <ul class="notes">
+      <li><span class="ok">Always works</span>: bold across links, colours, repeated words.</li>
+      <li><span class="ok">Files unchanged</span>: still the same Markdown, so highlights, colours, [[links]] and #tags are safe.</li>
+      <li><span class="mid">Big</span>: a new editor (CodeMirror) replaces the text box; about a week, and its own tests.</li>
+    </ul>
+  </div>
+
+  <!-- C -->
+  <div class="col">
+    <div class="head"><span class="tag">C</span><h2>Rich text, like Notion</h2></div>
+    <p class="what">One view, no Markdown ever shown. Bold looks bold while you type it. The editor keeps its own copy of the note and turns it back into Markdown when it saves. That turning back is where things can go missing.</p>
+    <div class="stage">
+      <div class="t">Trip to Vienna</div>
+      <p style="margin-bottom:52px">Book the <span class="selx">train by</span> <b>Friday</b>. Ask <span class="lnk">Packing list</span> first.<span class="caret"></span></p>
+      <p>Hotel near the <span class="hl">Ringstrasse</span>, two nights.</p>
+      <div class="bar" style="left:40px;top:90px"><b class="on">B</b><span><i>I</i></span><span><s>S</s></span><span class="div"></span><span>H1</span><span>H2</span><span class="div"></span><span>◐</span><span>✎</span><span>↗</span></div>
+      <div class="toast" style="bottom:14px">Saved file: <span class="raw">Ask &lt;a href="…"&gt;Packing list&lt;/a&gt;</span><br><b>The [[link]] became web HTML</b>, so Linked from stops seeing it.</div>
+    </div>
+    <h3>Good and bad</h3>
+    <ul class="notes">
+      <li><span class="ok">Most familiar</span> if you think in Notion.</li>
+      <li><span class="bad">Risky for your files</span>: your own marks (==highlight==, colours, [[links]], #tags) each need a converter both ways, or they change on save.</li>
+      <li><span class="mid">Big</span>, like B, plus that converter work.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="ph">
+    <div class="scr tall">
+      <div style="font:700 19px 'Segoe UI';color:#fff;margin-bottom:6px">Trip to Vienna</div>
+      <p style="margin:0 0 52px">Book the <span class="selx">train by</span> <b>Friday</b>. Ask <span class="lnk">Packing list</span> first.</p>
+      <p style="margin:0">Hotel near the <span class="hl">Ringstrasse</span>, two nights.</p>
+      <div class="lp" style="left:22px;top:118px"><span>Copy</span><span class="div"></span><span><b>B</b></span><span><i>I</i></span><span>✎</span><span>◐</span><span>¶</span><span>⋯</span></div>
+    </div>
+  </div>
+  <div class="box">
+    <h2 style="margin-bottom:6px">On the phone (B)</h2>
+    There is no right-click on a phone. Hold on a word to select it: a small bar comes up above it with Copy, Bold, Italic, Highlight, Colour, Paragraph, and ⋯ for the rest of the menu. Tap once to place the cursor and type; the keyboard brings the format row you already have. [Guess] On the phone the editor runs inside a web view in the app; Expo supports that, but I check it on your iPhone before promising it. If it isn't good enough, the phone keeps today's Preview | Edit switch and only PC and web get Live.
+    <h3 style="margin-top:14px">Side by side</h3>
+    <table>
+      <tr><th></th><th>A Find and apply</th><th>B Live preview</th><th>C Rich text</th></tr>
+      <tr><td>Format in the preview</td><td class="mid">Usually</td><td class="ok">Always</td><td class="ok">Always</td></tr>
+      <tr><td>Type in the preview</td><td class="bad">No</td><td class="ok">Yes</td><td class="ok">Yes</td></tr>
+      <tr><td>Your files stay as they are</td><td class="ok">Yes</td><td class="ok">Yes</td><td class="bad">Risk</td></tr>
+      <tr><td>Size</td><td class="ok">About a day</td><td class="mid">About a week</td><td class="bad">More than a week</td></tr>
+    </table>
+  </div>
+</div>
+</body>
+</html>

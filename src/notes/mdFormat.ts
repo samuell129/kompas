@@ -82,13 +82,13 @@ export function clearFormat(text: string, sel: Sel): Edit {
   return { from: sel.start, to: sel.end, insert: plain, sel: { start: sel.start, end: sel.start + plain.length } };
 }
 
-const DATE = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+export const dateLabel = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Inserts a block at the cursor on lines of its own (a date goes in at the cursor). */
 export function insertBlock(text: string, sel: Sel, kind: Block, now = new Date()): Edit {
   const inner = text.slice(sel.start, sel.end);
   if (kind === 'date') {
-    const d = DATE(now);
+    const d = dateLabel(now);
     return { from: sel.start, to: sel.end, insert: d, sel: { start: sel.start + d.length, end: sel.start + d.length } };
   }
   const atLineStart = sel.start === 0 || text[sel.start - 1] === '\n';

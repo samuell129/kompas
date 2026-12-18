@@ -17,6 +17,7 @@ test('Bold wraps the selected words, Heading turns the line into a heading, ＋ 
       <NoteEditor localId={r.localId} onDeleted={() => undefined} />
     </NotesProvider>,
   );
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Markdown' }));
   const input = await screen.findByDisplayValue('# Plan\nthree things');
   await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 7, end: 12 } } });
   await fireEvent.press(screen.getByRole('button', { name: 'Bold' }));
@@ -38,6 +39,7 @@ test('🎨 shows text and highlight colours; picking one colours the selected wo
       <NoteEditor localId={r.localId} onDeleted={() => undefined} />
     </NotesProvider>,
   );
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Markdown' }));
   const input = await screen.findByDisplayValue('# Plan\nthree things');
   await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 7, end: 12 } } });
   await fireEvent.press(screen.getByRole('button', { name: 'More formatting' }));
