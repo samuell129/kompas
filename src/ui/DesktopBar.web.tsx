@@ -177,7 +177,7 @@ function CaptureField() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const ref = useAppRegion('no-drag');
   const [saved, setSaved] = useState(false);
-  // Ctrl+K or / puts the cursor here (on Home, Home's own capture box takes it).
+  // / puts the cursor here (on Home, Home's own capture box takes it).
   useEffect(() => onShortcut('capture', () => input.current?.focus()), []);
   useEffect(() => {
     if (!saved) return;
@@ -200,7 +200,7 @@ function CaptureField() {
         onKeyPress={(e) => {
           if ((e.nativeEvent as { key: string }).key === 'Escape') input.current?.blur();
         }}
-        placeholder={error ? error : saved ? 'Saved to Inbox' : `${CAPTURE_PLACEHOLDER}   Ctrl+K`}
+        placeholder={error ? error : saved ? 'Saved to Inbox' : `${CAPTURE_PLACEHOLDER}   /`}
         placeholderTextColor={error ? t.danger : t.mute}
         style={
           {

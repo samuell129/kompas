@@ -63,7 +63,7 @@ export function CaptureError({ error }: { error: string | null }) {
 export function CaptureBox({ autoFocus, onSaved }: { autoFocus?: boolean; onSaved?: (r: FileRecord) => void }) {
   const { text, setText, submit, onKeyPress, error } = useCapture(onSaved);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  // PC: / or Ctrl/⌘+K puts the cursor here.
+  // PC: / puts the cursor here.
   // Only while this screen is the one showing (tabs stay mounted).
   useFocusEffect(useCallback(() => onShortcut('capture', () => inputRef.current?.focus()), []));
 

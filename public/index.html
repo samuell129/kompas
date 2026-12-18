@@ -42,6 +42,10 @@
         outline: 2px solid var(--k-focus);
         outline-offset: 2px;
       }
+      /* A field that draws its own focus border (the search box) skips the ring. */
+      [data-own-focus]:focus-visible {
+        outline: none;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;

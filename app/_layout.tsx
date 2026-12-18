@@ -22,6 +22,7 @@ import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
 import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
 import { ShortcutsSheet } from '@/src/ui/ShortcutsSheet';
+import { SearchSheet } from '@/src/search/SearchSheet';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -126,6 +127,7 @@ function ThemedStack() {
                 <NewTaskProvider>
                   <GlobalShortcuts />
                   <ShortcutsSheet />
+                  <SearchSheet onOpen={(href) => router.push(href)} />
                   {/* The Kompas PC app: its top bar, which moves the window; Windows' buttons sit on its right. */}
                   <DesktopBar ink={t.ink}>
                     <DesktopBarTools />

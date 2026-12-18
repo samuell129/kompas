@@ -2,7 +2,7 @@
 // browser tab's title per page, and the registry that lets Ctrl/⌘+Z undo the delete an Undo toast offers.
 // The key handler itself is useGlobalShortcuts (src/ui/useGlobalShortcuts.ts); this file stays pure.
 
-export type Shortcut = 'settings' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar' | 'shortcuts';
+export type Shortcut = 'settings' | 'search' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar' | 'shortcuts';
 
 export interface KeyLike {
   key: string;
@@ -16,7 +16,8 @@ export interface KeyLike {
 /** The list Settings shows; the keys read as on Windows, with ⌘ for Ctrl on a Mac. */
 export const SHORTCUT_LIST: { keys: string; does: string }[] = [
   { keys: 'N', does: 'New task' },
-  { keys: '/ or Ctrl+K', does: 'Capture a thought' },
+  { keys: 'Ctrl+K', does: 'Search everything' },
+  { keys: '/', does: 'Capture a thought' },
   { keys: 'Ctrl+,', does: 'Settings' },
   { keys: 'Ctrl+Z', does: 'Undo the last delete' },
   { keys: '← →', does: 'Previous or next month in Calendar' },
@@ -34,7 +35,7 @@ export function shortcutFor(e: KeyLike, typing: boolean): Shortcut | null {
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key || FROM_CODE[e.code ?? ''] || '';
   if (mod && !e.altKey) {
     if (k === ',') return 'settings';
-    if (k === 'k') return 'capture';
+    if (k === 'k') return 'search'; // Phase 3; in a note's text Ctrl+K still inserts a link (the editor claims it first)
     if (k === '\\') return 'sidebar';
     // In a text field Ctrl+Z is the field's own undo.
     if (k === 'z' && !e.shiftKey && !typing) return 'undo';
@@ -48,6 +49,11 @@ export function shortcutFor(e: KeyLike, typing: boolean): Shortcut | null {
   if (k === 'ArrowLeft') return 'previous';
   if (k === 'ArrowRight') return 'next';
   return null;
+}
+
+/** A note's text keeps Ctrl+K for "insert a link": the rich editor, or the Markdown field (marked by formatField). */
+export function ownsCtrlK(el: { isContentEditable?: boolean; dataset?: { formatKeys?: string } } | null): boolean {
+  return !!el && (!!el.isContentEditable || !!el.dataset?.formatKeys);
 }
 
 // --- Undo: the newest Undo toast or removed-row registers its undo while it shows.

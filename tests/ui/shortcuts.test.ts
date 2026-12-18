@@ -1,4 +1,4 @@
-import { emitShortcut, pageTitle, registerUndo, runUndo, shortcutFor, onShortcut } from '../../src/ui/shortcuts';
+import { emitShortcut, pageTitle, registerUndo, runUndo, shortcutFor, onShortcut, ownsCtrlK } from '../../src/ui/shortcuts';
 
 const key = (k: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }> = {}) => ({
   key: k,
@@ -20,8 +20,9 @@ describe('shortcutFor', () => {
     expect(shortcutFor({ ...key('', { ctrlKey: true }), code: 'Backslash' }, false)).toBe('sidebar');
   });
 
-  test('Ctrl+K and / go to the capture box; / only when not typing', () => {
-    expect(shortcutFor(key('k', { ctrlKey: true }), true)).toBe('capture');
+  test('Ctrl+K opens search (also from a text field); / goes to the capture box, only when not typing', () => {
+    expect(shortcutFor(key('k', { ctrlKey: true }), true)).toBe('search');
+    expect(shortcutFor(key('k', { metaKey: true }), false)).toBe('search');
     expect(shortcutFor(key('/'), false)).toBe('capture');
     expect(shortcutFor(key('/'), true)).toBeNull();
   });
@@ -88,4 +89,11 @@ test('? opens the keyboard shortcuts sheet (it needs Shift on most keyboards), b
   expect(shortcutFor(key('?'), false)).toBe('shortcuts');
   expect(shortcutFor(key('?', { shiftKey: true }), true)).toBeNull();
   expect(shortcutFor(key('?', { ctrlKey: true }), false)).toBeNull();
+});
+
+test("Ctrl+K stays a note's own (insert a link) in its text, and is search everywhere else", () => {
+  expect(ownsCtrlK({ isContentEditable: true })).toBe(true); // the rich editor
+  expect(ownsCtrlK({ isContentEditable: false, dataset: { formatKeys: '1' } })).toBe(true); // the Markdown field
+  expect(ownsCtrlK({ isContentEditable: false, dataset: {} })).toBe(false); // the capture box, any other field
+  expect(ownsCtrlK(null)).toBe(false);
 });

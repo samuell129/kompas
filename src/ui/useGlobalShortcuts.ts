@@ -4,7 +4,7 @@ import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import { useNewTask } from '../tasks/NewTask';
-import { emitShortcut, pageTitle, runUndo, shortcutFor } from './shortcuts';
+import { emitShortcut, ownsCtrlK, pageTitle, runUndo, shortcutFor } from './shortcuts';
 
 // --- Sidebar shown or hidden (Ctrl/⌘+\). Per window, not saved.
 let sidebarHidden = false;
@@ -56,7 +56,20 @@ export function useGlobalShortcuts() {
       } else handled = emitShortcut(s);
       if (handled) e.preventDefault();
     };
+    // Ctrl/⌘+K (search) is caught on the way down: React Native Web's text fields stop key events from
+    // bubbling, so the listener above never hears a Ctrl+K typed in one (Home's capture box has focus).
+    const onSearchKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || document.querySelector('[aria-modal="true"]')) return;
+      if (shortcutFor(e, true) !== 'search' || ownsCtrlK(document.activeElement as HTMLElement | null)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      emitShortcut('search');
+    };
+    window.addEventListener('keydown', onSearchKey, true);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onSearchKey, true);
+      window.removeEventListener('keydown', onKey);
+    };
   }, [newTask]);
 }

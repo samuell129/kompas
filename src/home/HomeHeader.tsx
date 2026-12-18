@@ -6,6 +6,7 @@ import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey, greeting, isoWeek } from '../days/dates';
+import { emitShortcut } from '../ui/shortcuts';
 import { useTheme } from '../ui/appearance';
 import { PAGE_INNER } from '../ui/pageWidth';
 
@@ -82,6 +83,8 @@ export function HomeHeader({
 
   const buttons = (
     <View style={[styles.buttons, { gap: t.space.sm }]}>
+      {/* Phase 3 (2A): search first; on the PC Ctrl/⌘+K opens the same box. */}
+      <RoundButton label="Search" ios="magnifyingglass" web="search" onPress={() => emitShortcut('search')} />
       <RoundButton label="Inbox" ios="tray" web="inbox" badge={inboxCount} onPress={() => onOpen('/inbox' as Href)} />
       <RoundButton label="Today" ios="sun.max" web="today" onPress={() => onOpen(`/day/${dayKey(now)}` as Href)} />
       <RoundButton label="Notes" ios="doc.text" web="description" onPress={() => onOpen('/notes' as Href)} />

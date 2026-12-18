@@ -12,7 +12,7 @@ export function formatKey(e: KeyLike): FormatCmd | null {
   if (e.shiftKey) return k === 'h' ? { wrap: '==' } : null;
   if (k === 'b') return { wrap: '**' };
   if (k === 'i') return { wrap: '*' };
-  if (k === 'k') return 'webLink'; // in a note's text; Ctrl+K elsewhere is still quick capture
+  if (k === 'k') return 'webLink'; // in a note's text; Ctrl+K elsewhere opens search
   return null;
 }
 
@@ -38,9 +38,11 @@ export function listenForFormatting(
   };
   el.addEventListener('contextmenu', menu);
   el.addEventListener('keydown', key);
+  el.dataset.formatKeys = '1'; // the app-wide Ctrl+K (search) leaves this field's Ctrl+K to it (ownsCtrlK)
   return () => {
     el.removeEventListener('contextmenu', menu);
     el.removeEventListener('keydown', key);
+    delete el.dataset.formatKeys;
   };
 }
 

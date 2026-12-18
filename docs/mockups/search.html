@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Phase 3, search, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 30px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+
+  /* the app's own look */
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; }
+  .card { background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 10px 11px; }
+  .mute { color: #86868b; font-size: 10px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; height: 250px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 6px; }
+  .ghost { height: 26px; background: rgba(255,255,255,.6); border-radius: 9px; margin-bottom: 6px; }
+  .dim { position: absolute; inset: 0; background: rgba(20,20,25,.28); }
+
+  /* search parts */
+  .field { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 9px; padding: 6px 8px; font-size: 11px; }
+  .field .q { flex: 1; }
+  .field .caret { display: inline-block; width: 1px; height: 11px; background: #0066cc; vertical-align: -2px; }
+  .kbd { font-size: 9px; color: #6e6e73; border: 1px solid #d1d1d6; border-radius: 4px; padding: 0 4px; background: #fafafa; }
+  .mag { width: 11px; height: 11px; border: 1.6px solid #6e6e73; border-radius: 50%; position: relative; flex: none; }
+  .mag::after { content: ""; position: absolute; width: 5px; height: 1.6px; background: #6e6e73; right: -4px; bottom: -2px; transform: rotate(45deg); }
+  .group { font-size: 9.5px; color: #86868b; margin: 7px 2px 2px; }
+  .hit { display: flex; gap: 7px; align-items: center; padding: 4px 6px; border-radius: 7px; font-size: 10.5px; }
+  .hit.sel { background: #e8f1fb; }
+  .hit .k { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+  .hit .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hit .s { color: #86868b; font-size: 9.5px; }
+  mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; }
+  .kn { background: #8e8e93; } .kt { background: #34c759; } .kp { background: #f5b400; } .kc { background: #ff8a65; } .ke { background: #0a84ff; }
+  .palette { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: 270px; background: #fff; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.25); padding: 8px; }
+  .foot { display: flex; gap: 10px; font-size: 9px; color: #86868b; border-top: 1px solid #eee; margin-top: 6px; padding: 6px 4px 0; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9.5px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.8); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px; }
+  .preview { background: rgba(255,255,255,.85); border-radius: 9px; padding: 8px; font-size: 9.5px; line-height: 1.45; height: 150px; }
+  .drop { position: absolute; left: 10px; top: 36px; width: 210px; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 6px; }
+
+  /* phone */
+  .phone { width: 210px; height: 400px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .top { display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 6px; }
+  .top span { width: 20px; height: 20px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .top span.new { box-shadow: 0 0 0 2px #0066cc; }
+  .date { font-size: 9px; color: #48484a; } .date b { color: #0066cc; font-weight: 600; }
+  .hello { font: 700 17px "Segoe UI Variable Display","Segoe UI"; margin: 1px 0 8px; }
+  .tabs { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 34px; background: rgba(255,255,255,.95); border-radius: 17px; display: flex; justify-content: space-around; align-items: center; font-size: 8px; color: #48484a; }
+  .pull { text-align: center; color: #86868b; font-size: 9px; margin: -4px 0 4px; }
+  .arrow { font-size: 12px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; background: rgba(255,255,255,.55); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,.06); vertical-align: top; }
+  th { font-size: 12px; color: #48484a; font-weight: 600; background: rgba(255,255,255,.5); }
+</style></head><body>
+
+<h1>Phase 3: search, draft</h1>
+<p class="lead">One search across notes, tasks, projects, goals, collection items and calendar events. It runs on the device over what Kompas already holds, so it needs no server and works offline. Typing "pasta" finds the recipe, the task "buy pasta" and the note that mentions it. Accents and capitals don't matter ("zitra" finds "zítra"), and every word must be found. Pick one for the PC (1) and one for the phone (2).</p>
+
+<!-- 1 PC -->
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>PC: where search opens</h2></div>
+  <p class="why">Ctrl+K opens it from anywhere (today it opens Capture, which keeps "/"). Arrow keys move, Enter opens, Esc closes.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A · A box over the page <span class="tag rec">recommended</span></div>
+      <div class="wall">
+        <div class="side"><div>Home</div><div>Inbox</div><div class="on">Calendar</div><div>Tasks</div><div>Notes</div><div>Collections</div></div>
+        <div class="page"><div class="ph">December 2026</div><div class="ghost"></div><div class="ghost" style="height:150px"></div></div>
+        <div class="dim"></div>
+        <div class="palette">
+          <div class="field"><span class="mag"></span><span class="q">pasta<span class="caret"></span></span><span class="kbd">Esc</span></div>
+          <div class="group">Collections</div>
+          <div class="hit sel"><span class="k kc"></span><span class="t"><mark>Pasta</mark> carbonara</span><span class="s">Food</span></div>
+          <div class="group">Tasks</div>
+          <div class="hit"><span class="k kt"></span><span class="t">Buy <mark>pasta</mark> and parmesan</span><span class="s">Fri</span></div>
+          <div class="group">Notes</div>
+          <div class="hit"><span class="k kn"></span><span class="t">Italy trip</span><span class="s">…best <mark>pasta</mark> in Rome…</span></div>
+          <div class="hit"><span class="k kn"></span><span class="t">Meal plan, week 51</span><span class="s">Health</span></div>
+          <div class="foot"><span>↑↓ move</span><span>Enter open</span><span>Esc close</span></div>
+        </div>
+      </div>
+      <p class="note">Opens over whatever page you are on and closes back to it. Results are grouped by kind, a title match before a text match. With nothing typed it shows the last things you opened. The way Spotlight and Notion search work, so it needs no learning.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B · A search page <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="side"><div>Home</div><div class="on">Search</div><div>Inbox</div><div>Calendar</div><div>Tasks</div><div>Notes</div></div>
+        <div class="page">
+          <div class="ph">Search</div>
+          <div class="field"><span class="mag"></span><span class="q">pasta<span class="caret"></span></span></div>
+          <div class="chips"><span class="chip on">All 4</span><span class="chip">Notes 2</span><span class="chip">Tasks 1</span><span class="chip">Collections 1</span><span class="chip">Events 0</span></div>
+          <div class="split">
+            <div>
+              <div class="hit sel"><span class="k kc"></span><span class="t"><mark>Pasta</mark> carbonara</span></div>
+              <div class="hit"><span class="k kt"></span><span class="t">Buy <mark>pasta</mark></span></div>
+              <div class="hit"><span class="k kn"></span><span class="t">Italy trip</span></div>
+              <div class="hit"><span class="k kn"></span><span class="t">Meal plan</span></div>
+            </div>
+            <div class="preview"><b>Pasta carbonara</b><br><span class="mute">Food, 25 min</span><br>Guanciale, eggs, pecorino, black pepper…</div>
+          </div>
+        </div>
+      </div>
+      <p class="note">Its own page in the sidebar with filters by kind and a preview beside the list. Good for digging through many results, but you leave the page you were on, and it adds one more sidebar entry.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C · A field in the sidebar <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="side" style="padding-top:34px"><div class="on" style="margin-top:0">Calendar</div><div>Tasks</div><div>Notes</div></div>
+        <div style="position:absolute;left:14px;top:14px;width:84px" class="field"><span class="mag"></span><span class="q">pasta</span></div>
+        <div class="page"><div class="ph">December 2026</div><div class="ghost"></div><div class="ghost" style="height:150px"></div></div>
+        <div class="drop">
+          <div class="hit sel"><span class="k kc"></span><span class="t"><mark>Pasta</mark> carbonara</span><span class="s">Food</span></div>
+          <div class="hit"><span class="k kt"></span><span class="t">Buy <mark>pasta</mark></span><span class="s">Task</span></div>
+          <div class="hit"><span class="k kn"></span><span class="t">Italy trip</span><span class="s">Note</span></div>
+          <div class="hit"><span class="k kn"></span><span class="t">Meal plan, week 51</span><span class="s">Note</span></div>
+        </div>
+      </div>
+      <p class="note">Always visible, so people who never press Ctrl+K still see it. But the sidebar is narrow, so the field is cramped, and when the sidebar is hidden (Ctrl+\) the search is gone with it.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 2 phone -->
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>Phone: where search opens</h2></div>
+  <p class="why">Each opens the same full-screen search: the field at the top with the keyboard up, results grouped as on the PC.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A · A magnifier in Home's top icons <span class="tag rec">recommended</span></div>
+      <div class="phone">
+        <div class="top"><span class="new"><span class="mag"></span></span><span></span><span></span><span></span><span></span></div>
+        <div class="date">Friday 18 December, <b>Week 51</b></div>
+        <div class="hello">Good morning.</div>
+        <div class="card" style="height:90px"></div><div style="height:6px"></div><div class="card" style="height:120px"></div>
+        <div class="tabs"><span>Home</span><span>Personal</span><span>Work</span><span>Collections</span><span>Calendar</span></div>
+      </div>
+      <p class="note">One more round button next to Inbox, Calendar, Notes and Settings, first in the row. Nothing on Home moves. The tab bar stays as it is (five tabs is the most it should hold).</p>
+    </div>
+    <div class="col">
+      <div class="lab">B · A search field under the greeting <span class="tag">option</span></div>
+      <div class="phone">
+        <div class="top"><span></span><span></span><span></span><span></span></div>
+        <div class="date">Friday 18 December, <b>Week 51</b></div>
+        <div class="hello">Good morning.</div>
+        <div class="field" style="margin-bottom:8px"><span class="mag"></span><span class="q mute" style="font-size:10.5px">Search everything</span></div>
+        <div class="card" style="height:82px"></div><div style="height:6px"></div><div class="card" style="height:110px"></div>
+        <div class="tabs"><span>Home</span><span>Personal</span><span>Work</span><span>Collections</span><span>Calendar</span></div>
+      </div>
+      <p class="note">The easiest to find and to hit with a thumb, but it pushes every Home card down by one row, every time you open the app.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C · Pull Home down <span class="tag">option</span></div>
+      <div class="phone">
+        <div class="pull"><span class="arrow">↓</span> Pull to search</div>
+        <div class="field" style="margin-bottom:8px"><span class="mag"></span><span class="q mute" style="font-size:10.5px">Search everything</span></div>
+        <div class="date">Friday 18 December, <b>Week 51</b></div>
+        <div class="hello">Good morning.</div>
+        <div class="card" style="height:82px"></div><div style="height:6px"></div><div class="card" style="height:90px"></div>
+        <div class="tabs"><span>Home</span><span>Personal</span><span>Work</span><span>Collections</span><span>Calendar</span></div>
+      </div>
+      <p class="note">Like the iPhone home screen: Home stays clean. But nothing shows it's there, and in Safari pulling down at the top can reload the page instead.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 3 scope -->
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>What it finds and opens (the same for every option)</h2></div>
+  <table>
+    <tr><th style="width:150px">Kind</th><th>What is searched</th><th style="width:330px">Enter opens</th></tr>
+    <tr><td>Notes</td><td>Title and text, in every section (Personal, Work, Health, God…)</td><td>The note</td></tr>
+    <tr><td>Tasks</td><td>Title and notes; done tasks only after the open ones</td><td>The task</td></tr>
+    <tr><td>Projects, goals</td><td>Name and description</td><td>The project or goal page</td></tr>
+    <tr><td>Collections</td><td>Books, food, entertainment, travel, tools, interesting: title, author, tags</td><td>The item</td></tr>
+    <tr><td>Events</td><td>Title and place. The calendar fetches only the month on screen, so search fetches its own range when it opens: a year back to a year ahead</td><td>The event</td></tr>
+  </table>
+  <p class="note">Shortcuts: Ctrl+K = search, "/" = capture, Ctrl+K inside a note still inserts a link. Settings → Shortcuts is updated to match. Not in this phase: searching inside attached PDFs and pictures, and events more than a year away.</p>
+</div>
+
+</body></html>
