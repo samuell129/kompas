@@ -3,7 +3,7 @@
 // strip, task rows (overdue tinted red, done struck through); when a day is full its tasks fold into one
 // line ("3 tasks, overdue") and the rest into "+N more". The phone shows coloured dots.
 // Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
-// shaded, today a red dot behind the date. A pressed day starts a new event and gets a blue frame, no tint
+// shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
 // (owner, 18 Dec).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';

@@ -143,11 +143,11 @@ test('weekday heads, the chosen day, holiday names', async () => {
   expect(screen.getByText('Štědrý den')).toBeTruthy();
 });
 
-test('pressing a day in the month starts a new event on that day, and the day panel follows it', async () => {
+test('pressing a day in the month chooses it for the day panel and frames it; it does not start an event', async () => {
   await open();
   nav.onNewEvent.mockClear();
   await fireEvent.press(screen.getByTestId('day-2026-12-17'));
-  expect(nav.onNewEvent).toHaveBeenCalledWith('2026-12-17');
+  expect(nav.onNewEvent).not.toHaveBeenCalled();
   expect(screen.getByTestId('day-2026-12-17').props.accessibilityState).toMatchObject({ selected: true });
   // The chosen day shows only a frame (owner, 18 Dec): a border, no tint; other days have none.
   const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
