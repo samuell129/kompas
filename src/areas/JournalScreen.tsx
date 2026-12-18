@@ -93,7 +93,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             <View style={[styles.grid, { marginBottom: t.space.md }]}>
               {[
                 { value: String(dayStreak(byKey, today)), label: 'day streak' },
-                { value: pct30 === null ? '–' : `${pct30} %`, label: 'habits, 30 days' },
+                ...(pct30 === null ? [] : [{ value: `${pct30} %`, label: 'habits, 30 days' }]),
                 { value: String(withJournal), label: 'days with journal' },
                 { value: String(verses), label: 'verses' },
               ].map((x) => (

@@ -106,10 +106,10 @@ test('quarter: In numbers counts tasks completed and projects finished inside Q4
   expect(screen.getByLabelText('December: 57 %')).toBeTruthy();
 });
 
-test('year: events show – while a month is still loading or the calendar is not live', async () => {
+test('year: Events is left out (no "–") while a month is still loading or the calendar is not live', async () => {
   await open('2026');
   expect(await screen.findByText('2026')).toBeTruthy();
-  expect(within(number('Events')).getByText('–')).toBeTruthy();
+  expect(screen.queryByTestId('number-Events')).toBeNull();
 });
 
 test('quarter: events are counted once every month has loaded', async () => {

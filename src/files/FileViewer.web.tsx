@@ -256,7 +256,16 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
   else if (loaded.state === 'url' && kind === 'audio')
     body = card(`${typeLabel(file.name)}, ${sizeLabel(file.size)}`, <audio controls src={loaded.url} style={{ width: '100%' }} />);
   else if (loaded.state === 'url' && kind === 'video')
-    body = <video controls playsInline src={loaded.url} style={{ flex: 1, minHeight: 0, width: '100%', background: t.videoBack }} />;
+    // "#t=0.1" makes the browser show the first frame as a still before play (Safari draws nothing otherwise).
+    body = (
+      <video
+        controls
+        playsInline
+        preload="metadata"
+        src={`${loaded.url}#t=0.1`}
+        style={{ flex: 1, minHeight: 0, width: '100%', background: t.videoBack }}
+      />
+    );
   else if (loaded.state === 'sheets') {
     const sheet = loaded.sheets[Math.min(sheetAt, loaded.sheets.length - 1)];
     body = (
@@ -353,7 +362,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
           )}
           {hasRemoteImages(clean) && !remote && (
             <div>
-              <button style={btn} onClick={() => setRemote(true)}>
+              <button style={{ ...btn, whiteSpace: 'nowrap' }} onClick={() => setRemote(true)}>
                 Show pictures from the internet
               </button>
             </div>

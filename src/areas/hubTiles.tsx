@@ -1,74 +1,96 @@
 // The plugin's hub tiles: the row of quick tiles (Today, This week, This month, This quarter; a label,
 // a value, "Open") and the card of part tiles (an icon, the part's name, one line about it).
 import type { Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { homePicture } from '../settings/sharedSettings';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { PageHeader, type Fact, type PageAction } from '../ui/PageHeader';
+import { partColumns, quickColumns, rowsOf } from './tileGrid';
+
+/** Below this window width the tiles go two to a row (the page header's phone width). */
+const PHONE_MAX = 600;
 
 export type Quick = { label: string; value: string; href: string };
 export type Part = { label: string; picture: string; sub: string; href: string; warn?: boolean };
 
 export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowDimensions().width < PHONE_MAX;
   return (
-    <View style={[styles.wrap, { gap: t.space.sm }]}>
-      {tiles.map((q) => (
-        <Pressable
-          key={q.label}
-          accessibilityRole="button"
-          accessibilityLabel={q.label}
-          accessibilityHint={q.value}
-          onPress={() => onOpen(q.href as Href)}
-          style={({ pressed }) => [styles.quick, pressed && { opacity: 0.7 }]}
-        >
-          <GlassCard style={{ gap: 2 }}>
-            <Text style={[t.type.small, { color: t.mute }]}>{q.label}</Text>
-            <Text style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
-              {q.value}
-            </Text>
-            <Text style={[t.type.small, { color: t.link }]}>Open</Text>
-          </GlassCard>
-        </Pressable>
+    <View style={{ gap: t.space.sm }}>
+      {rowsOf(tiles, quickColumns(phone)).map((row, r) => (
+        <View key={r} style={[styles.row, { gap: t.space.sm }]}>
+          {row.map((q, i) =>
+            q ? (
+              <Pressable
+                key={q.label}
+                accessibilityRole="button"
+                accessibilityLabel={q.label}
+                accessibilityHint={q.value}
+                onPress={() => onOpen(q.href as Href)}
+                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.7 }]}
+              >
+                <GlassCard style={{ gap: 2 }}>
+                  <Text style={[t.type.small, { color: t.mute }]}>{q.label}</Text>
+                  <Text style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
+                    {q.value}
+                  </Text>
+                  <Text style={[t.type.small, { color: t.link }]}>Open</Text>
+                </GlassCard>
+              </Pressable>
+            ) : (
+              <View key={`gap${i}`} style={styles.cell} />
+            ),
+          )}
+        </View>
       ))}
     </View>
   );
 }
 
-/** The parts of an area as a row of tiles in one card (owner's mockup 2026-12-14): an icon, the name, one line. */
+/** The parts of an area, each its own glass card (Hallmark B, 18 Dec: no card around them), in full rows. */
 export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowDimensions().width < PHONE_MAX;
   return (
-    <GlassCard style={{ padding: t.space.md }}>
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        {parts.map((p) => (
-          <Pressable
-            key={p.label}
-            accessibilityRole="button"
-            accessibilityLabel={p.label}
-            accessibilityHint={p.sub}
-            onPress={() => onOpen(p.href as Href)}
-            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-              styles.part,
-              { backgroundColor: hovered ? t.glass : t.glass2, borderColor: t.edge, borderRadius: 14 },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
-                {p.label}
-              </Text>
-              <Text style={[t.type.small, { color: p.warn ? t.danger : t.mute }]} numberOfLines={1}>
-                {p.sub}
-              </Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-    </GlassCard>
+    <View style={{ gap: t.space.sm }}>
+      {rowsOf(parts, partColumns(parts.length, phone)).map((row, r) => (
+        <View key={r} style={[styles.row, { gap: t.space.sm }]}>
+          {row.map((p, i) =>
+            p ? (
+              <Pressable
+                key={p.label}
+                accessibilityRole="button"
+                accessibilityLabel={p.label}
+                accessibilityHint={p.sub}
+                onPress={() => onOpen(p.href as Href)}
+                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                  styles.cell,
+                  pressed && { opacity: 0.7 },
+                  hovered && { transform: [{ translateY: -1 }] },
+                ]}
+              >
+                <GlassCard style={styles.part}>
+                  <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
+                      {p.label}
+                    </Text>
+                    <Text style={[t.type.small, { color: p.warn ? t.danger : t.mute }]} numberOfLines={2}>
+                      {p.sub}
+                    </Text>
+                  </View>
+                </GlassCard>
+              </Pressable>
+            ) : (
+              <View key={`gap${i}`} style={styles.cell} />
+            ),
+          )}
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -111,17 +133,9 @@ export function Stat({ value, label, a11y }: { value: string; label: string; a11
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  quick: { flexGrow: 1, flexBasis: 160 },
-  part: {
-    flexGrow: 1,
-    flexBasis: 180,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  row: { flexDirection: 'row' },
+  cell: { flex: 1, minWidth: 0 },
+  part: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   picture: { width: 40, height: 40, borderRadius: 10 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   statBox: { flex: 1, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 72, justifyContent: 'center' },

@@ -49,11 +49,12 @@ test('› moves the calendar to January 2027', async () => {
   expect(screen.getByText('January 2027')).toBeTruthy();
 });
 
-test('Last 7 days shows "–" for a day without a file', async () => {
+test('Last 7 days: a day without a file has an empty ring, nothing under it, and says "no day file"', async () => {
   await setup();
-  expect(screen.getByLabelText('Monday 7 December: –')).toBeTruthy();
-  expect(screen.getByLabelText('Wednesday 2 December: –')).toBeTruthy();
-  expect(screen.queryByLabelText('Wednesday 9 December: –')).toBeNull(); // the strip ends today
+  expect(screen.getByLabelText('Monday 7 December: no day file')).toBeTruthy();
+  expect(screen.getByLabelText('Wednesday 2 December: no day file')).toBeTruthy();
+  expect(screen.queryByLabelText('Wednesday 9 December: no day file')).toBeNull(); // the strip ends today
+  expect(screen.queryByText('–')).toBeNull();
 });
 
 test('left open across a month end, the calendar moves to the new month', async () => {

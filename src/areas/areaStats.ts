@@ -9,6 +9,9 @@ import type { JournalQuestion } from '../settings/sharedSettings';
 import { listGroup, type Task } from '../tasks/task';
 
 /** Started days in a row, counting back from today, or from yesterday when today hasn't started yet. */
+/** The streak as words: "3-day streak", or "No streak yet" rather than "0-day streak". */
+export const streakText = (n: number) => (n > 0 ? `${n}-day streak` : 'No streak yet');
+
 export function dayStreak(byKey: Map<string, DayFields>, today: string): number {
   let day = dayStarted(byKey.get(today) ?? null) ? today : addDays(today, -1);
   let n = 0;

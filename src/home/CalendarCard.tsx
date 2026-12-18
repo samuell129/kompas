@@ -131,7 +131,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
       <View style={[styles.divider, { backgroundColor: t.line, marginVertical: t.space.md }]} />
       <View style={[styles.row, { gap: 4, marginBottom: t.space.sm }]}>
         <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>Last 7 days</Text>
-        <Text style={[t.type.small, { color: t.ink, fontWeight: '700', marginRight: 4 }]}>{pct === null ? '–' : `${pct}%`}</Text>
+        {pct !== null && <Text style={[t.type.small, { color: t.ink, fontWeight: '700', marginRight: 4 }]}>{`${pct}%`}</Text>}
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <ArrowButton dir="left" label="Previous week" onPress={() => setEnd(addDays(end, -7))} />
           <ArrowButton
@@ -146,12 +146,13 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
         {strip.map((d) => {
           const fields = byKey.get(d) ?? null;
           const s = dayScore(fields, habits);
-          const shown = s.percent === null ? '–' : String(s.done);
+          // A day with no file shows its empty ring and nothing under it (Hallmark B, 18 Dec), never a "–".
+          const shown = s.percent === null ? '' : String(s.done);
           return (
             <Pressable
               key={d}
               accessibilityRole="button"
-              accessibilityLabel={`${longDay(d)}: ${shown}`}
+              accessibilityLabel={`${longDay(d)}: ${s.percent === null ? 'no day file' : shown}`}
               onPress={() => onOpen(`/day/${d}` as Href)}
               style={styles.stripDay}
             >
@@ -159,7 +160,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
                 {parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' })}
               </Text>
               <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
-              <Text style={[styles.head, { color: t.mute }, d === todayKey && { color: t.ink, fontWeight: '700' }]}>{shown}</Text>
+              <Text style={[styles.head, { color: t.mute }, d === todayKey && { color: t.ink, fontWeight: '700' }]}>{shown || ' '}</Text>
             </Pressable>
           );
         })}

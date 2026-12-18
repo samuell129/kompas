@@ -2,7 +2,7 @@ import type { CalEvent } from '../../src/calendar/event';
 import type { Goal } from '../../src/goals/goal';
 import type { Project } from '../../src/projects/project';
 import type { Task } from '../../src/tasks/task';
-import { areaCounts, dayStreak, journalAnswered, upcomingEvents } from '../../src/areas/areaStats';
+import { areaCounts, dayStreak, journalAnswered, streakText, upcomingEvents } from '../../src/areas/areaStats';
 
 const started = { 'habit-run': true };
 const map = (o: Record<string, Record<string, unknown>>) => new Map(Object.entries(o));
@@ -73,4 +73,9 @@ test('upcomingEvents keeps a multi-day event that started yesterday and drops on
   ];
   const got = upcomingEvents(events, '2026-12-13', 7, (e) => e.id !== 'kept out').map((e) => e.id);
   expect(got).toEqual(['since yesterday', 'tomorrow 9']);
+});
+
+test('streakText says "No streak yet" instead of "0-day streak"', () => {
+  expect(streakText(0)).toBe('No streak yet');
+  expect(streakText(3)).toBe('3-day streak');
 });

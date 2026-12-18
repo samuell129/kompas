@@ -39,7 +39,7 @@ export function periodTasks(tasks: Task[], p: Period): { due: Task[]; done: Task
   };
 }
 
-/** The average habit percent as a green ring with "habits" under the number, or "–" when no day started. */
+/** The average habit percent as a green ring with "habits" under the number, or an empty ring when no day started. */
 export function PercentRing({ percent, size = 56 }: { percent: number | null; size?: number }) {
   const t = useTheme();
   if (percent === null) {
@@ -49,7 +49,9 @@ export function PercentRing({ percent, size = 56 }: { percent: number | null; si
         accessibilityLabel="No day started"
         style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={[t.type.section, { color: t.mute }]}>–</Text>
+        <View
+          style={{ width: size * 0.8, height: size * 0.8, borderRadius: size, borderWidth: Math.round(size / 10), borderColor: t.line }}
+        />
       </View>
     );
   }

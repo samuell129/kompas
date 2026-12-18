@@ -2,6 +2,8 @@
 // Wide windows: tall day cells with the holiday's name, multi-day bars, tinted event rows with a coloured
 // strip, task rows (overdue tinted red, done struck through); when a day is full its tasks fold into one
 // line ("3 tasks, overdue") and the rest into "+N more". The phone shows coloured dots.
+// Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
+// shaded, today a red dot behind the date, the chosen day a light blue tint.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '../ui/useTheme';
@@ -82,7 +84,8 @@ export function MonthView({
   const t = useTheme();
   void now;
   const barEvents = events.filter(isBarEvent);
-  const cellBg = t.solid ? t.solidCard : t.dark ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.6)';
+  const weekendBg = t.dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
+  const chosenBg = tintFill(t.fill, t.dark);
 
   const itemRow = (i: DayItem, day: string) => {
     if (i.kind === 'event') {
@@ -130,8 +133,8 @@ export function MonthView({
   };
 
   return (
-    <View style={{ gap: 4 }}>
-      <View style={styles.row}>
+    <View>
+      <View style={[styles.row, { paddingBottom: 4 }]}>
         {HEAD.map((h) => (
           <Text key={h} style={[styles.head, { color: t.mute }]}>
             {h}
@@ -143,8 +146,8 @@ export function MonthView({
         const lanes = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0);
         const fit = Math.floor((CELL_H - 2 * PAD - HEAD_H - lanes * LANE_H) / LINE_H);
         return (
-          <View key={days[0]} style={[styles.row, styles.days]}>
-            {days.map((day) => {
+          <View key={days[0]} style={[styles.row, styles.days, { borderTopColor: t.line }]}>
+            {days.map((day, col) => {
               const items = itemsOf(day);
               const holiday = holidayOn(day);
               const isToday = day === today;
@@ -163,25 +166,25 @@ export function MonthView({
                     {
                       height: wide ? CELL_H : undefined,
                       minHeight: wide ? undefined : 52,
-                      backgroundColor: cellBg,
-                      borderColor: day === selected ? t.fill : t.line,
-                      borderWidth: day === selected ? 2 : StyleSheet.hairlineWidth,
-                      padding: day === selected ? PAD - 1.5 : PAD,
+                      padding: PAD,
+                      backgroundColor: day === selected ? chosenBg : col >= 5 ? weekendBg : 'transparent',
                     },
-                    hovered && { backgroundColor: t.glass2 },
+                    hovered && day !== selected && { backgroundColor: t.glass2 },
                     outside && { opacity: 0.6 },
                   ]}
                 >
                   <View style={[styles.cellHead, { height: wide ? HEAD_H : 20 }]}>
-                    <Text
-                      style={{
-                        color: isToday || holiday ? t.danger : outside ? t.mute : t.ink,
-                        fontSize: 13,
-                        fontWeight: isToday ? '800' : '600',
-                      }}
-                    >
-                      {Number(day.slice(8))}
-                    </Text>
+                    <View style={[styles.date, isToday && { backgroundColor: t.danger }]}>
+                      <Text
+                        style={{
+                          color: isToday ? t.onFill : holiday ? t.danger : outside ? t.mute : t.ink,
+                          fontSize: 13,
+                          fontWeight: isToday ? '700' : '600',
+                        }}
+                      >
+                        {Number(day.slice(8))}
+                      </Text>
+                    </View>
                     <View style={{ flex: 1 }} />
                     {wide && (
                       <Pressable
@@ -277,8 +280,9 @@ export function MonthView({
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   head: { flex: 1, fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingBottom: 2 },
-  days: { position: 'relative', gap: 6 },
-  cell: { flex: 1, borderRadius: 12, overflow: 'hidden' },
+  days: { position: 'relative', borderTopWidth: StyleSheet.hairlineWidth },
+  cell: { flex: 1, overflow: 'hidden' },
+  date: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginLeft: -4 },
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   holiday: { fontSize: 10, flexShrink: 1, maxWidth: '62%' },
   add: { width: 16, height: 18, alignItems: 'center', justifyContent: 'center' },

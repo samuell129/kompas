@@ -443,9 +443,7 @@ function AmrapView({
                     }
                     style={styles.colHist}
                   >
-                    {last === null ? (
-                      <Text style={[t.type.small, { color: t.mute }]}>–</Text>
-                    ) : (
+                    {last === null ? null : (
                       <>
                         <Text style={[styles.hist, { color: t.mute }]}>
                           last <Text style={{ color: t.ink, fontWeight: '700' }}>{mmss(last)}</Text>

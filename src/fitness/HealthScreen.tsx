@@ -13,7 +13,7 @@ import { parseNote } from '../model/note';
 import { useNotes } from '../notes/useNotes';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
-import { upcomingEvents } from '../areas/areaStats';
+import { streakText, upcomingEvents } from '../areas/areaStats';
 import { AreaHeader } from '../areas/hubTiles';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { useNow } from '../ui/useNow';
@@ -63,7 +63,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
-        sub={`${plural(stats.month, 'workout')} this month, ${stats.streak}-day streak`}
+        sub={`${plural(stats.month, 'workout')} this month, ${streakText(stats.streak)}`}
         action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[
           { label: 'Habits', onPress: () => onOpen('/habits' as Href) },

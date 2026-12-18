@@ -33,12 +33,13 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
   const percent = periodPercent(p.days, byKey, habits);
   const shown = goalsInPeriod(goals, p);
 
-  const numbers: { label: string; value: string }[] = [
+  // A number with no data is left out rather than shown as "–" (Hallmark, 18 Dec).
+  const numbers: { label: string; value: string | null }[] = [
     { label: 'Days started', value: String(p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length) },
-    { label: 'Habits', value: percent === null ? '–' : `${percent} %` },
+    { label: 'Habits', value: percent === null ? null : `${percent} %` },
     { label: 'Tasks done', value: String(periodTasks(tasks, p).done.length) },
     { label: 'Projects finished', value: String(projects.filter((x) => x.status === 'done' && within(p, x.finished ?? x.updated)).length) },
-    { label: 'Events', value: events.complete ? String(events.events.length) : '–' },
+    { label: 'Events', value: events.complete ? String(events.events.length) : null },
     { label: 'Goals achieved', value: String(goals.filter((g) => g.status === 'done' && within(p, g.achieved)).length) },
   ];
 
@@ -75,18 +76,20 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
       <Span s={5}>
         <Card title="In numbers">
           <View style={styles.grid}>
-            {numbers.map((n) => (
-              <View
-                key={n.label}
-                testID={`number-${n.label}`}
-                accessible
-                accessibilityLabel={`${n.label}: ${n.value}`}
-                style={styles.number}
-              >
-                <Text style={[t.type.section, { color: t.ink }]}>{n.value}</Text>
-                <Text style={[t.type.small, { color: t.mute }]}>{n.label}</Text>
-              </View>
-            ))}
+            {numbers
+              .filter((n) => n.value !== null)
+              .map((n) => (
+                <View
+                  key={n.label}
+                  testID={`number-${n.label}`}
+                  accessible
+                  accessibilityLabel={`${n.label}: ${n.value}`}
+                  style={styles.number}
+                >
+                  <Text style={[t.type.section, { color: t.ink }]}>{n.value}</Text>
+                  <Text style={[t.type.small, { color: t.mute }]}>{n.label}</Text>
+                </View>
+              ))}
           </View>
           {events.note && <Text style={[t.type.small, { color: t.mute }]}>{events.note}</Text>}
         </Card>

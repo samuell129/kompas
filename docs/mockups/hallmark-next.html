@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: the other Hallmark recommendations, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 30px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+  .bad { color: #a1260d; }
+
+  /* the app's own look: warm wall, white glass cards */
+  .wall { background: #f0eeea; border-radius: 10px; padding: 12px; }
+  .card { background: rgba(255,255,255,.78); border: 1px solid rgba(0,0,0,.06); border-radius: 14px; padding: 12px 13px; }
+  .ct { font: 700 13px "Segoe UI Variable Display","Segoe UI"; display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .ct a { color: #0066cc; font-size: 11px; font-weight: 600; text-decoration: none; }
+  .mute { color: #86868b; font-size: 10.5px; }
+  .ico { width: 24px; height: 24px; border-radius: 6px; flex: none; }
+  .i1 { background: linear-gradient(135deg,#1e3a8a,#3b5bd9); } .i2 { background: linear-gradient(135deg,#f5b400,#f7d154); }
+  .i3 { background: linear-gradient(135deg,#111,#c62828); } .i4 { background: linear-gradient(135deg,#283593,#ef5350); }
+  .i5 { background: linear-gradient(135deg,#ffe0d6,#ff8a65); } .i6 { background: linear-gradient(135deg,#fff,#e53935); box-shadow: inset 0 0 0 1px #ddd; }
+  .nm { font-weight: 700; font-size: 11px; } .sb { color: #86868b; font-size: 9.5px; }
+
+  /* parts */
+  .tilesB { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tileB { flex: 1 1 30%; min-width: 105px; display: flex; gap: 7px; align-items: center; background: rgba(255,255,255,.9); border: 1px solid rgba(0,0,0,.07); border-radius: 10px; padding: 7px; }
+  .tileB.alone { flex-basis: 100%; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .part { display: flex; gap: 7px; align-items: center; padding: 8px 6px; }
+  .grid3 .part { border-top: 1px solid rgba(0,0,0,.07); }
+  .grid3 .part:nth-child(-n+3) { border-top: 0; }
+  .grid3 .part:not(:nth-child(3n+1)) { border-left: 1px solid rgba(0,0,0,.07); padding-left: 10px; }
+  .free { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .free .card { display: flex; gap: 7px; align-items: center; padding: 9px; }
+
+  /* journal */
+  .figsB { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
+  .figsB > div { background: rgba(255,255,255,.9); border: 1px solid rgba(0,0,0,.07); border-radius: 9px; padding: 6px 8px; }
+  .big { font: 700 14px "Segoe UI Variable Display","Segoe UI"; }
+  .days { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; margin-top: 8px; font-size: 9px; color: #86868b; }
+  .ring { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #e5e5ea; margin: 3px auto 2px; }
+  .ring.half { border-color: #34c759 #34c759 #e5e5ea #e5e5ea; }
+  .ring.full { border-color: #34c759; }
+  .dash { color: #c7c7cc; }
+  .figsA { display: flex; gap: 18px; align-items: baseline; }
+  .figsA span { font-size: 10.5px; color: #86868b; }
+  .figsA b { font: 700 15px "Segoe UI Variable Display","Segoe UI"; color: #1d1d1f; margin-right: 3px; }
+  .empty { margin-top: 10px; font-size: 11px; color: #86868b; }
+  .empty a { color: #0066cc; font-weight: 600; text-decoration: none; }
+
+  /* calendar */
+  .heads { display: grid; grid-template-columns: repeat(7,1fr); font-size: 9.5px; color: #86868b; margin-bottom: 4px; padding: 0 2px; }
+  .mB { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .mB div { height: 44px; background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 7px; font-size: 9.5px; font-weight: 700; padding: 3px 4px; }
+  .mB .today { box-shadow: 0 0 0 1.5px #0a84ff; }
+  .mA { display: grid; grid-template-columns: repeat(7,1fr); background: rgba(255,255,255,.9); border-radius: 10px; overflow: hidden; border: 1px solid rgba(0,0,0,.07); }
+  .mA div { height: 44px; font-size: 9.5px; font-weight: 600; padding: 3px 5px; border-right: 1px solid rgba(0,0,0,.07); border-bottom: 1px solid rgba(0,0,0,.07); }
+  .mA div:nth-child(7n) { border-right: 0; }
+  .mA div:nth-last-child(-n+7) { border-bottom: 0; }
+  .out { color: #c7c7cc; }
+  .dot { display: inline-flex; width: 16px; height: 16px; border-radius: 50%; align-items: center; justify-content: center; background: #ff3b30; color: #fff; margin: -2px 0 0 -3px; }
+  .ev { display: block; margin-top: 3px; font-size: 8px; font-weight: 600; color: #c62828; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mC { display: grid; grid-template-columns: repeat(7,1fr); row-gap: 2px; }
+  .mC div { height: 44px; font-size: 9.5px; font-weight: 600; padding: 3px 5px; border-top: 1px solid rgba(0,0,0,.07); }
+  .mC div.we { background: rgba(0,0,0,.025); }
+
+  /* phone */
+  .phone { width: 220px; border-radius: 26px; background: #111; padding: 7px; margin: 0 auto; }
+  .scr { background: #f0eeea; border-radius: 20px; padding: 12px 9px; height: 190px; overflow: hidden; }
+  .per { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
+  .per2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 5px; }
+  .pt { background: rgba(255,255,255,.85); border: 1px solid rgba(0,0,0,.06); border-radius: 10px; padding: 6px 7px; }
+  .pt .k { font-size: 8.5px; color: #86868b; } .pt .v { font: 700 11px "Segoe UI"; } .pt .o { font-size: 8.5px; color: #0066cc; }
+  .span3 { grid-column: span 3; }
+  .strip { display: flex; gap: 5px; overflow: hidden; }
+  .strip .pt { flex: none; width: 82px; }
+
+  .rest { background: rgba(255,255,255,.55); border-radius: 14px; padding: 14px 18px; font-size: 13.5px; line-height: 1.55; color: #2c2c2e; }
+  .rest h2 { margin-bottom: 6px; }
+  .rest ul { margin: 4px 0 0; padding-left: 18px; }
+</style></head><body>
+
+<h1>The other Hallmark recommendations</h1>
+<p class="lead">The polish fixed what could be fixed in place. These five are left: they change how a card is put together, so each is a choice. For each one: <b>now</b>, <b>A</b> (what I'd build) and <b>B</b> (the other way). Nothing here adds or removes content; only boxes, empty states and wording change.</p>
+
+<!-- 1 -->
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>Personal and Work: the part tiles</h2></div>
+  <p class="why">Each part is a white box inside the white card (a box inside a box), and with six parts the last one sits alone on its own row at desktop width.</p>
+  <div class="row">
+    <div class="col"><div class="lab">Now</div>
+      <div class="wall"><div class="card"><div class="tilesB">
+        <div class="tileB"><i class="ico i1"></i><div><div class="nm">Tasks</div><div class="sb">0 open</div></div></div>
+        <div class="tileB"><i class="ico i2"></i><div><div class="nm">Projects</div><div class="sb">0 active</div></div></div>
+        <div class="tileB"><i class="ico i3"></i><div><div class="nm">Goals</div><div class="sb">0 active in 2026</div></div></div>
+        <div class="tileB"><i class="ico i4"></i><div><div class="nm">Journal</div><div class="sb">0-day streak</div></div></div>
+        <div class="tileB"><i class="ico i5"></i><div><div class="nm">Habits</div><div class="sb">0 of 7 today</div></div></div>
+        <div class="tileB alone"><i class="ico i6"></i><div><div class="nm">Calendar</div><div class="sb">0 events this week</div></div></div>
+      </div></div></div>
+      <p class="note bad">Boxes inside the card; Calendar alone on row two.</p></div>
+    <div class="col"><div class="lab"><span class="tag rec">A</span> One card, hairline grid, 3 × 2</div>
+      <div class="wall"><div class="card"><div class="grid3">
+        <div class="part"><i class="ico i1"></i><div><div class="nm">Tasks</div><div class="sb">0 open</div></div></div>
+        <div class="part"><i class="ico i2"></i><div><div class="nm">Projects</div><div class="sb">0 active</div></div></div>
+        <div class="part"><i class="ico i3"></i><div><div class="nm">Goals</div><div class="sb">0 active in 2026</div></div></div>
+        <div class="part"><i class="ico i4"></i><div><div class="nm">Journal</div><div class="sb">No streak yet</div></div></div>
+        <div class="part"><i class="ico i5"></i><div><div class="nm">Habits</div><div class="sb">0 of 7 today</div></div></div>
+        <div class="part"><i class="ico i6"></i><div><div class="nm">Calendar</div><div class="sb">0 events this week</div></div></div>
+      </div></div></div>
+      <p class="note">The tiles lose their own box; thin lines split the card. Always full rows: 3 × 2 on a computer, 2 × 3 on the phone. Hover still lights a part.</p></div>
+    <div class="col"><div class="lab"><span class="tag">B</span> No outer card, tiles stand alone</div>
+      <div class="wall"><div class="free">
+        <div class="card"><i class="ico i1"></i><div><div class="nm">Tasks</div><div class="sb">0 open</div></div></div>
+        <div class="card"><i class="ico i2"></i><div><div class="nm">Projects</div><div class="sb">0 active</div></div></div>
+        <div class="card"><i class="ico i3"></i><div><div class="nm">Goals</div><div class="sb">0 active in 2026</div></div></div>
+        <div class="card"><i class="ico i4"></i><div><div class="nm">Journal</div><div class="sb">No streak yet</div></div></div>
+        <div class="card"><i class="ico i5"></i><div><div class="nm">Habits</div><div class="sb">0 of 7 today</div></div></div>
+        <div class="card"><i class="ico i6"></i><div><div class="nm">Calendar</div><div class="sb">0 events this week</div></div></div>
+      </div></div>
+      <p class="note">Each part is its own glass card on the wall. Bigger touch targets, but six more cards on a page that already has many.</p></div>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>Journal card (Personal): figures and the empty week</h2></div>
+  <p class="why">Three boxed figures inside the card, "–" standing in for a missing number, and seven "–" under seven empty rings say "nothing yet" eight times.</p>
+  <div class="row">
+    <div class="col"><div class="lab">Now</div>
+      <div class="wall"><div class="card"><div class="ct">Journal</div>
+        <div class="figsB"><div><div class="big">0</div><div class="mute">day streak</div></div><div><div class="big">–</div><div class="mute">habits, 30 days</div></div><div><div class="big">0</div><div class="mute">daily notes</div></div></div>
+        <div class="days"><div>Sa<div class="ring"></div><span class="dash">–</span></div><div>Su<div class="ring"></div><span class="dash">–</span></div><div>Mo<div class="ring"></div><span class="dash">–</span></div><div>Tu<div class="ring"></div><span class="dash">–</span></div><div>We<div class="ring"></div><span class="dash">–</span></div><div>Th<div class="ring"></div><span class="dash">–</span></div><div>Fr<div class="ring"></div><span class="dash">–</span></div></div>
+      </div></div>
+      <p class="note bad">Boxes in the card; "–" eight times.</p></div>
+    <div class="col"><div class="lab"><span class="tag rec">A</span> Plain figures; empty says it once</div>
+      <div class="wall"><div class="card"><div class="ct">Journal</div>
+        <div class="figsA"><span><b>0</b>daily notes</span><span>No streak yet</span></div>
+        <div class="empty">No days logged this week. <a href="#">Write today's note</a></div>
+      </div></div>
+      <div class="wall" style="margin-top:8px"><div class="card"><div class="ct">Journal <span class="mute">with data</span></div>
+        <div class="figsA"><span><b>4</b>day streak</span><span><b>62 %</b>habits, 30 days</span><span><b>11</b>daily notes</span></div>
+        <div class="days"><div>Sa<div class="ring full"></div>7</div><div>Su<div class="ring half"></div>4</div><div>Mo<div class="ring full"></div>7</div><div>Tu<div class="ring half"></div>3</div><div>We<div class="ring"></div>0</div><div>Th<div class="ring half"></div>5</div><div>Fr<div class="ring half"></div>2</div></div>
+      </div></div>
+      <p class="note">Figures are text, no boxes. A figure with no data is left out instead of shown as "–". The rings come back as soon as one day has data.</p></div>
+    <div class="col"><div class="lab"><span class="tag">B</span> Keep the rings, drop only the dashes</div>
+      <div class="wall"><div class="card"><div class="ct">Journal</div>
+        <div class="figsA"><span><b>0</b>day streak</span><span><b>0</b>daily notes</span></div>
+        <div class="days"><div>Sa<div class="ring"></div></div><div>Su<div class="ring"></div></div><div>Mo<div class="ring"></div></div><div>Tu<div class="ring"></div></div><div>We<div class="ring"></div></div><div>Th<div class="ring"></div></div><div>Fr<div class="ring"></div></div></div>
+      </div></div>
+      <p class="note">Smaller change: figures unboxed, empty rings stay with nothing under them. The week keeps its shape, but an empty week still takes the space.</p></div>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Calendar month: the day cells</h2></div>
+  <p class="why">Each of the 35 days is a rounded white box inside the calendar card: 35 boxes in a box. A month reads best as one grid.</p>
+  <div class="row">
+    <div class="col"><div class="lab">Now</div>
+      <div class="wall"><div class="heads"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div class="mB"><div class="out">30</div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>14</div><div>15</div><div>16</div><div>17</div><div class="today">18</div><div>19</div><div>20</div><div>21</div><div>22</div><div>23</div><div style="color:#c62828">24<span class="ev">Štědrý den</span></div><div style="color:#c62828">25<span class="ev">1. svátek</span></div><div>26</div><div>27</div></div></div>
+      <p class="note bad">35 boxes with gaps; the grid breaks into islands.</p></div>
+    <div class="col"><div class="lab"><span class="tag rec">A</span> One grid, hairlines, today as a dot</div>
+      <div class="wall"><div class="heads"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div class="mA"><div class="out">30</div><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>14</div><div>15</div><div>16</div><div>17</div><div><span class="dot">18</span></div><div>19</div><div>20</div><div>21</div><div>22</div><div>23</div><div>24<span class="ev">Štědrý den</span></div><div>25<span class="ev">1. svátek</span></div><div>26</div><div>27</div></div></div>
+      <p class="note">One card, thin lines between days (like the iPhone Calendar). Today is a red dot on the date, as Home's mini calendar already does. Holidays keep their red name.</p></div>
+    <div class="col"><div class="lab"><span class="tag">B</span> Rows only, weekends shaded</div>
+      <div class="wall"><div class="heads"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+        <div class="card" style="padding:4px 6px"><div class="mC"><div class="out">30</div><div>1</div><div>2</div><div>3</div><div>4</div><div class="we">5</div><div class="we">6</div><div>14</div><div>15</div><div>16</div><div>17</div><div><span class="dot">18</span></div><div class="we">19</div><div class="we">20</div><div>21</div><div>22</div><div>23</div><div>24<span class="ev">Štědrý den</span></div><div>25<span class="ev">1. svátek</span></div><div class="we">26</div><div class="we">27</div></div></div></div>
+      <p class="note">Only a line above each week, Saturday and Sunday lightly shaded. Airier, but the columns are a little harder to follow.</p></div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="sec">
+  <div class="sechead"><span class="num">4</span><h2>Home: Last 7 days, empty</h2></div>
+  <p class="why">Under Home's mini calendar, a new week shows seven empty rings with "–" under each.</p>
+  <div class="row">
+    <div class="col"><div class="lab">Now</div>
+      <div class="wall"><div class="card"><div class="ct">Last 7 days <span class="mute">‹ ›</span></div>
+        <div class="days" style="margin-top:0"><div>Sat<div class="ring"></div><span class="dash">–</span></div><div>Sun<div class="ring"></div><span class="dash">–</span></div><div>Mon<div class="ring"></div><span class="dash">–</span></div><div>Tue<div class="ring"></div><span class="dash">–</span></div><div>Wed<div class="ring"></div><span class="dash">–</span></div><div>Thu<div class="ring"></div><span class="dash">–</span></div><div>Fri<div class="ring"></div><span class="dash">–</span></div></div></div></div></div>
+    <div class="col"><div class="lab"><span class="tag rec">A</span> Empty week: one line</div>
+      <div class="wall"><div class="card"><div class="ct">Last 7 days <span class="mute">‹ ›</span></div>
+        <div class="empty" style="margin-top:2px">No habits ticked this week yet.</div></div></div>
+      <p class="note">Same rule as the Journal card: rings show when there is something to show.</p></div>
+    <div class="col"><div class="lab"><span class="tag">B</span> Rings only, no dashes</div>
+      <div class="wall"><div class="card"><div class="ct">Last 7 days <span class="mute">‹ ›</span></div>
+        <div class="days" style="margin-top:0"><div>Sat<div class="ring"></div></div><div>Sun<div class="ring"></div></div><div>Mon<div class="ring"></div></div><div>Tue<div class="ring"></div></div><div>Wed<div class="ring"></div></div><div>Thu<div class="ring"></div></div><div>Fri<div class="ring"></div></div></div></div></div>
+      <p class="note">Keeps the card's height steady from week to week.</p></div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="sec">
+  <div class="sechead"><span class="num">5</span><h2>Phone: the Today / Week / Month / Quarter tiles</h2></div>
+  <p class="why">On Personal and Work at phone width the four period tiles go three to a row, so "This quarter" sits alone on the second row.</p>
+  <div class="row">
+    <div class="col"><div class="lab">Now</div>
+      <div class="phone"><div class="scr"><div class="per">
+        <div class="pt"><div class="k">Today</div><div class="v">Fri 18 Dec</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This week</div><div class="v">Week 51</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This month</div><div class="v">December</div><div class="o">Open</div></div>
+        <div class="pt span3"><div class="k">This quarter</div><div class="v">Q4 2026</div><div class="o">Open</div></div>
+      </div></div></div></div>
+    <div class="col"><div class="lab"><span class="tag rec">A</span> 2 × 2</div>
+      <div class="phone"><div class="scr"><div class="per2">
+        <div class="pt"><div class="k">Today</div><div class="v">Fri 18 Dec</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This week</div><div class="v">Week 51</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This month</div><div class="v">December</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This quarter</div><div class="v">Q4 2026</div><div class="o">Open</div></div>
+      </div></div></div>
+      <p class="note">Four tiles, two full rows. Computer stays 4 in a row.</p></div>
+    <div class="col"><div class="lab"><span class="tag">B</span> One row that scrolls sideways</div>
+      <div class="phone"><div class="scr"><div class="strip">
+        <div class="pt"><div class="k">Today</div><div class="v">Fri 18 Dec</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This week</div><div class="v">Week 51</div><div class="o">Open</div></div>
+        <div class="pt"><div class="k">This month</div><div class="v">December</div><div class="o">Open</div></div>
+      </div></div></div>
+      <p class="note">Saves height, but the quarter is off screen until you swipe.</p></div>
+  </div>
+</div>
+
+<div class="rest">
+  <h2>Small, no choice needed (done with whichever you pick)</h2>
+  <ul>
+    <li>"0-day streak" becomes "No streak yet" wherever it shows (Personal tile, Journal, Habits).</li>
+    <li>A figure with no data is left out instead of shown as "–" (Journal, reviews, workout history).</li>
+    <li>The file viewer's video gets its first frame as a still before it plays, and "Show pictures from the internet" stays on one line.</li>
+  </ul>
+</div>
+</body></html>

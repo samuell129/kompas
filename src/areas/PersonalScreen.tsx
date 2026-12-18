@@ -19,9 +19,9 @@ import { CardGrid, Span } from '../ui/CardGrid';
 import { HabitRing } from '../ui/HabitRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
-import { areaCounts, dayStreak, upcomingEvents } from './areaStats';
+import { areaCounts, dayStreak, streakText, upcomingEvents } from './areaStats';
 import { AreaGoals } from './AreaGoals';
-import { AreaHeader, PartTiles, QuickTiles, StatBox, type Part, type Quick } from './hubTiles';
+import { AreaHeader, PartTiles, QuickTiles, Stat, type Part, type Quick } from './hubTiles';
 import { EmptyCircle } from '../reviews/WeekBody';
 import { useNewTask } from '../tasks/NewTask';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
@@ -78,7 +78,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     },
     { label: 'Projects', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
     { label: 'Goals', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
-    { label: 'Journal', picture: 'JOURNAL.webp', sub: `${streak}-day streak`, href: '/journal' },
+    { label: 'Journal', picture: 'JOURNAL.webp', sub: streakText(streak), href: '/journal' },
     { label: 'Habits', picture: 'HABITS.webp', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
     {
       label: 'Calendar',
@@ -120,14 +120,11 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <Span s={5}>
           <Card title="Journal" foldKey="personal.journal" style={{ flex: 1 }}>
             <View testID="personal-journal" style={{ gap: t.space.md }}>
-              <View style={[styles.row, { gap: t.space.sm }]}>
-                <StatBox value={String(streak)} label="day streak" />
-                <StatBox
-                  value={pct30 === null ? '–' : `${pct30}%`}
-                  label="habits, 30 days"
-                  a11y={`Habits, 30 days: ${pct30 === null ? '–' : `${pct30} %`}`}
-                />
-                <StatBox value={String(started)} label="daily notes" />
+              {/* Plain figures, no boxes (Hallmark B, 18 Dec); a figure with no data is left out. */}
+              <View style={[styles.row, { gap: t.space.lg }]}>
+                <Stat value={String(streak)} label="day streak" />
+                {pct30 !== null && <Stat value={`${pct30}%`} label="habits, 30 days" a11y={`Habits, 30 days: ${pct30} %`} />}
+                <Stat value={String(started)} label="daily notes" />
               </View>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
                 {last7.map((d) => {
@@ -147,7 +144,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       ) : (
                         <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
                       )}
-                      <Text style={[t.type.small, { color: t.mute }]}>{score.percent === null ? '–' : String(score.done)}</Text>
+                      <Text style={[t.type.small, { color: t.mute }]}>{score.percent === null ? ' ' : String(score.done)}</Text>
                     </View>
                   );
                 })}
