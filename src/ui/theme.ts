@@ -58,7 +58,7 @@ export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
     image: false,
     color: '#f0eeea',
     onWall: '#1d1d1f',
-    onWall2: '#6e6e73',
+    onWall2: '#5e5e63', // 5.6:1 on the plain wall (Phase 6; #6e6e73 was 4.4)
   },
   {
     id: 'night',
@@ -155,6 +155,10 @@ const COLORS = {
     shadow: '#000000',
     success: '#34c759',
     warning: '#ff9500',
+    // Phase 6: text on cards meets 4.5:1 on the worst wallpaper (tests/ui/contrast.test.ts); icons 3:1.
+    gain: '#13773a', // money up, "Left", income amounts
+    loss: '#c00012', // money down, "Over", overdue
+    rating: '#c77700', // rating stars
     toast: '#1d1d1f',
     onToast: '#f5f5f7',
     toastLink: '#2997ff',
@@ -186,6 +190,9 @@ const COLORS = {
     shadow: '#000000',
     success: '#30d158',
     warning: '#ff9f0a',
+    gain: '#30d158',
+    loss: '#ff6961',
+    rating: '#ff9f0a',
     toast: '#f5f5f7',
     onToast: '#1d1d1f',
     toastLink: '#0066cc',

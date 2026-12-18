@@ -183,7 +183,12 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           <TextField
             accessibilityLabel="Title"
             value={title}
-            onChangeText={(v) => {
+            // A long title wraps instead of running off the edge (Phase 6); it stays one line of text:
+            // Enter leaves the field and a pasted line break becomes a space.
+            multiline
+            submitBehavior="blurAndSubmit"
+            onChangeText={(raw) => {
+              const v = raw.replace(/\s*\r?\n\s*/g, ' ');
               setTitle(v);
               if (v.trim()) writer.type('title', v.trim()); // an emptied title is not saved
             }}

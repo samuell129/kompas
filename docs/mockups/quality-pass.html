@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Phase 6, quality pass, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 30px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .row2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th { text-align: left; color: #48484a; font-weight: 600; padding: 4px 6px; border-bottom: 1px solid rgba(0,0,0,.12); }
+  td { padding: 5px 6px; border-bottom: 1px solid rgba(0,0,0,.06); vertical-align: top; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+  .ok { color: #1a7f3c; } .bad { color: #c00012; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; }
+  .card { background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 10px 11px; font-size: 13px; }
+  .cap { font-size: 11.5px; color: #48484a; margin: 0 0 5px; font-weight: 600; }
+  ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: #3a3a3c; }
+  li { margin-bottom: 2px; }
+  .flow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; margin: 4px 0 8px; }
+  .step { background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 8px; padding: 3px 8px; }
+  .arr { color: #8e8e93; }
+  .long { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style></head><body>
+<h1>Phase 6: quality pass</h1>
+<p class="lead">Measured on 18 Dec, before drafting. Most of the app already meets the floor: every wallpaper, both schemes, mute text and links on cards. What fails is a short list, below. Phase 6 also has worst-case data, end-to-end tests and a pass on your iPhone. Section 4 is the choice: how far this phase goes.</p>
+
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>What the measurements found</h2></div>
+  <p class="why">Contrast was computed from the theme's colours over each real wallpaper (64 × 64 samples, worst pixel). WCAG asks 4.5:1 for text, 3:1 for icons and large text.</p>
+  <div class="row2">
+    <div class="col">
+      <div class="lab">Passes</div>
+      <table>
+        <tr><th>Text</th><th>On</th><th>Worst</th></tr>
+        <tr><td>Grey text, light</td><td>Studio and Dawn wallpapers</td><td class="n ok">4.56</td></tr>
+        <tr><td>Blue links, light</td><td>Studio and Dawn</td><td class="n ok">5.01</td></tr>
+        <tr><td>Grey text, dark</td><td>Night and Graphite</td><td class="n ok">6.32</td></tr>
+        <tr><td>Blue links, dark</td><td>Night and Graphite</td><td class="n ok">4.62</td></tr>
+        <tr><td>White on the blue button</td><td>light / dark</td><td class="n ok">5.57 / 4.70</td></tr>
+        <tr><td>Red (delete)</td><td>light card</td><td class="n ok">5.11</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="lab">Fails</div>
+      <table>
+        <tr><th>What</th><th>Where</th><th>Now</th></tr>
+        <tr><td>Green gain line, "▲ 4 200 Kč on investments"</td><td>Money</td><td class="n bad">3.30</td></tr>
+        <tr><td>Rating stars, orange ★</td><td>Books, Food, Entertainment</td><td class="n bad">2.20</td></tr>
+        <tr><td>Date line over Home on the Plain wallpaper</td><td>Home, Plain light</td><td class="n bad">4.38</td></tr>
+        <tr><td>10 px text: holiday names, timeline hours, cover subtitles, ▼ in pickers</td><td>Calendar, collections</td><td class="n bad">10 px</td></tr>
+        <tr><td>About 15 pressable things with no spoken name (to be checked one by one)</td><td>Today, Calendar, Notes, Areas</td><td class="n bad">~15</td></tr>
+      </table>
+      <p class="note">Kept as it is: the phone tab bar's 10 px labels (Apple's own tab-bar size, needed to fit "Collections") and the workout timer ring colours (a ring, not text).</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>The fixes, before and after</h2></div>
+  <p class="why">Same hue, darker shade, so nothing looks different at a glance. Text goes to 11 px at least (Apple's phone minimum); the PC keeps 13 px body.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">Money's gain line</div>
+      <div class="pair">
+        <div class="wall"><p class="cap">Now, 3.30</p><div class="card"><b style="font-size:20px">312 400 Kč</b><br><span style="color:#1e9e4a;font-weight:600;font-size:12px">▲ 4 200 Kč, 1,4 % on investments</span></div></div>
+        <div class="wall"><p class="cap">After, 5.0</p><div class="card"><b style="font-size:20px">312 400 Kč</b><br><span style="color:#13773a;font-weight:600;font-size:12px">▲ 4 200 Kč, 1,4 % on investments</span></div></div>
+      </div>
+      <p class="note">The loss line, red #c00012, also checked: 6.1.</p>
+    </div>
+    <div class="col">
+      <div class="lab">Rating stars</div>
+      <div class="pair">
+        <div class="wall"><p class="cap">Now, 2.20</p><div class="card">Dune<br><span style="color:#ff9500;font-size:15px">★★★★</span><span style="color:#d1d1d6;font-size:15px">★</span></div></div>
+        <div class="wall"><p class="cap">After, 3.1</p><div class="card">Dune<br><span style="color:#c77700;font-size:15px">★★★★</span><span style="color:#c7c7cc;font-size:15px">★</span></div></div>
+      </div>
+      <p class="note">Stars are icons, so 3:1 is enough. They also get a spoken name: "4 of 5 stars".</p>
+    </div>
+    <div class="col">
+      <div class="lab">Holiday names in the month</div>
+      <div class="pair">
+        <div class="wall"><p class="cap">Now, 10 px</p><div class="card" style="font-size:12px">24<br><span style="font-size:10px;color:#6e6e73">Štědrý den</span></div></div>
+        <div class="wall"><p class="cap">After, 11 px</p><div class="card" style="font-size:12px">24<br><span style="font-size:11px;color:#6e6e73">Štědrý den</span></div></div>
+      </div>
+      <p class="note">Same for the timeline's hours and the covers' subtitles. The Home date line on Plain goes from #6e6e73 to #5e5e63 (5.6).</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Worst-case data, end-to-end flows, your iPhone</h2></div>
+  <div class="row">
+    <div class="col">
+      <div class="lab">Worst-case data</div>
+      <p class="note" style="margin-top:0">Each main screen gets a test that feeds it the worst: a 120-character task name, an unbreakable address, a one-letter name, emoji, a book with no author, 500 notes, 0 items. What breaks is fixed and the test stays.</p>
+      <div class="wall" style="margin-top:8px"><div class="card"><div class="long">Zavolat panu Novákovi kvůli přestavbě kuchyně a objednat nové spotřebiče do konce ledna 🏠🔧</div><span style="font-size:11px;color:#6e6e73">Planned Sat 19 Dec, High priority, Work</span></div></div>
+      <p class="note">Results are not known yet; they come out of the build.</p>
+    </div>
+    <div class="col">
+      <div class="lab">The 4 main flows, tested end to end</div>
+      <div class="flow"><span class="step">Capture "call Petr zítra 10:00"</span><span class="arr">→</span><span class="step">Inbox</span><span class="arr">→</span><span class="step">Make task</span><span class="arr">→</span><span class="step">on Tasks</span></div>
+      <div class="flow"><span class="step">New note</span><span class="arr">→</span><span class="step">[[link]]</span><span class="arr">→</span><span class="step">#tag</span><span class="arr">→</span><span class="step">found by search</span></div>
+      <div class="flow"><span class="step">Signed in</span><span class="arr">→</span><span class="step">app closed</span><span class="arr">→</span><span class="step">still signed in</span></div>
+      <div class="flow"><span class="step">Delete a task</span><span class="arr">→</span><span class="step">Undo</span><span class="arr">→</span><span class="step">back, same data</span></div>
+      <p class="note">Sign-in can only be tested with a stand-in for Microsoft. A real sign-in that survives a restart stays a check you do by hand.</p>
+    </div>
+    <div class="col">
+      <div class="lab">Your iPhone (I can't do this part)</div>
+      <ul>
+        <li>The format row above the keyboard in a note</li>
+        <li>Highlight and text colours in a note</li>
+        <li>Edit Home on the phone: ↑ ↓ arrows, Hide, Done</li>
+        <li>Inbox: Make event with "test zítra 10:00", then Undo</li>
+        <li>Dark mode: Night and Graphite wallpapers</li>
+        <li>Text size: Settings › Display › Text Size, largest</li>
+      </ul>
+      <p class="note">I write this list into the app's docs; you tick it off and tell me what's wrong.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">4</span><h2>How far Phase 6 goes</h2></div>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A <span class="tag rec">recommended</span> Fix, harden, test in the test suite</div>
+      <ul>
+        <li>All of section 2's fixes</li>
+        <li>Worst-case tests and their fixes</li>
+        <li>The 4 flows as screen-to-screen tests in the existing test suite (Jest), so they run with every check</li>
+        <li>The iPhone checklist</li>
+      </ul>
+      <p class="note">No new tools. The flows run in a few seconds, every time. They don't run in a real browser, so a bug that only shows in Safari or Edge can still slip through.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B A, plus real-browser tests</div>
+      <ul>
+        <li>Everything in A</li>
+        <li>The same 4 flows also driven in a real browser against the built web app (Playwright, a new dev tool)</li>
+      </ul>
+      <p class="note">Catches what only a real browser shows. Costs a new dependency, about a minute per run, and tests that break when a screen changes. For one owner and one user, I don't think it pays yet.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C Only the measured fixes now</div>
+      <ul>
+        <li>Section 2's fixes and the spoken names</li>
+        <li>Worst-case data, flows and the iPhone pass later</li>
+      </ul>
+      <p class="note">Smallest and safest. Leaves the one part most likely to find real bugs, worst-case data, for later.</p>
+    </div>
+  </div>
+  <p class="note">In every option: big files (NoteEditor 693 lines, SessionScreen 621, MoneyPageScreen 606) are split only when a feature touches them, as the review said.</p>
+</div>
+</body></html>

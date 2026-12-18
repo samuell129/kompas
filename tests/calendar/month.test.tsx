@@ -199,7 +199,7 @@ test('All but Work hides Work calendars and Work tasks', async () => {
 
 test('+ on a day opens New task with that day planned', async () => {
   await open();
-  await fireEvent.press(screen.getByRole('button', { name: 'Add task on 2026-12-11' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add task on Friday 11 December' }));
   expect(await screen.findByLabelText('Planned date')).toBeTruthy();
   expect(screen.getByLabelText('Planned date').props.value).toBe('2026-12-11');
 });
@@ -260,7 +260,7 @@ test('a day cell is not a button around its "+" button (nested <button> breaks t
   const cell = screen.getByTestId('day-2026-12-11');
   expect(cell.props.accessibilityRole).not.toBe('button');
   expect(cell.props.role).not.toBe('button');
-  expect(within(cell).getByRole('button', { name: 'Add task on 2026-12-11' })).toBeTruthy();
+  expect(within(cell).getByRole('button', { name: 'Add task on Friday 11 December' })).toBeTruthy();
 });
 
 test('the legend lists shown iCal calendars; the area filter uses their area', async () => {

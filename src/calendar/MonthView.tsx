@@ -27,6 +27,17 @@ const key = (i: DayItem) => `${i.kind}:${i.calendarId ?? ''}:${i.id}`;
 type Line = { kind: 'item'; item: DayItem } | { kind: 'tasks'; count: number; overdue: boolean; allDone: boolean };
 
 /** What a full day shows: lines that fit, tasks folded into one line when needed, and how many are left over. */
+/** What a screen reader says for a day in the grid (Phase 6): "Thursday 24 December, today, Štědrý den, 2 items". */
+export function dayLabel(day: string, o: { today: string; holiday?: string | null; count: number }): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const date = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const parts = [date];
+  if (day === o.today) parts.push('today');
+  if (o.holiday) parts.push(o.holiday);
+  if (o.count) parts.push(`${o.count} ${o.count === 1 ? 'item' : 'items'}`);
+  return parts.join(', ');
+}
+
 export function cellLines(items: DayItem[], fit: number, past: boolean): { lines: Line[]; more: number } {
   const all: Line[] = items.map((item) => ({ kind: 'item', item }));
   if (all.length <= fit) return { lines: all, more: 0 };
@@ -159,7 +170,7 @@ export function MonthView({
                 <Pressable
                   key={day}
                   testID={`day-${day}`}
-                  accessibilityLabel={day}
+                  accessibilityLabel={dayLabel(day, { today, holiday, count: items.length })}
                   accessibilityState={{ selected: day === selected }}
                   onPress={() => onPressDay(day)}
                   style={({ hovered }: { hovered?: boolean }) => [
@@ -194,7 +205,7 @@ export function MonthView({
                     {wide && (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Add task on ${day}`}
+                        accessibilityLabel={`Add task on ${dayLabel(day, { today: '', count: 0 })}`}
                         hitSlop={6}
                         onPress={() => onAddTask(day)}
                         style={styles.add}
@@ -291,7 +302,7 @@ const styles = StyleSheet.create({
   date: { width: 24, height: 24, borderRadius: 12, marginLeft: -4 },
   dateText: { width: 24, height: 24, lineHeight: 24, fontSize: 13, textAlign: 'center' },
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  holiday: { fontSize: 10, flexShrink: 1, maxWidth: '62%' },
+  holiday: { fontSize: 11, flexShrink: 1, maxWidth: '62%' },
   add: { width: 16, height: 18, alignItems: 'center', justifyContent: 'center' },
   line: {
     height: LINE_H - 3,

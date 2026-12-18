@@ -104,7 +104,9 @@ function IdeaRow({
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]} onPress={onOpen}>
         {url ? (
           <>
-            <Text style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>{linkDomain(url)}</Text>
+            <Text numberOfLines={1} style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>
+              {linkDomain(url)}
+            </Text>
             <Text numberOfLines={1} style={[styles.rowTime, { color: t.link }]}>
               {url}
             </Text>
@@ -264,7 +266,7 @@ export default function InboxScreen() {
                   const read = r.kind !== 'idea' && r.title !== '' ? captureTask(r) : null;
                   newTask(
                     read
-                      ? { title: read.title, body: r.body, area: read.area, planned: read.planned }
+                      ? { title: read.title, body: r.body, area: read.area, planned: read.planned, priority: r.priority }
                       : { title: taskTitleOf(p.body, url), body: p.body.trim(), source: url },
                     (taskId) => start('task', item, taskId),
                   );

@@ -21,6 +21,7 @@ export interface NewTaskPrefill {
   source?: string;
   planned?: string;
   due?: string;
+  priority?: Priority;
 }
 
 type Open = (prefill?: NewTaskPrefill, onCreated?: (id: string) => void) => void;
@@ -57,7 +58,7 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
   const [linked, setLinked] = useState(prefill.linked);
   const [project, setProject] = useState(prefill.project);
   const [area, setArea] = useState(prefill.area);
-  const [priority, setPriority] = useState<Priority>('normal');
+  const [priority, setPriority] = useState<Priority>(prefill.priority ?? 'normal');
   const [planned, setPlanned] = useState(prefill.planned);
   const [due, setDue] = useState(prefill.due);
   const [duration, setDuration] = useState<number | undefined>();

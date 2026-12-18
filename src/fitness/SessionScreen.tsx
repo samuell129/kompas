@@ -42,6 +42,8 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 // The timer's own signal colours (Apple's system red, green and orange), as in the standalone timer.
 const RED = '#FF3B30';
 const GREEN = '#34C759';
+// Behind white text: #FF3B30 gave 3.55:1, this red 5.4:1 (Phase 6).
+const RED_FILL = '#d70015';
 const ORANGE = '#FF9500';
 
 const mmss = (sec: number) => {
@@ -169,8 +171,8 @@ function TextButton({ label, onPress, accessibilityLabel }: { label: string; onP
 function Pill({ text, kind }: { text: string; kind: 'ok' | 'skipped' | 'now' | 'todo' }) {
   const t = useTheme();
   const field = t.dark ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.06)';
-  const bg = kind === 'ok' ? 'rgba(52,199,89,0.18)' : kind === 'now' ? RED : field;
-  const color = kind === 'ok' ? (t.dark ? '#6be08a' : '#1f8f3a') : kind === 'now' ? '#ffffff' : t.mute;
+  const bg = kind === 'ok' ? 'rgba(52,199,89,0.18)' : kind === 'now' ? RED_FILL : field;
+  const color = kind === 'ok' ? (t.dark ? '#6be08a' : '#0e6a31') : kind === 'now' ? '#ffffff' : t.mute;
   return (
     <View style={[styles.pill, { backgroundColor: bg }, kind === 'skipped' && { opacity: 0.6 }]}>
       <Text style={[styles.pillText, { color }]}>{text}</Text>
@@ -214,7 +216,7 @@ function SetsView({
   const set = Math.min(s.log[s.ex].length + 1, x.sets);
   const target = x.target !== null ? `${mmss(x.target)} hold` : x.reps ? `${x.reps} reps` : '';
   const main = (label: string, fn: (q: Session, n: number) => Session, a11y?: string) => (
-    <Button label={label} accessibilityLabel={a11y} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED }]} />
+    <Button label={label} accessibilityLabel={a11y} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED_FILL }]} />
   );
   return (
     <>
@@ -243,7 +245,7 @@ function SetsView({
               label="Finish"
               accessibilityLabel="Finish and save the workout"
               onPress={save}
-              style={[styles.main, { backgroundColor: RED }]}
+              style={[styles.main, { backgroundColor: RED_FILL }]}
             />
           ) : paused ? (
             main('Resume', resumeSession)
@@ -343,7 +345,7 @@ function AmrapView({
   const roundsLabel = `${plural(s.rounds, 'round')}${extra ? ` + ${plural(extra, 'exercise')}` : ''}`;
   const cur = s.ticks.findIndex((v) => !v);
   const main = (label: string, fn: (q: Session, n: number) => Session) => (
-    <Button label={label} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED }]} />
+    <Button label={label} onPress={() => api.act(fn)} style={[styles.main, { backgroundColor: RED_FILL }]} />
   );
   const used = fin ? ((s.ended ?? s.at) - s.at) / 1000 : 0;
   return (
@@ -375,7 +377,7 @@ function AmrapView({
               label="Finish"
               accessibilityLabel="Finish and save the workout"
               onPress={save}
-              style={[styles.main, { backgroundColor: RED }]}
+              style={[styles.main, { backgroundColor: RED_FILL }]}
             />
           ) : paused ? (
             main('Resume', resumeSession)
@@ -459,7 +461,7 @@ function AmrapView({
                   <Button
                     label={`${p.name} finished`}
                     onPress={() => api.act((q, n) => tickExercise(q, i, n))}
-                    style={[styles.exDone, { backgroundColor: RED }]}
+                    style={[styles.exDone, { backgroundColor: RED_FILL }]}
                   />
                 )}
               </View>

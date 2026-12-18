@@ -75,7 +75,7 @@ export function toTask(e: IndexEntry): Task {
   const checklist = checklistOf(f);
   return {
     id: String(f.id ?? e.path),
-    title: str(f.title) ?? '(untitled)',
+    title: str(f.title)?.trim() || 'Untitled task',
     status: (str(f.status) as TaskStatus) ?? 'open',
     priority: (str(f.priority) as Priority) ?? 'normal',
     area: str(f.area),

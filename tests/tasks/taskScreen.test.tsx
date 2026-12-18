@@ -16,9 +16,12 @@ const checklistIn = (f: Record<string, unknown>) =>
 
 async function open(seed: (r: Records) => Promise<string>) {
   let id = '';
-  const out = await withRecords(async (r) => {
-    id = await seed(r);
-  }, <TaskScreenById getId={() => id} />);
+  const out = await withRecords(
+    async (r) => {
+      id = await seed(r);
+    },
+    <TaskScreenById getId={() => id} />,
+  );
   await waitFor(() => expect(screen.queryByText('This task is gone') ?? screen.getByLabelText('Title')).toBeTruthy());
   return { ...out, id };
 }
@@ -137,10 +140,20 @@ test('a pause after a space keeps the space in the title box (final review I-1)'
   expect(screen.getByLabelText('Title').props.value).toBe('Buy ');
 });
 
+test('a long title wraps in its field (Phase 6); a line break typed or pasted becomes a space', async () => {
+  const { store, id } = await open((r) => addTask(r, 'Old title'));
+  const box = screen.getByLabelText('Title');
+  expect(box.props.multiline).toBe(true);
+  expect(box.props.submitBehavior).toBe('blurAndSubmit');
+  await fireEvent(box, 'focus');
+  await fireEvent.changeText(box, 'Call Petr\nabout the kitchen');
+  expect(screen.getByLabelText('Title').props.value).toBe('Call Petr about the kitchen');
+  await act(async () => jest.advanceTimersByTime(1000));
+  await waitFor(async () => expect((await fieldsOf(store, id)).title).toBe('Call Petr about the kitchen'));
+});
+
 test('two quick checklist ticks are both kept (final review I-4)', async () => {
-  const { store, id } = await open((r) =>
-    addTask(r, 'Order parts', { 'check-01A': 'Hinges', 'check-01B': 'Screws' }),
-  );
+  const { store, id } = await open((r) => addTask(r, 'Order parts', { 'check-01A': 'Hinges', 'check-01B': 'Screws' }));
   const a = screen.getByRole('checkbox', { name: 'Hinges' });
   const b = screen.getByRole('checkbox', { name: 'Screws' });
   // The second tap comes before the first one's save has reached the screen.

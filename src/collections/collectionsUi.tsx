@@ -90,7 +90,7 @@ export function Stars({
   if (!onChange)
     return value ? (
       <Text accessibilityLabel={`${value} of 5 stars`} style={{ fontSize: size, letterSpacing: 1 }}>
-        <Text style={{ color: t.warning }}>{'★'.repeat(value)}</Text>
+        <Text style={{ color: t.rating }}>{'★'.repeat(value)}</Text>
         <Text style={{ color: t.line }}>{'★'.repeat(5 - value)}</Text>
       </Text>
     ) : null;
@@ -105,7 +105,7 @@ export function Stars({
           onPress={() => onChange(value === n ? 0 : n)}
           hitSlop={4}
         >
-          <Text style={{ fontSize: size, color: n <= value ? t.warning : t.line }}>★</Text>
+          <Text style={{ fontSize: size, color: n <= value ? t.rating : t.line }}>★</Text>
         </Pressable>
       ))}
     </View>
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   cover: { width: '100%', overflow: 'hidden', backgroundColor: '#8e8e93' },
   coverText: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 7 },
   coverTitle: { color: '#ffffff', fontWeight: '700', fontSize: 12, lineHeight: 15 },
-  coverSub: { color: 'rgba(255,255,255,0.85)', fontSize: 10 },
+  coverSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11 },
   stars: { flexDirection: 'row', gap: 4 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   stats: { flexDirection: 'row', flexWrap: 'wrap' },

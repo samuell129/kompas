@@ -122,7 +122,7 @@ export function toProject(e: IndexEntry): Project {
   const status = str(f.status);
   return {
     id: String(f.id ?? e.path),
-    name: str(f.name) ?? '(untitled)',
+    name: str(f.name)?.trim() || 'Untitled project',
     status: status === 'on hold' || status === 'done' ? status : 'active',
     area: str(f.area),
     start: str(f.start),

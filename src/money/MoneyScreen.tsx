@@ -38,11 +38,9 @@ import {
   CategoryPicker,
   CategoryPill,
   FlowBars,
-  GREEN,
   Initial,
   LegendRow,
   Progress,
-  RED,
   Ring,
   Signed,
   Ticker,
@@ -169,7 +167,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               <>
                 <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
                 {pricedCost > 0 && (
-                  <Text style={[t.type.small, { color: gain >= 0 ? GREEN : RED, fontWeight: '600' }]}>
+                  <Text style={[t.type.small, { color: gain >= 0 ? t.gain : t.loss, fontWeight: '600' }]}>
                     {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))}, ${pct((gain / pricedCost) * 100)} on investments`}
                   </Text>
                 )}
@@ -212,7 +210,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <View style={[styles.kpis, { marginTop: 8 }]}>
                   <Kpi n={kc(flow.income)} label="Income" />
                   <Kpi n={kc(flow.expenses)} label="Expenses" />
-                  <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? GREEN : RED} />
+                  <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? t.gain : t.loss} />
                 </View>
                 <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
               </>
@@ -310,7 +308,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       </View>
                       <Progress value={used} max={limit} color={colorOf(l.category)} />
                       <Text
-                        style={[t.type.small, { color: used > limit ? RED : t.mute, width: 84, textAlign: 'right' }]}
+                        style={[t.type.small, { color: used > limit ? t.loss : t.mute, width: 84, textAlign: 'right' }]}
                       >{`${short(used)} / ${short(limit)}`}</Text>
                     </View>
                   );
@@ -370,7 +368,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       .filter(Boolean)
                       .join(', ')}
                     left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: true }))} />}
-                    right={<Text style={[t.type.small, { color: p.date && p.date < today ? RED : t.ink }]}>{kc(p.amount)}</Text>}
+                    right={<Text style={[t.type.small, { color: p.date && p.date < today ? t.loss : t.ink }]}>{kc(p.amount)}</Text>}
                     onPress={() => onOpen(moneyHref('planned'))}
                   />
                 ))
@@ -404,7 +402,10 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     <View style={styles.txRight}>
                       <CategoryPill category={x.category} onPress={() => setPicking(x)} />
                       <Text
-                        style={[t.type.small, { color: x.amount > 0 ? GREEN : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}
+                        style={[
+                          t.type.small,
+                          { color: x.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' },
+                        ]}
                       >
                         {`${x.amount > 0 ? '+' : ''}${kc(x.amount, 2)}`}
                       </Text>

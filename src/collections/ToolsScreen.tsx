@@ -90,7 +90,7 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           onPress={() => set(x, 'pinned', x.pinned ? undefined : true)}
           hitSlop={8}
         >
-          <Text style={{ fontSize: 18, color: x.pinned ? t.warning : t.mute }}>{x.pinned ? '★' : '☆'}</Text>
+          <Text style={{ fontSize: 18, color: x.pinned ? t.rating : t.mute }}>{x.pinned ? '★' : '☆'}</Text>
         </Pressable>
         {!!x.command && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Copy ${x.command}`} onPress={() => copy(x)} hitSlop={6}>

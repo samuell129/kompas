@@ -39,7 +39,7 @@ export function toGoal(e: IndexEntry): Goal {
   const progress = typeof f.progress === 'number' ? f.progress : str(f.progress) ? Number(f.progress) : undefined;
   return {
     id: String(f.id ?? ''),
-    name: str(f.name) ?? '',
+    name: str(f.name)?.trim() || 'Untitled goal',
     area: str(f.area),
     year,
     quarter: /^\d{4}-Q[1-4]$/.test(String(f.quarter ?? '')) ? String(f.quarter) : undefined,

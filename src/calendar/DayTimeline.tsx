@@ -109,7 +109,7 @@ export function DayTimeline({
                 {item.title}
               </Text>
               {h > 34 && (
-                <Text numberOfLines={1} style={{ color: t.mute, fontSize: 10 }}>
+                <Text numberOfLines={1} style={{ color: t.mute, fontSize: 11 }}>
                   {second}
                 </Text>
               )}

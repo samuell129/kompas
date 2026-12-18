@@ -50,7 +50,7 @@ export function Dropdown<V extends string>({
         <Text numberOfLines={1} style={[styles.pillText, { color: on ? t.onLight : t.ink }]}>
           {label}
         </Text>
-        <Text style={{ color: on ? t.onLight : t.ink, fontSize: 10 }}>▼</Text>
+        <Text style={{ color: on ? t.onLight : t.ink, fontSize: 11 }}>▼</Text>
       </PressScale>
       {open && (
         <View style={[styles.list, { width, backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}>

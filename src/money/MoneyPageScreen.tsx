@@ -142,7 +142,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
         <View style={styles.kpis}>
           <Kpi n={kc(flow.income)} label="Income" />
           <Kpi n={kc(flow.expenses)} label="Expenses" />
-          <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? GREEN : RED} />
+          <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? t.gain : t.loss} />
           <Kpi n={String(inMonth.length)} label="Payments" />
         </View>
       )}
@@ -189,7 +189,10 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
                     <View style={styles.txRight}>
                       <CategoryPill category={x.category} onPress={() => setPicking(x)} />
                       <Text
-                        style={[t.type.small, { color: x.amount > 0 ? GREEN : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}
+                        style={[
+                          t.type.small,
+                          { color: x.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' },
+                        ]}
                       >
                         {`${x.amount > 0 ? '+' : ''}${kc(x.amount, 2)}`}
                       </Text>
@@ -296,7 +299,7 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
       <View style={styles.kpis}>
         <Kpi n={kc(total)} label="Budget" />
         <Kpi n={kc(used)} label="Spent" />
-        <Kpi n={kc(total - used)} label={total - used >= 0 ? 'Left' : 'Over'} color={total - used >= 0 ? GREEN : RED} />
+        <Kpi n={kc(total - used)} label={total - used >= 0 ? 'Left' : 'Over'} color={total - used >= 0 ? t.gain : t.loss} />
       </View>
       <Card title="Per category" testID="budget-lines">
         {money.budget.length ? (
@@ -371,7 +374,7 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
                   label={`Change ${p.item}`}
                   line={[p.date ? dm(p.date) : '', p.category].filter(Boolean).join(', ')}
                   left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid }))} />}
-                  right={<Text style={[t.type.small, { color: g === 'Overdue' ? RED : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
+                  right={<Text style={[t.type.small, { color: g === 'Overdue' ? t.loss : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
                   onPress={() => setEdit(p)}
                 />
               ))}
@@ -425,12 +428,12 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
         <Kpi
           n={`${tot.gain >= 0 ? '+' : '−'}${kc(Math.abs(tot.gain))}`}
           label={`Gain ${pct(tot.gainPct)}`}
-          color={tot.gain >= 0 ? GREEN : RED}
+          color={tot.gain >= 0 ? t.gain : t.loss}
         />
         <Kpi
           n={`${tot.realised >= 0 ? '+' : '−'}${kc(Math.abs(tot.realised))}`}
           label="Gain on sales"
-          color={tot.realised >= 0 ? GREEN : RED}
+          color={tot.realised >= 0 ? t.gain : t.loss}
         />
       </View>
       <Card title="Holdings" testID="holdings">

@@ -291,7 +291,7 @@ export function TableRow({ cells, head, onPress, label }: { cells: ReactNode[]; 
 export function Signed({ text, n, strong }: { text: string; n: number; strong?: boolean }) {
   const t = useTheme();
   return (
-    <Text numberOfLines={1} style={[t.type.small, { color: n > 0 ? GREEN : n < 0 ? RED : t.mute, fontWeight: strong ? '700' : '400' }]}>
+    <Text numberOfLines={1} style={[t.type.small, { color: n > 0 ? t.gain : n < 0 ? t.loss : t.mute, fontWeight: strong ? '700' : '400' }]}>
       {text}
     </Text>
   );
