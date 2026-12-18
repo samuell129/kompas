@@ -5,8 +5,18 @@
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
     <title>Kompas</title>
+    <meta name="description" content="Kompas: tasks, notes, calendar and the areas of your life in one place." />
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
+      /* Hallmark · checked: 2026-12-18 · genre: modern-minimal (inferred), app screens
+       * floor: fixed 19, 26a, 30a, 34, 48, 63, 67 · structural: printed (cards in cards on Personal and Calendar)
+       * built: the project · redesign: polish · v2.0.0 */
+      :root {
+        --k-wall: #f0eeea;
+        --k-wall-dark: #18191b;
+        /* Keyboard focus: about 3.7:1 on the light wall and 4.8:1 on the dark one, so one ring serves both. */
+        --k-focus: #0a84ff;
+      }
       /* These styles make the body full-height */
       html,
       body {
@@ -14,17 +24,23 @@
       }
       /* Wall colour before the app paints: no white flash on load in dark mode. */
       html {
-        background-color: #f0eeea;
+        background-color: var(--k-wall);
         color-scheme: light dark;
+        overflow-x: clip;
       }
       @media (prefers-color-scheme: dark) {
         html {
-          background-color: #18191b;
+          background-color: var(--k-wall-dark);
         }
       }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
-        overflow: hidden;
+        overflow: clip;
+      }
+      /* One visible ring for keyboard focus, shown at once (the browser's own was a thin orange). */
+      :focus-visible {
+        outline: 2px solid var(--k-focus);
+        outline-offset: 2px;
       }
       /* These styles make the root element full-height */
       #root {
@@ -46,6 +62,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-44c1ec6883b1607857375f107333bb24.js" defer></script><script src="/kompas/_expo/static/js/web/entry-f4fc703598b2ca45c5ff8c1cabe2605c.js" defer></script>
+  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-7571ebbeb39e13591bc9f6c45fd3a34b.js" defer></script><script src="/kompas/_expo/static/js/web/entry-56e505ea2dec79c6a79052fb8d10bb72.js" defer></script>
 </body>
 </html>
