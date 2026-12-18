@@ -6,6 +6,7 @@
 // shaded, today a red dot behind the date, the chosen day a light blue tint.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { opticalCentre } from '../ui/opticalCentre';
 import { useTheme } from '../ui/useTheme';
 import type { CalEvent } from './event';
 import { holidayOn } from './holidays';
@@ -176,11 +177,14 @@ export function MonthView({
                   <View style={[styles.cellHead, { height: wide ? HEAD_H : 20 }]}>
                     <View style={[styles.date, isToday && { backgroundColor: t.danger }]}>
                       <Text
-                        style={{
-                          color: isToday ? t.onFill : holiday ? t.danger : outside ? t.mute : t.ink,
-                          fontSize: 13,
-                          fontWeight: isToday ? '700' : '600',
-                        }}
+                        style={[
+                          styles.dateText,
+                          {
+                            color: isToday ? t.onFill : holiday ? t.danger : outside ? t.mute : t.ink,
+                            fontWeight: isToday ? '700' : '600',
+                          },
+                          isToday && opticalCentre(Number(day.slice(8))),
+                        ]}
                       >
                         {Number(day.slice(8))}
                       </Text>
@@ -282,7 +286,9 @@ const styles = StyleSheet.create({
   head: { flex: 1, fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingBottom: 2 },
   days: { position: 'relative', borderTopWidth: StyleSheet.hairlineWidth },
   cell: { flex: 1, overflow: 'hidden' },
-  date: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginLeft: -4 },
+  // A fixed circle with the line as tall as it; today's number gets the optical nudge (ui/opticalCentre).
+  date: { width: 24, height: 24, borderRadius: 12, marginLeft: -4 },
+  dateText: { width: 24, height: 24, lineHeight: 24, fontSize: 13, textAlign: 'center' },
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   holiday: { fontSize: 10, flexShrink: 1, maxWidth: '62%' },
   add: { width: 16, height: 18, alignItems: 'center', justifyContent: 'center' },

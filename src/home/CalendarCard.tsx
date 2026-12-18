@@ -2,7 +2,7 @@
 // started days in bold (no event marks: owner, 2026-12-14), then the last seven days as small rings. Every tap goes through onOpen,
 // with a route the caller pushes.
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Href } from 'expo-router';
 import { periodOf } from '../reviews/period';
 import { addDays, monthGrid, parseKey } from '../days/dates';
@@ -16,13 +16,9 @@ import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { holidayOn } from '../calendar/holidays';
+import { opticalCentre } from '../ui/opticalCentre';
 
 const TODAY_RED = '#E30000';
-// Digits sit low in a web text line (its box keeps room for descenders), and a leading "1" leans
-// right because its stem is right of centre; nudge today's number so it looks centred in its circle.
-const opticalCentre = (n: number) => ({
-  transform: [{ translateY: Platform.OS === 'web' ? -0.5 : 0 }, { translateX: String(n).startsWith('1') ? -0.6 : 0 }],
-});
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 
