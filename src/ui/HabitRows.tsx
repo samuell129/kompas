@@ -57,7 +57,7 @@ export function HabitRows({
               <TickCircle color={h.color} checked={checked} check={HABIT_CHECK} />
             )}
             {icons && <Text style={styles.icon}>{h.icon}</Text>}
-            <Text style={[t.type.body, { color: t.ink, flex: 1 }, home && { fontWeight: '700' }]} numberOfLines={1}>
+            <Text style={[t.type.body, { color: t.ink, flex: 1 }]} numberOfLines={1}>
               {h.name}
             </Text>
             {home && <View style={[styles.dot, { backgroundColor: h.color }]} />}
