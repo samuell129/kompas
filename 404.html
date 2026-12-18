@@ -42,6 +42,10 @@
         outline: 2px solid var(--k-focus);
         outline-offset: 2px;
       }
+      /* A field that draws its own focus border (the search box) skips the ring. */
+      [data-own-focus]:focus-visible {
+        outline: none;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;
@@ -62,6 +66,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-0aa5a2d1157ace9387e538500c657cf7.js" defer></script><script src="/kompas/_expo/static/js/web/entry-0bc5663557c6f6bdb142dff84bbfca8e.js" defer></script>
+  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-0a38a907a2a6ff2aaf6da84de77799c2.js" defer></script><script src="/kompas/_expo/static/js/web/entry-5d7bcc7380bf48e3d503b33ec4df9495.js" defer></script>
 </body>
 </html>
