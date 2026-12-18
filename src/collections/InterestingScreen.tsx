@@ -36,7 +36,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
     <Hub
       picture="INTERESTING.webp"
       title="Interesting"
-      sub={`${plural(all.length, 'note')} · ${plural(groups.length, 'group')}`}
+      sub={`${plural(all.length, 'note')}, ${plural(groups.length, 'group')}`}
       action={{ label: 'New item', onPress: () => setAdding(true) }}
     >
       <TextField accessibilityLabel="Search notes" placeholder="Search, or #tag" value={query} onChangeText={setQuery} />
@@ -60,10 +60,10 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                         pressed && { opacity: 0.7 },
                       ]}
                     >
-                      <Text numberOfLines={1} style={[t.type.body, { color: on ? '#fff' : t.ink, fontWeight: '600' }]}>
+                      <Text numberOfLines={1} style={[t.type.body, { color: on ? t.onFill : t.ink, fontWeight: '600' }]}>
                         {capital(g.name)}
                       </Text>
-                      <Text style={[t.type.small, { color: on ? '#fff' : t.mute }]}>{plural(g.n, 'note')}</Text>
+                      <Text style={[t.type.small, { color: on ? t.onFill : t.mute }]}>{plural(g.n, 'note')}</Text>
                     </Pressable>
                   );
                 })}
@@ -93,7 +93,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                       </Text>
                     )}
                     <Text style={[t.type.small, { color: t.mute }]}>
-                      {[n.group && capital(n.group), shortDate(n.created)].filter(Boolean).join(' · ')}
+                      {[n.group && capital(n.group), shortDate(n.created)].filter(Boolean).join(', ')}
                     </Text>
                   </View>
                 </Pressable>

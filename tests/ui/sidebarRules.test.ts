@@ -1,6 +1,7 @@
 import {
   SIDEBAR_ITEMS,
   SIDEBAR_TABS,
+  backSection,
   backTitle,
   freshBack,
   frameTitle,
@@ -62,6 +63,12 @@ test('the back pill names the screen it goes back to', () => {
   expect(backTitle({ name: 'tasks' })).toBe('Tasks');
   expect(backTitle({ name: 'project/[id]' })).toBe('Project');
   expect(backTitle({ name: 'something-new' })).toBe('Back');
+});
+
+test('a page that is itself a sidebar section goes back Home when opened fresh, never to itself', () => {
+  expect(backSection('tasks', 'tasks')).toBe('index');
+  expect(backSection('task/[id]', 'tasks')).toBe('tasks');
+  expect(backTitle(undefined, backSection('tasks', 'tasks'))).toBe('Home');
 });
 
 test('the stack holding a screen is found however deep the router nests it', () => {

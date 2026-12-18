@@ -34,7 +34,7 @@ afterEach(() => jest.useRealTimers());
 
 test('a day without a file says "not started yet" and opening it creates no file', async () => {
   const { store, view } = await setup();
-  expect(screen.getByText(/Tuesday 8 December · today · not started yet/)).toBeTruthy();
+  expect(screen.getByText(/Tuesday 8 December, today, not started yet/)).toBeTruthy();
   await view.unmount();
   await jest.advanceTimersByTimeAsync(500);
   expect(await store.getAll()).toHaveLength(0);
@@ -80,7 +80,7 @@ test('‹ and › move one day; Today returns to today', async () => {
   expect(screen.getByText(/Wednesday 9 December/)).toBeTruthy();
   expect(screen.queryByText(/· today/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
-  expect(screen.getByText(/Tuesday 8 December · today/)).toBeTruthy();
+  expect(screen.getByText(/Tuesday 8 December, today/)).toBeTruthy();
 });
 
 test('vitamins show "2 of 9" after ticking two', async () => {

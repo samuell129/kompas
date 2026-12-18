@@ -163,7 +163,7 @@ export function CalendarSettings() {
       {client && status === 'live' && (
         <>
           <Text style={{ color: t.ink }}>Connected</Text>
-          {connected && <Text style={{ color: t.mute }}>Connected — calendars may take a minute to appear</Text>}
+          {connected && <Text style={{ color: t.mute }}>Connected. Calendars may take a minute to appear.</Text>}
           <Button label="Disconnect Google Calendar" variant="secondary" onPress={disconnect} />
         </>
       )}

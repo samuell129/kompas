@@ -30,9 +30,9 @@ test('days: a week has 7, Feb 2028 has 29, Q4 2026 runs 2026-10-01..2026-12-31',
 });
 
 test('labels', () => {
-  expect(parsePeriod('2026-W50')!.label).toBe('Week 50 · 7–13 Dec 2026');
-  expect(parsePeriod('2026-W49')!.label).toBe('Week 49 · 30 Nov – 6 Dec 2026');
-  expect(parsePeriod('2026-W01')!.label).toBe('Week 1 · 29 Dec 2025 – 4 Jan 2026');
+  expect(parsePeriod('2026-W50')!.label).toBe('Week 50, 7–13 Dec 2026');
+  expect(parsePeriod('2026-W49')!.label).toBe('Week 49, 30 Nov – 6 Dec 2026');
+  expect(parsePeriod('2026-W01')!.label).toBe('Week 1, 29 Dec 2025 – 4 Jan 2026');
   expect(parsePeriod('2026-12')!.label).toBe('December 2026');
   expect(parsePeriod('2026-Q4')!.label).toBe('Q4 2026');
   expect(parsePeriod('2026')!.label).toBe('2026');

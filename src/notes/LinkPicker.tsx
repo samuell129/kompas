@@ -42,9 +42,9 @@ export function LinkPicker({
     <View
       testID="link-picker"
       accessibilityRole="menu"
-      style={[styles.list, { backgroundColor: t.dark ? '#2c2c2e' : '#ffffff', borderColor: t.line, shadowColor: '#000000' }]}
+      style={[styles.list, { backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}
     >
-      <Text style={[styles.head, { color: t.mute }]}>LINK TO A NOTE</Text>
+      <Text style={[styles.head, { color: t.mute }]}>Link to a note</Text>
       {choices.map((n, i) => (
         <Pressable
           key={n.localId}
@@ -53,7 +53,7 @@ export function LinkPicker({
           onPress={() => onPick(n)}
           style={row(i === highlight)}
         >
-          <Text numberOfLines={1} style={[styles.title, { color: i === highlight ? '#ffffff' : t.ink }]}>
+          <Text numberOfLines={1} style={[styles.title, { color: i === highlight ? t.onFill : t.ink }]}>
             {n.title}
           </Text>
           {!!n.place && <Text style={[styles.place, { color: i === highlight ? 'rgba(255,255,255,0.8)' : t.mute }]}>{n.place}</Text>}
@@ -66,7 +66,7 @@ export function LinkPicker({
           onPress={() => onNew(name)}
           style={row(highlight === choices.length)}
         >
-          <Text numberOfLines={1} style={[styles.title, { color: highlight === choices.length ? '#ffffff' : t.link }]}>
+          <Text numberOfLines={1} style={[styles.title, { color: highlight === choices.length ? t.onFill : t.link }]}>
             {`+ New note "${name}"`}
           </Text>
         </Pressable>
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     elevation: 8,
     zIndex: 20,
   },
-  head: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 3 },
+  head: { fontSize: 12, fontWeight: '600', paddingHorizontal: 14, paddingTop: 4, paddingBottom: 3 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, paddingHorizontal: 10, marginHorizontal: 5, borderRadius: 7 },
   title: { flex: 1, fontSize: 14 },
   place: { fontSize: 12 },

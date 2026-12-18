@@ -34,10 +34,10 @@ const weekday = (day: string) => parseKey(day).toLocaleDateString('en-GB', { wee
 /** "14 Dec – 20 Dec" (the week's subtitle). */
 export const weekRange = (days: string[]) => `${short(days[0], true, false)} – ${short(days[6], true, false)}`;
 
-/** "Week 50 · 7–13 Dec 2026"; across months "Week 49 · 30 Nov – 6 Dec 2026"; across years with both years. */
+/** "Week 50, 7–13 Dec 2026"; across months "Week 49, 30 Nov – 6 Dec 2026"; across years with both years. */
 export function weekLabel(days: string[]): string {
   const [a, b] = [days[0], days[6]];
-  const week = `Week ${isoWeek(parseKey(a))} · `;
+  const week = `Week ${isoWeek(parseKey(a))}, `;
   if (a.slice(0, 4) !== b.slice(0, 4)) return `${week}${short(a, true, true)} – ${short(b, true, true)}`;
   if (a.slice(0, 7) !== b.slice(0, 7)) return `${week}${short(a, true, false)} – ${short(b, true, true)}`;
   return `${week}${Number(a.slice(8))}–${short(b, true, true)}`;
@@ -91,8 +91,8 @@ export function WeekView({
               }}
               style={[styles.stripDay, d === today && { backgroundColor: t.danger }]}
             >
-              <Text style={{ color: d === today ? '#ffffff' : t.mute, fontSize: 11, fontWeight: '600' }}>{weekday(d)}</Text>
-              <Text style={{ color: d === today ? '#ffffff' : holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '600' }}>
+              <Text style={{ color: d === today ? t.onFill : t.mute, fontSize: 11, fontWeight: '600' }}>{weekday(d)}</Text>
+              <Text style={{ color: d === today ? t.onFill : holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '600' }}>
                 {Number(d.slice(8))}
               </Text>
             </Pressable>
@@ -134,7 +134,7 @@ export function WeekView({
               onPress={() => onPressDay(d)}
               style={[styles.colHead, isToday && { borderColor: t.fill, backgroundColor: withAlpha(t.fill, t.dark ? 0.16 : 0.14) }]}
             >
-              <Text style={{ color: t.mute, fontSize: 11, fontWeight: '700' }}>{weekday(d).toUpperCase()}</Text>
+              <Text style={{ color: t.mute, fontSize: 12, fontWeight: '600' }}>{weekday(d)}</Text>
               <Text style={{ color: isToday || holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '500' }}>
                 {Number(d.slice(8))}
               </Text>

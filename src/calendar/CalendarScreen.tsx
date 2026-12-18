@@ -151,7 +151,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const subtitle =
     view === 'month'
       ? `${count === 1 ? '1 event' : `${count} events`} this month`
-      : `${weekRange(rows[0].days)} · ${count === 1 ? '1 event' : `${count} events`} · ${taskCount === 1 ? '1 task' : `${taskCount} tasks`}`;
+      : `${weekRange(rows[0].days)}, ${count === 1 ? '1 event' : `${count} events`}, ${taskCount === 1 ? '1 task' : `${taskCount} tasks`}`;
 
   // Phone week: its day cards sit on the wallpaper themselves (owner's mockup 2026-12-14), no card around them.
   const Frame = !wide && view === 'week' ? View : GlassCard;

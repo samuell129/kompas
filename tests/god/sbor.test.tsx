@@ -35,12 +35,12 @@ async function seed(r: Records) {
 
 test('Sbor shows the next Školka lesson with its plan, the lessons, KD events and church tasks', async () => {
   await withRecords(seed, <SborScreen onOpen={() => undefined} />);
-  expect(screen.getByText('2 lessons · 1 KD event · 1 open task')).toBeTruthy();
+  expect(screen.getByText('2 lessons, 1 KD event, 1 open task')).toBeTruthy();
   const next = screen.getByTestId('next-lesson');
   expect(within(next).getByText('Daniel ve lvích jámě')).toBeTruthy();
   expect(within(next).getByText('15–20 min')).toBeTruthy();
   expect(within(next).getByLabelText('Plan, 15–20 min: Úvod 5 min, Hra 10-15 min')).toBeTruthy();
-  expect(screen.getByText('5 days · 1 team')).toBeTruthy();
+  expect(screen.getByText('5 days, 1 team')).toBeTruthy();
   const tasks = screen.getByTestId('church-tasks');
   expect(within(tasks).getByText('Koupit papíry na Školku')).toBeTruthy();
   expect(within(tasks).queryByText('Porada')).toBeNull();

@@ -97,11 +97,11 @@ test('the Money page: left to spend after planned bills, wealth with prices, bud
   const wealth = screen.getByTestId('money-wealth');
   // ČEZ 120 × 1 004 + Apple at cost 86 600 + Adam 248 000
   expect(within(wealth).getByText('455 080 Kč')).toBeTruthy();
-  expect(within(wealth).getByText('▲ 6 960 Kč · +6,1 % on investments')).toBeTruthy();
+  expect(within(wealth).getByText('▲ 6 960 Kč, +6,1 % on investments')).toBeTruthy();
   expect(within(wealth).getByText('prices 08:30')).toBeTruthy();
-  expect(within(screen.getByTestId('money-stocks')).getByText('120 × 1 004 Kč · −0,8 %')).toBeTruthy();
+  expect(within(screen.getByTestId('money-stocks')).getByText('120 × 1 004 Kč, −0,8 %')).toBeTruthy();
   expect(within(screen.getByTestId('money-budget')).getByText('1,3 tis. / 10 tis.')).toBeTruthy();
-  expect(within(screen.getByTestId('money-children')).getByText('62 % · goal in about 9 years')).toBeTruthy();
+  expect(within(screen.getByTestId('money-children')).getByText('62 %, goal in about 9 years')).toBeTruthy();
   expect(within(screen.getByTestId('money-planned')).getByText('Vánoční dárky')).toBeTruthy();
   expect(within(screen.getByTestId('money-transactions')).getByText('+68 400,00 Kč')).toBeTruthy();
 });
@@ -193,7 +193,7 @@ test('Planned: groups by due date; the tick marks a bill paid', async () => {
 
 test('Budget: a line per category with what is spent; a new line is saved', async () => {
   const { store } = await withRecords(seed, <MoneyPageScreen page="budget" onOpen={() => undefined} />);
-  expect(within(screen.getByTestId('budget-lines')).getByText('329 Kč of 200 Kč · 129 Kč over')).toBeTruthy();
+  expect(within(screen.getByTestId('budget-lines')).getByText('329 Kč of 200 Kč, 129 Kč over')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Add budget line' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Category Doprava' }));
   await fireEvent.changeText(screen.getByLabelText('Limit a month in Kč'), '5000');
@@ -207,6 +207,6 @@ test('Budget: a line per category with what is spent; a new line is saved', asyn
 test('Children: the goal, when it is reached, and the balance in 1, 5 and 10 years', async () => {
   await withRecords(seed, <MoneyPageScreen page="children" onOpen={() => undefined} />);
   const adam = screen.getByTestId('child-Adam');
-  expect(within(adam).getByText('Goal 400 000 Kč · goal in about 9 years (Jun 2035)')).toBeTruthy();
+  expect(within(adam).getByText('Goal 400 000 Kč, goal in about 9 years (Jun 2035)')).toBeTruthy();
   expect(within(adam).getByText('428 000 Kč')).toBeTruthy();
 });

@@ -160,7 +160,7 @@ describe('Google connection', () => {
     expect(await screen.findByText('Approve in the browser, then come back.')).toBeTruthy();
     expect(calendars).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    expect(await screen.findByText('Connected — calendars may take a minute to appear')).toBeTruthy();
+    expect(await screen.findByText('Connected. Calendars may take a minute to appear.')).toBeTruthy();
     expect(calendars).toHaveBeenCalledTimes(2);
   });
 
@@ -236,7 +236,7 @@ describe('Google connection', () => {
     await open(fakeClient({ calendars, events, connectGoogle: jest.fn(async () => 'https://accounts.example/auth') }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Connect Google Calendar' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Done' }));
-    expect(await screen.findByText('Connected — calendars may take a minute to appear')).toBeTruthy();
+    expect(await screen.findByText('Connected. Calendars may take a minute to appear.')).toBeTruthy();
     expired = true; // hiding a calendar loads the month again: Google now refuses
     await fireEvent(screen.getByLabelText('Show Work stuff'), 'valueChange', false);
     expect(await screen.findByText('Google access needs renewing.')).toBeTruthy();

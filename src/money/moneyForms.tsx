@@ -18,6 +18,7 @@ import {
   type Tx,
 } from './moneyModel';
 import { FormField, FormSheet } from './moneySheets';
+import { useTheme } from '../ui/useTheme';
 import type { Money } from './useMoney';
 
 const opts = (list: readonly string[]) => list.map((c) => ({ value: c, label: c }));
@@ -269,6 +270,7 @@ export function PaymentSheet({ money, onClose }: { money: Money; onClose: () => 
 
 /** The round tick of a planned bill: marks it paid. */
 export function PlannedTick({ item, onTick }: { item: Planned; onTick: () => void }) {
+  const t = useTheme();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -277,10 +279,8 @@ export function PlannedTick({ item, onTick }: { item: Planned; onTick: () => voi
       onPress={onTick}
       hitSlop={8}
     >
-      <View
-        style={[styles.tick, { borderColor: item.paid ? '#1e9e4a' : '#30D158', backgroundColor: item.paid ? '#1e9e4a' : 'transparent' }]}
-      >
-        {item.paid ? <View style={[styles.tickDot, { backgroundColor: '#ffffff' }]} /> : null}
+      <View style={[styles.tick, { borderColor: t.success, backgroundColor: item.paid ? t.success : 'transparent' }]}>
+        {item.paid ? <View style={[styles.tickDot, { backgroundColor: t.onFill }]} /> : null}
       </View>
     </Pressable>
   );

@@ -157,11 +157,10 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     cursor: 'pointer',
   };
   const primary: CSSProperties = { ...btn, background: t.fill, color: '#fff', border: 'none' };
-  const meta = [sizeLabel(file.size), file.added, files.length > 1 ? `${index + 1} of ${files.length}` : ''].filter(Boolean).join(' · ');
+  const meta = [sizeLabel(file.size), file.added, files.length > 1 ? `${index + 1} of ${files.length}` : ''].filter(Boolean).join(', ');
 
-  const card = (icon: string, line: string, children: ReactNode) => (
+  const card = (line: string, children: ReactNode) => (
     <div style={{ margin: 'auto', textAlign: 'center', padding: 24, maxWidth: 420, display: 'grid', gap: 10, justifyItems: 'center' }}>
-      <div style={{ fontSize: 48 }}>{icon}</div>
       <b style={{ color: t.ink, wordBreak: 'break-word' }}>{file.name}</b>
       <small style={{ color: t.mute }}>{line}</small>
       {children}
@@ -206,7 +205,6 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
   let body: ReactNode = <p style={{ margin: 'auto', color: t.mute }}>Loading…</p>;
   if (loaded.state === 'error')
     body = card(
-      '⚠️',
       loaded.message,
       <button style={btn} onClick={() => onOneDrive(file)}>
         Open in OneDrive
@@ -214,8 +212,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     );
   else if (loaded.state === 'card')
     body = card(
-      kind === 'image' ? '🖼️' : '📎',
-      `${typeLabel(file.name)} · ${sizeLabel(file.size)}`,
+      `${typeLabel(file.name)}, ${sizeLabel(file.size)}`,
       <>
         <p style={{ color: t.mute, margin: 0 }}>Kompas can&apos;t show this type of file here. Open it in OneDrive, or download it.</p>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -248,19 +245,18 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     body = ios ? (
       // The iPhone shows only a PDF's first page in a frame.
       card(
-        '📕',
-        `PDF · ${sizeLabel(file.size)}`,
+        `PDF, ${sizeLabel(file.size)}`,
         <button style={primary} onClick={() => window.open(loaded.url, '_blank')}>
           Open the PDF
         </button>,
       )
     ) : (
-      <iframe title={file.name} src={loaded.url} style={{ flex: 1, border: 0, width: '100%', background: '#fff' }} />
+      <iframe title={file.name} src={loaded.url} style={{ flex: 1, border: 0, width: '100%', background: t.docPaper }} />
     );
   else if (loaded.state === 'url' && kind === 'audio')
-    body = card('🎵', `${typeLabel(file.name)} · ${sizeLabel(file.size)}`, <audio controls src={loaded.url} style={{ width: '100%' }} />);
+    body = card(`${typeLabel(file.name)}, ${sizeLabel(file.size)}`, <audio controls src={loaded.url} style={{ width: '100%' }} />);
   else if (loaded.state === 'url' && kind === 'video')
-    body = <video controls playsInline src={loaded.url} style={{ flex: 1, minHeight: 0, width: '100%', background: '#000' }} />;
+    body = <video controls playsInline src={loaded.url} style={{ flex: 1, minHeight: 0, width: '100%', background: t.videoBack }} />;
   else if (loaded.state === 'sheets') {
     const sheet = loaded.sheets[Math.min(sheetAt, loaded.sheets.length - 1)];
     body = (
@@ -276,7 +272,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
                 style={{
                   ...btn,
                   whiteSpace: 'nowrap',
-                  ...(x === sheet ? { background: t.fill, color: '#fff', borderColor: t.fill } : null),
+                  ...(x === sheet ? { background: t.fill, color: t.onFill, borderColor: t.fill } : null),
                 }}
               >
                 {x.name}
@@ -349,7 +345,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
               <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {m.attachments.map((a, i) => (
                   <button key={i} style={{ ...btn, height: 30 }} title="Download" onClick={() => downloadBytes(a.content, a.name)}>
-                    {`📎 ${a.name} · ${sizeLabel(a.size)}`}
+                    {`${a.name}, ${sizeLabel(a.size)}`}
                   </button>
                 ))}
               </span>
@@ -367,7 +363,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
           title="Message"
           sandbox="allow-popups allow-popups-to-escape-sandbox"
           srcDoc={mailDocument(clean, m.text, remote)}
-          style={{ flex: 1, border: 0, width: '100%', background: '#fff' }}
+          style={{ flex: 1, border: 0, width: '100%', background: t.docPaper }}
         />
       </div>
     );
@@ -429,7 +425,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
             OneDrive
           </button>
           <button style={{ ...btn, color: t.danger }} aria-label="Remove file" title="Remove file" onClick={() => onRemove(file)}>
-            🗑
+            Remove
           </button>
         </header>
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{body}</div>

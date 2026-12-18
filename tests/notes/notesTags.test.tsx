@@ -79,5 +79,5 @@ test('Bookmarked notes: a ★ filter first in the row, and a ★ on the row', as
   expect(within(row).getAllByRole('button')[0].props.accessibilityLabel).toBe('Only bookmarked');
   await fireEvent.press(within(row).getByLabelText('Only bookmarked'));
   expect(screen.queryByText('Groceries')).toBeNull();
-  expect(screen.getByText(/^★ · /)).toBeTruthy();
+  expect(screen.getByText(/^★, /)).toBeTruthy();
 });

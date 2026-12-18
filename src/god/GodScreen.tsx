@@ -77,19 +77,19 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       label: 'Bible verses',
       picture: 'BIBLE VERSES.webp',
       href: '/bible',
-      sub: `${plural(studies.length, 'study passage')} · ${verses.length} saved`,
+      sub: `${plural(studies.length, 'study passage')}, ${verses.length} saved`,
     },
     {
       label: 'Zamyšlení',
       picture: 'ZAMYSLENI.webp',
       href: '/zamysleni',
-      sub: reflections.length ? `${reflections.length} · ${unread.length} not read` : 'No reflections yet',
+      sub: reflections.length ? `${reflections.length}, ${unread.length} not read` : 'No reflections yet',
     },
     {
       label: 'Worship',
       picture: 'WORSHIP.webp',
       href: '/worship',
-      sub: `${plural(songs.length, 'song')}${nextSet ? ` · next setlist ${shortDate(nextSet.date)}` : ''}`,
+      sub: `${plural(songs.length, 'song')}${nextSet ? `, next setlist ${shortDate(nextSet.date)}` : ''}`,
     },
     {
       label: 'Sbor',
@@ -151,10 +151,10 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <Card title="Keep going" foldKey="god.keep" style={{ flex: 1 }}>
             <View testID="keep-going">
               {unread.slice(0, 3).map((r) => (
-                <GodRow key={r.id} title={r.name} line="Zamyšlení · not read yet" onPress={() => onOpen(itemHref(r.id))} />
+                <GodRow key={r.id} title={r.name} line="Zamyšlení, not read yet" onPress={() => onOpen(itemHref(r.id))} />
               ))}
               {churchTasks.slice(0, 3).map((x) => (
-                <GodRow key={x.id} title={x.title} line="Sbor · task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
+                <GodRow key={x.id} title={x.title} line="Sbor, task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
               ))}
               {!unread.length && !churchTasks.length && <Empty text="All read and nothing open in Sbor." />}
             </View>
@@ -226,7 +226,7 @@ function ReadingCard({ today }: { today: string }) {
               pressed && { opacity: 0.6 },
             ]}
           >
-            <Text style={[t.type.small, { color: d.done ? '#ffffff' : t.mute, fontWeight: '600' }]}>{WEEKDAYS[i]}</Text>
+            <Text style={[t.type.small, { color: d.done ? t.onFill : t.mute, fontWeight: '600' }]}>{WEEKDAYS[i]}</Text>
           </Pressable>
         ))}
       </View>

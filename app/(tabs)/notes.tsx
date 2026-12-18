@@ -129,7 +129,7 @@ export default function NotesScreen() {
                 title={noteTitle(item)}
                 subtitle={[p.extra.bookmark === true ? '★' : '', timeAgo(p.updated ?? p.created), ...p.tags.map((x) => `#${x}`)]
                   .filter(Boolean)
-                  .join(' · ')}
+                  .join(', ')}
                 selected={wide && item.localId === selected}
                 last={index === shown.length - 1}
                 onPress={() => open(item.localId)}

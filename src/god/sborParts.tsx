@@ -147,7 +147,7 @@ function LessonExtra({ entry }: ExtraProps) {
     <>
       {lesson.plan.length > 0 && (
         <GlassCard style={{ gap: t.space.sm }}>
-          <Text style={[t.type.small, { color: t.mute }]}>{`Plan · ${planTotal(lesson.plan)}`}</Text>
+          <Text style={[t.type.small, { color: t.mute }]}>{`Plan, ${planTotal(lesson.plan)}`}</Text>
           <PlanBar plan={lesson.plan} />
         </GlassCard>
       )}

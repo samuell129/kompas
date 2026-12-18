@@ -8,6 +8,7 @@ import { isRealDate } from '../days/dates';
 import { TextField } from './controls';
 import { usePageHide } from './usePageHide';
 import { useTheme } from './useTheme';
+import { SymbolView } from 'expo-symbols';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -33,7 +34,15 @@ function WebDatePicker({ value, label, onPick }: { value: string; label: string;
   });
 }
 
-export function DateTimeField({ label, value, onChange }: { label: string; value?: string; onChange: (value: string | undefined) => void }) {
+export function DateTimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value?: string;
+  onChange: (value: string | undefined) => void;
+}) {
   const t = useTheme();
   const [date, setDate] = useState(split(value)[0]);
   const [time, setTime] = useState(split(value)[1]);
@@ -92,7 +101,7 @@ export function DateTimeField({ label, value, onChange }: { label: string; value
         />
         {Platform.OS === 'web' && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Pick ${label} date`} style={[styles.cal, { borderColor: t.line }]}>
-            <Text style={{ fontSize: 16 }}>📅</Text>
+            <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as never} tintColor={t.ink} size={18} />
             <WebDatePicker
               key={date}
               value={isRealDate(date) ? date : ''}

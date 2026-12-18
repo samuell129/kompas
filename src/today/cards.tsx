@@ -286,7 +286,7 @@ export function AgendaCard({
     >
       <View onLayout={(e) => setWide(e.nativeEvent.layout.width >= 620)}>
         <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.md }]}>
-          {client ? `${plural(eventCount, 'event')} · ${plural(count, 'open task')}` : plural(count, 'open task')}
+          {client ? `${plural(eventCount, 'event')}, ${plural(count, 'open task')}` : plural(count, 'open task')}
         </Text>
         {wide && hasTodo ? (
           <View style={styles.agendaCols}>
@@ -334,7 +334,7 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
             label={chosen?.name ?? 'Choose routine'}
             active={!!chosen}
             value={chosen?.id ?? ''}
-            items={routines.map((r) => ({ value: r.id, label: `${r.name} · ${estimateMinutes(r.exercises)} min` }))}
+            items={routines.map((r) => ({ value: r.id, label: `${r.name}, ${estimateMinutes(r.exercises)} min` }))}
             onChange={(id) => {
               const r = routines.find((x) => x.id === id);
               if (r) void plan(r, time);

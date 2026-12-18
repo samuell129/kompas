@@ -9,7 +9,7 @@ import { useTheme } from '../ui/useTheme';
 import { PageHeader, type Fact, type PageAction } from '../ui/PageHeader';
 
 export type Quick = { label: string; value: string; href: string };
-export type Part = { label: string; icon: string; picture?: string; sub: string; href: string; warn?: boolean };
+export type Part = { label: string; picture: string; sub: string; href: string; warn?: boolean };
 
 export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -56,13 +56,7 @@ export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Hre
               pressed && { opacity: 0.7 },
             ]}
           >
-            {p.picture ? (
-              <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
-            ) : (
-              <View style={[styles.picture, styles.emojiBox, { backgroundColor: t.dark ? 'rgba(255,255,255,0.08)' : '#ffffff' }]}>
-                <Text style={styles.icon}>{p.icon}</Text>
-              </View>
-            )}
+            <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
                 {p.label}
@@ -129,8 +123,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   picture: { width: 40, height: 40, borderRadius: 10 },
-  emojiBox: { alignItems: 'center', justifyContent: 'center' },
-  icon: { fontSize: 22 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   statBox: { flex: 1, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 72, justifyContent: 'center' },
 });

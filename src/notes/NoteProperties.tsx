@@ -27,7 +27,7 @@ export function NoteProperties({ rec, index, onClose }: { rec: FileRecord; index
     ['Length', plural(wordCount(p.body), 'word')],
     ['Size', bytes < 1024 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(1)} KB`],
     ['Tags', p.tags.length ? p.tags.map((x) => `#${x}`).join(' ') : 'None'],
-    ['Links', `${plural(linksIn(p.body).length, 'link')} out · linked from ${plural(linkedFrom(index, p.id).length, 'note')}`],
+    ['Links', `${plural(linksIn(p.body).length, 'link')} out, linked from ${plural(linkedFrom(index, p.id).length, 'note')}`],
     ['OneDrive', rec.dirty ? 'Waiting to upload' : rec.driveItemId ? 'Uploaded' : 'Not uploaded yet'],
   ];
   return (

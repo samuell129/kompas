@@ -72,13 +72,13 @@ export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: bo
           <Pressable
             key={p.id}
             accessibilityRole="link"
-            accessibilityLabel={p.visited ? `${p.name} · visited` : p.name}
+            accessibilityLabel={p.visited ? `${p.name}, visited` : p.name}
             onPress={() => onOpen(p.id)}
             hitSlop={6}
             style={[styles.pinBox, { left: `${((x - v.x) / v.w) * 100}%`, top: `${((y - v.y) / v.h) * 100}%` }]}
           >
-            <View style={[styles.pin, { backgroundColor: p.visited ? '#34c759' : '#ff9500' }]} />
-            <Text numberOfLines={1} style={[styles.pinText, { color: t.dark ? '#1d1d1f' : '#1d1d1f' }]}>
+            <View style={[styles.pin, { backgroundColor: p.visited ? t.success : t.warning }]} />
+            <Text numberOfLines={1} style={[styles.pinText, { color: t.onLight }]}>
               {p.name}
             </Text>
           </Pressable>

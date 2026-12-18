@@ -55,7 +55,7 @@ async function open(events = EVENTS, onOpen: (href: Href) => void = () => undefi
 
 test('the subtitle counts this month and the streak from the day files', async () => {
   await open();
-  expect(await screen.findByText('4 workouts this month · 3-day streak')).toBeTruthy();
+  expect(await screen.findByText('4 workouts this month, 3-day streak')).toBeTruthy();
 });
 
 test("tapping today's ring ticks the Work out habit on that day", async () => {
@@ -87,7 +87,7 @@ test('Next 30 days: one row per event with its day and time on the right, and a 
   await open();
   const card = within(await screen.findByTestId('health-events'));
   await waitFor(() => expect(card.getByText('Gym with Petr')).toBeTruthy());
-  expect(card.getByText('Wed 16 Dec · 18:00')).toBeTruthy();
+  expect(card.getByText('Wed 16 Dec, 18:00')).toBeTruthy();
   expect(screen.getByLabelText('1 training event')).toBeTruthy();
 });
 

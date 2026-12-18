@@ -131,7 +131,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <GodRow
       key={v.symbol}
       title={v.name}
-      line={`${v.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 6 })} × ${v.quote ? kc(v.quote.priceKc) : 'no price yet'}${v.quote ? ` · ${pct(v.quote.change)}` : ''}`}
+      line={`${v.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 6 })} × ${v.quote ? kc(v.quote.priceKc) : 'no price yet'}${v.quote ? `, ${pct(v.quote.change)}` : ''}`}
       left={<Ticker text={ticker(v.symbol, crypto)} color={(crypto ? COIN_COLORS : STOCK_COLORS)[i % 5]} />}
       right={
         <View style={{ alignItems: 'flex-end' }}>
@@ -167,7 +167,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
             {pricedCost > 0 && (
               <Text style={[t.type.small, { color: gain >= 0 ? GREEN : RED, fontWeight: '600' }]}>
-                {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))} · ${pct((gain / pricedCost) * 100)} on investments`}
+                {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))}, ${pct((gain / pricedCost) * 100)} on investments`}
               </Text>
             )}
             <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
@@ -251,7 +251,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   <GodRow
                     key={a.id}
                     title={a.child}
-                    line={`${a.account || 'Savings'}${a.monthly ? ` · ${kc(a.monthly)} a month` : ''}`}
+                    line={`${a.account || 'Savings'}${a.monthly ? `, ${kc(a.monthly)} a month` : ''}`}
                     left={<Initial text={a.child} color={['#30D158', '#0A84FF', '#FF375F', '#FF9F0A'][i % 4]} />}
                     right={
                       <View style={{ alignItems: 'flex-end', maxWidth: 150 }}>
@@ -259,7 +259,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                         {!!a.goal && (
                           <Text
                             style={[t.type.small, { color: t.mute }]}
-                          >{`${Math.round((a.balance / a.goal) * 100)} % · ${goalIn(m)}`}</Text>
+                          >{`${Math.round((a.balance / a.goal) * 100)} %, ${goalIn(m)}`}</Text>
                         )}
                       </View>
                     }
@@ -358,7 +358,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       p.category,
                     ]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(', ')}
                     left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: true }))} />}
                     right={<Text style={[t.type.small, { color: p.date && p.date < today ? RED : t.ink }]}>{kc(p.amount)}</Text>}
                     onPress={() => onOpen(moneyHref('planned'))}

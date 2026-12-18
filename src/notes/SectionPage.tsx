@@ -116,7 +116,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
 
   const sub = searching
     ? `${plural(matches, 'note')} ${matches === 1 ? 'matches' : 'match'}`
-    : `${plural(mine.length, 'note')} · ${plural(groups.length, 'section')}`;
+    : `${plural(mine.length, 'note')}, ${plural(groups.length, 'section')}`;
   const label = info?.label ?? section;
 
   return (

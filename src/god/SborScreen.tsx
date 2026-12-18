@@ -67,14 +67,14 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="SBOR.webp"
         title="Sbor"
-        sub={`${plural(lessons.length, 'lesson')} · ${plural(kds.length, 'KD event')} · ${plural(tasks.length, 'open task')}`}
+        sub={`${plural(lessons.length, 'lesson')}, ${plural(kds.length, 'KD event')}, ${plural(tasks.length, 'open task')}`}
         action={{ label: 'New lesson', onPress: () => setAdding('lesson') }}
         links={[{ label: 'New KD event', onPress: () => setAdding('kd') }]}
       />
       <CardGrid>
         <Span s={8}>
           <Card
-            title={next ? `Next Školka · ${shortDate(next.date)}` : 'Next Školka'}
+            title={next ? `Next Školka, ${shortDate(next.date)}` : 'Next Školka'}
             right={next ? <Tag text={planTotal(next.plan) || 'no plan'} /> : undefined}
             style={{ flex: 1 }}
           >
@@ -86,7 +86,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   </Pressable>
                   {(next.goal || next.age) && (
                     <Text style={[t.type.small, { color: t.mute }]}>
-                      {[next.goal && `Cíl: ${next.goal}`, next.age && `věk ${next.age}`].filter(Boolean).join(' · ')}
+                      {[next.goal && `Cíl: ${next.goal}`, next.age && `věk ${next.age}`].filter(Boolean).join(', ')}
                     </Text>
                   )}
                   {planTotal(next.plan) !== '' && <Text style={[t.type.small, { color: t.mute }]}>{planTotal(next.plan)}</Text>}
@@ -153,8 +153,8 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             {kds.map((k) => (
               <GodRow
                 key={k.id}
-                title={k.theme ? `${k.name} · ${k.theme}` : k.name}
-                line={[kdDays(k) ? plural(kdDays(k), 'day') : '', plural(k.teams.length, 'team')].filter(Boolean).join(' · ')}
+                title={k.theme ? `${k.name}, ${k.theme}` : k.name}
+                line={[kdDays(k) ? plural(kdDays(k), 'day') : '', plural(k.teams.length, 'team')].filter(Boolean).join(', ')}
                 right={k.start ? <Tag text={shortDate(k.start)} /> : undefined}
                 onPress={() => onOpen(itemHref(k.id))}
               />

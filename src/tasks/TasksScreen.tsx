@@ -214,7 +214,10 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
         />
       ) : (
         <>
-          {open.length === 0 && <Text style={[t.type.body, { color: t.onWall2 }]}>No open tasks</Text>}
+          {/* The header already says when nothing is open; here only a filter can hide them. */}
+          {open.length === 0 && counts.open > 0 && (
+            <Text style={[t.type.body, { color: t.onWall2 }]}>No open tasks match these filters</Text>
+          )}
           {GROUPS.map((g) => {
             const items = open.filter((x) => listGroup(x, now) === g.key);
             if (!items.length) return null;

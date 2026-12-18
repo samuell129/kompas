@@ -1,7 +1,7 @@
 // Workout routines (spec 8.12): what a routine file holds and the sums the routine screens show.
 //
 // A routine is routines/<slug of the name>.md with `type: routine` and these fields:
-//   id (ULID) · name · routineType (spec 8.12's `type`, renamed because `type: routine` is the record's own type) · length · difficulty · equipment · format: sets | amrap · timeCap (minutes, 5–60, default 20)
+//   id (ULID), name, routineType (spec 8.12's `type`, renamed because `type: routine` is the record's own type), length, difficulty, equipment, format: sets | amrap, timeCap (minutes, 5–60, default 20)
 //   exercises as keyed fields `exercise-<key>: { name, sets, reps, rest, note, media, pos }`, one object each, so two
 //   devices editing different exercises merge (spec 5.3). `reps` is a count ("12") or a time ("45 s", "1 min", "1:30");
 //   `rest` is seconds (default 60); `media` is an https link to a GIF, image or short video (owner, 2026-12-14).

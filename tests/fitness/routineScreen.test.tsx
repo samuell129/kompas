@@ -90,6 +90,6 @@ test('the routines list shows each routine with its details and how often it was
     <RoutinesScreen onOpen={() => undefined} />,
   );
   expect(screen.getByText('Legs')).toBeTruthy();
-  expect(screen.getByText('Strength · 40 min · Medium')).toBeTruthy();
+  expect(screen.getByText('Strength, 40 min, Medium')).toBeTruthy();
   expect(screen.getByText('1× done')).toBeTruthy();
 });

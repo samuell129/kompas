@@ -55,7 +55,7 @@ function week(year: number, w: number): Period {
   const range = sameMonth
     ? `${short(start, false, false)}–${short(end, true, true)}`
     : `${short(start, true, !sameYear)} – ${short(end, true, true)}`;
-  return { kind: 'week', key: `${year}-W${p2(w)}`, label: `Week ${w} · ${range}`, days: span(start, end), start, end };
+  return { kind: 'week', key: `${year}-W${p2(w)}`, label: `Week ${w}, ${range}`, days: span(start, end), start, end };
 }
 
 function month(year: number, m0: number): Period {

@@ -176,7 +176,7 @@ export default function SettingsScreen() {
       label: 'General',
       icon: 'general',
       color: '#8E8E93',
-      sub: `${shared.name || 'No name'} · ${MODE_TEXT[appearance.mode]}`,
+      sub: `${shared.name || 'No name'}, ${MODE_TEXT[appearance.mode]}`,
       group: 'You',
       render: () => (
         <>

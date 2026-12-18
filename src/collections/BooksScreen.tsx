@@ -86,7 +86,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <Hub
       picture="BOOKS.webp"
       title="Books"
-      sub={`${reading.length} reading · ${readThisYear.length} read in ${year} · ${want.length} on the list`}
+      sub={`${reading.length} reading, ${readThisYear.length} read in ${year}, ${want.length} on the list`}
       action={{ label: 'New book', onPress: () => setAdding(true) }}
     >
       <CardGrid>
@@ -101,12 +101,12 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{b.name}</Text>
                     {!!(b.author || b.year) && (
-                      <Text style={[t.type.small, { color: t.mute }]}>{[b.author, b.year].filter(Boolean).join(' · ')}</Text>
+                      <Text style={[t.type.small, { color: t.mute }]}>{[b.author, b.year].filter(Boolean).join(', ')}</Text>
                     )}
                     {!!b.started && (
                       <Text
                         style={[t.type.small, { color: t.mute }]}
-                      >{`Started ${shortDate(b.started)} · ${Math.max(0, daysBetween(b.started, today))} days`}</Text>
+                      >{`Started ${shortDate(b.started)}, ${Math.max(0, daysBetween(b.started, today))} days`}</Text>
                     )}
                   </View>
                 </Pressable>
@@ -194,7 +194,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <Text style={[t.type.body, styles.quote, { color: t.ink }]}>{`„${quote.q}“`}</Text>
                 <Pressable accessibilityRole="link" onPress={() => open(quote.b)}>
                   <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>
-                    {[quote.b.name, quote.b.author].filter(Boolean).join(' · ')}
+                    {[quote.b.name, quote.b.author].filter(Boolean).join(', ')}
                   </Text>
                 </Pressable>
               </View>
@@ -211,7 +211,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <GodRow
                   key={b.id}
                   title={b.name}
-                  line={[b.author, b.year].filter(Boolean).join(' · ')}
+                  line={[b.author, b.year].filter(Boolean).join(', ')}
                   right={
                     <View style={styles.right}>
                       <Stars value={b.rating} />

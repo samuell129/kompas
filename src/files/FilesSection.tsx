@@ -276,7 +276,7 @@ export function FilesSection({
                     <Text style={[t.type.body, { color: t.ink }]} numberOfLines={1}>
                       {a.name}
                     </Text>
-                    <Text style={[t.type.small, { color: t.mute }]}>{`${sizeLabel(a.size)}${a.added ? ` · ${a.added}` : ''}`}</Text>
+                    <Text style={[t.type.small, { color: t.mute }]}>{`${sizeLabel(a.size)}${a.added ? `, ${a.added}` : ''}`}</Text>
                   </View>
                 </Pressable>
                 <Pressable
@@ -306,7 +306,7 @@ export function FilesSection({
                 <Pressable accessibilityRole="button" accessibilityLabel={`Try ${r.file.name} again`} onPress={() => void send(r)}>
                   <Text
                     style={[t.type.small, { color: t.danger }]}
-                  >{`Not uploaded: ${r.reason ?? 'something went wrong'} · Try again`}</Text>
+                  >{`Not uploaded: ${r.reason ?? 'something went wrong'}, Try again`}</Text>
                 </Pressable>
               ) : (
                 <Text style={[t.type.small, { color: t.mute }]}>{`Uploading ${Math.round(r.fraction * 100)}%`}</Text>

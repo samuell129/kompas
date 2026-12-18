@@ -252,12 +252,12 @@ export const valueLabel = (v: string): string => SHOWN[v] ?? v;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export type Tip = Base;
 export const toTip = (e: IndexEntry): Tip => base(e, 'Untitled tip');
-/** The meta line under a recipe: "25 min · Easy · 4 servings". */
+/** The meta line under a recipe: "25 min, Easy, 4 servings". */
 export function recipeLine(r: Recipe): string {
   const n = Number(r.servings);
   const servings = r.servings ? `${r.servings} ${n === 1 ? 'serving' : 'servings'}` : '';
   const parts = [r.minutes ? `${r.minutes} min` : '', r.difficulty ? valueLabel(r.difficulty) : '', servings].filter(Boolean);
-  return parts.length ? parts.join(' · ') : 'Add time and difficulty';
+  return parts.length ? parts.join(', ') : 'Add time and difficulty';
 }
 
 // ------------------------------------------------------------------ Entertainment
@@ -313,9 +313,9 @@ export function withEntKind(f: Record<string, unknown>, kind: EntKind): Record<s
   const s = kind !== 'series' && state === 'watching' ? 'want' : state;
   return { ...f, kind: ENT_TYPE[kind], status: entStatus(kind, s) };
 }
-/** "Series · 2022 · drama" (+ artist for albums). */
+/** "Series, 2022, drama" (+ artist for albums). */
 export function entLine(x: EntItem): string {
-  return [ENT_LABEL[x.kind], x.artist, x.year, x.genres[0]].filter(Boolean).join(' · ');
+  return [ENT_LABEL[x.kind], x.artist, x.year, x.genres[0]].filter(Boolean).join(', ');
 }
 /** The most common genres, most first. */
 export function genreCounts(items: EntItem[], max = 6): { genre: string; n: number }[] {

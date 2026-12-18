@@ -7,6 +7,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { clock, remaining } from './focus';
 import { useFocus, useFocusNow } from './FocusProvider';
+import { SymbolView } from 'expo-symbols';
 
 /** Where the pill sits on a phone (above the tab bar), and where the Undo toast moves while it shows. */
 export const PILL_BOTTOM = 100;
@@ -26,7 +27,8 @@ export function FocusPill({ onOpen, docked }: { onOpen: (taskId: string) => void
   const title = record ? recordTitle(record) : s.title; // the current title, if it was renamed
   const wide = width >= SIDEBAR_MIN_WIDTH;
 
-  const button = (label: string, text: string, onPress: () => void, color: string = t.ink) => (
+  // A glyph pair [ios, web] draws an icon; plain text (−5, +5) stays text.
+  const button = (label: string, text: string | [string, string], onPress: () => void, color: string = t.ink) => (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -34,7 +36,11 @@ export function FocusPill({ onOpen, docked }: { onOpen: (taskId: string) => void
       hitSlop={4}
       style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
     >
-      <Text style={[t.type.small, styles.buttonText, { color }]}>{text}</Text>
+      {typeof text === 'string' ? (
+        <Text style={[t.type.small, styles.buttonText, { color }]}>{text}</Text>
+      ) : (
+        <SymbolView name={{ ios: text[0], android: text[1], web: text[1] } as never} tintColor={color} size={16} />
+      )}
     </Pressable>
   );
 
@@ -52,10 +58,10 @@ export function FocusPill({ onOpen, docked }: { onOpen: (taskId: string) => void
           </Text>
         </Pressable>
         <Text style={[t.type.body, styles.clock, { color: paused ? t.mute : t.ink }]}>{clock(remaining(s, time))}</Text>
-        {paused ? button('Resume', '▶', focus.resume) : button('Pause', '❚❚', focus.pause)}
+        {paused ? button('Resume', ['play.fill', 'play_arrow'], focus.resume) : button('Pause', ['pause.fill', 'pause'], focus.pause)}
         {button('5 minutes less', '−5', () => focus.shift(-5))}
         {button('5 minutes more', '+5', () => focus.shift(5))}
-        {button('Stop', '■', focus.stop)}
+        {button('Stop', ['stop.fill', 'stop'], focus.stop)}
         {button('Stop and mark done', 'Done', focus.markDone, t.fill)}
       </View>
     </View>

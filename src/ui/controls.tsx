@@ -139,7 +139,7 @@ export function Chip({
         },
       ]}
     >
-      <Text style={[styles.chipText, { color: selected ? '#ffffff' : t.ink }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: selected ? t.onFill : t.ink }]}>{label}</Text>
     </PressScale>
   );
 }
@@ -201,7 +201,7 @@ export function Segmented<T extends string>({
           >
             <Text
               numberOfLines={1}
-              style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? (plain ? '#1d1d1f' : '#ffffff') : t.ink }]}
+              style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? (plain ? t.onLight : t.onFill) : t.ink }]}
             >
               {o.label}
             </Text>

@@ -100,7 +100,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
           {weeks.map((w) => {
             const pct = periodPercent(w.days, byKey, habits);
             const written = reviewWritten(reviews.get(w.key) ?? null);
-            const label = `${w.label.split(' · ')[0]} · ${shortDay(w.start)} – ${shortDay(w.end)}`;
+            const label = `${w.label.split(', ')[0]}, ${shortDay(w.start)} – ${shortDay(w.end)}`;
             return (
               <View key={w.key} testID={`week-row-${w.key}`}>
                 <Pressable

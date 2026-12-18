@@ -64,25 +64,25 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
   const quick: Quick[] = [
     { label: 'Today', value: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), href: `/day/${today}` },
-    { label: 'This week', value: week.label.split(' · ')[0], href: `/review/${week.key}` },
+    { label: 'This week', value: week.label.split(', ')[0], href: `/review/${week.key}` },
     { label: 'This month', value: now.toLocaleDateString('en-GB', { month: 'long' }), href: `/review/${periodOf('month', today).key}` },
     { label: 'This quarter', value: quarter.label, href: `/review/${quarter.key}` },
   ];
   const parts: Part[] = [
     {
       label: 'Tasks',
-      icon: '✅',
+
       picture: 'TO-DO.webp',
-      sub: `${c.openTasks} open${c.overdue ? ` · ${c.overdue} overdue` : ''}`,
+      sub: `${c.openTasks} open${c.overdue ? `, ${c.overdue} overdue` : ''}`,
       href: `/tasks?area=${AREA}`,
     },
-    { label: 'Projects', icon: '📁', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
-    { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
-    { label: 'Journal', icon: '📔', picture: 'JOURNAL.webp', sub: `${streak}-day streak`, href: '/journal' },
-    { label: 'Habits', icon: '🔁', picture: 'HABITS.webp', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
+    { label: 'Projects', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
+    { label: 'Goals', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
+    { label: 'Journal', picture: 'JOURNAL.webp', sub: `${streak}-day streak`, href: '/journal' },
+    { label: 'Habits', picture: 'HABITS.webp', sub: `${todayScore.done} of ${todayScore.total} today`, href: '/habits' },
     {
       label: 'Calendar',
-      icon: '📅',
+
       picture: 'CALENDAR.webp',
       sub: `${plural(weekEvents, 'event')} this week`,
       href: `/calendar?area=${AREA}`,

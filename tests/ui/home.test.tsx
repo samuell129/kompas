@@ -34,7 +34,7 @@ describe('home', () => {
   test('greets with the shared name and shows the week', async () => {
     await setup('Sam');
     await waitFor(() => expect(screen.getByText('Good morning, Sam.')).toBeTruthy());
-    expect(screen.getByText('Tuesday 8 December · Week 50')).toBeTruthy();
+    expect(screen.getByText('Tuesday 8 December, Week 50')).toBeTruthy();
   });
 
   test('without a name the greeting has no comma', async () => {
@@ -76,10 +76,10 @@ describe('home', () => {
   test('greeting and calendar move to the next day at midnight without a reload', async () => {
     jest.setSystemTime(new Date(2026, 11, 8, 23, 59, 30));
     await setup('Sam');
-    await waitFor(() => expect(screen.getByText('Tuesday 8 December · Week 50')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Tuesday 8 December, Week 50')).toBeTruthy());
     expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
     await jest.advanceTimersByTimeAsync(60_000);
-    await waitFor(() => expect(screen.getByText('Wednesday 9 December · Week 50')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Wednesday 9 December, Week 50')).toBeTruthy());
     expect(screen.getByLabelText('Wednesday 9 December, today')).toBeTruthy();
     expect(screen.getByText('Good night, Sam.')).toBeTruthy();
   });
@@ -133,6 +133,6 @@ describe('home counts', () => {
       </NotesProvider>,
     );
     expect(await screen.findByText('3 open')).toBeTruthy();
-    expect(screen.getByText('1 active · 1 on hold')).toBeTruthy();
+    expect(screen.getByText('1 active, 1 on hold')).toBeTruthy();
   });
 });

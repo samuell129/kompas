@@ -37,7 +37,7 @@ async function seedEnt(r: Records) {
 
 test('Entertainment counts films, series and albums; the watchlist, music to listen to, numbers and genres', async () => {
   await withRecords(seedEnt, <EntertainmentScreen onOpen={() => undefined} />);
-  expect(screen.getByText('2 films · 1 series · 1 album')).toBeTruthy();
+  expect(screen.getByText('2 films, 1 series, 1 album')).toBeTruthy();
   const watch = screen.getByTestId('watchlist');
   expect(
     within(watch)
@@ -101,10 +101,10 @@ async function seedTravel(r: Records) {
 
 test('Travel shows regions with visits, the drawn map with pins, want to go and best rated', async () => {
   await withRecords(seedTravel, <TravelScreen onOpen={() => undefined} />);
-  expect(screen.getByText('2 regions · 3 places · 1 visited')).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Šumava, 2 places · 1 visited' })).toBeTruthy();
+  expect(screen.getByText('2 regions, 3 places, 1 visited')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Šumava, 2 places, 1 visited' })).toBeTruthy();
   const map = screen.getByTestId('travel-map');
-  expect(within(map).getByLabelText('Boubín · visited')).toBeTruthy();
+  expect(within(map).getByLabelText('Boubín, visited')).toBeTruthy();
   expect(within(map).getByLabelText('Lipno')).toBeTruthy();
   expect(screen.getByText('1 without GPS')).toBeTruthy();
   expect(
@@ -123,7 +123,7 @@ test('Travel shows regions with visits, the drawn map with pins, want to go and 
 test('a region page shows only its places; New place there gets the region', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seedTravel, <TravelScreen region="ŠUMAVA" onOpen={(h) => opened.push(h)} />);
-  expect(screen.getByText('2 places · 1 visited')).toBeTruthy();
+  expect(screen.getByText('2 places, 1 visited')).toBeTruthy();
   expect(screen.queryByText('Praděd')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'New place' }));
   await fireEvent.changeText(screen.getByLabelText('Place'), 'Kvilda');

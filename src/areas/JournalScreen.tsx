@@ -81,7 +81,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         onOpen={onOpen}
         tiles={[
           { label: 'Today', value: longDay(today), href: `/day/${today}` },
-          { label: 'This week', value: week.label.split(' · ')[0], href: `/review/${week.key}` },
+          { label: 'This week', value: week.label.split(', ')[0], href: `/review/${week.key}` },
           { label: 'This month', value: month.label, href: `/review/${month.key}` },
         ]}
       />
@@ -129,7 +129,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                         </Text>
                         {d === today && (
                           <View style={[styles.pill, { backgroundColor: t.danger }]}>
-                            <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '700' }}>Today</Text>
+                            <Text style={{ color: t.onFill, fontSize: 12, fontWeight: '700' }}>Today</Text>
                           </View>
                         )}
                       </View>
@@ -138,7 +138,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       </Text>
                     </View>
                     <Text style={[t.type.small, { color: t.mute }]}>
-                      {`${score.done}/${score.total} · ${journalAnswered(fields, journalQuestions)}/${journalQuestions.length} journal`}
+                      {`${score.done}/${score.total}, ${journalAnswered(fields, journalQuestions)}/${journalQuestions.length} journal`}
                     </Text>
                   </Pressable>
                 );
@@ -159,7 +159,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
         <Span s={5}>
           <View style={{ gap: 14, flex: 1 }}>
-            <Card title="Weeks">{back(week, 8).map((w) => periodRow(w, 'journal-week', w.label.split(' · ')[0]))}</Card>
+            <Card title="Weeks">{back(week, 8).map((w) => periodRow(w, 'journal-week', w.label.split(', ')[0]))}</Card>
             <Card title="Months" style={{ flex: 1 }}>
               {back(month, 6).map((m) => periodRow(m, 'journal-month', m.label))}
             </Card>

@@ -30,11 +30,12 @@ test('one device ticks Milk while the other adds Bread: both kept', () => {
   const base = addItem(addItem({}, 'Eggs', 'K1'), 'Milk', 'K2');
   const r = mergeNote(fm(base), fm(tickItem(base, 'K2', true)), fm(addItem(base, 'Bread', 'K3')));
   expect(r.ok).toBe(true);
-  if (r.ok) expect(listItems(fieldsOf(r.content))).toEqual([
-    { key: 'K1', text: 'Eggs', done: false },
-    { key: 'K3', text: 'Bread', done: false },
-    { key: 'K2', text: 'Milk', done: true },
-  ]);
+  if (r.ok)
+    expect(listItems(fieldsOf(r.content))).toEqual([
+      { key: 'K1', text: 'Eggs', done: false },
+      { key: 'K3', text: 'Bread', done: false },
+      { key: 'K2', text: 'Milk', done: true },
+    ]);
 });
 
 test('open items come first, then done ones; untick and remove', () => {
@@ -75,7 +76,7 @@ describe('removing with Undo', () => {
   beforeEach(() => jest.useFakeTimers({ advanceTimers: true }));
   afterEach(() => jest.useRealTimers());
 
-  test('Remove shows "Milk removed · Undo"; Undo keeps Milk, otherwise it goes after 5 s', async () => {
+  test('Remove shows "Milk removed, Undo"; Undo keeps Milk, otherwise it goes after 5 s', async () => {
     const store = createMemoryStore();
     await render(
       <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
@@ -87,7 +88,8 @@ describe('removing with Undo', () => {
       await fireEvent(screen.getByLabelText('Add to To buy'), 'submitEditing');
       await screen.findByRole('checkbox', { name: text });
     }
-    const saved = async () => listItems(fieldsOf((await store.getAll()).find((r) => r.path === 'lists/to-buy.md')!.content)).map((i) => i.text);
+    const saved = async () =>
+      listItems(fieldsOf((await store.getAll()).find((r) => r.path === 'lists/to-buy.md')!.content)).map((i) => i.text);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Milk' }));
     expect(screen.getByText('Milk removed')).toBeTruthy();

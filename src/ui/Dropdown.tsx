@@ -47,15 +47,13 @@ export function Dropdown<V extends string>({
           { backgroundColor: on ? PLAIN_ON : t.solid ? t.solidCard : t.glass2, borderColor: on ? 'transparent' : t.line },
         ]}
       >
-        <Text numberOfLines={1} style={[styles.pillText, { color: on ? '#1d1d1f' : t.ink }]}>
+        <Text numberOfLines={1} style={[styles.pillText, { color: on ? t.onLight : t.ink }]}>
           {label}
         </Text>
-        <Text style={{ color: on ? '#1d1d1f' : t.ink, fontSize: 10 }}>▼</Text>
+        <Text style={{ color: on ? t.onLight : t.ink, fontSize: 10 }}>▼</Text>
       </PressScale>
       {open && (
-        <View
-          style={[styles.list, { width, backgroundColor: t.dark ? '#2c2c2e' : '#ffffff', borderColor: t.line, shadowColor: '#000000' }]}
-        >
+        <View style={[styles.list, { width, backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}>
           {items.map((it) => {
             const chosen = it.value === value;
             return (
@@ -76,7 +74,7 @@ export function Dropdown<V extends string>({
                 ]}
               >
                 {it.icon}
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: chosen ? '#ffffff' : t.ink }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: chosen ? t.onFill : t.ink }}>
                   {it.label}
                 </Text>
               </Pressable>

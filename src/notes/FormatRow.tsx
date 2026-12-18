@@ -1,12 +1,13 @@
 // The phone's format row (layout A, 17 Dec): a phone has no right-click and iOS's long-press menu
 // can't take more items, so the menu's commands sit in a row while a note is edited. ＋ shows a
-// second row with the rest (Insert, highlight, code, web link); 🎨 there shows text and highlight colours.
+// second row with the rest (Insert, highlight, code, web link); the palette there shows text and highlight colours.
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../ui/useTheme';
 import type { FormatCmd } from './FormatMenu';
 import type { LineStyle } from './mdFormat';
 import { COLORS } from './noteColors';
+import { SymbolView } from 'expo-symbols';
 
 const NEXT_HEADING: Record<LineStyle, LineStyle> = {
   body: 'h1',
@@ -19,7 +20,7 @@ const NEXT_HEADING: Record<LineStyle, LineStyle> = {
   quote: 'h1',
 };
 
-type Btn = { label: string; text: string; cmd: FormatCmd; style?: object };
+type Btn = { label: string; text: string; cmd: FormatCmd; style?: object; glyph?: [string, string] };
 
 export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick: (cmd: FormatCmd) => void }) {
   const t = useTheme();
@@ -33,14 +34,14 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
     { label: 'Heading', text: 'H', cmd: { line: NEXT_HEADING[lineStyle] } },
     { label: 'Bullet list', text: '•', cmd: { line: 'bullet' } },
     { label: 'Numbered list', text: '1.', cmd: { line: 'number' } },
-    { label: 'Task list', text: '☑', cmd: { line: 'task' } },
+    { label: 'Task list', text: '', glyph: ['checklist', 'checklist'], cmd: { line: 'task' } },
     { label: 'Quote', text: '❝', cmd: { line: 'quote' } },
     { label: 'Link to a note', text: '[[', cmd: 'noteLink' },
   ];
   const extra: Btn[] = [
     { label: 'Highlight', text: '==', cmd: { wrap: '==' } },
     { label: 'Code', text: '</>', cmd: { wrap: '`' } },
-    { label: 'Web link', text: '🔗', cmd: 'webLink' },
+    { label: 'Web link', text: '', glyph: ['link', 'link'], cmd: 'webLink' },
     { label: 'Table', text: 'Table', cmd: { block: 'table' } },
     { label: 'Callout', text: 'Callout', cmd: { block: 'callout' } },
     { label: 'Divider', text: '—', cmd: { block: 'divider' } },
@@ -56,11 +57,15 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
       onPress={() => onPick(b.cmd)}
       style={({ pressed }) => [styles.btn, { backgroundColor: t.glass2 }, pressed && { opacity: 0.6 }]}
     >
-      <Text style={[styles.text, { color: t.ink }, b.style]}>{b.text}</Text>
+      {b.glyph ? (
+        <SymbolView name={{ ios: b.glyph[0], android: b.glyph[1], web: b.glyph[1] } as never} tintColor={t.ink} size={18} />
+      ) : (
+        <Text style={[styles.text, { color: t.ink }, b.style]}>{b.text}</Text>
+      )}
     </Pressable>
   );
   return (
-    <View style={[styles.wrap, { borderColor: t.line, backgroundColor: t.dark ? '#1c1c1e' : '#f2f2f7' }]}>
+    <View style={[styles.wrap, { borderColor: t.line, backgroundColor: t.bar }]}>
       <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {main.map(button)}
         <Pressable
@@ -70,7 +75,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
           onPress={() => setMore(!more)}
           style={({ pressed }) => [styles.btn, { backgroundColor: more ? t.fill : t.glass2 }, pressed && { opacity: 0.6 }]}
         >
-          <Text style={[styles.text, { color: more ? '#ffffff' : t.ink }]}>＋</Text>
+          <Text style={[styles.text, { color: more ? t.onFill : t.ink }]}>＋</Text>
         </Pressable>
       </ScrollView>
       {more && (
@@ -82,7 +87,11 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
             onPress={() => setColors(!colors)}
             style={({ pressed }) => [styles.btn, { backgroundColor: colors ? t.fill : t.glass2 }, pressed && { opacity: 0.6 }]}
           >
-            <Text style={styles.text}>🎨</Text>
+            <SymbolView
+              name={{ ios: 'paintpalette', android: 'palette', web: 'palette' } as never}
+              tintColor={colors ? t.onFill : t.ink}
+              size={18}
+            />
           </Pressable>
           {extra.map(button)}
         </ScrollView>

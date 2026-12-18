@@ -78,7 +78,7 @@ async function open(withEvents = false) {
 
 test('the facts line counts only Personal (a Work task is not counted); the stat tiles are gone', async () => {
   await open();
-  expect(await screen.findByText(/^3 open tasks · 1 overdue · 1 goal · 1 project/)).toBeTruthy();
+  expect(await screen.findByText(/^3 open tasks, 1 overdue, 1 goal, 1 project/)).toBeTruthy();
   expect(screen.queryByLabelText('Open tasks: 3')).toBeNull();
   const head = within(screen.getByTestId('page-top').parent!);
   expect(head.getByRole('button', { name: 'Today' })).toBeTruthy();
@@ -90,7 +90,7 @@ test('the facts line counts only Personal (a Work task is not counted); the stat
 
 test('the facts line ends with a 3-day streak for three started days ending yesterday', async () => {
   await open();
-  expect(await screen.findByText(/· 3-day streak$/)).toBeTruthy();
+  expect(await screen.findByText(/, 3-day streak$/)).toBeTruthy();
 });
 
 test('Journal card: 30-day % leaves out days with no file', async () => {
@@ -137,12 +137,12 @@ test('Next 7 days: one row per event with its day and time on the right, as in t
   await open(true);
   const card = within(await screen.findByTestId('personal-events'));
   await waitFor(() => expect(card.getByText('Family lunch')).toBeTruthy());
-  expect(card.getByText('Mon 14 · 12:00')).toBeTruthy();
+  expect(card.getByText('Mon 14, 12:00')).toBeTruthy();
 });
 
 test('Next 7 days also shows Family-calendar events (owner, 2026-12-14)', async () => {
   await open(true);
   const card = within(await screen.findByTestId('personal-events'));
   await waitFor(() => expect(card.getByText('Kids swimming')).toBeTruthy());
-  expect(card.getByText('Tue 15 · 17:00')).toBeTruthy();
+  expect(card.getByText('Tue 15, 17:00')).toBeTruthy();
 });

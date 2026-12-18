@@ -49,7 +49,7 @@ export function SectionPicker({ localId, content }: { localId: string; content: 
                 }}
                 style={({ pressed }) => [styles.choice, on && { backgroundColor: t.fill }, pressed && { opacity: 0.6 }]}
               >
-                <Text style={[t.type.body, { color: on ? '#ffffff' : c.id ? t.ink : t.mute }]}>{on ? `${c.name} ✓` : c.name}</Text>
+                <Text style={[t.type.body, { color: on ? t.onFill : c.id ? t.ink : t.mute }]}>{on ? `${c.name} ✓` : c.name}</Text>
               </Pressable>
             );
           })}

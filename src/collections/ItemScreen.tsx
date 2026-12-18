@@ -121,7 +121,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                   }}
                   style={[styles.segItem, cur === o.value && { backgroundColor: t.link }]}
                 >
-                  <Text numberOfLines={1} style={[t.type.small, { color: cur === o.value ? '#ffffff' : t.ink, fontWeight: '600' }]}>
+                  <Text numberOfLines={1} style={[t.type.small, { color: cur === o.value ? t.onFill : t.ink, fontWeight: '600' }]}>
                     {o.label}
                   </Text>
                 </Pressable>
@@ -415,6 +415,7 @@ function Checklist({
 }
 
 export function Tick({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
+  const t = useTheme();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -422,9 +423,9 @@ export function Tick({ on, label, onPress }: { on: boolean; label: string; onPre
       accessibilityState={{ checked: on }}
       onPress={onPress}
       hitSlop={8}
-      style={[styles.tick, on && { backgroundColor: '#34c759' }]}
+      style={[styles.tick, on && { backgroundColor: t.success }]}
     >
-      {on && <Text style={{ color: '#fff', fontSize: 12, fontWeight: '800' }}>✓</Text>}
+      {on && <Text style={{ color: t.onFill, fontSize: 12, fontWeight: '800' }}>✓</Text>}
     </Pressable>
   );
 }
@@ -458,7 +459,7 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
         <View key={i} style={[styles.chapter, { borderTopColor: t.line, gap: 6 }]}>
           <View style={styles.fieldRow}>
             <View style={styles.badge}>
-              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 12 }}>{String(i + 1)}</Text>
+              <Text style={{ color: t.onFill, fontWeight: '700', fontSize: 12 }}>{String(i + 1)}</Text>
             </View>
             <TextField
               accessibilityLabel={`Chapter ${i + 1} name`}

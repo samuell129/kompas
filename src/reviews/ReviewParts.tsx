@@ -91,7 +91,7 @@ export function PeriodTasks({ period: p, onOpen }: { period: Period; onOpen: (hr
   const { due, done } = periodTasks(useTasks(), p);
   const open = (id: string) => onOpen(`/task/${id}` as Href);
   const span = p.kind === 'week' ? 'this week' : p.kind === 'month' ? 'this month' : 'in this period';
-  const right = p.kind === 'week' ? `${done.length} done` : `${done.length} done · ${due.length} open`;
+  const right = p.kind === 'week' ? `${done.length} done` : `${done.length} done, ${due.length} open`;
   return (
     <Section title="Tasks" fill right={<Text style={{ color: t.mute, fontSize: 14 }}>{right}</Text>}>
       <View testID="review-tasks" style={{ gap: 4 }}>
@@ -101,7 +101,7 @@ export function PeriodTasks({ period: p, onOpen }: { period: Period; onOpen: (hr
         {due.length > 0 && (
           <View style={styles.groupHead}>
             <Dot color={ORANGE} />
-            <Text style={[styles.groupText, { color: t.ink }]}>{`Due or planned ${span} · ${due.length}`}</Text>
+            <Text style={[styles.groupText, { color: t.ink }]}>{`Due or planned ${span}, ${due.length}`}</Text>
           </View>
         )}
         {due.map((x) => (
@@ -110,7 +110,7 @@ export function PeriodTasks({ period: p, onOpen }: { period: Period; onOpen: (hr
         {done.length > 0 && (
           <View style={[styles.groupHead, due.length > 0 && { marginTop: 12 }]}>
             <Dot color={HABIT_GREEN} />
-            <Text style={[styles.groupText, { color: t.ink }]}>{`Done ${span} · ${done.length}`}</Text>
+            <Text style={[styles.groupText, { color: t.ink }]}>{`Done ${span}, ${done.length}`}</Text>
           </View>
         )}
         {done.map((x) => (

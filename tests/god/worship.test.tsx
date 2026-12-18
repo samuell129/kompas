@@ -32,7 +32,7 @@ async function seed(r: Records) {
 
 test('Worship lists songs with their keys, favourites first, and setlists with the next one marked', async () => {
   await withRecords(seed, <WorshipScreen onOpen={() => undefined} />);
-  expect(screen.getByText('3 songs · 2 setlists')).toBeTruthy();
+  expect(screen.getByText('3 songs, 2 setlists')).toBeTruthy();
   const songs = screen.getByTestId('songs');
   expect(
     within(songs)

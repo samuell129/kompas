@@ -1,12 +1,12 @@
 // Projects (spec 8.6): what a project file holds and the sums every project screen shows.
 //
 // A project is projects/<slug of the name>.md with `type: project` and these fields:
-//   id (ULID) · name · status: active | on hold | done · area: personal | work (old records may say god)
-//   start, due ("YYYY-MM-DD") · goal (text)
-//   milestones (list of {id, name, date, done}) · budget (list of {id, item, price, status: Planned | Ordered | Paid})
+//   id (ULID), name, status: active | on hold | done, area: personal | work (old records may say god)
+//   start, due ("YYYY-MM-DD"), goal (text)
+//   milestones (list of {id, name, date, done}), budget (list of {id, item, price, status: Planned | Ordered | Paid})
 //   A row's id (ULID) keeps a change on the right row when another device changed the list meanwhile;
 //   rows from older files have none until the list is next written, and are found by their content.
-//   currency (default "Kč") · finished ("YYYY-MM-DD", set when the status turns done)
+//   currency (default "Kč"), finished ("YYYY-MM-DD", set when the status turns done)
 // The notes are the file's body. A task belongs to a project by its `project` field (the project's id).
 import type { IndexEntry } from '../data/fileIndex';
 import { newUlid } from '../model/note';

@@ -10,6 +10,7 @@ import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
 import { dateOf, isOverdue, timeOf, withStatus, type Task } from './task';
+import { SymbolView } from 'expo-symbols';
 
 /** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
 export function whenLabel(when: string, now: Date): string {
@@ -116,7 +117,7 @@ export function TaskRow({
           <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
             {bits.map((b, i) => (
               <Text key={i} style={b.color ? { color: b.color } : undefined}>
-                {i > 0 ? ' · ' : ''}
+                {i > 0 ? ', ' : ''}
                 {b.text}
               </Text>
             ))}
@@ -132,7 +133,7 @@ export function TaskRow({
           onPressIn={onControlPressIn}
           onPress={() => focus.start(task.id, task.title)}
         >
-          <Text style={[t.type.small, { color: t.fill }]}>▶</Text>
+          <SymbolView name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } as never} tintColor={t.fill} size={16} />
         </Pressable>
       ) : null}
       {extra}

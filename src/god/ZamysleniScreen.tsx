@@ -53,7 +53,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="ZAMYSLENI.webp"
         title="Zamyšlení"
-        sub={`${all.length} ${all.length === 1 ? 'reflection' : 'reflections'} · ${unread} not read`}
+        sub={`${all.length} ${all.length === 1 ? 'reflection' : 'reflections'}, ${unread} not read`}
         action={{ label: 'New reflection', onPress: () => setAdding(true) }}
       />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
@@ -66,7 +66,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 {!!pick.ref && <Text style={[t.type.small, { color: t.mute, fontWeight: '600', marginTop: 2 }]}>{pick.ref}</Text>}
                 <Text style={[t.type.body, { color: t.mute, marginTop: t.space.sm }]} numberOfLines={3}>
                   {firstLine(pick.body)}{' '}
-                  <Text style={{ color: t.link, fontWeight: '600' }}>{`Read · ${readingMinutes(pick.body)} min`}</Text>
+                  <Text style={{ color: t.link, fontWeight: '600' }}>{`Read, ${readingMinutes(pick.body)} min`}</Text>
                 </Text>
               </Pressable>
             </Card>
@@ -78,7 +78,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               <GodRow
                 key={r.id}
                 title={r.name}
-                line={[r.ref, `${readingMinutes(r.body)} min`].filter(Boolean).join(' · ')}
+                line={[r.ref, `${readingMinutes(r.body)} min`].filter(Boolean).join(', ')}
                 left={<Tag text={kindLabel(r.kind)} color={KIND_COLOR[r.kind][0]} bg={KIND_COLOR[r.kind][1]} />}
                 right={
                   <Pressable

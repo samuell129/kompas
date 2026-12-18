@@ -86,7 +86,7 @@ export function DayTimeline({
           const h = Math.max(top(event.end.slice(11, 16)) - y, 22);
           const c = item.kind === 'event' ? (item.color ?? t.fill) : t.mute;
           const end = event.end.slice(11, 16);
-          const second = [`${item.time}${end !== item.time ? `–${end}` : ''}`, item.event?.location].filter(Boolean).join(' · ');
+          const second = [`${item.time}${end !== item.time ? `–${end}` : ''}`, item.event?.location].filter(Boolean).join(', ');
           return (
             <Pressable
               key={event.id}

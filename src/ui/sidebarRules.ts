@@ -138,6 +138,9 @@ export const SCREEN_TITLES: Record<string, string> = {
 export const freshBack = (prev: { name: string; tab?: string } | undefined): boolean => !prev || (prev.name === '(tabs)' && !prev.tab);
 
 /** `fallback`: the sidebar section a page opened fresh goes back to (see freshBack). */
+/** Where a fresh back pill leads: the section the screen belongs to, or Home when the screen is that section itself. */
+export const backSection = (screen: string, lit: string) => (screen === lit ? 'index' : lit);
+
 export function backTitle(prev: { name: string; tab?: string; params?: object } | undefined, fallback?: string): string {
   if (freshBack(prev)) return SIDEBAR_ITEMS.find((x) => x.name === fallback)?.title ?? 'Home';
   if (!prev) return 'Home';

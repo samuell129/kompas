@@ -6,7 +6,7 @@
 //   how-<habitId>: "text"          "how I completed it" (Bible's is "Text I read")
 //   vitamin-<slug>: true           a vitamin taken; slug = name lower-cased, no diacritics, "-" for the rest
 //   journal-<questionId>: "text"   a journal answer, by question id (rewording keeps answers)
-//   weight: 80.5 (kg) · sleep: 7.5 (h) · steps: 9000
+//   weight: 80.5 (kg), sleep: 7.5 (h), steps: 9000
 //   verse: "text"                  the verse of the day as saved (does not start the day)
 //
 // An empty value (false, '', null, undefined) is never written: the field is removed instead.

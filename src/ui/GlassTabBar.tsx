@@ -156,10 +156,10 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
               focused ? { backgroundColor: t.fill } : hovered && { backgroundColor: t.glass2 },
             ]}
           >
-            <Icon route={name} color={focused ? '#ffffff' : t.ink} size={20} />
-            <Text style={[styles.sideLabel, { color: focused ? '#ffffff' : t.ink }]}>{label}</Text>
+            <Icon route={name} color={focused ? t.onFill : t.ink} size={20} />
+            <Text style={[styles.sideLabel, { color: focused ? t.onFill : t.ink }]}>{label}</Text>
             {name === 'inbox' && inbox > 0 && (
-              <Text style={[styles.sideCount, { color: focused ? '#ffffff' : t.mute }]}>{String(inbox)}</Text>
+              <Text style={[styles.sideCount, { color: focused ? t.onFill : t.mute }]}>{String(inbox)}</Text>
             )}
           </Pressable>
         ))}

@@ -55,7 +55,7 @@ test('one header: title, facts, one blue main action, links and the second row',
     </PageHeader>,
   );
   expect(screen.getByRole('header', { name: 'Tasks' })).toBeTruthy();
-  expect(screen.getByText('5 open · 1 overdue')).toBeTruthy();
+  expect(screen.getByText('5 open, 1 overdue')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'New task' }));
   expect(onNew).toHaveBeenCalled();
   await fireEvent.press(screen.getByRole('button', { name: 'Home' }));

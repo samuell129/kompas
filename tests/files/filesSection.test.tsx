@@ -36,7 +36,7 @@ test('lists each file with its size and date, and opens it in OneDrive on the ph
   const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
   await render(<Harness client={client} start={withFile({}, pdf)} />);
   expect(screen.getByText('invoice.pdf')).toBeTruthy();
-  expect(screen.getByText('471 KB · 2026-12-15')).toBeTruthy();
+  expect(screen.getByText('471 KB, 2026-12-15')).toBeTruthy();
   await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Open invoice.pdf' })));
   expect(client.webUrl).toHaveBeenCalledWith('files/tasks/T1/invoice.pdf');
   expect(open).toHaveBeenCalledWith('https://onedrive.live.com/view');

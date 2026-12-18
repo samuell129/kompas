@@ -79,7 +79,7 @@ async function seedNotes(r: Records) {
 
 test('Interesting: groups with counts, all notes with tags; a group filters; search finds by tag', async () => {
   await withRecords(seedNotes, <InterestingScreen onOpen={() => undefined} />);
-  expect(screen.getByText('3 notes · 2 groups')).toBeTruthy();
+  expect(screen.getByText('3 notes, 2 groups')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Věda, 1 note' })).toBeTruthy();
   expect(screen.getByText('#věda #spánek')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Historie, 1 note' }));

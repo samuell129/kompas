@@ -80,9 +80,9 @@ test('difficulty reads the Czech words, numbers and English', () => {
 test('food categories keep their order; a recipe line says time, difficulty and servings', () => {
   expect(sortCategories(['Kristina', 'zzz', 'breakfast', 'dessert'])).toEqual(['breakfast', 'dessert', 'Kristina', 'zzz']);
   const r = { minutes: 25, difficulty: 'Snadné', servings: '4' } as Recipe;
-  expect(recipeLine(r)).toBe('25 min · Easy · 4 servings');
-  expect(recipeLine({ ...r, servings: '6' })).toBe('25 min · Easy · 6 servings');
-  expect(recipeLine({ ...r, servings: '1' })).toBe('25 min · Easy · 1 serving');
+  expect(recipeLine(r)).toBe('25 min, Easy, 4 servings');
+  expect(recipeLine({ ...r, servings: '6' })).toBe('25 min, Easy, 6 servings');
+  expect(recipeLine({ ...r, servings: '1' })).toBe('25 min, Easy, 1 serving');
   expect(recipeLine({} as Recipe)).toBe('Add time and difficulty');
 });
 

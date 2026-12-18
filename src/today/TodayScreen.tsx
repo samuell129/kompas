@@ -53,7 +53,7 @@ export function TodayScreen({
   const byId = (id: string) => activeHabits(habits).find((h) => h.id === id);
   const d = { dateKey, fields, writer };
 
-  const sub = [longDate(dateKey, todayKey), isToday && 'today', !dayStarted(fields) && 'not started yet'].filter(Boolean).join(' · ');
+  const sub = [longDate(dateKey, todayKey), isToday && 'today', !dayStarted(fields) && 'not started yet'].filter(Boolean).join(', ');
 
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const gap = { gap: t.space.md };

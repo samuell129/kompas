@@ -45,7 +45,7 @@ function PaneRow({ pane, selected, onPress, chevron }: { pane: Pane; selected: b
     >
       <SettingsIcon name={pane.icon} color={pane.color} selected={selected} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={[styles.label, { color: selected ? '#FFFFFF' : t.ink }]}>
+        <Text numberOfLines={1} style={[styles.label, { color: selected ? t.onFill : t.ink }]}>
           {pane.label}
         </Text>
         {pane.sub ? (
@@ -78,7 +78,7 @@ function PaneList({
     <View style={{ gap: t.space.md }} accessibilityRole="list">
       {groups.map((g) => (
         <View key={g[0].id} style={{ gap: 6 }}>
-          {g[0].group ? <Text style={[styles.groupTitle, { color: t.onWall2 }]}>{g[0].group.toUpperCase()}</Text> : null}
+          {g[0].group ? <Text style={[styles.groupTitle, { color: t.onWall2 }]}>{g[0].group}</Text> : null}
           <GlassCard style={styles.listCard}>
             {g.map((p, i) => (
               <View key={p.id}>
@@ -146,6 +146,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 16, fontWeight: '600' },
   chevron: { fontSize: 24, lineHeight: 26 },
   sep: { height: StyleSheet.hairlineWidth, marginLeft: 52 },
-  groupTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.4, paddingHorizontal: 12 },
+  groupTitle: { fontSize: 13, fontWeight: '600', paddingHorizontal: 12 },
   back: { fontSize: 17, fontWeight: '600' },
 });

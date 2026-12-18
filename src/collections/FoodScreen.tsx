@@ -65,7 +65,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <Hub
       picture="FOOD.webp"
       title="Food"
-      sub={`${plural(recipes.length, 'recipe')} · ${plural(tips.length, 'tip')} · ${quick.length} ready in 30 minutes`}
+      sub={`${plural(recipes.length, 'recipe')}, ${plural(tips.length, 'tip')}, ${quick.length} ready in 30 minutes`}
       action={{ label: 'New recipe', onPress: () => setAdding('recipe') }}
       links={[
         ...(recipes.length ? [{ label: 'Random recipe', onPress: () => open(pick(shown.length ? shown : recipes).id) }] : []),
@@ -127,7 +127,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <GodRow
                   key={r.id}
                   title={r.name}
-                  line={r.categories.map(capital).join(' · ')}
+                  line={r.categories.map(capital).join(', ')}
                   right={<Text style={[t.type.small, { color: t.mute }]}>{`${r.minutes} min`}</Text>}
                   onPress={() => open(r.id)}
                 />

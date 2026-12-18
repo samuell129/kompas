@@ -157,9 +157,7 @@ function Card({
       {...responder.panHandlers}
       style={[{ transform: pan.getTranslateTransform() }, dragging && styles.lifted]}
     >
-      <View
-        style={[styles.card, { backgroundColor: t.dark ? 'rgba(255,255,255,0.08)' : '#ffffff', borderColor: dragging ? t.fill : t.line }]}
-      >
+      <View style={[styles.card, { backgroundColor: t.tile, borderColor: dragging ? t.fill : t.line }]}>
         <TaskCard
           task={task}
           now={props.now}

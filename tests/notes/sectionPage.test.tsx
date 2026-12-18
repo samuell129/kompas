@@ -77,7 +77,7 @@ const cardNames = () => screen.getAllByTestId('section-card').map((c) => within(
 
 test('the head names the section and counts its notes and sections', async () => {
   await open();
-  expect(await screen.findByText('7 notes · 3 sections')).toBeTruthy();
+  expect(await screen.findByText('7 notes, 3 sections')).toBeTruthy();
   expect(screen.getByRole('header', { name: 'Health' })).toBeTruthy();
 });
 
@@ -115,7 +115,7 @@ test('the search looks through titles and text of this section only, grouped by 
   await fireEvent.changeText(screen.getByLabelText('Search all of Health'), 'zzz');
   expect(await screen.findByText('No notes in Health match.')).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('Clear search'));
-  expect(await screen.findByText('7 notes · 3 sections')).toBeTruthy();
+  expect(await screen.findByText('7 notes, 3 sections')).toBeTruthy();
 });
 
 test('+ on a card makes a note in that section and opens it', async () => {

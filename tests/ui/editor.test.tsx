@@ -168,7 +168,7 @@ test("a note's page menu offers Delete note, which deletes it as the toolbar's b
   );
   await waitFor(() => expect(screen.getByDisplayValue('menu delete')).toBeTruthy());
   await fireEvent.press(screen.getByLabelText('Page options'));
-  expect(screen.getByText('NOTE')).toBeTruthy();
+  expect(screen.getByText('Note')).toBeTruthy();
   await fireEvent.press(screen.getByRole('menuitem', { name: 'Delete note' }));
   await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
 });

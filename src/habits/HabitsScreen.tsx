@@ -232,9 +232,7 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 </View>
                 <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
                   <View style={[styles.monthNumBox, d === todayKey && { backgroundColor: t.ink }]}>
-                    <Text style={[styles.monthNum, { color: d === todayKey ? (t.dark ? '#000000' : '#ffffff') : t.ink }]}>
-                      {Number(d.slice(8))}
-                    </Text>
+                    <Text style={[styles.monthNum, { color: d === todayKey ? t.onInk : t.ink }]}>{Number(d.slice(8))}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -294,7 +292,7 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       style={cardStyle}
       testID="habits-year"
       right={
-        <Right text={`${pct === null ? '–' : `${pct}% complete`} · ${started} days`}>
+        <Right text={`${pct === null ? '–' : `${pct}% complete`}, ${started} days`}>
           <NavButtons what="year" onMove={(n) => setYear(year + n)} canForward={year < parseKey(todayKey).getFullYear()} />
         </Right>
       }

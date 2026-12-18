@@ -50,12 +50,12 @@ export function UndoToast({
 
   return (
     <View testID="undo-toast" pointerEvents="box-none" style={[styles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
-      <View accessibilityRole="alert" style={[styles.toast, { backgroundColor: t.dark ? '#f5f5f7' : '#1d1d1f' }]}>
-        <Text style={[styles.text, { color: t.dark ? '#1d1d1f' : '#f5f5f7' }]} numberOfLines={1}>
+      <View accessibilityRole="alert" style={[styles.toast, { backgroundColor: t.toast }]}>
+        <Text style={[styles.text, { color: t.onToast }]} numberOfLines={1}>
           {message}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={undo} hitSlop={8}>
-          <Text style={[styles.text, { color: t.dark ? '#0066cc' : '#2997ff', fontWeight: '700' }]}>Undo</Text>
+          <Text style={[styles.text, { color: t.toastLink, fontWeight: '700' }]}>Undo</Text>
         </Pressable>
       </View>
     </View>

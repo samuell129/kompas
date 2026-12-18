@@ -36,7 +36,7 @@ test('wide: the list beside the first pane; a row shows its pane and is remember
 test('phone: the grouped list first; a row opens its pane, "‹ All settings" goes back', async () => {
   size(375);
   await render(<SettingsPanes panes={panes} />);
-  expect(screen.getByText('EVERY DAY')).toBeTruthy();
+  expect(screen.getByText('Every day')).toBeTruthy();
   expect(screen.queryByText('Habits pane')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Habits, 7 active' }));
   expect(screen.getByText('Habits pane')).toBeTruthy();

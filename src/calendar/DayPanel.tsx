@@ -48,7 +48,7 @@ export function SmallButton({ label, accessibilityLabel, onPress }: { label: str
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.small,
         {
-          backgroundColor: hovered ? t.glass2 : t.solid ? t.solidCard : t.dark ? 'rgba(255,255,255,0.06)' : '#ffffff',
+          backgroundColor: hovered ? t.glass2 : t.solid ? t.solidCard : t.tile,
           borderColor: t.line,
         },
         pressed && { opacity: 0.6 },
@@ -181,7 +181,7 @@ export function DayPanel({
   const eventCount = items.filter((i) => i.kind === 'event').length;
   const isToday = day === localDay(now);
   const nowAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const sub = [dayMonth(day), holiday, eventCount === 1 ? '1 event' : `${eventCount} events`].filter(Boolean).join(' · ');
+  const sub = [dayMonth(day), holiday, eventCount === 1 ? '1 event' : `${eventCount} events`].filter(Boolean).join(', ');
 
   return (
     <GlassCard testID="day-panel" style={{ gap: t.space.md }}>

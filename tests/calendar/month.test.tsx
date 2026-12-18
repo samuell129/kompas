@@ -136,7 +136,7 @@ test('header: month, event count, Previous / Today / Next, Month / Week, New eve
 
 test('weekday heads, the chosen day, holiday names', async () => {
   await open();
-  expect(screen.getByText('MON')).toBeTruthy();
+  expect(screen.getByText('Mon')).toBeTruthy();
   expect(screen.getByTestId('day-2026-12-08').props.accessibilityState).toMatchObject({ selected: true });
   expect(screen.getByTestId('day-2026-12-09').props.accessibilityState).toMatchObject({ selected: false });
   expect(screen.getByText('Štědrý den')).toBeTruthy();
@@ -163,7 +163,7 @@ test('pressing a day opens its panel: weekday, timed events and tasks, what is d
   await fireEvent.press(screen.getByTestId('day-2026-12-10'));
   const panel = within(screen.getByTestId('day-panel'));
   expect(panel.getByText('Thursday')).toBeTruthy();
-  expect(panel.getByText(/^10 December · /)).toBeTruthy();
+  expect(panel.getByText(/^10 December, /)).toBeTruthy();
   expect(panel.getAllByText('Dentist').length).toBeGreaterThan(0);
   expect(panel.getByText('Call plumber')).toBeTruthy(); // a timed task
   expect(panel.getByText('Due')).toBeTruthy();

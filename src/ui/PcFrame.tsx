@@ -11,6 +11,7 @@ import { PhoneBar, SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar
 import {
   PHONE_ITEMS,
   SIDEBAR_ITEMS,
+  backSection,
   backTitle,
   freshBack,
   frameTitle,
@@ -64,11 +65,12 @@ export function PcFrame({
   const tabsState = routes.find((r) => r.name === '(tabs)')?.state;
   const lit = sidebarTabFor(screen, focusedTab(tabsState));
   const prevInfo = prev && { name: prev.name, tab: shownTab(prev.state), params: prev.params };
-  const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(lit) as Href));
+  const section = backSection(screen, lit);
+  const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(section) as Href));
   const title = frameTitle(screen);
   // On the phone, Personal and Work are in the bottom bar: they keep it and need no way back.
   const phoneTab = !wide && PHONE_ITEMS.some((x) => x.name === screen);
-  const pill = (wide && hasOwnTitle(screen)) || phoneTab ? null : <BackPill label={backTitle(prevInfo, lit)} onPress={back} />;
+  const pill = (wide && hasOwnTitle(screen)) || phoneTab ? null : <BackPill label={backTitle(prevInfo, section)} onPress={back} />;
   const page = (
     <SafeAreaView
       edges={wide ? [] : ['top', 'left']}

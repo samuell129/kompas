@@ -14,7 +14,7 @@ test('the list shows active projects by default; Done shows only done ones', asy
   }, ui);
   expect(await screen.findByText('Kitchen')).toBeTruthy();
   expect(screen.queryByText('Old site')).toBeNull();
-  expect(screen.getByText('1 active · 1 open task · 1 overdue')).toBeTruthy();
+  expect(screen.getByText('1 active, 1 open task, 1 overdue')).toBeTruthy();
   expect(screen.getByLabelText('50 % done')).toBeTruthy();
   expect(screen.getByText('Buy tiles')).toBeTruthy(); // Next up
 

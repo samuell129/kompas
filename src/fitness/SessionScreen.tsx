@@ -221,11 +221,11 @@ function SetsView({
       <GlassCard style={[styles.center, { gap: t.space.md }]}>
         <Top s={s} now={now} onDiscard={discard} />
         {fin ? (
-          <Done title="Workout done" line={`${mmss(workoutSeconds(s, now))} in all · ${done} of ${all} sets`} />
+          <Done title="Workout done" line={`${mmss(workoutSeconds(s, now))} in all, ${done} of ${all} sets`} />
         ) : (
           <View style={[styles.center, { gap: 2, alignSelf: 'stretch' }]}>
             <Text style={styles.eyebrow}>
-              {paused ? 'Paused · ' : ''}
+              {paused ? 'Paused, ' : ''}
               {s.phase === 'rest' ? 'Rest' : `Set ${set} of ${x.sets}`}
             </Text>
             <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
@@ -296,7 +296,7 @@ function SetsView({
             >
               <View style={styles.exName}>
                 <Text style={[t.type.body, { color: full ? t.mute : t.ink, fontWeight: '600' }]}>{p.name}</Text>
-                <Text style={[t.type.small, { color: t.mute }]}>{`${p.sets} × ${p.reps || '—'} · rest ${mmss(p.rest)}`}</Text>
+                <Text style={[t.type.small, { color: t.mute }]}>{`${p.sets} × ${p.reps || '—'}, rest ${mmss(p.rest)}`}</Text>
               </View>
               <View style={styles.pills}>
                 {Array.from({ length: p.sets }, (_, k) => {
@@ -351,12 +351,12 @@ function AmrapView({
       <GlassCard style={[styles.center, { gap: t.space.md }]}>
         <Top s={s} now={now} onDiscard={discard} />
         {fin ? (
-          <Done title={roundsLabel} line={`${mmss(used)} of ${mmss(s.capMs / 1000)}${avg ? ` · ${mmss(avg)} per round` : ''}`} />
+          <Done title={roundsLabel} line={`${mmss(used)} of ${mmss(s.capMs / 1000)}${avg ? `, ${mmss(avg)} per round` : ''}`} />
         ) : (
           <View style={[styles.center, { gap: 2, alignSelf: 'stretch' }]}>
             <Text style={styles.eyebrow}>
-              {paused ? 'Paused · ' : ''}
-              {s.phase === 'ready' ? `AMRAP · ${mmss(s.capMs / 1000)}` : `Round ${s.rounds + 1}`}
+              {paused ? 'Paused, ' : ''}
+              {s.phase === 'ready' ? `AMRAP, ${mmss(s.capMs / 1000)}` : `Round ${s.rounds + 1}`}
             </Text>
             <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
               {s.phase === 'ready' ? 'As many rounds as possible' : `${plural(s.rounds, 'round')} done`}
@@ -364,7 +364,7 @@ function AmrapView({
             <Ring s={s} now={now} paused={paused} />
             <Text style={[styles.target, styles.nums, { color: t.mute }]}>
               {s.phase === 'running'
-                ? `This round ${mmss(roundElapsed(s, now))}${times.length ? ` · last ${mmss(times[times.length - 1])} · average ${mmss(avg)}` : ''}`
+                ? `This round ${mmss(roundElapsed(s, now))}${times.length ? `, last ${mmss(times[times.length - 1])}, average ${mmss(avg)}` : ''}`
                 : plural(s.plan.length, 'exercise') + ' a round'}
             </Text>
           </View>
@@ -404,7 +404,7 @@ function AmrapView({
           <View style={styles.amHead}>
             <Text style={[styles.colHead, { color: t.mute, flex: 1, paddingLeft: 36 }]}>Exercise</Text>
             <Text style={[styles.colHead, styles.colNow, { color: t.mute }]}>This round</Text>
-            <Text style={[styles.colHead, styles.colHist, { color: t.mute }]}>Last · Avg</Text>
+            <Text style={[styles.colHead, styles.colHist, { color: t.mute }]}>Last, Avg</Text>
           </View>
           {s.plan.map((p, i) => {
             const on = s.ticks[i];
@@ -428,7 +428,7 @@ function AmrapView({
                   <View style={[styles.circle, on && { backgroundColor: GREEN }]}>{on && <Text style={styles.circleMark}>✓</Text>}</View>
                   <View style={[styles.exName, { flex: 1 }]}>
                     <Text style={[t.type.body, { color: on ? t.mute : t.ink, fontWeight: '600' }, on && styles.strike]}>{p.name}</Text>
-                    <Text style={[t.type.small, { color: t.mute }]}>{`${p.reps || '—'}${p.note ? ` · ${p.note}` : ''}`}</Text>
+                    <Text style={[t.type.small, { color: t.mute }]}>{`${p.reps || '—'}${p.note ? `, ${p.note}` : ''}`}</Text>
                   </View>
                   <View accessible accessibilityLabel={`${p.name} this round ${nowText}`} style={styles.colNow}>
                     <Text style={[styles.exTime, { color: nowColor }, !on && !isCur && styles.exWait]}>{nowText}</Text>
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   total: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
   track: { flex: 1, height: 8, borderRadius: 99, overflow: 'hidden' },
   bar: { height: 8, borderRadius: 99, backgroundColor: RED },
-  eyebrow: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.7, color: RED },
+  eyebrow: { fontSize: 13, fontWeight: '700', color: RED },
   title: { fontSize: 26, fontWeight: '700', letterSpacing: -0.3, textAlign: 'center' },
   target: { fontSize: 15, fontWeight: '600', marginTop: 4, textAlign: 'center' },
   ring: { width: 240, maxWidth: '70%', aspectRatio: 1, marginTop: 14, marginBottom: 4, alignItems: 'center', justifyContent: 'center' },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
   amItem: { borderRadius: 14, padding: 10, gap: 8 },
   amRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   amHead: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 10 },
-  colHead: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  colHead: { fontSize: 12, fontWeight: '600' },
   colNow: { width: 66, alignItems: 'flex-end', textAlign: 'right' },
   colHist: { width: 74, alignItems: 'flex-end', textAlign: 'right' },
   exTime: { fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },

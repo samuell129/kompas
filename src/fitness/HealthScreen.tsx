@@ -1,4 +1,4 @@
-// Health & Fitness (spec 8.11): the picture, title and line ("N workouts this month · N-day streak"),
+// Health & Fitness (spec 8.11): the picture, title and line ("N workouts this month, N-day streak"),
 // then the cards in the hub layout: Workouts and Recent workouts, Weight, Sleep and Steps, Routines
 // and the next 30 days of training, and the notes Sections. On the phone every card is full width.
 import type { Href } from 'expo-router';
@@ -63,7 +63,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
-        sub={`${plural(stats.month, 'workout')} this month · ${stats.streak}-day streak`}
+        sub={`${plural(stats.month, 'workout')} this month, ${stats.streak}-day streak`}
         action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[
           { label: 'Habits', onPress: () => onOpen('/habits' as Href) },

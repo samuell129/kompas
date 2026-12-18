@@ -12,6 +12,7 @@ import { useTheme } from '../ui/useTheme';
 import { OverdueIcon } from './taskIcons';
 import { whenLabel } from './TaskRow';
 import { isOverdue, withStatus, type Task } from './task';
+import { SymbolView } from 'expo-symbols';
 
 /** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
 export function ProjectPill({ text }: { text: string }) {
@@ -124,7 +125,7 @@ export function TaskCard({
             onPressIn={onControlPressIn}
             onPress={() => focus.start(task.id, task.title)}
           >
-            <Text style={{ color: t.fill, fontSize: 11 }}>▶</Text>
+            <SymbolView name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } as never} tintColor={t.fill} size={14} />
           </Pressable>
         ) : null}
         {area ? <Text style={{ color: calendarAreaColor(area.id) ?? t.mute, fontSize: 12, fontWeight: '500' }}>{area.name}</Text> : null}
@@ -246,7 +247,7 @@ export function TaskListRow({
         onPress={() => focus.start(task.id, task.title)}
         style={[styles.play, { backgroundColor: t.glass2, borderColor: t.line }]}
       >
-        <Text style={{ color: t.ink, fontSize: 9 }}>▶</Text>
+        <SymbolView name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } as never} tintColor={t.ink} size={12} />
       </Pressable>
     ) : (
       <View style={{ width: 26 }} />

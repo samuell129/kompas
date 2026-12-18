@@ -106,7 +106,7 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
       <LinkRow
         icon={<Tile picture="PROJECTS.webp" />}
         title="Projects"
-        line={onHold ? `${projects} active · ${onHold} on hold` : `${projects} active`}
+        line={onHold ? `${projects} active, ${onHold} on hold` : `${projects} active`}
         onPress={() => onOpen('/projects' as Href)}
       />
       <LinkRow
@@ -128,8 +128,8 @@ function useAreaLines(): Record<string, string> {
   const tasks = useIndex((ix) => ix.inFolder('tasks'));
   const count = (list: IndexEntry[], area: string) => list.filter((e) => inArea(e, area)).length;
   return {
-    personal: `${plural(count(notes, 'personal'), 'note')} · ${plural(count(projects, 'personal'), 'project')}`,
-    work: `${plural(count(projects, 'work'), 'project')} · ${plural(count(tasks, 'work'), 'task')}`,
+    personal: `${plural(count(notes, 'personal'), 'note')}, ${plural(count(projects, 'personal'), 'project')}`,
+    work: `${plural(count(projects, 'work'), 'project')}, ${plural(count(tasks, 'work'), 'task')}`,
   };
 }
 
@@ -172,10 +172,10 @@ const COLLECTION_PAGE: Record<string, Href> = Object.fromEntries(
 );
 const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAGE[c.id] ?? later(c.name, 9);
 
-export function CollectionsCard({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
+export function CollectionsCard({ wide, onOpen, title = 'Collections' }: { wide: boolean; onOpen: Open; title?: string }) {
   const t = useTheme();
   return (
-    <Card title="Collections" foldKey="home.collections">
+    <Card title={title} foldKey="home.collections">
       <View style={[styles.rowWrap, { rowGap: t.space.md }]}>
         {COLLECTIONS.map((c) => (
           <Pressable

@@ -1,5 +1,5 @@
 // Removing a small item (a list row, a checklist item, a milestone, a budget row) with Undo: the row
-// turns into "<label> removed · Undo" for 5 s, and only then is the remove saved. Leaving the screen
+// turns into "<label> removed, Undo" for 5 s, and only then is the remove saved. Leaving the screen
 // saves it at once. Several rows can wait at the same time.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -36,7 +36,7 @@ export function usePendingRemove() {
   }, []);
 
   return {
-    /** True while the row shows "removed · Undo". */
+    /** True while the row shows "removed, Undo". */
     removing: (id: string) => ids.includes(id),
     /** Starts the 5 s; `commit` saves the remove when it ends. */
     remove: (id: string, commit: () => void) => {

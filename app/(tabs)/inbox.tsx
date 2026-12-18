@@ -233,7 +233,7 @@ export default function InboxScreen() {
             <View style={[styles.emptyIcon, { backgroundColor: withAlpha(t.fill, 0.14) }]}>
               <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.fill} size={26} />
             </View>
-            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing to go through — capture above.</Text>
+            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing to go through. Capture above.</Text>
           </View>
         ) : shown.length === 0 ? (
           <Text style={[styles.emptyText, { color: t.onWall2, textAlign: 'center' }]}>Nothing matches.</Text>

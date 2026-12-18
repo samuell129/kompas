@@ -20,7 +20,7 @@ export function useRoutines(): Routine[] {
   return useMemo(() => entries.map(toRoutine).sort((a, b) => a.name.localeCompare(b.name, 'cs')), [entries]);
 }
 
-export const routineDetails = (r: Routine) => [r.type, r.length, r.difficulty].filter(Boolean).join(' · ');
+export const routineDetails = (r: Routine) => [r.type, r.length, r.difficulty].filter(Boolean).join(', ');
 
 export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
   const t = useTheme();

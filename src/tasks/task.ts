@@ -1,13 +1,13 @@
 // Tasks (spec 8.1, 8.5): what a task file holds and the rules every task screen shares.
 //
 // A task is tasks/<slug of the title>.md with `type: task` and these fields:
-//   id (ULID) · title · status: open | active ("In progress") | waiting | done
-//   priority: high | normal | low · area: personal | work (old records may say god)
-//   due, planned: "YYYY-MM-DD" or "YYYY-MM-DD HH:mm" (local time) · duration (minutes)
-//   completed: "YYYY-MM-DD" (set when done) · project (id) · linked (id of any record)
-//   dependsOn (list of task ids) · checklist: one field per item, check-<ulid>: text and checked-<ulid>: true
+//   id (ULID), title, status: open | active ("In progress") | waiting | done
+//   priority: high | normal | low, area: personal | work (old records may say god)
+//   due, planned: "YYYY-MM-DD" or "YYYY-MM-DD HH:mm" (local time), duration (minutes)
+//   completed: "YYYY-MM-DD" (set when done), project (id), linked (id of any record)
+//   dependsOn (list of task ids), checklist: one field per item, check-<ulid>: text and checked-<ulid>: true
 //     (like the To buy list, so two devices ticking or adding items merge instead of conflicting)
-//   focusMinutes · focusLast ("YYYY-MM-DD") · source (URL, when made from the Inbox)
+//   focusMinutes, focusLast ("YYYY-MM-DD"), source (URL, when made from the Inbox)
 // The description is the file's body. Empty values are not written.
 // Derived, never stored: overdue, blocked, the board column, the list group.
 import type { IndexEntry } from '../data/fileIndex';

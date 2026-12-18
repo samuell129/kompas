@@ -145,7 +145,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
                 <Text style={[t.type.body, styles.nums, { color: t.mute }]}>
                   {[x.minutes ? `${x.minutes} min` : '', typeof x.rounds === 'number' ? `${x.rounds} rounds` : '']
                     .filter(Boolean)
-                    .join(' · ')}
+                    .join(', ')}
                 </Text>
               </View>
             ))

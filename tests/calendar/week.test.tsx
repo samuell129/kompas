@@ -75,20 +75,20 @@ async function openWeek() {
   await fireEvent.press(screen.getByRole('radio', { name: 'Week' }));
 }
 
-test('week header: "Week 50" over "7 Dec – 13 Dec · N events · N tasks", Previous/Next move one week', async () => {
+test('week header: "Week 50" over "7 Dec – 13 Dec, N events, N tasks", Previous/Next move one week', async () => {
   await openWeek();
   expect(screen.getByText('Week 50')).toBeTruthy();
-  expect(screen.getByText(/^7 Dec – 13 Dec · \d+ events? · \d+ tasks?$/)).toBeTruthy();
+  expect(screen.getByText(/^7 Dec – 13 Dec, \d+ events?, \d+ tasks?$/)).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
   expect(await screen.findByText('Week 51')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Previous' }));
   expect(await screen.findByText('Week 49')).toBeTruthy();
-  expect(screen.getByText(/^30 Nov – 6 Dec · /)).toBeTruthy();
+  expect(screen.getByText(/^30 Nov – 6 Dec, /)).toBeTruthy();
 });
 
 test('week labels across a year end', () => {
-  expect(weekLabel(weekDays('2026-12-30'))).toBe('Week 53 · 28 Dec 2026 – 3 Jan 2027');
+  expect(weekLabel(weekDays('2026-12-30'))).toBe('Week 53, 28 Dec 2026 – 3 Jan 2027');
 });
 
 test('wide: an hour grid 07:00–21:00 with seven day columns and an all-day row', async () => {

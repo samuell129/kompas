@@ -165,7 +165,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
                         key={s.category}
                         color={colorOf(s.category)}
                         label={s.category}
-                        right={`${kc(s.spent)} · ${Math.round((s.spent / spent) * 100)} %${limit ? ` of ${short(limit)}` : ''}`}
+                        right={`${kc(s.spent)}, ${Math.round((s.spent / spent) * 100)} %${limit ? ` of ${short(limit)}` : ''}`}
                       />
                     );
                   })}
@@ -183,7 +183,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
                 <GodRow
                   key={x.id}
                   title={x.payee || x.note || '–'}
-                  line={[dm(x.date), x.payee && x.note ? x.note : ''].filter(Boolean).join(' · ')}
+                  line={[dm(x.date), x.payee && x.note ? x.note : ''].filter(Boolean).join(', ')}
                   left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
                   right={
                     <View style={styles.txRight}>
@@ -308,7 +308,7 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
                 key={l.id}
                 title={l.category}
                 label={`Change ${l.category} budget`}
-                line={`${kc(s)} of ${kc(limit)}${s > limit ? ` · ${kc(s - limit)} over` : ''}`}
+                line={`${kc(s)} of ${kc(limit)}${s > limit ? `, ${kc(s - limit)} over` : ''}`}
                 left={<View style={[styles.dot, { backgroundColor: colorOf(l.category) }]} />}
                 right={
                   <View style={{ width: 140 }}>
@@ -369,7 +369,7 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
                   key={p.id}
                   title={p.item}
                   label={`Change ${p.item}`}
-                  line={[p.date ? dm(p.date) : '', p.category].filter(Boolean).join(' · ')}
+                  line={[p.date ? dm(p.date) : '', p.category].filter(Boolean).join(', ')}
                   left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid }))} />}
                   right={<Text style={[t.type.small, { color: g === 'Overdue' ? RED : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
                   onPress={() => setEdit(p)}
@@ -452,7 +452,7 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
                 v.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 8 }),
                 v.quote ? `${v.quote.price.toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} ${v.quote.currency}` : '–',
                 kc(v.value),
-                v.quote ? <Signed key="g" text={`${kc(v.gain)} · ${pct(v.gainPct)}`} n={v.gain} /> : '–',
+                v.quote ? <Signed key="g" text={`${kc(v.gain)}, ${pct(v.gainPct)}`} n={v.gain} /> : '–',
               ]}
             />
           ))
@@ -477,7 +477,7 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
               label={`Change trade ${x.symbol} ${x.date}`}
               onPress={() => setEdit(x)}
               cells={[
-                `${x.date ? dm(x.date) + ' ' + x.date.slice(0, 4) : 'held before'} · ${ticker(x.symbol, crypto)}`,
+                `${x.date ? dm(x.date) + ' ' + x.date.slice(0, 4) : 'held before'}, ${ticker(x.symbol, crypto)}`,
                 x.side === 'buy' ? 'Buy' : 'Sell',
                 x.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 8 }),
                 kc(x.total),
@@ -516,7 +516,7 @@ function ChildrenPage({ money, today }: { money: Money; today: string }) {
                       <Text style={{ color: t.ink, fontSize: 26, fontWeight: '700' }}>{kc(a.balance)}</Text>
                       <Text
                         style={[t.type.small, { color: t.mute }]}
-                      >{`${a.account || 'Savings'}${a.monthly ? ` · ${kc(a.monthly)} a month` : ''}`}</Text>
+                      >{`${a.account || 'Savings'}${a.monthly ? `, ${kc(a.monthly)} a month` : ''}`}</Text>
                     </View>
                   </View>
                   {a.goal > 0 && (
@@ -529,7 +529,7 @@ function ChildrenPage({ money, today }: { money: Money; today: string }) {
                       </View>
                       <Text
                         style={[t.type.small, { color: t.mute }]}
-                      >{`Goal ${kc(a.goal)} · ${goalIn(m)}${goalMonth(m, today) ? ` (${goalMonth(m, today)})` : ''}`}</Text>
+                      >{`Goal ${kc(a.goal)}, ${goalIn(m)}${goalMonth(m, today) ? ` (${goalMonth(m, today)})` : ''}`}</Text>
                     </View>
                   )}
                   {a.monthly > 0 && (

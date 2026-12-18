@@ -36,8 +36,8 @@ async function seedBooks(r: Records) {
 
 test('Books shows the count line, reading now with its days, this year’s numbers and the want-to-read covers', async () => {
   await withRecords(seedBooks, <BooksScreen onOpen={() => undefined} />);
-  expect(screen.getByText('1 reading · 1 read in 2026 · 1 on the list')).toBeTruthy();
-  expect(within(screen.getByTestId('reading-now')).getByText('Started 2 Dec · 15 days')).toBeTruthy();
+  expect(screen.getByText('1 reading, 1 read in 2026, 1 on the list')).toBeTruthy();
+  expect(within(screen.getByTestId('reading-now')).getByText('Started 2 Dec, 15 days')).toBeTruthy();
   expect(screen.getByLabelText('4,0 average rating')).toBeTruthy();
   expect(within(screen.getByTestId('want-to-read')).getByRole('link', { name: 'Sapiens' })).toBeTruthy();
   expect(screen.getByText('„Padáte na úroveň svých systémů.“')).toBeTruthy();
@@ -115,10 +115,10 @@ async function seedFood(r: Records) {
 
 test('Food shows counts, category chips in order, recipe cards, Ready in 30 minutes and difficulty', async () => {
   await withRecords(seedFood, <FoodScreen onOpen={() => undefined} />);
-  expect(screen.getByText('3 recipes · 1 tip · 2 ready in 30 minutes')).toBeTruthy();
+  expect(screen.getByText('3 recipes, 1 tip, 2 ready in 30 minutes')).toBeTruthy();
   const chips = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
   expect(chips.slice(chips.indexOf('All'), chips.indexOf('All') + 5)).toEqual(['All', 'Breakfast', 'Lunch', 'Traditional', 'Kristina']);
-  expect(within(screen.getByTestId('recipes')).getByText('25 min · Easy · 4 servings')).toBeTruthy();
+  expect(within(screen.getByTestId('recipes')).getByText('25 min, Easy, 4 servings')).toBeTruthy();
   expect(
     within(screen.getByTestId('quick'))
       .getAllByRole('link')
@@ -151,7 +151,7 @@ test('New recipe with categories, and New tip with its text', async () => {
 test('a recipe page: difficulty, categories, steps numbered for you, Open for the original', async () => {
   const Item = () => <ItemScreen id={ids.liv} onBack={() => undefined} />;
   const { store } = await withRecords(seedFood, <Item />);
-  expect(screen.getByText('Recipe · 25 min')).toBeTruthy();
+  expect(screen.getByText('Recipe, 25 min')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Střední' }));
   expect((await fieldsOf(store, ids.liv)).difficulty).toBe('Střední');
   await fireEvent.press(screen.getByRole('button', { name: 'dessert' }));
@@ -173,7 +173,7 @@ test("Books' page menu: Show picks which books All books lists, and New book… 
     </>,
   );
   await fireEvent.press(screen.getByLabelText('Page options'));
-  expect(screen.getByText('BOOKS')).toBeTruthy();
+  expect(screen.getAllByText('Books').length).toBeGreaterThan(1); // the page's name, and the menu's group for it
   await fireEvent.press(screen.getByRole('menuitem', { name: 'Show' }));
   await fireEvent.press(screen.getByRole('menuitem', { name: 'Want to read' }));
   expect(

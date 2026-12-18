@@ -36,7 +36,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
   const types = sortTypes(here.flatMap((p) => (p.type ? [p.type] : [])));
   const places = here.filter((p) => type === 'all' || p.type === type);
   const visited = here.filter((p) => p.visited).length;
-  const sub = (p: Place) => [region ? undefined : p.region && regionName(p.region), p.type].filter(Boolean).join(' · ');
+  const sub = (p: Place) => [region ? undefined : p.region && regionName(p.region), p.type].filter(Boolean).join(', ');
   const want = places.filter((p) => !p.visited).sort((a, b) => (a.region ?? '~').localeCompare(b.region ?? '~', 'cs') || byName(a, b));
   const best = places.filter((p) => p.rating >= 4).sort((a, b) => b.rating - a.rating);
   const recent = places.filter((p) => p.visited).sort((a, b) => (b.visitedOn ?? '').localeCompare(a.visitedOn ?? ''));
@@ -62,8 +62,8 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
       title={region ? regionName(region) : 'Travel'}
       sub={
         region
-          ? `${plural(here.length, 'place')} · ${visited} visited`
-          : `${plural(regions.length, 'region')} · ${plural(all.length, 'place')} · ${visited} visited`
+          ? `${plural(here.length, 'place')}, ${visited} visited`
+          : `${plural(regions.length, 'region')}, ${plural(all.length, 'place')}, ${visited} visited`
       }
       action={{ label: 'New place', onPress: () => setAdding(true) }}
     >
@@ -83,14 +83,14 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
                   <Pressable
                     key={r.name}
                     accessibilityRole="link"
-                    accessibilityLabel={`${regionName(r.name)}, ${plural(r.places, 'place')} · ${r.visited} visited`}
+                    accessibilityLabel={`${regionName(r.name)}, ${plural(r.places, 'place')}, ${r.visited} visited`}
                     onPress={() => onOpen({ pathname: '/travel', params: { region: r.name } } as unknown as Href)}
                     style={({ pressed }) => [styles.region, { backgroundColor: t.glass, borderColor: t.line }, pressed && { opacity: 0.7 }]}
                   >
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
                       {regionName(r.name)}
                     </Text>
-                    <Text style={[t.type.small, { color: t.mute }]}>{`${plural(r.places, 'place')} · ${r.visited} visited`}</Text>
+                    <Text style={[t.type.small, { color: t.mute }]}>{`${plural(r.places, 'place')}, ${r.visited} visited`}</Text>
                     <View style={[styles.track, { backgroundColor: t.line }]}>
                       <View style={[styles.fill, { width: `${(r.visited / r.places) * 100}%` }]} />
                     </View>
@@ -105,8 +105,8 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
           <Card title="Map" style={{ flex: 1 }}>
             <TravelMap places={places} zoom={!!region} onOpen={open} />
             <Text style={[t.type.small, { color: t.mute, marginTop: 6 }]}>
-              <Text style={{ color: '#34c759' }}>●</Text> visited · <Text style={{ color: '#ff9500' }}>●</Text> want to go
-              {noGps ? ' · ' : ''}
+              <Text style={{ color: t.success }}>●</Text> visited, <Text style={{ color: t.warning }}>●</Text> want to go
+              {noGps ? ', ' : ''}
               {noGps ? <Text>{`${noGps} without GPS`}</Text> : null}
             </Text>
             {!places.some((p) => p.gps) && <Empty text="Add GPS (for example 49.0281, 13.7766) to places and they appear on the map." />}

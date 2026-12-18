@@ -67,7 +67,7 @@ export function FilterChip({
       ]}
     >
       {toggle && <CheckCircle color={selected ? '#34C759' : t.mute} on={selected} />}
-      <Text style={[styles.chipText, { color: white ? '#1d1d1f' : t.ink }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: white ? t.onLight : t.ink }]}>{label}</Text>
     </PressScale>
   );
 }

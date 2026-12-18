@@ -52,7 +52,7 @@ export type Section =
   | { kind: 'chapters'; key: string };
 export interface Layout {
   what: string;
-  /** The small label above the page title ("Recipe · 25 min"). */
+  /** The small label above the page title ("Recipe, 25 min"). */
   label: (f: F) => string;
   nameLabel: string;
   cover?: { ratio: number; sub: (f: F) => string | undefined };
@@ -108,7 +108,7 @@ const book: Layout = {
 
 const recipe: Layout = {
   what: 'recipe',
-  label: (f) => (minutesOf(f.time) ? `Recipe · ${minutesOf(f.time)} min` : 'Recipe'),
+  label: (f) => (minutesOf(f.time) ? `Recipe, ${minutesOf(f.time)} min` : 'Recipe'),
   nameLabel: 'Name',
   cover: { ratio: 4 / 3, sub: (f) => (minutesOf(f.time) ? `${minutesOf(f.time)} min` : undefined) },
   head: [
@@ -152,7 +152,7 @@ const entOptions = (kind: EntKind): Option[] =>
       ];
 const entertainment: Layout = {
   what: 'item',
-  label: (f) => (entKind(f) === 'album' && str(f.artist) ? `Album · ${str(f.artist)}` : ENT_LABEL[entKind(f)]),
+  label: (f) => (entKind(f) === 'album' && str(f.artist) ? `Album, ${str(f.artist)}` : ENT_LABEL[entKind(f)]),
   nameLabel: 'Title',
   cover: { ratio: 2 / 3, sub: (f) => str(f.artist) ?? str(f.year) },
   head: [
@@ -184,7 +184,7 @@ const entertainment: Layout = {
 
 const place: Layout = {
   what: 'place',
-  label: (f) => (str(f.kind) ? `Place · ${str(f.kind)}` : 'Place'),
+  label: (f) => (str(f.kind) ? `Place, ${str(f.kind)}` : 'Place'),
   nameLabel: 'Place',
   cover: { ratio: 4 / 3, sub: (f) => (str(f.region) ? regionName(String(f.region)) : undefined) },
   head: [
@@ -220,7 +220,7 @@ const place: Layout = {
 
 const tool: Layout = {
   what: 'tool',
-  label: (f) => (str(f.category) ? `Tool · ${str(f.category)}` : 'Tool'),
+  label: (f) => (str(f.category) ? `Tool, ${str(f.category)}` : 'Tool'),
   nameLabel: 'Name',
   head: [
     { kind: 'chips', key: 'category', label: 'Category', options: TOOL_CATEGORIES },
@@ -234,7 +234,7 @@ const tool: Layout = {
 
 const interesting: Layout = {
   what: 'note',
-  label: (f) => (str(f.group) ? `Interesting · ${capital(String(f.group))}` : 'Interesting'),
+  label: (f) => (str(f.group) ? `Interesting, ${capital(String(f.group))}` : 'Interesting'),
   nameLabel: 'Title',
   cover: { ratio: 4 / 3, sub: () => undefined },
   head: [

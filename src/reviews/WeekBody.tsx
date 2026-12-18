@@ -47,9 +47,7 @@ export function DayNumber({ day, today, size = 15 }: { day: string; today: strin
   const on = day === today;
   return (
     <View style={[styles.num, on && { backgroundColor: t.ink }]}>
-      <Text style={{ color: on ? (t.dark ? '#000000' : '#ffffff') : t.ink, fontSize: size, fontWeight: '700' }}>
-        {parseKey(day).getDate()}
-      </Text>
+      <Text style={{ color: on ? t.onInk : t.ink, fontSize: size, fontWeight: '700' }}>{parseKey(day).getDate()}</Text>
     </View>
   );
 }

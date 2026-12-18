@@ -90,7 +90,7 @@ test("the page's own actions come first, under its name, and act on the page", a
   );
   await openMenu();
   expect(screen.getByTestId('page-group')).toBeTruthy();
-  expect(screen.getByText('BOOKS')).toBeTruthy();
+  expect(screen.getByText('Books')).toBeTruthy();
   // A choice shows its current value; opening it lists the choices, the current one ticked.
   expect(screen.getByText('All')).toBeTruthy();
   await fireEvent.press(item('Show'));

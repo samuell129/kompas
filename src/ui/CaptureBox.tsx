@@ -59,7 +59,7 @@ export function CaptureError({ error }: { error: string | null }) {
   return error ? <Text style={{ color: t.danger }}>{error}</Text> : null;
 }
 
-/** `onSaved`: the saved idea, for the page's "Saved to Inbox · Undo" toast. */
+/** `onSaved`: the saved idea, for the page's "Saved to Inbox, Undo" toast. */
 export function CaptureBox({ autoFocus, onSaved }: { autoFocus?: boolean; onSaved?: (r: FileRecord) => void }) {
   const { text, setText, submit, onKeyPress, error } = useCapture(onSaved);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);

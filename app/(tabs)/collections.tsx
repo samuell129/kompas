@@ -12,7 +12,7 @@ export default function CollectionsScreen() {
   return (
     <TabScreen title="Collections">
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
-        <CollectionsCard wide={width >= 768} onOpen={(href: Href) => router.push(href)} />
+        <CollectionsCard title="All collections" wide={width >= 768} onOpen={(href: Href) => router.push(href)} />
       </ScrollView>
     </TabScreen>
   );

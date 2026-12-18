@@ -32,13 +32,13 @@ function Lyrics({ parts, chords, big }: { parts: LyricPart[]; chords: boolean; b
     <View style={{ gap: big ? 22 : 12 }}>
       {parts.map((p, i) => (
         <View key={`${p.label}-${i}`} style={{ gap: 4 }}>
-          {!!p.label && <Text style={[styles.partLabel, { color: big ? '#ffb400' : t.mute, fontSize: big ? 14 : 12 }]}>{p.label}</Text>}
+          {!!p.label && <Text style={[styles.partLabel, { color: big ? t.stageLabel : t.mute, fontSize: big ? 14 : 12 }]}>{p.label}</Text>}
           {p.lines.map((line, j) => (
             <View key={j} style={styles.line}>
               {segments(line).map((s, k) => (
                 <View key={k}>
                   {chords && (
-                    <Text style={[styles.chord, { color: big ? '#7fb2ff' : t.link, fontSize: big ? 17 : 13 }]}>{s.chord || ' '}</Text>
+                    <Text style={[styles.chord, { color: big ? t.stageChord : t.link, fontSize: big ? 17 : 13 }]}>{s.chord || ' '}</Text>
                   )}
                   <Text style={{ color: ink, fontSize: size, lineHeight: size * 1.3, fontWeight: big ? '600' : '400' }}>
                     {s.text || ' '}
@@ -95,7 +95,7 @@ function SongExtra({ entry }: ExtraProps) {
   const song = toSong(entry);
   const parts = songSequence(lyricParts(entry.body), song.order);
   const [stage, setStage] = useState(false);
-  const info = [song.key && `Key ${song.key}`, song.tempo && `♩ ${song.tempo}`, song.time].filter(Boolean).join(' · ');
+  const info = [song.key && `Key ${song.key}`, song.tempo && `♩ ${song.tempo}`, song.time].filter(Boolean).join(', ');
   return (
     <GlassCard style={{ gap: t.space.md }}>
       <View style={styles.head}>
@@ -241,7 +241,7 @@ EXTRAS[GOD_FOLDERS.setlists] = SetlistExtra;
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partLabel: { fontWeight: '700', letterSpacing: 0.8 },
+  partLabel: { fontWeight: '700' },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
   chord: { fontWeight: '700' },
   stage: { flex: 1, backgroundColor: '#111111' },

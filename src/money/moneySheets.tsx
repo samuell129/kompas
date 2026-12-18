@@ -97,7 +97,7 @@ export function FormSheet({
               </View>
             ))}
             {!!error && (
-              <Text accessibilityRole="alert" style={[t.type.small, { color: t.danger ?? '#e5484d' }]}>
+              <Text accessibilityRole="alert" style={[t.type.small, { color: t.danger }]}>
                 {error}
               </Text>
             )}
@@ -257,7 +257,7 @@ export function CsvImportSheet({
               </>
             )}
             {!!error && (
-              <Text accessibilityRole="alert" style={[t.type.small, { color: '#e5484d' }]}>
+              <Text accessibilityRole="alert" style={[t.type.small, { color: t.danger }]}>
                 {error}
               </Text>
             )}

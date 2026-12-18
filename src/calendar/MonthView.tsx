@@ -1,7 +1,7 @@
 // The month grid (spec 8.10, restyled to the owner's mockup 2026-12-14): Monday … Sunday under MON … SUN.
 // Wide windows: tall day cells with the holiday's name, multi-day bars, tinted event rows with a coloured
 // strip, task rows (overdue tinted red, done struck through); when a day is full its tasks fold into one
-// line ("3 tasks · overdue") and the rest into "+N more". The phone shows coloured dots.
+// line ("3 tasks, overdue") and the rest into "+N more". The phone shows coloured dots.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '../ui/useTheme';
@@ -15,7 +15,7 @@ const PAD = 6;
 const HEAD_H = 22;
 const LINE_H = 23;
 const LANE_H = 23;
-const HEAD = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+const HEAD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const DONE_ORANGE = '#FF9500';
 
 const key = (i: DayItem) => `${i.kind}:${i.calendarId ?? ''}:${i.id}`;
@@ -211,7 +211,7 @@ export function MonthView({
                             numberOfLines={1}
                             style={[styles.summary, { color: l.overdue ? t.danger : l.allDone ? DONE_ORANGE : t.mute }]}
                           >
-                            {l.allDone ? '◎ tasks done' : `⊘ ${l.count} tasks${l.overdue ? ' · overdue' : ''}`}
+                            {l.allDone ? '◎ tasks done' : `⊘ ${l.count} tasks${l.overdue ? ', overdue' : ''}`}
                           </Text>
                         ),
                       )}
@@ -276,7 +276,7 @@ export function MonthView({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  head: { flex: 1, fontSize: 11, fontWeight: '700', letterSpacing: 0.4, paddingHorizontal: 10, paddingBottom: 2 },
+  head: { flex: 1, fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingBottom: 2 },
   days: { position: 'relative', gap: 6 },
   cell: { flex: 1, borderRadius: 12, overflow: 'hidden' },
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },

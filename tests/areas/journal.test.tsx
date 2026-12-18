@@ -46,9 +46,9 @@ test('Days lists only started days, newest first, 10 until Show all', async () =
   expect(within(screen.getByTestId('journal-days')).getAllByRole('button', { name: /^Open / })).toHaveLength(12);
 });
 
-test('a day line shows "5/7 · 2/6 journal" and the verse on one line', async () => {
+test('a day line shows "5/7, 2/6 journal" and the verse on one line', async () => {
   await open();
-  expect(await screen.findByText('5/7 · 2/6 journal')).toBeTruthy();
+  expect(await screen.findByText('5/7, 2/6 journal')).toBeTruthy();
   expect(screen.getByText(VERSE)).toBeTruthy();
 });
 

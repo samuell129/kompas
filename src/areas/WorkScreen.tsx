@@ -63,7 +63,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const quick: Quick[] = [
     { label: 'Due this week', value: plural(week.dueThisWeek, 'task'), href: `/tasks?area=${AREA}` },
     deadline
-      ? { label: 'Next deadline', value: `${deadline.name} · ${shortDay(deadline.due ?? '')}`, href: `/project/${deadline.id}` }
+      ? { label: 'Next deadline', value: `${deadline.name}, ${shortDay(deadline.due ?? '')}`, href: `/project/${deadline.id}` }
       : { label: 'Next deadline', value: 'None', href: `/projects?area=${AREA}` },
     { label: 'Next 7 days', value: plural(meetings, 'meeting'), href: `/calendar?area=${AREA}` },
     { label: 'Done this week', value: plural(week.doneThisWeek, 'task'), href: `/tasks?area=${AREA}` },
@@ -71,16 +71,16 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const parts: Part[] = [
     {
       label: 'Tasks',
-      icon: '✅',
+
       picture: 'TO-DO.webp',
-      sub: `${c.openTasks} open${c.overdue ? ` · ${c.overdue} overdue` : ''}`,
+      sub: `${c.openTasks} open${c.overdue ? `, ${c.overdue} overdue` : ''}`,
       href: `/tasks?area=${AREA}`,
     },
-    { label: 'Projects', icon: '📁', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
-    { label: 'Goals', icon: '🎯', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
+    { label: 'Projects', picture: 'PROJECTS.webp', sub: `${c.projects} active`, href: `/projects?area=${AREA}` },
+    { label: 'Goals', picture: 'GOALS.webp', sub: `${c.goals} active in ${year}`, href: `/goals?area=${AREA}` },
     {
       label: 'Calendar',
-      icon: '📅',
+
       picture: 'CALENDAR.webp',
       sub: `${plural(meetings, 'event')} this week`,
       href: `/calendar?area=${AREA}`,

@@ -34,7 +34,7 @@ const group = (name: string) => within(screen.getByTestId(`group-${name}`));
 
 test('one facts line in the header counts a fixture of tasks (the four tiles are gone, phase 2)', async () => {
   await seeded();
-  expect(screen.getByText('5 open · 1 overdue · 3 due this week · 1 done this week')).toBeTruthy();
+  expect(screen.getByText('5 open, 1 overdue, 3 due this week, 1 done this week')).toBeTruthy();
   expect(screen.queryByLabelText('Open: 5')).toBeNull();
   expect(screen.getByRole('button', { name: 'New task' })).toBeTruthy();
 });

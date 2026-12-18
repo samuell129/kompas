@@ -253,7 +253,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
                     position: 'absolute',
                     top: (ROW_H - BAR_H) / 2 + 3,
                     fontSize: label,
-                    color: side === 'inside' ? (r.done ? t.mute : '#ffffff') : inkText,
+                    color: side === 'inside' ? (r.done ? t.mute : t.onFill) : inkText,
                     ...(side === 'inside'
                       ? { left: barX - left + 6, width: barW - 8 }
                       : side === 'after'

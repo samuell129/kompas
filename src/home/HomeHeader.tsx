@@ -98,7 +98,7 @@ export function HomeHeader({
       <View style={styles.titleRow}>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={[styles.kicker, { color: t.onWall2 }]}>
-            {`${date} · `}
+            {`${date}, `}
             <Text style={{ color: t.link }}>{`Week ${isoWeek(now)}`}</Text>
           </Text>
           <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>

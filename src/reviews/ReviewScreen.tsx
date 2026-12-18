@@ -76,12 +76,12 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
   const today = dayKey(useNow(60_000));
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
   const current = periodOf(p.kind, today);
-  const title = p.kind === 'week' ? p.label.split(' · ')[0] : p.label;
+  const title = p.kind === 'week' ? p.label.split(', ')[0] : p.label;
   const sub =
     p.kind === 'week'
       ? `${fullDay(p.start, p.start.slice(0, 4) !== p.end.slice(0, 4))} – ${fullDay(p.end, true)}`
       : p.kind === 'month'
-        ? `${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days with a daily note · ${weeksOf(p).length} weeks`
+        ? `${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days with a daily note, ${weeksOf(p).length} weeks`
         : null;
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">

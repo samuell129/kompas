@@ -151,13 +151,10 @@ export function PageMenu() {
         <>
           {/* A click anywhere else closes the menu. */}
           <Pressable accessibilityLabel="Close page options" onPress={close} style={styles.scrim} />
-          <View
-            accessibilityRole="menu"
-            style={[styles.list, { backgroundColor: t.dark ? '#2c2c2e' : '#ffffff', borderColor: t.line, shadowColor: '#000000' }]}
-          >
+          <View accessibilityRole="menu" style={[styles.list, { backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}>
             {group && group.actions.length > 0 && (
               <View testID="page-group">
-                <Text style={[styles.groupHead, { color: t.mute }]}>{group.title.toUpperCase()}</Text>
+                <Text style={[styles.groupHead, { color: t.mute }]}>{group.title}</Text>
                 {group.actions.flatMap(pageRows)}
                 {rule('r0')}
               </View>
@@ -240,7 +237,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  groupHead: { fontSize: 11, fontWeight: '600', letterSpacing: 0.6, paddingHorizontal: 17, paddingTop: 6, paddingBottom: 4 },
+  groupHead: { fontSize: 12, fontWeight: '600', paddingHorizontal: 17, paddingTop: 6, paddingBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 34, paddingHorizontal: 12, marginHorizontal: 5, borderRadius: 7 },
   indent: { paddingLeft: 41 },
   noGlyph: { width: 0 },

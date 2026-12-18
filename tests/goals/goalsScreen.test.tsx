@@ -30,7 +30,7 @@ test('groups by Whole year and quarters, hides empty quarters', async () => {
   expect(screen.queryByText('Old goal')).toBeNull();
   expect(screen.getByLabelText('50 % done')).toBeTruthy(); // 1 of 2 key results
   expect(screen.getByLabelText('40 % done')).toBeTruthy();
-  expect(screen.getByText('2 active · 1 done in 2026')).toBeTruthy();
+  expect(screen.getByText('2 active, 1 done in 2026')).toBeTruthy();
   expect(screen.getByRole('header', { name: 'Goals' })).toBeTruthy();
 });
 

@@ -18,7 +18,7 @@ import { Card } from '../ui/Card';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
 
-/** An area's tasks in groups (owner's mockup 2026-12-14): a dot and "Overdue · 12" over plain rows
+/** An area's tasks in groups (owner's mockup 2026-12-14): a dot and "Overdue, 12" over plain rows
  * with the tick on the left and the date on the right; with `max`, the rest is "+N more". */
 export function TaskGroups({
   title,
@@ -84,7 +84,7 @@ export function TaskGroups({
             <View key={g.key} testID={`group-${g.key}`}>
               <View style={[styles.row, { minHeight: 30, gap: 8 }]}>
                 <View style={[styles.dot, { backgroundColor: GROUP_COLORS[g.key] ?? t.mute }]} />
-                <Text style={{ color: t.ink, fontSize: 15, fontWeight: '700' }}>{`${g.title} · ${g.items.length}`}</Text>
+                <Text style={{ color: t.ink, fontSize: 15, fontWeight: '700' }}>{`${g.title} (${g.items.length})`}</Text>
               </View>
               {items.map((x, i) => {
                 const overdue = isOverdue(x, now);
@@ -181,7 +181,7 @@ export function AreaProjects({
   tasks: Task[];
   foldKey: string;
   onOpen: (href: Href) => void;
-  /** Where "All N ›" leads. */
+  /** Where "See all" leads. */
   allHref?: string;
   fill?: boolean;
 }) {
@@ -196,7 +196,7 @@ export function AreaProjects({
           <Text style={{ color: t.mute, fontSize: 14 }}>{String(projects.length)}</Text>
           {allHref && (
             <Pressable accessibilityRole="link" onPress={() => onOpen(allHref as Href)} hitSlop={6}>
-              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{`All ${projects.length} ›`}</Text>
+              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>See all</Text>
             </Pressable>
           )}
         </View>
@@ -234,7 +234,7 @@ export function AreaProjects({
             {'Next up'}
             {next.map((x) => (
               <Text key={x.id} accessibilityRole="link" onPress={() => onOpen(`/task/${x.id}` as Href)} style={{ color: t.ink }}>
-                {` · ${x.title}`}
+                {`, ${x.title}`}
               </Text>
             ))}
           </Text>
@@ -337,7 +337,7 @@ export function EventRow({
       <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
         {e.title}
       </Text>
-      <Text style={[t.type.small, { color: t.mute }]}>{e.allDay ? day : `${day} · ${e.start.slice(11, 16)}`}</Text>
+      <Text style={[t.type.small, { color: t.mute }]}>{e.allDay ? day : `${day}, ${e.start.slice(11, 16)}`}</Text>
     </Pressable>
   );
 }

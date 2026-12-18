@@ -75,7 +75,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
           items={watch
             .slice(0, 12)
             .map((x) =>
-              tile(x, [ENT_LABEL[x.kind], x.year, x.genres[0], x.state === 'watching' ? 'watching' : ''].filter(Boolean).join(' · ')),
+              tile(x, [ENT_LABEL[x.kind], x.year, x.genres[0], x.state === 'watching' ? 'watching' : ''].filter(Boolean).join(', ')),
             )}
           onOpen={open}
         />
@@ -96,7 +96,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
     <Hub
       picture="ENTERTAINMENT.webp"
       title="Entertainment"
-      sub={`${plural(count('film'), 'film')} · ${plural(count('series'), 'series', 'series')} · ${plural(count('album'), 'album')}`}
+      sub={`${plural(count('film'), 'film')}, ${plural(count('series'), 'series', 'series')}, ${plural(count('album'), 'album')}`}
       action={{ label: 'New title', onPress: () => setAdding(true) }}
     >
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />

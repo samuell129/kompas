@@ -90,7 +90,7 @@ test('the Work out card: Choose routine, pick Legs, then it shows Legs and the d
     </NotesProvider>,
   );
   await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
-  await fireEvent.press(screen.getByText('Legs · 5 min'));
+  await fireEvent.press(screen.getByText('Legs, 5 min'));
   expect(await screen.findByRole('button', { name: 'Legs ▾' })).toBeTruthy();
   const all = await tasksIn(store);
   expect(all.find((t) => t.routine === rid)).toMatchObject({ title: 'Legs', planned: DAY });
@@ -126,7 +126,7 @@ test('Start now on the Work out card starts the chosen routine for that day and 
   );
   expect(screen.queryByRole('button', { name: 'Start workout now' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
-  await fireEvent.press(screen.getByText('Legs · 5 min'));
+  await fireEvent.press(screen.getByText('Legs, 5 min'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Start workout now' }));
   expect(api!.session).toMatchObject({ routineId: rid, day: DAY, name: 'Legs' });
   expect(api!.session!.taskId).toBe((await tasksIn(store)).find((t) => t.routine === rid)!.id);

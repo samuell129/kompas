@@ -54,7 +54,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <AreaHeader
         picture="WORSHIP.webp"
         title="Worship"
-        sub={`${plural(songs.length, 'song')} · ${plural(setlists.length, 'setlist')}`}
+        sub={`${plural(songs.length, 'song')}, ${plural(setlists.length, 'setlist')}`}
         action={{ label: 'New song', onPress: () => setAdding('song') }}
         links={[{ label: 'New setlist', onPress: () => setAdding('setlist') }]}
       />
@@ -77,7 +77,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <GodRow
                   key={s.id}
                   title={s.name}
-                  line={[s.order || 'no order yet', s.lang, s.pace].filter(Boolean).join(' · ')}
+                  line={[s.order || 'no order yet', s.lang, s.pace].filter(Boolean).join(', ')}
                   left={<Text style={{ color: s.favourite ? '#ffb400' : t.line, fontSize: 16 }}>★</Text>}
                   right={s.key ? <Tag text={s.key} color={t.link} /> : <Tag text="no key" color="#b4630d" bg="rgba(180,99,13,0.14)" />}
                   onPress={() => onOpen(itemHref(s.id))}
@@ -99,7 +99,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <View key={s.id} style={s === next ? { backgroundColor: t.glass, borderRadius: 10, paddingHorizontal: 8 } : undefined}>
                   <GodRow
                     title={s.name}
-                    line={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(' · ')}
+                    line={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(', ')}
                     right={<Tag text={s === next ? 'next' : shortDate(s.date) || 'no date'} color={s === next ? t.link : undefined} />}
                     onPress={() => onOpen(itemHref(s.id))}
                   />

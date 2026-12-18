@@ -77,7 +77,7 @@ export function PageHeader({
                 <Text style={[styles.facts, { color: t.onWall2 }]}>
                   {parts.map((p, i) => (
                     <Text key={i}>
-                      {i > 0 ? ' · ' : ''}
+                      {i > 0 ? ', ' : ''}
                       <Text style={p.warn ? { color: t.danger } : undefined}>{p.text}</Text>
                     </Text>
                   ))}

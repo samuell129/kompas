@@ -145,6 +145,23 @@ const COLORS = {
     danger: '#d70015',
     field: 'rgba(255,255,255,0.55)',
     line: 'rgba(0,0,0,0.08)',
+    // Roles that had colour literals in screens (Hallmark polish, 18 Dec).
+    onFill: '#ffffff', // text and icons on the blue fill or a selected chip
+    onInk: '#ffffff', // text on a circle filled with ink (today in a month grid)
+    onLight: '#1d1d1f', // text on a pill that stays white in both schemes
+    tile: '#ffffff', // a tile inside a glass card
+    menu: '#ffffff', // dropdowns, pickers, menus
+    bar: '#f2f2f7', // the phone's format row
+    shadow: '#000000',
+    success: '#34c759',
+    warning: '#ff9500',
+    toast: '#1d1d1f',
+    onToast: '#f5f5f7',
+    toastLink: '#2997ff',
+    stageLabel: '#ffb400', // worship lyrics on the big screen (always dark)
+    stageChord: '#7fb2ff',
+    docPaper: '#ffffff', // a document or sheet shown as printed
+    videoBack: '#000000',
   },
   dark: {
     wallColor: '#18191b',
@@ -160,6 +177,22 @@ const COLORS = {
     danger: '#ff6961',
     field: 'rgba(255,255,255,0.08)',
     line: 'rgba(255,255,255,0.09)',
+    onFill: '#ffffff',
+    onInk: '#000000',
+    onLight: '#1d1d1f',
+    tile: 'rgba(255,255,255,0.08)',
+    menu: '#2c2c2e',
+    bar: '#1c1c1e',
+    shadow: '#000000',
+    success: '#30d158',
+    warning: '#ff9f0a',
+    toast: '#f5f5f7',
+    onToast: '#1d1d1f',
+    toastLink: '#0066cc',
+    stageLabel: '#ffb400',
+    stageChord: '#7fb2ff',
+    docPaper: '#ffffff',
+    videoBack: '#000000',
   },
 } as const;
 
@@ -209,9 +242,7 @@ export function buildTheme({
   const plain = WALLPAPERS.find((w) => w.scheme === scheme && !w.image)!;
   const wall: Wallpaper =
     solid && chosen.image ? { ...chosen, image: false, color: plain.color, uri: undefined, scrim: undefined } : chosen;
-  const titles = solid
-    ? { onWall: plain.onWall, onWall2: plain.onWall2 }
-    : { onWall: wall.onWall, onWall2: wall.onWall2 };
+  const titles = solid ? { onWall: plain.onWall, onWall2: plain.onWall2 } : { onWall: wall.onWall, onWall2: wall.onWall2 };
   // Opacity per wallpaper from the contrast check (docs/superpowers/2026-12-07-glass-ui-check.md).
   const glass = solid ? c.solidCard : (wall.glass ?? c.glass);
 

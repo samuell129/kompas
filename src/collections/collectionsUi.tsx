@@ -90,7 +90,7 @@ export function Stars({
   if (!onChange)
     return value ? (
       <Text accessibilityLabel={`${value} of 5 stars`} style={{ fontSize: size, letterSpacing: 1 }}>
-        <Text style={{ color: '#ff9500' }}>{'★'.repeat(value)}</Text>
+        <Text style={{ color: t.warning }}>{'★'.repeat(value)}</Text>
         <Text style={{ color: t.line }}>{'★'.repeat(5 - value)}</Text>
       </Text>
     ) : null;
@@ -105,7 +105,7 @@ export function Stars({
           onPress={() => onChange(value === n ? 0 : n)}
           hitSlop={4}
         >
-          <Text style={{ fontSize: size, color: n <= value ? '#ff9500' : t.line }}>★</Text>
+          <Text style={{ fontSize: size, color: n <= value ? t.warning : t.line }}>★</Text>
         </Pressable>
       ))}
     </View>

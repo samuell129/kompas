@@ -150,7 +150,7 @@ export function GoalCard({ goal: g, now, onOpen }: { goal: Goal; now: Date; onOp
           </Text>
           {bits.length > 0 && (
             <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-              {bits.join(' · ')}
+              {bits.join(', ')}
             </Text>
           )}
         </View>

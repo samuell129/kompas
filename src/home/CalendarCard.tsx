@@ -108,7 +108,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
                     testID={holiday ? `home-day-${d}-holiday` : undefined}
                     style={[
                       styles.day,
-                      { color: isToday ? '#fff' : outside ? t.mute : started ? t.ink : t.mute },
+                      { color: isToday ? t.onFill : outside ? t.mute : started ? t.ink : t.mute },
                       (started || isToday) && { fontWeight: '700' },
                       outside && { opacity: 0.8 }, // 0.55 measured about 3.3:1 on the dark card
                       isToday && opticalCentre(Number(d.slice(8))),
