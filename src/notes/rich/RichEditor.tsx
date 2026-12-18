@@ -10,11 +10,11 @@ import { keymap } from 'prosemirror-keymap';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { EditorState, Plugin, TextSelection, type Transaction } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
-import { useEffect, useLayoutEffect, useRef, type Ref } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import type { FormatCmd } from '../FormatMenu';
 import type { LineStyle } from '../mdFormat';
 import { COLORS, type ColorName } from '../noteColors';
-import { colorsOfRich, lineStyleOfRich, runRich } from './commands';
+import { addWebLink, colorsOfRich, lineStyleOfRich, runRich, webAddress } from './commands';
 import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
 import { richSchema as s } from './schema';
 
@@ -142,6 +142,20 @@ export default function RichEditor({ ref, ...props }: Props) {
     return true;
   };
 
+  const [askLink, setAskLink] = useState(false);
+  const asking = useRef(false);
+  const closeLink = (typed: string | null) => {
+    // Enter closes the field and moves focus back to the text, which also blurs the field: act once.
+    if (!asking.current) return;
+    asking.current = false;
+    setAskLink(false);
+    const v = view.current;
+    if (!v) return;
+    const href = typed === null ? null : webAddress(typed);
+    if (href) addWebLink(v.state, v.dispatch, href);
+    v.focus();
+  };
+
   const exec = (cmd: FormatCmd) => {
     const v = view.current;
     if (!v) return;
@@ -159,12 +173,9 @@ export default function RichEditor({ ref, ...props }: Props) {
       const words = v.state.doc.textBetween(from, to);
       v.dispatch(v.state.tr.insertText('[[' + words, from, to));
     } else if (cmd === 'webLink') {
-      const { from, to, empty } = v.state.selection;
-      const href = typeof window.prompt === 'function' ? window.prompt('Web address', 'https://') : null;
-      if (!href || href === 'https://') return;
-      const tr = empty ? v.state.tr.insertText(href, from, to) : v.state.tr;
-      const end = empty ? from + href.length : to;
-      v.dispatch(tr.addMark(from, end, s.marks.link.create({ href })));
+      // A small field above the text, not window.prompt(): the PC app and the phone's web view have no prompt().
+      asking.current = true;
+      setAskLink(true);
     }
   };
 
@@ -259,6 +270,28 @@ export default function RichEditor({ ref, ...props }: Props) {
   return (
     <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
       <style>{css(props.palette, props.dark)}</style>
+      {askLink && (
+        <div className="kr-ask">
+          <input
+            aria-label="Web address"
+            placeholder="Web address, then Enter"
+            autoFocus
+            type="url"
+            onKeyDown={(e) => {
+              // preventDefault: focus moves back to the text during this key, and the browser would
+              // otherwise apply the Enter there, over the words just linked.
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                closeLink(e.currentTarget.value);
+              } else if (e.key === 'Escape') {
+                e.preventDefault();
+                closeLink(null);
+              }
+            }}
+            onBlur={(e) => closeLink(e.currentTarget.value)}
+          />
+        </div>
+      )}
       <div ref={host} />
     </div>
   );
@@ -277,7 +310,7 @@ html,body{margin:0;background:transparent}
 .kr h2{font-size:22px;font-weight:700;margin:14px 0 4px;line-height:1.25}
 .kr h3{font-size:18px;font-weight:700;margin:12px 0 2px}
 .kr h4,.kr h5,.kr h6{font-size:16px;font-weight:700;margin:10px 0 2px}
-.kr a{color:${p.link};text-decoration:none;cursor:text}
+.kr-ask{position:sticky;top:0;z-index:2;padding:6px 16px}\n.kr-ask input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;color:${p.ink};background:${p.glass};border:1px solid ${p.line};border-radius:8px;padding:7px 10px;outline:none}\n.kr-ask input:focus-visible{border-color:${p.accent}}\n.kr a{color:${p.link};text-decoration:none;cursor:text}
 .kr a:hover{text-decoration:underline}
 .kr ul,.kr ol{margin:0 0 8px;padding-left:24px}
 .kr li>p{margin:0 0 2px}

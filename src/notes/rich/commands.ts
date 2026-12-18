@@ -195,3 +195,21 @@ export function colorsOfRich(state: EditorState): { text: ColorName | null; high
     highlight: hl ? 'Yellow' : bg ? nameOf('highlight', bg.attrs.background) : null,
   };
 }
+
+/** What was typed as a web address, made usable: https:// added when left out; null when blank or not an address. */
+export function webAddress(typed: string): string | null {
+  const t = typed.trim();
+  if (!t || /\s/.test(t) || t === 'https://' || t === 'http://') return null;
+  return /^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`;
+}
+
+/** Makes the selected words a link to `href`; with nothing selected, the address goes in as its own link. */
+export function addWebLink(state: EditorState, dispatch: Dispatch, href: string): boolean {
+  const { from, to, empty } = state.selection;
+  const tr = empty ? state.tr.insertText(href, from, to) : state.tr;
+  const end = empty ? from + href.length : to;
+  tr.addMark(from, end, s.marks.link.create({ href }));
+  // The cursor goes after the link, and what is typed next is plain text.
+  dispatch(tr.setSelection(TextSelection.create(tr.doc, end)).removeStoredMark(s.marks.link).scrollIntoView());
+  return true;
+}

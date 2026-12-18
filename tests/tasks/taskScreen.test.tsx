@@ -157,7 +157,12 @@ test('two quick checklist ticks are both kept (final review I-4)', async () => {
   const a = screen.getByRole('checkbox', { name: 'Hinges' });
   const b = screen.getByRole('checkbox', { name: 'Screws' });
   // The second tap comes before the first one's save has reached the screen.
-  await Promise.all([fireEvent.press(a), fireEvent.press(b)]);
+  // Both taps inside one act(): two overlapping act() calls (Promise.all of fireEvent.press) left
+  // React's test queue broken, so the next test in this file rendered nothing.
+  await act(async () => {
+    a.props.onClick();
+    b.props.onClick();
+  });
   await waitFor(async () =>
     expect(checklistIn(await fieldsOf(store, id))).toEqual([
       ['Hinges', true],

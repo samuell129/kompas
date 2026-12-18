@@ -1,7 +1,7 @@
 // The right-click menu's commands in the rich editor: the same menu as in Markdown, acting on the rich
 // document; the Markdown that comes out is what the Markdown editor's commands would write.
 import { EditorState, TextSelection } from 'prosemirror-state';
-import { colorsOfRich, lineStyleOfRich, runRich } from '../../src/notes/rich/commands';
+import { addWebLink, colorsOfRich, lineStyleOfRich, runRich, webAddress } from '../../src/notes/rich/commands';
 import { parseMarkdown, serializeDoc } from '../../src/notes/rich/markdownDoc';
 import type { FormatCmd } from '../../src/notes/FormatMenu';
 
@@ -72,4 +72,38 @@ test('insert: divider, code block, callout and date', () => {
 test('commands the editor does itself (clipboard, links) are not handled here', () => {
   expect(run('a\n', 'a', 'copy').ok).toBe(false);
   expect(run('a\n', 'a', 'noteLink').ok).toBe(false);
+});
+
+describe('web link without prompt() (Phase 6 follow-up: prompt() does not exist in the PC app or the phone web view)', () => {
+  /** The note's Markdown after adding `href` on `word` (or at the cursor before it when empty). */
+  function link(md: string, word: string, href: string, cursorOnly = false) {
+    const parsed = parseMarkdown(md);
+    let state = EditorState.create({ doc: parsed.doc });
+    let from = -1;
+    state.doc.descendants((n, pos) => {
+      if (from < 0 && n.isText && n.text!.includes(word)) from = pos + n.text!.indexOf(word);
+      return from < 0;
+    });
+    state = state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, cursorOnly ? from : from + word.length)));
+    const ok = addWebLink(state, (tr) => (state = state.apply(tr)), href);
+    return { ok, md: serializeDoc(state.doc, parsed), state };
+  }
+
+  test('selected words become the link; the cursor lands after it', () => {
+    const r = link('Book the train.\n', 'train', 'https://cd.cz');
+    expect(r.md).toBe('Book the [train](https://cd.cz).\n');
+    expect(r.state.selection.empty).toBe(true);
+    expect(r.state.doc.textBetween(0, r.state.selection.from)).toBe('Book the train');
+  });
+  test('with nothing selected, the address goes in as its own link', () => {
+    expect(link('Book the train.\n', 'train', 'https://cd.cz', true).md).toBe('Book the <https://cd.cz>train.\n');
+  });
+  test('webAddress: adds https:// when left out, trims, and refuses blank or spaced text', () => {
+    expect(webAddress(' cd.cz ')).toBe('https://cd.cz');
+    expect(webAddress('http://a.b/c')).toBe('http://a.b/c');
+    expect(webAddress('mailto:x@y.cz')).toBe('mailto:x@y.cz');
+    expect(webAddress('https://')).toBeNull();
+    expect(webAddress('   ')).toBeNull();
+    expect(webAddress('two words')).toBeNull();
+  });
 });
