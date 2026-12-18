@@ -90,7 +90,8 @@ export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: bo
   );
 }
 
-export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
+/** What Ongoing counts: open tasks, active and on-hold projects, this year's active goals. */
+export function useOngoingCounts(year: number) {
   const tasks = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e)).length;
   // Active and on-hold projects are counted apart; done ones not at all.
   const projectEntries = useIndex((ix) => ix.inFolder('projects')).filter((e) => !isConflictCopy(e));
@@ -100,8 +101,13 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(
     (e) => !isConflictCopy(e) && (e.fields.status ?? 'active') === 'active' && toGoal(e).year === year,
   ).length;
+  return { tasks, projects, onHold, goals, empty: tasks + projects + onHold + goals === 0 };
+}
+
+export function OngoingCard({ year, onOpen, fill }: { year: number; onOpen: Open; fill?: boolean }) {
+  const { tasks, projects, onHold, goals } = useOngoingCounts(year);
   return (
-    <Card title="Ongoing" foldKey="home.ongoing">
+    <Card title="Ongoing" foldKey="home.ongoing" style={fill && { flex: 1 }}>
       <LinkRow icon={<Tile picture="TO-DO.webp" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
       <LinkRow
         icon={<Tile picture="PROJECTS.webp" />}
@@ -116,6 +122,28 @@ export function OngoingCard({ year, onOpen }: { year: number; onOpen: Open }) {
         onPress={() => onOpen('/goals' as Href)}
       />
     </Card>
+  );
+}
+
+/** A Home card with nothing in it (Phase 5): its name, what is missing, and the action that fills it. */
+export function OneLineCard({ title, text, action, onPress }: { title: string; text: string; action: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
+    <GlassCard style={[styles.oneLine, { gap: t.space.sm, paddingVertical: t.space.md }]}>
+      <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{title}</Text>
+      <Text style={[t.type.body, { color: t.mute, flex: 1 }]} numberOfLines={1}>
+        {text}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={action}
+        hitSlop={8}
+        onPress={onPress}
+        style={({ pressed }) => pressed && { opacity: 0.6 }}
+      >
+        <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>{action}</Text>
+      </Pressable>
+    </GlassCard>
   );
 }
 
@@ -202,6 +230,7 @@ export function CollectionsCard({ wide, onOpen, title = 'Collections' }: { wide:
 }
 
 const styles = StyleSheet.create({
+  oneLine: { flexDirection: 'row', alignItems: 'center' },
   center: { alignItems: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },

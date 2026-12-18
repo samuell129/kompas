@@ -164,48 +164,58 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <CardGrid>
         <Span s={4}>
           <Card title="Total wealth" testID="money-wealth" right={<Open page="stocks" label="Stocks" onOpen={onOpen} />}>
-            <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
-            {pricedCost > 0 && (
-              <Text style={[t.type.small, { color: gain >= 0 ? GREEN : RED, fontWeight: '600' }]}>
-                {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))}, ${pct((gain / pricedCost) * 100)} on investments`}
-              </Text>
-            )}
-            <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
-            {wealth > 0 && (
-              <View style={[styles.split, { marginVertical: 8 }]}>
-                {[
-                  [st.value, '#0A84FF'],
-                  [ct.value, '#FF9F0A'],
-                  [kids, '#30D158'],
-                ].map(
-                  ([v, c]) => (v as number) > 0 && <View key={c as string} style={{ flex: v as number, backgroundColor: c as string }} />,
+            {/* Phase 5: totals only once there is something to add up. */}
+            {stocks.length || coins.length || money.kids.length ? (
+              <>
+                <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
+                {pricedCost > 0 && (
+                  <Text style={[t.type.small, { color: gain >= 0 ? GREEN : RED, fontWeight: '600' }]}>
+                    {`${gain >= 0 ? '▲' : '▼'} ${kc(Math.abs(gain))}, ${pct((gain / pricedCost) * 100)} on investments`}
+                  </Text>
                 )}
-              </View>
+                <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
+                {wealth > 0 && (
+                  <View style={[styles.split, { marginVertical: 8 }]}>
+                    {[
+                      [st.value, '#0A84FF'],
+                      [ct.value, '#FF9F0A'],
+                      [kids, '#30D158'],
+                    ].map(
+                      ([v, c]) =>
+                        (v as number) > 0 && <View key={c as string} style={{ flex: v as number, backgroundColor: c as string }} />,
+                    )}
+                  </View>
+                )}
+                <LegendRow color="#0A84FF" label="Stocks" right={kc(st.value)} />
+                <LegendRow color="#FF9F0A" label="Crypto" right={kc(ct.value)} />
+                <LegendRow color="#30D158" label="Children" right={kc(kids)} />
+              </>
+            ) : (
+              <Empty text="Nothing to add up yet: add a trade or a child’s savings account." />
             )}
-            <LegendRow color="#0A84FF" label="Stocks" right={kc(st.value)} />
-            <LegendRow color="#FF9F0A" label="Crypto" right={kc(ct.value)} />
-            <LegendRow color="#30D158" label="Children" right={kc(kids)} />
           </Card>
         </Span>
         <Span s={8}>
           <Card title="Cashflow" testID="money-cashflow" right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}>
-            <Segmented
-              size="small"
-              accessibilityLabel="Cashflow period"
-              options={[
-                { value: 'month', label: 'This month' },
-                { value: 'year', label: '12 months' },
-              ]}
-              value={flowView}
-              onChange={setFlowView}
-            />
-            <View style={[styles.kpis, { marginTop: 8 }]}>
-              <Kpi n={kc(flow.income)} label="Income" />
-              <Kpi n={kc(flow.expenses)} label="Expenses" />
-              <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? GREEN : RED} />
-            </View>
             {money.txs.length ? (
-              <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
+              <>
+                <Segmented
+                  size="small"
+                  accessibilityLabel="Cashflow period"
+                  options={[
+                    { value: 'month', label: 'This month' },
+                    { value: 'year', label: '12 months' },
+                  ]}
+                  value={flowView}
+                  onChange={setFlowView}
+                />
+                <View style={[styles.kpis, { marginTop: 8 }]}>
+                  <Kpi n={kc(flow.income)} label="Income" />
+                  <Kpi n={kc(flow.expenses)} label="Expenses" />
+                  <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? GREEN : RED} />
+                </View>
+                <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
+              </>
             ) : (
               <Empty text="No payments yet: import a bank statement." />
             )}

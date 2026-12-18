@@ -5,6 +5,9 @@ import { NotesProvider } from '../../src/notes/NotesContext';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import HomeScreen from '../../app/(tabs)/index';
 import { createRecordService } from '../../src/records/records';
+import { NewTaskProvider } from '../../src/tasks/NewTask';
+import { readSettings, SETTINGS_PATH } from '../../src/settings/sharedSettings';
+import { splitFrontmatter } from '../../src/model/note';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: mockPush }) }));
@@ -25,7 +28,9 @@ describe('home', () => {
     for (const idea of ideas) await service.createIdea(idea);
     await render(
       <NotesProvider value={{ store, service }}>
-        <HomeScreen />
+        <NewTaskProvider>
+          <HomeScreen />
+        </NewTaskProvider>
       </NotesProvider>,
     );
     return { store, service };
@@ -82,6 +87,73 @@ describe('home', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     expect(mockPush).toHaveBeenCalledWith('/day/2026-12-08');
   });
+
+  const savedLayout = async (store: Awaited<ReturnType<typeof setup>>['store']) => {
+    const r = (await store.getAll()).find((x) => x.path === SETTINGS_PATH);
+    return readSettings(r ? splitFrontmatter(r.content)!.fields : null).homeLayout;
+  };
+
+  test('Edit Home gives each card Move earlier, Move later and Hide; Done ends it', async () => {
+    await setup();
+    expect(screen.queryByRole('button', { name: 'Hide Habits' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    for (const name of ['Calendar', 'Habits', 'Ongoing', 'Areas', 'Collections']) {
+      expect(screen.getByRole('button', { name: `Hide ${name}` })).toBeTruthy();
+      expect(screen.getByRole('button', { name: `Move ${name} earlier` })).toBeTruthy();
+      expect(screen.getByRole('button', { name: `Move ${name} later` })).toBeTruthy();
+    }
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByRole('button', { name: 'Hide Habits' })).toBeNull();
+  });
+
+  test('moving a card saves the order for both devices', async () => {
+    const { store } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Move Habits earlier' }));
+    await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['habits', 'calendar']));
+  });
+
+  test('a hidden card leaves Home; while editing it waits as a row with Show', async () => {
+    const { store } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide Areas' }));
+    await waitFor(async () => expect((await savedLayout(store)).hidden).toEqual(['areas']));
+    expect(await screen.findByRole('button', { name: 'Show Areas' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Personal' })).toBeNull());
+    expect(screen.queryByText('Areas')).toBeNull();
+  });
+
+  test('an empty Ongoing is one line with New task, which opens the New task dialog', async () => {
+    await setup();
+    expect(await screen.findByText('Nothing open.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'New task' }));
+    expect(await screen.findByLabelText('Title')).toBeTruthy(); // the New task dialog
+  });
+
+  test('Ongoing with an open task shows Tasks, Projects and Goals', async () => {
+    mockPush.mockClear();
+    const store = createMemoryStore();
+    const service = createNotesService(store, 'pc');
+    await createRecordService(store).create('tasks', 'task', 'Call', { title: 'Call', status: 'open' });
+    await render(
+      <NotesProvider value={{ store, service }}>
+        <NewTaskProvider>
+          <HomeScreen />
+        </NewTaskProvider>
+      </NotesProvider>,
+    );
+    expect(await screen.findByRole('button', { name: 'Tasks' })).toBeTruthy();
+    expect(screen.queryByText('Nothing open.')).toBeNull();
+  });
+
+  test('with no habits, Habits is one line with Add a habit (to Settings)', async () => {
+    const { store } = await setup();
+    await createSettingsService(store).update({ habits: [] });
+    expect(await screen.findByText('No habits yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add a habit' }));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
+  });
 });
 
 describe('home counts', () => {
@@ -104,7 +176,9 @@ describe('home counts', () => {
     await records.create('projects', 'project', 'Kitchen copy', { name: 'Kitchen', status: 'active', conflictOf: 'y' });
     await render(
       <NotesProvider value={{ store, service, records }}>
-        <HomeScreen />
+        <NewTaskProvider>
+          <HomeScreen />
+        </NewTaskProvider>
       </NotesProvider>,
     );
     expect(await screen.findByText('3 open')).toBeTruthy();

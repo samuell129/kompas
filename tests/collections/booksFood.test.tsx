@@ -191,3 +191,9 @@ test('an empty Food page offers Add a recipe and Add a tip in its cards', async 
   expect(screen.getByRole('button', { name: 'Add a recipe' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Add a tip' })).toBeTruthy();
 });
+
+test('Books with no books shows no counts, only how to begin', async () => {
+  await withRecords(async () => undefined, <BooksScreen onOpen={() => undefined} />);
+  expect(screen.queryByText('read this year')).toBeNull();
+  expect(screen.getByText('Counts show here once you add a book.')).toBeTruthy();
+});

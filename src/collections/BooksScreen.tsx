@@ -117,14 +117,19 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         </Span>
         <Span s={4}>
           <Card title={`Books in ${year}`} style={{ flex: 1 }}>
-            <StatTiles
-              stats={[
-                { n: readThisYear.length, label: 'read this year' },
-                { n: average(rated), label: 'average rating' },
-                { n: reading.length, label: 'reading' },
-                { n: want.length, label: 'want to read' },
-              ]}
-            />
+            {/* Phase 5: counts only once there is a book. */}
+            {books.length ? (
+              <StatTiles
+                stats={[
+                  { n: readThisYear.length, label: 'read this year' },
+                  { n: average(rated), label: 'average rating' },
+                  { n: reading.length, label: 'reading' },
+                  { n: want.length, label: 'want to read' },
+                ]}
+              />
+            ) : (
+              <Empty text="Counts show here once you add a book." />
+            )}
           </Card>
         </Span>
         <Span s={8}>

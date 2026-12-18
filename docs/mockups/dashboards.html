@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Phase 5, dashboards, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 30px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+
+  /* the app's own look */
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; }
+  .card { background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 10px 11px; }
+  .mute { color: #86868b; font-size: 10px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; height: 250px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 6px; }
+  .ghost { height: 26px; background: rgba(255,255,255,.6); border-radius: 9px; margin-bottom: 6px; }
+  .dim { position: absolute; inset: 0; background: rgba(20,20,25,.28); }
+
+  /* search parts */
+  .field { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 9px; padding: 6px 8px; font-size: 11px; }
+  .field .q { flex: 1; }
+  .field .caret { display: inline-block; width: 1px; height: 11px; background: #0066cc; vertical-align: -2px; }
+  .kbd { font-size: 9px; color: #6e6e73; border: 1px solid #d1d1d6; border-radius: 4px; padding: 0 4px; background: #fafafa; }
+  .mag { width: 11px; height: 11px; border: 1.6px solid #6e6e73; border-radius: 50%; position: relative; flex: none; }
+  .mag::after { content: ""; position: absolute; width: 5px; height: 1.6px; background: #6e6e73; right: -4px; bottom: -2px; transform: rotate(45deg); }
+  .group { font-size: 9.5px; color: #86868b; margin: 7px 2px 2px; }
+  .hit { display: flex; gap: 7px; align-items: center; padding: 4px 6px; border-radius: 7px; font-size: 10.5px; }
+  .hit.sel { background: #e8f1fb; }
+  .hit .k { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+  .hit .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hit .s { color: #86868b; font-size: 9.5px; }
+  mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; }
+  .kn { background: #8e8e93; } .kt { background: #34c759; } .kp { background: #f5b400; } .kc { background: #ff8a65; } .ke { background: #0a84ff; }
+  .palette { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: 270px; background: #fff; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.25); padding: 8px; }
+  .foot { display: flex; gap: 10px; font-size: 9px; color: #86868b; border-top: 1px solid #eee; margin-top: 6px; padding: 6px 4px 0; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9.5px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.8); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px; }
+  .preview { background: rgba(255,255,255,.85); border-radius: 9px; padding: 8px; font-size: 9.5px; line-height: 1.45; height: 150px; }
+  .drop { position: absolute; left: 10px; top: 36px; width: 210px; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 6px; }
+
+  /* phone */
+  .phone { width: 210px; height: 400px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .top { display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 6px; }
+  .top span { width: 20px; height: 20px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .top span.new { box-shadow: 0 0 0 2px #0066cc; }
+  .date { font-size: 9px; color: #48484a; } .date b { color: #0066cc; font-weight: 600; }
+  .hello { font: 700 17px "Segoe UI Variable Display","Segoe UI"; margin: 1px 0 8px; }
+  .tabs { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 34px; background: rgba(255,255,255,.95); border-radius: 17px; display: flex; justify-content: space-around; align-items: center; font-size: 8px; color: #48484a; }
+  .pull { text-align: center; color: #86868b; font-size: 9px; margin: -4px 0 4px; }
+  .arrow { font-size: 12px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; background: rgba(255,255,255,.55); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,.06); vertical-align: top; }
+  th { font-size: 12px; color: #48484a; font-weight: 600; background: rgba(255,255,255,.5); }
+  .bar { display:flex; align-items:center; margin-bottom:8px; } .bar .t { font-weight:700; font-size:14px; } .sp { flex:1; }
+  .mk { background:#0066cc; color:#fff; border-radius:999px; padding:3px 10px; font-weight:600; font-size:10.5px; }
+  .grid3 { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:6px; }
+  .ed { border:1.5px dashed #0066cc; } .ed.off { opacity:.55; } .eh { display:flex; gap:6px; align-items:center; font-size:10.5px; }
+  .ar { color:#0066cc; font-weight:700; letter-spacing:1px; white-space:nowrap; } .eye { color:#0066cc; font-weight:600; margin-left:auto; }
+  .ph { height:44px; background:#eef1f5; border-radius:6px; margin-top:6px; }
+  .lr { display:flex; align-items:center; gap:8px; font-size:11px; padding:5px 0; border-top:1px solid #eee; }
+  .tg { width:26px; height:15px; border-radius:999px; background:#d1d1d6; display:inline-block; } .tg.on { background:#34c759; }
+  .dots { font-weight:700; color:#6e6e73; } .menu { margin-top:6px; background:#fff; border-radius:8px; box-shadow:0 4px 14px rgba(0,0,0,.15); padding:4px 0; width:150px; font-size:11px; }
+  .menu div { padding:4px 10px; } .menu .sepl { border-top:1px solid #eee; padding:0; margin:3px 0; }
+  .mute { color:#6e6e73; font-size:11px; } .tallc { min-height:120px; } .tallc div { margin-top:6px; }
+  .one { display:flex; gap:8px; align-items:center; font-size:11px; margin-bottom:6px; } .one a { color:#0066cc; font-weight:600; }
+  .tiles { display:grid; grid-template-columns: repeat(3,1fr); gap:6px; margin:6px 0; } .tiles div { background:#f2f2f7; border-radius:8px; padding:6px; font-size:10px; display:flex; flex-direction:column; } .tiles b { font-size:16px; }
+  .barsx { height:30px; background:repeating-linear-gradient(90deg,#f2f2f7 0 8px,#fff 8px 11px); border-radius:4px; }
+  .fieldx { flex:1; border:1px solid #c7c7cc; border-radius:8px; height:20px; text-align:right; padding-right:6px; color:#6e6e73; font-size:10px; line-height:20px; }
+  .it { font-size:11px; margin-bottom:4px; }
+</style></head><body>
+</head><body><h1>Phase 5: dashboards that earn their space, draft</h1>
+<p class="lead">Two parts. Home's cards (Calendar, Habits, Ongoing, Areas, Collections) can be hidden and put in your own order, and a card with nothing in it shrinks to one line. Health, Money and Books show their numbers only once there is something to count. Pick how you edit Home (1); the shrinking (2) and the stats rule (3) are the same for every option.</p>
+
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>How you choose and order Home's cards</h2></div>
+  <p class="why">The order fills the top row left to right (three cards on the PC, two below 1100 px, one on the phone); Collections, being wide, always sits in a row of its own.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A · Edit Home, on the page <span class="tag rec">recommended</span></div>
+      <div class="wall">
+        <div class="bar"><span class="t">Good morning.</span><span class="sp"></span><span class="mk">Done</span></div>
+        <div class="grid3">
+          <div class="card ed"><div class="eh"><b>Calendar</b><span class="ar">◀ ▶</span><span class="eye">Hide</span></div><div class="ph"></div></div>
+          <div class="card ed"><div class="eh"><b>Habits</b><span class="ar">◀ ▶</span><span class="eye">Hide</span></div><div class="ph"></div></div>
+          <div class="card ed"><div class="eh"><b>Ongoing</b><span class="ar">◀ ▶</span><span class="eye">Hide</span></div><div class="ph"></div></div>
+        </div>
+        <div class="card ed off"><div class="eh"><b>Areas</b><span class="mute">hidden</span><span class="eye">Show</span></div></div>
+      </div>
+      <p class="note">An "Edit Home" item in Home's page menu (⋯) turns every card into a tile with Move earlier, Move later and Hide; hidden cards stay as thin rows with Show. Done ends it. You arrange it where you see it, the way the iPhone edits widgets. Arrows instead of dragging, because dragging is unreliable on the phone's web app.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B · Settings › Home <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="card"><div class="it"><b>Home cards</b></div>
+          <div class="lr"><span>Calendar</span><span class="sp"></span><span class="ar">↑ ↓</span><span class="tg on"></span></div>
+          <div class="lr"><span>Habits</span><span class="sp"></span><span class="ar">↑ ↓</span><span class="tg on"></span></div>
+          <div class="lr"><span>Ongoing</span><span class="sp"></span><span class="ar">↑ ↓</span><span class="tg on"></span></div>
+          <div class="lr"><span>Areas</span><span class="sp"></span><span class="ar">↑ ↓</span><span class="tg"></span></div>
+          <div class="lr"><span>Collections</span><span class="sp"></span><span class="ar">↑ ↓</span><span class="tg on"></span></div>
+        </div>
+      </div>
+      <p class="note">A list with a switch and up/down arrows for each card, next to the other settings. Cheapest and keeps Home untouched, but you change Home without seeing it and have to go back to check the result.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C · Each card's own menu <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="card"><div class="eh"><b>Habits</b><span class="sp"></span><span class="dots">⋯</span></div>
+          <div class="menu"><div>Move earlier</div><div>Move later</div><div class="sepl"></div><div>Hide from Home</div></div>
+        </div>
+      </div>
+      <p class="note">A ⋯ on every card's header with Move earlier, Move later and Hide. Nothing to open first, but five more icons on Home all the time, and a hidden card can only come back from Settings.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>A Home card with nothing in it shrinks to one line</h2></div>
+  <div class="row" style="grid-template-columns: 1fr 1fr;">
+    <div class="col"><div class="lab">Now</div>
+      <div class="wall"><div class="card tallc"><div class="it"><b>Ongoing</b></div><div class="mute">Tasks · 0 open</div><div class="mute">Projects · 0 active</div><div class="mute">Goals · 0 active in 2026</div></div></div>
+    </div>
+    <div class="col"><div class="lab">After</div>
+      <div class="wall"><div class="card one"><b>Ongoing</b><span class="mute">Nothing open.</span><span class="sp"></span><a>New task</a></div>
+      <div class="card one"><b>Habits</b><span class="mute">No habits yet.</span><span class="sp"></span><a>Add a habit</a></div></div>
+    </div>
+  </div>
+  <p class="note">One line: the card's name, what is missing, and the action that fills it. In the top row a shrunk card gives its place to the next card. The calendar never shrinks (it always has days).</p>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Health, Money, Books: numbers only once there is something to count</h2></div>
+  <div class="row" style="grid-template-columns: 1fr 1fr;">
+    <div class="col"><div class="lab">Now: Weight with no entries</div>
+      <div class="wall"><div class="card"><div class="it"><b>Weight</b></div>
+        <div class="tiles"><div><b>–</b><span>latest, kg</span></div><div><b>–</b><span>7-day average</span></div><div><b>–</b><span>from last week</span></div></div>
+        <div class="barsx"></div><div class="lr"><span class="mute">Today</span><span class="fieldx"></span></div></div></div>
+    </div>
+    <div class="col"><div class="lab">After</div>
+      <div class="wall"><div class="card"><div class="it"><b>Weight</b></div>
+        <div class="lr"><span class="mute">Today</span><span class="fieldx">kg</span></div>
+        <div class="mute" style="margin-top:6px">Your average and the last 14 days show here after the first entries.</div></div></div>
+    </div>
+  </div>
+  <p class="note">The same rule everywhere: Weight, Sleep and Steps hide the three tiles and the bars until there are two entries; Books hides its counts until there is a book; Money hides the totals and the chart until there is an account. The way to add the first entry stays.</p>
+</div>
+
+</body></html>

@@ -210,3 +210,10 @@ test('Children: the goal, when it is reached, and the balance in 1, 5 and 10 yea
   expect(within(adam).getByText('Goal 400 000 Kč, goal in about 9 years (Jun 2035)')).toBeTruthy();
   expect(within(adam).getByText('428 000 Kč')).toBeTruthy();
 });
+
+test('an empty Money page shows no 0 Kč totals: wealth and cashflow say what to add instead', async () => {
+  await withRecords(async () => undefined, <MoneyScreen onOpen={() => undefined} />);
+  expect(screen.getByText('Nothing to add up yet: add a trade or a child’s savings account.')).toBeTruthy();
+  expect(screen.queryByText('Income')).toBeNull();
+  expect(screen.queryByLabelText('Cashflow period')).toBeNull();
+});

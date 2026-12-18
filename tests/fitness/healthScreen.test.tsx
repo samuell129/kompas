@@ -107,3 +107,12 @@ test('Next 30 days shows five and links the rest to the calendar', async () => {
   await fireEvent.press(card.getByText('+2 more in the calendar'));
   expect(onOpen).toHaveBeenCalledWith('/calendar');
 });
+
+test('Sleep and Steps with no entries show no "–" tiles, only the Today field and a line saying what comes', async () => {
+  await open();
+  expect(screen.getByLabelText('Weight, latest: 84 kg')).toBeTruthy(); // one entry is enough for numbers
+  expect(screen.queryByLabelText(/^Sleep, latest/)).toBeNull();
+  expect(screen.queryByLabelText(/^Steps, latest/)).toBeNull();
+  expect(screen.getAllByText('Your average and the last 14 days show here after the first entry.')).toHaveLength(2);
+  expect(screen.getByLabelText('Sleep today')).toBeTruthy();
+});

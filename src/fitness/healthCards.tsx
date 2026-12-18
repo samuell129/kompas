@@ -175,26 +175,34 @@ export function MetricCard({
   return (
     <Card title={m.title} foldKey={`health.${field}`} style={{ flex: 1 }}>
       <View style={{ gap: t.space.md }}>
-        <View style={[styles.wrap, { gap: t.space.sm }]}>
-          <StatBox
-            value={show(summary.latest)}
-            label={`latest, ${m.unit}`}
-            a11y={`${m.title}, latest: ${show(summary.latest)} ${m.unit}`}
-          />
-          <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
-          <StatBox
-            value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''}${fmt(Math.abs(change), m.digits)}`}
-            label="from last week"
-            a11y={`${m.title}, change from last week: ${change === null ? 'none' : `${change > 0 ? 'up' : change < 0 ? 'down' : ''} ${fmt(Math.abs(change), m.digits)}`}`}
-          />
-        </View>
-        <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
-          {summary.bars.map((b, i) => (
-            <View key={i} style={styles.barSlot}>
-              {b !== null && <View style={[styles.bar, { height: `${height(b)}%`, backgroundColor: i === 13 ? t.fill : t.mute }]} />}
-            </View>
-          ))}
-        </View>
+        {/* Phase 5: numbers only once there is something to count; no rows of "–". */}
+        {summary.latest === null && (
+          <Text style={[t.type.small, { color: t.mute }]}>Your average and the last 14 days show here after the first entry.</Text>
+        )}
+        {summary.latest !== null && (
+          <View style={[styles.wrap, { gap: t.space.sm }]}>
+            <StatBox
+              value={show(summary.latest)}
+              label={`latest, ${m.unit}`}
+              a11y={`${m.title}, latest: ${show(summary.latest)} ${m.unit}`}
+            />
+            <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
+            <StatBox
+              value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''}${fmt(Math.abs(change), m.digits)}`}
+              label="from last week"
+              a11y={`${m.title}, change from last week: ${change === null ? 'none' : `${change > 0 ? 'up' : change < 0 ? 'down' : ''} ${fmt(Math.abs(change), m.digits)}`}`}
+            />
+          </View>
+        )}
+        {summary.latest !== null && (
+          <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
+            {summary.bars.map((b, i) => (
+              <View key={i} style={styles.barSlot}>
+                {b !== null && <View style={[styles.bar, { height: `${height(b)}%`, backgroundColor: i === 13 ? t.fill : t.mute }]} />}
+              </View>
+            ))}
+          </View>
+        )}
         <View style={[styles.row, { gap: t.space.sm }]}>
           <Text style={[t.type.small, { color: t.mute }]}>Today</Text>
           <TextField

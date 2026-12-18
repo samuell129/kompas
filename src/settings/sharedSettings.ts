@@ -3,6 +3,7 @@
 // Areas and collections are fixed in code (owner, 2026-12-08): they match Home exactly. God is not
 // an area (owner, 2026-12-14): it keeps its own Home card; old records with area god stay readable.
 import type { NoteGroups } from '../notes/noteGroups';
+import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '../home/homeLayout';
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
 import { findByPath, updateFixedFile } from '../model/fixedFile';
@@ -66,6 +67,7 @@ export interface SharedSettings {
   newEventCalendar: string; // '' = the primary calendar
   icalCalendars: IcalCalendar[];
   noteGroups: NoteGroups; // your own sections in a Health & Fitness section, keyed "<collection>/<section>"
+  homeLayout: HomeLayout; // which of Home's cards show, in what order (Phase 5)
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -149,6 +151,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   newEventCalendar: '',
   icalCalendars: [],
   noteGroups: {},
+  homeLayout: DEFAULT_HOME_LAYOUT,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -181,6 +184,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
       d.icalCalendars,
     ),
     noteGroups: isGroups(f.noteGroups) ? f.noteGroups : d.noteGroups,
+    homeLayout: f.homeLayout === undefined ? d.homeLayout : readHomeLayout(f.homeLayout),
   };
 }
 

@@ -1,5 +1,5 @@
-// Home's header: round buttons (Inbox with its count, Today, Notes; Settings on the phone, where the
-// sidebar is not there to hold it), each named in a tooltip on hover, the date
+// Home's header: round buttons (Search, Inbox with its count, Today, Notes; Settings on the phone, where the
+// sidebar is not there to hold it; Edit Home, which reads Done while editing), each named in a tooltip on hover, the date
 // with the week number, the greeting, and on wide windows a large clock. It follows the clock, so
 // the date and greeting change at midnight without a reload.
 import type { Href } from 'expo-router';
@@ -7,6 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey, greeting, isoWeek } from '../days/dates';
 import { emitShortcut } from '../ui/shortcuts';
+import { Button } from '../ui/controls';
 import { useTheme } from '../ui/appearance';
 import { PAGE_INNER } from '../ui/pageWidth';
 
@@ -70,12 +71,17 @@ export function HomeHeader({
   inboxCount,
   wide,
   onOpen,
+  editing = false,
+  onEdit,
 }: {
   now: Date;
   name: string;
   inboxCount: number;
   wide: boolean;
   onOpen: (href: Href) => void;
+  /** Phase 5: Edit Home is on; its button reads Done. */
+  editing?: boolean;
+  onEdit?: (on: boolean) => void;
 }) {
   const t = useTheme();
   const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
@@ -91,6 +97,13 @@ export function HomeHeader({
       {/* PC: Settings lives in the sidebar (and Ctrl/⌘+,), not in this toolbar (Apple, Settings). Light and
           dark follow the system, or Settings › Appearance; there is no switch here (Apple, Dark Mode). */}
       {!wide && <RoundButton label="Settings" ios="slider.horizontal.3" web="tune" onPress={() => onOpen('/settings' as Href)} />}
+      {/* Phase 5 (A): choose and order Home's cards here, on the page. */}
+      {onEdit &&
+        (editing ? (
+          <Button label="Done" onPress={() => onEdit(false)} />
+        ) : (
+          <RoundButton label="Edit Home" ios="square.grid.2x2" web="dashboard_customize" onPress={() => onEdit(true)} />
+        ))}
     </View>
   );
 
