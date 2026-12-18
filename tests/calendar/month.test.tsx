@@ -142,6 +142,14 @@ test('weekday heads, the chosen day, holiday names', async () => {
   expect(screen.getByText('Štědrý den')).toBeTruthy();
 });
 
+test('pressing a day in the month starts a new event on that day, and the day panel follows it', async () => {
+  await open();
+  nav.onNewEvent.mockClear();
+  await fireEvent.press(screen.getByTestId('day-2026-12-17'));
+  expect(nav.onNewEvent).toHaveBeenCalledWith('2026-12-17');
+  expect(screen.getByTestId('day-2026-12-17').props.accessibilityState).toMatchObject({ selected: true });
+});
+
 test('a full day folds its tasks into one line; a multi-day event is one bar', async () => {
   await open();
   const cell = within(screen.getByTestId('day-2026-12-10'));

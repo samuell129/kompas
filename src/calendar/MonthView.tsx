@@ -3,7 +3,7 @@
 // strip, task rows (overdue tinted red, done struck through); when a day is full its tasks fold into one
 // line ("3 tasks, overdue") and the rest into "+N more". The phone shows coloured dots.
 // Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
-// shaded, today a red dot behind the date, the chosen day a light blue tint.
+// shaded, today a red dot behind the date. A pressed day is not tinted: it starts a new event (owner, 18 Dec).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { opticalCentre } from '../ui/opticalCentre';
@@ -86,7 +86,6 @@ export function MonthView({
   void now;
   const barEvents = events.filter(isBarEvent);
   const weekendBg = t.dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
-  const chosenBg = tintFill(t.fill, t.dark);
 
   const itemRow = (i: DayItem, day: string) => {
     if (i.kind === 'event') {
@@ -168,9 +167,9 @@ export function MonthView({
                       height: wide ? CELL_H : undefined,
                       minHeight: wide ? undefined : 52,
                       padding: PAD,
-                      backgroundColor: day === selected ? chosenBg : col >= 5 ? weekendBg : 'transparent',
+                      backgroundColor: col >= 5 ? weekendBg : 'transparent',
                     },
-                    hovered && day !== selected && { backgroundColor: t.glass2 },
+                    hovered && { backgroundColor: t.glass2 },
                     outside && { opacity: 0.6 },
                   ]}
                 >

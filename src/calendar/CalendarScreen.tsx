@@ -167,7 +167,11 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           now={now}
           events={events}
           itemsOf={itemsOf}
-          onPressDay={setSelected}
+          // A day in the month starts a new event there (owner, 18 Dec); the day panel follows it too.
+          onPressDay={(day) => {
+            setSelected(day);
+            onNewEvent(day);
+          }}
           onAddTask={addTask}
           onOpen={open}
         />

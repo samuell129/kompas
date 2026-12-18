@@ -186,8 +186,9 @@ export function DayPanel({
   return (
     <GlassCard testID="day-panel" style={{ gap: t.space.md }}>
       <View style={styles.head}>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
+        {/* The name never breaks mid-word: in a narrow panel the buttons wrap under it instead. */}
+        <View style={styles.titleBox}>
+          <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
             {isToday ? 'Today' : weekdayName(day)}
           </Text>
           <Text style={{ color: t.mute, fontSize: 13 }}>{sub}</Text>
@@ -253,7 +254,8 @@ export function DayPanel({
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 8 },
+  titleBox: { flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 2 },
   title: { fontSize: 22, fontWeight: '800' },
   buttons: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' },
   small: { borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
