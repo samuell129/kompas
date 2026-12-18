@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { CalendarScreen } from '../../src/calendar/CalendarScreen';
 import { clearEventCache, writeMonth } from '../../src/calendar/eventCache';
@@ -148,6 +149,11 @@ test('pressing a day in the month starts a new event on that day, and the day pa
   await fireEvent.press(screen.getByTestId('day-2026-12-17'));
   expect(nav.onNewEvent).toHaveBeenCalledWith('2026-12-17');
   expect(screen.getByTestId('day-2026-12-17').props.accessibilityState).toMatchObject({ selected: true });
+  // The chosen day shows only a frame (owner, 18 Dec): a border, no tint; other days have none.
+  const style = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+  expect(style('day-2026-12-17')).toMatchObject({ borderWidth: 2 });
+  expect(style('day-2026-12-17').backgroundColor).toBe('transparent');
+  expect(style('day-2026-12-16').borderWidth ?? 0).toBe(0);
 });
 
 test('a full day folds its tasks into one line; a multi-day event is one bar', async () => {
