@@ -2,12 +2,15 @@
 // note, a task or a project's note, archived or deleted. Archive and Delete show Undo for 5 s; a delete
 // happens only when that time is up, so Undo never has to restore a file. Make task opens the New task
 // dialog filled from the idea and archives the idea once the task is created.
+// Smart capture (Phase 4, C): an item shows what it reads as ("Sat 19 Dec, 10:00, Family", read from the
+// day it was captured); Make event makes that event at once and archives the item (with Undo), and Make
+// task opens filled with the day, time and area. The capture box can make them straight away too.
 import { PageHeader } from '@/src/ui/PageHeader';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
 import { parseNote } from '@/src/model/note';
 import type { FileRecord } from '@/src/model/types';
@@ -16,11 +19,12 @@ import { timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
-import { useFocusOnActive } from '@/src/ui/useFocusOnActive';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
-import { Button, Chip, TextField, withAlpha } from '@/src/ui/controls';
-import { CAPTURE_PLACEHOLDER, CaptureError, useCapture } from '@/src/ui/CaptureBox';
+import { Chip, TextField, withAlpha } from '@/src/ui/controls';
+import { CaptureBox } from '@/src/ui/CaptureBox';
+import { captureTask, readCapture, readingLabel } from '@/src/capture/read';
+import { useMakeFromCapture } from '@/src/capture/useMakeFromCapture';
 import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
@@ -28,11 +32,13 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 
 interface Pending {
   key: number;
-  /** 'task': the idea was archived because a task was made from it; Undo also removes the task. */
-  kind: 'archive' | 'delete' | 'task';
+  /** 'task': the idea was archived because a task was made from it; Undo also removes the task.
+   *  'made': an event or task made straight from the capture box; Undo takes it back. */
+  kind: 'archive' | 'delete' | 'task' | 'made';
   localId: string;
   label: string;
   taskId?: string;
+  undoMade?: () => Promise<void>;
 }
 
 /** A task title from an idea: its first line that is not a link, or "Link from a.cz" for a bare link. */
@@ -56,6 +62,8 @@ function IdeaRow({
   last,
   onOpen,
   onMakeTask,
+  reads,
+  onMakeEvent,
   onMoveTo,
   onMakeNote,
   onArchive,
@@ -65,6 +73,10 @@ function IdeaRow({
   last: boolean;
   onOpen: () => void;
   onMakeTask: () => void;
+  /** What the item reads as ("Sat 19 Dec, 10:00, Family"), '' when nothing. */
+  reads: string;
+  /** Only when it reads as an event and the calendar helper is connected. */
+  onMakeEvent?: () => void;
   /** The active projects, and what choosing one does. */
   onMoveTo: { projects: { id: string; name: string }[]; move: (projectId: string) => void };
   onMakeNote: () => void;
@@ -102,9 +114,13 @@ function IdeaRow({
             {p.body}
           </Text>
         )}
-        <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
+        <View style={styles.meta}>
+          <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
+          {reads !== '' && <Text style={[styles.pill, { color: t.fill, backgroundColor: withAlpha(t.fill, 0.12) }]}>{reads}</Text>}
+        </View>
       </Pressable>
       <View style={styles.actions}>
+        {onMakeEvent && action('Make event', `Make event of ${label}`, onMakeEvent)}
         {action('Make task', `Make task of ${label}`, onMakeTask)}
         {action('Move to', `Move ${label} to a project`, () => setMoving(!moving))}
         {action('Make note', `Make note of ${label}`, onMakeNote)}
@@ -136,22 +152,12 @@ export default function InboxScreen() {
     .filter((e) => e.fields.status === 'active' || e.fields.status === undefined)
     .map((e) => ({ id: String(e.fields.id), name: String(e.fields.name ?? e.path) }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const { text, setText, submit, onKeyPress, error } = useCapture();
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const refresh = useRefresh();
-  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const nextKey = useRef(0);
-
-  // Capture stays <= 2 taps: focus the box whenever the Inbox tab gains focus.
-  useFocusEffect(
-    useCallback(() => {
-      const id = setTimeout(() => inputRef.current?.focus(), 0);
-      return () => clearTimeout(id);
-    }, []),
-  );
-  // ...and again when the app returns to the foreground while the Inbox is the focused screen.
-  useFocusOnActive(() => inputRef.current?.focus());
+  const { makesAs, make } = useMakeFromCapture();
+  // Capture stays <= 2 taps: the box takes the cursor whenever the Inbox gains focus (CaptureBox autoFocus).
 
   const run = useCallback((p: Promise<unknown>) => {
     p.catch((e) => console.warn('Inbox action failed', e));
@@ -176,6 +182,23 @@ export default function InboxScreen() {
     setPending({ key: ++nextKey.current, kind, localId: item.localId, label, taskId });
   };
 
+  // What an item says about itself, read from the day it was captured ("zítra" stays that day).
+  const readingOf = (item: FileRecord) => {
+    const p = parseNote(item.content);
+    const at = p.created ? new Date(p.created) : new Date();
+    return readCapture(p.body, Number.isNaN(at.getTime()) ? new Date() : at);
+  };
+  const makeEvent = (item: FileRecord) => {
+    settle();
+    run(
+      (async () => {
+        const made = await make(readingOf(item));
+        await service.archive(item.localId);
+        setPending({ key: ++nextKey.current, kind: 'made', localId: item.localId, label: made.message, undoMade: made.undo });
+      })(),
+    );
+  };
+
   const hidden = pending?.kind === 'delete' ? pending.localId : null;
   const visible = ideas.filter((r) => r.localId !== hidden);
   const q = query.trim().toLowerCase();
@@ -193,27 +216,14 @@ export default function InboxScreen() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
       >
-        <GlassCard style={styles.capture}>
-          <TextField
-            ref={inputRef}
-            autoFocus
-            multiline
-            submitBehavior="submit"
-            value={text}
-            onChangeText={setText}
-            onSubmitEditing={submit}
-            onKeyPress={onKeyPress}
-            placeholder={CAPTURE_PLACEHOLDER}
-            returnKeyType="done"
-            style={styles.captureField}
-          />
-          <CaptureError error={error} />
-          {text.trim() ? (
-            <View style={styles.saveRow}>
-              <Button label="Save" onPress={submit} />
-            </View>
-          ) : null}
-        </GlassCard>
+        <CaptureBox
+          autoFocus
+          tall
+          onMade={(made) => {
+            settle();
+            setPending({ key: ++nextKey.current, kind: 'made', localId: '', label: made.message, undoMade: made.undo });
+          }}
+        />
 
         <ConflictBanner />
 
@@ -245,10 +255,19 @@ export default function InboxScreen() {
                 item={item}
                 last={i === shown.length - 1}
                 onOpen={() => router.push(`/note/${item.localId}`)}
+                reads={readingLabel(readingOf(item))}
+                onMakeEvent={makesAs(readingOf(item)) === 'event' && readingOf(item).title ? () => makeEvent(item) : undefined}
                 onMakeTask={() => {
                   const p = parseNote(item.content);
                   const url = typeof p.extra.url === 'string' ? p.extra.url : undefined;
-                  newTask({ title: taskTitleOf(p.body, url), body: p.body.trim(), source: url }, (taskId) => start('task', item, taskId));
+                  const r = readingOf(item);
+                  const read = r.kind !== 'idea' && r.title !== '' ? captureTask(r) : null;
+                  newTask(
+                    read
+                      ? { title: read.title, body: r.body, area: read.area, planned: read.planned }
+                      : { title: taskTitleOf(p.body, url), body: p.body.trim(), source: url },
+                    (taskId) => start('task', item, taskId),
+                  );
                 }}
                 onMoveTo={{ projects: activeProjects, move: (projectId) => run(service.moveTo(item.localId, { project: projectId })) }}
                 onMakeNote={() => run(service.makeNote(item.localId))}
@@ -264,7 +283,10 @@ export default function InboxScreen() {
           key={pending.key}
           message={pending.label}
           onUndo={() => {
-            if (pending.kind !== 'delete') run(service.unarchive(pending.localId));
+            if (pending.kind === 'made') {
+              run(pending.undoMade?.() ?? Promise.resolve());
+              if (pending.localId) run(service.unarchive(pending.localId));
+            } else if (pending.kind !== 'delete') run(service.unarchive(pending.localId));
             if (pending.kind === 'task' && pending.taskId) run(records.remove(pending.taskId));
             pendingRef.current = null;
             setPending(null);
@@ -282,14 +304,13 @@ export default function InboxScreen() {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 140, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '600' },
-  capture: { gap: 12 },
-  captureField: { minHeight: 88, maxHeight: 220, textAlignVertical: 'top' },
-  saveRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   list: { paddingVertical: 4 },
   row: { gap: 4, paddingVertical: 10 },
   rowMain: { gap: 2 },
   rowTitle: { fontSize: 16 },
   rowTime: { fontSize: 13 },
+  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  pill: { fontSize: 12, fontWeight: '600', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 },
   projects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 },
   action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },

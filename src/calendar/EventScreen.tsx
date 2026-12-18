@@ -9,9 +9,9 @@ import { Button, Chip, TextField } from '../ui/controls';
 import { confirmDelete } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { toGoogle, type CalEvent } from './event';
+import { newEventCalendarOf, toGoogle, type CalEvent } from './event';
 import { monthsCovering, useCalendarList, useEventsActions, useLoadedEvent, useMonthEvents, type EventsStatus } from './EventsProvider';
-import { HelperError, type HelperCalendar } from './helperClient';
+import { HelperError } from './helperClient';
 import { ScopeDialog, type Scope } from './ScopeDialog';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -95,8 +95,7 @@ function checked(d: Draft): { event: Pick<CalEvent, 'title' | 'start' | 'end' | 
 }
 
 /** Where new events go: the chosen calendar if it still exists, else the primary one, else the first. */
-export const newEventCalendarOf = (calendars: HelperCalendar[], chosen: string): string =>
-  calendars.find((c) => c.id === chosen)?.id ?? calendars.find((c) => c.primary)?.id ?? calendars[0]?.id ?? '';
+export { newEventCalendarOf };
 
 export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: string; id?: string; date?: string; onDone: () => void }) {
   const t = useTheme();

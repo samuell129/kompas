@@ -42,35 +42,10 @@ describe('home', () => {
     await waitFor(() => expect(screen.getByText('Good morning.')).toBeTruthy());
   });
 
-  test('Enter in the capture box saves an idea to the Inbox and clears the box', async () => {
-    const { service } = await setup();
-    const input = screen.getByPlaceholderText('Capture to Inbox…');
-    await fireEvent.changeText(input, 'call mum');
-    await fireEvent(input, 'submitEditing');
-    await waitFor(async () => {
-      const ideas = (await service.list('inbox')).map((r) => r.content);
-      expect(ideas.some((c) => c.includes('call mum'))).toBe(true);
-    });
-    await waitFor(() => expect(screen.getByPlaceholderText('Capture to Inbox…').props.value).toBe(''));
-  });
-
-  test('saving says "Saved to Inbox" with Undo, which takes the idea back out', async () => {
-    const { service } = await setup();
-    const input = screen.getByPlaceholderText('Capture to Inbox…');
-    await fireEvent.changeText(input, 'call mum');
-    await fireEvent(input, 'submitEditing');
-    expect(await screen.findByText('Saved to Inbox')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(async () => expect(await service.list('inbox')).toHaveLength(0));
-  });
-
-  test('whitespace-only text is ignored', async () => {
-    const { store } = await setup();
-    const input = screen.getByPlaceholderText('Capture to Inbox…');
-    await fireEvent.changeText(input, '   ');
-    await fireEvent(input, 'submitEditing');
-    await new Promise((r) => setTimeout(r, 20));
-    expect(await store.getAll()).toHaveLength(0);
+  test('Home has no capture box (owner, 18 Dec 2026): capture lives in the Inbox and on /', async () => {
+    await setup();
+    await waitFor(() => expect(screen.getByText('Good morning.')).toBeTruthy());
+    expect(screen.queryByPlaceholderText('Capture to Inbox…')).toBeNull();
   });
 
   test('greeting and calendar move to the next day at midnight without a reload', async () => {

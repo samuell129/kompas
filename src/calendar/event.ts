@@ -95,3 +95,7 @@ export function eventDays(e: CalEvent): string[] {
   for (let d = first; d <= last && out.length < 400; d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+/** The calendar new events go to: the chosen one, else the primary, else the first ('' with none). */
+export const newEventCalendarOf = (calendars: readonly { id: string; primary: boolean }[], chosen: string): string =>
+  calendars.find((c) => c.id === chosen)?.id ?? calendars.find((c) => c.primary)?.id ?? calendars[0]?.id ?? '';

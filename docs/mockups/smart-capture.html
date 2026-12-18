@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Phase 4, smart capture, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 30px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+
+  /* the app's own look */
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; }
+  .card { background: rgba(255,255,255,.8); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 10px 11px; }
+  .mute { color: #86868b; font-size: 10px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; height: 250px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 6px; }
+  .ghost { height: 26px; background: rgba(255,255,255,.6); border-radius: 9px; margin-bottom: 6px; }
+  .dim { position: absolute; inset: 0; background: rgba(20,20,25,.28); }
+
+  /* search parts */
+  .field { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid rgba(0,0,0,.1); border-radius: 9px; padding: 6px 8px; font-size: 11px; }
+  .field .q { flex: 1; }
+  .field .caret { display: inline-block; width: 1px; height: 11px; background: #0066cc; vertical-align: -2px; }
+  .kbd { font-size: 9px; color: #6e6e73; border: 1px solid #d1d1d6; border-radius: 4px; padding: 0 4px; background: #fafafa; }
+  .mag { width: 11px; height: 11px; border: 1.6px solid #6e6e73; border-radius: 50%; position: relative; flex: none; }
+  .mag::after { content: ""; position: absolute; width: 5px; height: 1.6px; background: #6e6e73; right: -4px; bottom: -2px; transform: rotate(45deg); }
+  .group { font-size: 9.5px; color: #86868b; margin: 7px 2px 2px; }
+  .hit { display: flex; gap: 7px; align-items: center; padding: 4px 6px; border-radius: 7px; font-size: 10.5px; }
+  .hit.sel { background: #e8f1fb; }
+  .hit .k { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+  .hit .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hit .s { color: #86868b; font-size: 9.5px; }
+  mark { background: #fff1a8; color: inherit; border-radius: 2px; padding: 0 1px; }
+  .kn { background: #8e8e93; } .kt { background: #34c759; } .kp { background: #f5b400; } .kc { background: #ff8a65; } .ke { background: #0a84ff; }
+  .palette { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: 270px; background: #fff; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.25); padding: 8px; }
+  .foot { display: flex; gap: 10px; font-size: 9px; color: #86868b; border-top: 1px solid #eee; margin-top: 6px; padding: 6px 4px 0; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9.5px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.8); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 6px; }
+  .preview { background: rgba(255,255,255,.85); border-radius: 9px; padding: 8px; font-size: 9.5px; line-height: 1.45; height: 150px; }
+  .drop { position: absolute; left: 10px; top: 36px; width: 210px; background: #fff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.2); padding: 6px; }
+
+  /* phone */
+  .phone { width: 210px; height: 400px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .top { display: flex; justify-content: flex-end; gap: 5px; margin-bottom: 6px; }
+  .top span { width: 20px; height: 20px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .top span.new { box-shadow: 0 0 0 2px #0066cc; }
+  .date { font-size: 9px; color: #48484a; } .date b { color: #0066cc; font-weight: 600; }
+  .hello { font: 700 17px "Segoe UI Variable Display","Segoe UI"; margin: 1px 0 8px; }
+  .tabs { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 34px; background: rgba(255,255,255,.95); border-radius: 17px; display: flex; justify-content: space-around; align-items: center; font-size: 8px; color: #48484a; }
+  .pull { text-align: center; color: #86868b; font-size: 9px; margin: -4px 0 4px; }
+  .arrow { font-size: 12px; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; background: rgba(255,255,255,.55); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(0,0,0,.06); vertical-align: top; }
+  th { font-size: 12px; color: #48484a; font-weight: 600; background: rgba(255,255,255,.5); }
+  .read { font-size: 11px; color: #1d1d1f; margin: 8px 2px 8px; }
+  .read2 { display: flex; gap: 8px; align-items: center; margin: 8px 2px; font-size: 10.5px; }
+  .read2 .sp { flex: 1; }
+  .mk { background: #0066cc; color: #fff; border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: 10.5px; }
+  .pill { font-size: 9.5px; background: #e8f1fb; color: #0057ad; border-radius: 999px; padding: 1px 7px; font-weight: 600; margin-left: 4px; }
+  .inb .it { font-size: 11px; margin-bottom: 6px; }
+  .acts { display: flex; gap: 12px; font-size: 10.5px; }
+  .acts a { color: #0066cc; font-weight: 600; } .acts a.red { color: #d70015; }
+  .toast { background: #1d1d1f; color: #fff; border-radius: 10px; padding: 7px 10px; font-size: 10.5px; }
+  .toast a { color: #64d2ff; margin-left: 8px; font-weight: 600; }
+</style></head><body>
+</head><body>
+<h1>Phase 4: smart capture, draft</h1>
+<p class="lead">The capture box reads what you type as you type it: a day and a time ("zítra 10:00", "pá 14:00", "tomorrow"), an area (#work) and a priority (!high). Under the box one line shows what it read and what it would become. Everything runs on the device. Pick what Enter does (1). The words it understands (2) and the Inbox's new Make event (3) are the same for every option.</p>
+
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>What Enter does with "zubař zítra 10:00 #family"</h2></div>
+  <p class="why">The line under the box is the same in all three. What differs is whether Enter still puts the thought into the Inbox.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A · Inbox first, the date remembered <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="field"><span class="q">zubař <mark>zítra 10:00</mark> <mark>#family</mark><span class="caret"></span></span><span class="kbd">Enter</span></div>
+        <div class="read">→ Inbox, with <b>Sat 19 Dec, 10:00</b> and <b>Family</b> kept for later</div>
+        <div class="card inb">
+          <div class="it"><b>zubař</b> <span class="pill">Sat 19 Dec, 10:00</span> <span class="pill">Family</span></div>
+          <div class="acts"><a>Make event</a><a>Make task</a><a>Make note</a><a>Archive</a></div>
+        </div>
+      </div>
+      <p class="note">Nothing changes about where things go: the Inbox stays the one place to sort. The date and area wait on the item, and Make event or Make task opens already filled. Safest, but every event still takes a second step.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B · Straight to what it reads <span class="tag">option</span></div>
+      <div class="wall">
+        <div class="field"><span class="q">zubař <mark>zítra 10:00</mark> <mark>#family</mark><span class="caret"></span></span><span class="kbd">Enter</span></div>
+        <div class="read">→ <b>Event</b> in Family, Sat 19 Dec, 10:00–11:00</div>
+        <div class="toast">Event "zubař" made for Sat 19 Dec, 10:00. <a>Undo</a> <a>Open</a></div>
+      </div>
+      <p class="note">One Enter and it is in the calendar; a line with only a day or a priority becomes a task, plain text still goes to the Inbox. Fastest, but a misread ("pá" read as this Friday when you meant next) lands in Google Calendar at once, and Undo then has to delete a real event.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C · Inbox on Enter, one click to make it now <span class="tag rec">recommended</span></div>
+      <div class="wall">
+        <div class="field"><span class="q">zubař <mark>zítra 10:00</mark> <mark>#family</mark><span class="caret"></span></span><span class="kbd">Enter</span></div>
+        <div class="read2"><span class="mk">Make event: Sat 19 Dec, 10:00, Family</span><span class="mute">Ctrl+Enter</span><span class="sp"></span><span class="mute">Enter: to Inbox</span></div>
+      </div>
+      <p class="note">Enter keeps doing what it does today, so a misread never surprises you. When the reading is right, the button (or Ctrl+Enter; on the phone, a tap) makes the event or task now, with Undo. If you send it to the Inbox, the date stays on the item as in A.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>What it understands (Czech and English)</h2></div>
+  <table>
+    <tr><th style="width:200px">You type</th><th style="width:360px">It reads (today is Fri 18 Dec)</th><th>Notes</th></tr>
+    <tr><td>dnes, today</td><td>Fri 18 Dec</td><td></td></tr>
+    <tr><td>zítra, tomorrow, pozítří</td><td>Sat 19 Dec, Sun 20 Dec</td><td></td></tr>
+    <tr><td>po, út, st, čt, pá, so, ne · mon … sun</td><td>the next such day: "po" = Mon 21 Dec</td><td>Today's own name means next week ("pá" on a Friday = Fri 25 Dec)</td></tr>
+    <tr><td>21.12. · 21. 12. · 21 Dec · 2026-12-21</td><td>Mon 21 Dec</td><td>A day already past this year means next year</td></tr>
+    <tr><td>10:00 · 14.30 · 10h · v 10 · at 10</td><td>that time; with no day: today, or tomorrow if it has passed</td><td>"14.30" counts as a time only with no day number next to it</td></tr>
+    <tr><td>10:00-11:30 · 10-11</td><td>start and end</td><td>Without an end an event lasts 1 hour</td></tr>
+    <tr><td>#personal · #work · #family · #práce · #rodina</td><td>the area</td><td>Family exists only for events (a task with #family stays Personal)</td></tr>
+    <tr><td>!high · ! · !! · !low</td><td>the priority</td><td>Tasks only</td></tr>
+  </table>
+  <p class="note">What it becomes: a time → an <b>event</b> (a task with that time when the calendar helper isn't connected); a day, a priority or an area without a time → a <b>task</b>; nothing read → an <b>idea</b> in the Inbox, as now. The words it read are removed from the title ("zubař zítra 10:00 #family" → "zubař"). A pasted link is never read as a date.</p>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Inbox: Make event</h2></div>
+  <div class="row" style="grid-template-columns: 1fr 1fr;">
+    <div class="col">
+      <div class="lab">Now</div>
+      <div class="wall"><div class="card inb">
+        <div class="it"><b>zubař zítra 10:00</b></div>
+        <div class="acts"><a>Make task</a><a>Move to</a><a>Make note</a><a>Archive</a><a class="red">Delete</a></div>
+      </div></div>
+    </div>
+    <div class="col">
+      <div class="lab">After</div>
+      <div class="wall"><div class="card inb">
+        <div class="it"><b>zubař</b> <span class="pill">Sat 19 Dec, 10:00</span></div>
+        <div class="acts"><a>Make event</a><a>Make task</a><a>Move to</a><a>Make note</a><a>Archive</a><a class="red">Delete</a></div>
+      </div></div>
+    </div>
+  </div>
+  <p class="note">Make event opens the event form filled with the title, day, time and area (the same form as + New event), and archives the item once the event is saved, as Make task does. It shows only when the calendar helper is connected. Items captured before this phase are read the same way when shown.</p>
+</div>
+
+</body></html>

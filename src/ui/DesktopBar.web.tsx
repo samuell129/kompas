@@ -14,7 +14,7 @@ import { useSession } from '../fitness/SessionProvider';
 import { clock, remaining } from '../focus/focus';
 import { useFocus, useFocusNow } from '../focus/FocusProvider';
 import { useSyncStatus, type SyncStatusState } from '../sync/syncStatus';
-import { CAPTURE_PLACEHOLDER, useCapture } from './CaptureBox';
+import { CAPTURE_PLACEHOLDER, useCapture } from './useCapture';
 import { onShortcut } from './shortcuts';
 import { toggleSidebar } from './useGlobalShortcuts';
 import { useTheme } from './useTheme';
@@ -177,7 +177,7 @@ function CaptureField() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const ref = useAppRegion('no-drag');
   const [saved, setSaved] = useState(false);
-  // / puts the cursor here (on Home, Home's own capture box takes it).
+  // / puts the cursor here (in the Inbox, the Inbox's own capture box takes it).
   useEffect(() => onShortcut('capture', () => input.current?.focus()), []);
   useEffect(() => {
     if (!saved) return;

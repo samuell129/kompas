@@ -50,7 +50,8 @@ export function useGlobalShortcuts() {
       else if (s === 'undo') handled = runUndo();
       else if (s === 'capture') {
         if (!emitShortcut('capture')) {
-          router.navigate('/' as Href);
+          // No capture box on screen (Home has none since 18 Dec 2026): the Inbox's takes it.
+          router.navigate('/inbox' as Href);
           setTimeout(() => emitShortcut('capture'), 300);
         }
       } else handled = emitShortcut(s);
