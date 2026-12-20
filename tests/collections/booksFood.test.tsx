@@ -220,3 +220,10 @@ test('a collection page has a Home button under its title', async () => {
   await withRecords(seedFood, <FoodScreen onOpen={() => undefined} />);
   expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
 });
+
+test('a web address typed in a recipe’s notes shows under them as a link', async () => {
+  const Item = () => <ItemScreen id={ids.liv} onBack={() => undefined} />;
+  await withRecords(seedFood, <Item />);
+  await fireEvent.changeText(screen.getByLabelText('Notes'), 'Video: https://youtu.be/abc');
+  expect(screen.getByRole('link', { name: 'Open youtu.be/abc' })).toBeTruthy();
+});

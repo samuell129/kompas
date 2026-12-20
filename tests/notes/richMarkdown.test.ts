@@ -139,3 +139,26 @@ test('a document built in the editor serializes to plain Markdown', () => {
   ]);
   expect(serializeDoc(doc, parseMarkdown(''))).toBe('## Plan\n\n**bold** and ==hl==\n\n- [ ] todo\n- plain\n\n> [!note]');
 });
+
+test('a bare web address in a note is a link you can tap, and is saved back bare (owner, 20 Dec)', () => {
+  const md = 'Recept na https://recepty.cz/livance je dobrý.\n';
+  const parsed = parseMarkdown(md);
+  const hrefs: string[] = [];
+  parsed.doc.descendants((n) => {
+    for (const m of n.marks) if (m.type.name === 'link') hrefs.push(m.attrs.href);
+  });
+  expect(hrefs).toEqual(['https://recepty.cz/livance']);
+  expect(serializeDoc(parsed.doc, parsed)).toBe(md);
+  expect(edit(md, 'dobrý', 'skvělý')).toBe('Recept na https://recepty.cz/livance je skvělý.\n');
+  const odd = 'Viz https://a.cz/x_y*z?q=1&b=2 teď.\n';
+  expect(edit(odd, 'teď', 'zítra')).toBe('Viz https://a.cz/x_y*z?q=1&b=2 zítra.\n');
+});
+
+test('only full addresses become links: plain words with dots stay text', () => {
+  const parsed = parseMarkdown('Soubor notes.md a example.com zůstávají.\n');
+  let links = 0;
+  parsed.doc.descendants((n) => {
+    if (n.marks.some((m) => m.type.name === 'link')) links++;
+  });
+  expect(links).toBe(0);
+});

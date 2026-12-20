@@ -13,6 +13,7 @@ import { newEventCalendarOf, toGoogle, type CalEvent } from './event';
 import { monthsCovering, useCalendarList, useEventsActions, useLoadedEvent, useMonthEvents, type EventsStatus } from './EventsProvider';
 import { HelperError } from './helperClient';
 import { ScopeDialog, type Scope } from './ScopeDialog';
+import { LinksIn } from '../ui/LinksIn';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -256,6 +257,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
         )}
         {field('Location', draft.location, 'location')}
         {field('Description', draft.description, 'description', { multiline: true, style: { minHeight: 80, textAlignVertical: 'top' } })}
+        <LinksIn text={`${draft.location} ${draft.description}`} />
         {event?.recurringEventId && <Text style={[t.type.small, { color: t.mute }]}>Repeats</Text>}
       </GlassCard>
 

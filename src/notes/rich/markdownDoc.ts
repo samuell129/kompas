@@ -40,6 +40,7 @@ type MdIt = {
   parse: (src: string, env: object) => Token[];
   inline: { ruler: { before: (a: string, n: string, f: (s: InlineState, silent: boolean) => boolean) => void } };
   core: { ruler: { after: (a: string, n: string, f: (s: { tokens: Token[] }) => void) => void } };
+  linkify: { set: (o: object) => void };
 };
 
 const COLOR_TAGS = [
@@ -49,7 +50,9 @@ const COLOR_TAGS = [
 
 function tokenizer(): MdIt {
   // html: raw HTML blocks become html_block (kept raw); typographer off so quotes never change.
-  const md = MarkdownIt('default', { html: true, linkify: false, typographer: false });
+  // linkify: a bare https:// address is a link you can tap (owner, 20 Dec); fuzzy names (example.com) stay text.
+  const md = MarkdownIt('default', { html: true, linkify: true, typographer: false });
+  md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
   // ==highlight== (as Obsidian writes it)
   md.inline.ruler.before('emphasis', 'kmark_hl', (state, silent) => {
     const { pos, src } = state;
@@ -170,7 +173,12 @@ const parser = new MarkdownParser(richSchema, md as never, {
   kmark: { mark: 'mark_color', getAttrs: (tok) => ({ background: (tok as unknown as Token).attrGet('background') }) },
   link: {
     mark: 'link',
-    getAttrs: (tok) => ({ href: (tok as unknown as Token).attrGet('href'), title: (tok as unknown as Token).attrGet('title') || null }),
+    getAttrs: (tok) => ({
+      href: (tok as unknown as Token).attrGet('href'),
+      title: (tok as unknown as Token).attrGet('title') || null,
+      // A bare address typed in the text: written back bare, not as <…> or [..](..).
+      bare: (tok as unknown as Token).markup === 'linkify',
+    }),
   },
   code_inline: { mark: 'code', noCloseToken: true },
 });
@@ -222,6 +230,11 @@ const base = defaultMarkdownSerializer;
 const serializer = new KompasSerializer(
   {
     ...base.nodes,
+    text(state, node) {
+      // A bare address is written as typed: escaping its * or _ would break the address.
+      const bare = node.marks.some((m) => m.type.name === 'link' && m.attrs.bare);
+      state.text(node.text ?? '', !bare && !(state as unknown as { inAutolink?: boolean }).inAutolink);
+    },
     bullet_list(state, node) {
       state.renderList(node, '  ', () => (node.attrs.bullet || '-') + ' ');
     },
@@ -245,6 +258,11 @@ const serializer = new KompasSerializer(
   },
   {
     ...base.marks,
+    link: {
+      open: (state, mark, parent, index) => (mark.attrs.bare ? '' : (base.marks.link.open as Function)(state, mark, parent, index)),
+      close: (state, mark, parent, index) => (mark.attrs.bare ? '' : (base.marks.link.close as Function)(state, mark, parent, index)),
+      mixable: false,
+    },
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
     highlight: { open: '==', close: '==', mixable: true, expelEnclosingWhitespace: true },
     text_color: colorMark((m) => `<span style="color:${m.attrs.color}">`, '</span>'),

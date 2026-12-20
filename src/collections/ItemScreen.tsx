@@ -11,6 +11,7 @@ import { useRecordById, useRecords } from '../records/useRecords';
 import { confirmDelete } from '../ui/confirm';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
+import { LinksIn } from '../ui/LinksIn';
 import { MissingRecord } from '../ui/MissingRecord';
 import { usePageHide } from '../ui/usePageHide';
 import { useTheme } from '../ui/useTheme';
@@ -199,6 +200,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               />
               {act && <Button label={act.label} variant="secondary" onPress={() => void Linking.openURL(act.url)} />}
             </View>
+            {!act && <LinksIn text={v} />}
           </View>
         );
       }
@@ -276,6 +278,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               value={valueOf(s.key)}
               onChangeText={(x) => type(s.key, x)}
             />
+            <LinksIn text={valueOf(s.key)} />
           </GlassCard>
         );
       case 'body':
@@ -293,6 +296,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               }}
               style={[styles.area, { minHeight: 160 }]}
             />
+            <LinksIn text={bodyText} />
           </GlassCard>
         );
       case 'checklist':

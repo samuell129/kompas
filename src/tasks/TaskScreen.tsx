@@ -29,6 +29,7 @@ import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { LinksIn } from '../ui/LinksIn';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -282,6 +283,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             }}
             style={{ minHeight: 90, textAlignVertical: 'top' }}
           />
+          <LinksIn text={description} />
         </Section>
 
         <Section title="When">

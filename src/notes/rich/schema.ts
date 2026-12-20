@@ -101,7 +101,7 @@ export const richSchema = new Schema({
   marks: {
     // Order matters: links sit outside, code innermost.
     link: {
-      attrs: { href: {}, title: { default: null } },
+      attrs: { href: {}, title: { default: null }, bare: { default: false } },
       inclusive: false,
       parseDOM: [
         {
