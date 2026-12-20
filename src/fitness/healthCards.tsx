@@ -1,9 +1,9 @@
 // The Health & Fitness hub's cards (spec 8.11): Workouts, Recent workouts, a metric card for Weight,
 // Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
+import { SectionTiles } from '../god/godUi';
 import { HEALTH_SECTIONS } from './healthSections';
 import type { Href } from 'expo-router';
-import { Image } from 'expo-image';
-import { areaOfCalendar, calendarAreaColor, homePicture } from '../settings/sharedSettings';
+import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { EventRow, MAX_EVENTS } from '../areas/hubParts';
 import { useState } from 'react';
@@ -321,31 +321,14 @@ export function TrainingEventsCard({
 export { HEALTH_SECTIONS } from './healthSections';
 
 export function SectionsCard({ counts, onOpen }: { counts: Record<string, number>; onOpen: (href: Href) => void }) {
-  const t = useTheme();
+  // God's section tiles (owner, 20 Dec): the picture left, the name and its count beside it.
+  const tiles = HEALTH_SECTIONS.map((s) => {
+    const n = counts[s.id] ?? 0;
+    return { label: s.label, picture: s.picture, sub: `${n} ${n === 1 ? 'note' : 'notes'}`, href: `/section/${s.id}` };
+  });
   return (
     <Card title="Sections" foldKey="health.sections">
-      <View style={[styles.wrap, { gap: t.space.sm }]}>
-        {HEALTH_SECTIONS.map((s) => {
-          const n = counts[s.id] ?? 0;
-          return (
-            <Pressable
-              key={s.id}
-              accessibilityRole="link"
-              accessibilityLabel={`${s.label}, ${n} ${n === 1 ? 'note' : 'notes'}`}
-              onPress={() => onOpen(`/section/${s.id}` as Href)}
-              style={({ pressed }) => [
-                styles.section,
-                { backgroundColor: t.glass2, borderColor: t.edge, borderRadius: t.radii.inner, gap: 4 },
-                pressed && { opacity: 0.6 },
-              ]}
-            >
-              <Image source={homePicture(s.picture)} style={styles.picture} contentFit="cover" accessibilityIgnoresInvertColors />
-              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{s.label}</Text>
-              <Text style={[t.type.small, { color: t.mute }]}>{`${n} ${n === 1 ? 'note' : 'notes'}`}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SectionTiles tiles={tiles} onOpen={onOpen} />
     </Card>
   );
 }
@@ -363,6 +346,4 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', height: 56 },
   barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { borderRadius: 2 },
-  picture: { width: 52, height: 52, borderRadius: 13 },
-  section: { flexGrow: 1, flexBasis: 140, padding: 12, borderWidth: StyleSheet.hairlineWidth, minHeight: 88 },
 });

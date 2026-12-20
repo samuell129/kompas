@@ -72,7 +72,7 @@ export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Hre
                   hovered && { transform: [{ translateY: -1 }] },
                 ]}
               >
-                <GlassCard style={styles.part}>
+                <GlassCard testID="part-tile" style={styles.part}>
                   <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
@@ -135,7 +135,8 @@ export function Stat({ value, label, a11y }: { value: string; label: string; a11
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { flex: 1, minWidth: 0 },
-  part: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+  // One size for every tile, room for a second line under the name (owner, 20 Dec: they differed).
+  part: { flex: 1, minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
   picture: { width: 40, height: 40, borderRadius: 10 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   statBox: { flex: 1, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 72, justifyContent: 'center' },

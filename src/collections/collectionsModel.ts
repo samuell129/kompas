@@ -219,9 +219,9 @@ export const toRecipe = (e: IndexEntry): Recipe => ({
   steps: strs(e.fields.steps),
 });
 /** Categories in the canonical order, unknown ones after. */
-export function sortCategories(cats: string[]): string[] {
+export function sortCategories(cats: string[], canon: readonly string[] = FOOD_CATEGORIES): string[] {
   const order = (c: string) => {
-    const i = (FOOD_CATEGORIES as readonly string[]).indexOf(c);
+    const i = canon.indexOf(c);
     return i < 0 ? 99 : i;
   };
   return [...new Set(cats)].sort((a, b) => order(a) - order(b) || a.localeCompare(b, 'cs'));

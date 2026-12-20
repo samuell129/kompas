@@ -134,3 +134,16 @@ test('New task on 2026-12-10 prefills planned 2026-12-10', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'New task' }));
   expect(screen.getByLabelText('Planned date').props.value).toBe('2026-12-10');
 });
+
+test('a saved verse shows in full as text; a tap opens it for editing (owner, 20 Dec)', async () => {
+  const verse =
+    '„A anděl jí odpověděl: Duch Svatý přijde na tebe a moc Nejvyššího tě zastíní; proto také to Svaté, co se z tebe narodí, bude nazváno Syn Boží.“ Lukáš 1:35';
+  await setup();
+  await fireEvent.changeText(screen.getByLabelText('Verse of the day'), verse);
+  await fireEvent(screen.getByLabelText('Verse of the day'), 'blur');
+  await jest.advanceTimersByTimeAsync(500);
+  expect(screen.getByText(verse)).toBeTruthy();
+  expect(screen.queryByLabelText('Verse of the day')).toBeNull();
+  await fireEvent.press(screen.getByLabelText('Edit the verse'));
+  expect(screen.getByLabelText('Verse of the day').props.value).toBe(verse);
+});

@@ -72,6 +72,7 @@ export interface SharedSettings {
   homeLayout: HomeLayout; // which of Home's cards show, in what order (Phase 5)
   personalFolders: PersonalFolder[]; // Folders in Personal (20 Dec), in their order
   vault: VaultHeader | null; // the Private password's locked key (src/private); null until set up
+  foodCategories: string[]; // recipe categories, the owner's to add and remove (20 Dec)
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -157,6 +158,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   noteGroups: {},
   homeLayout: DEFAULT_HOME_LAYOUT,
   personalFolders: [...DEFAULT_FOLDERS],
+  foodCategories: ['breakfast', 'lunch', 'dinner', 'dessert', 'sauce', 'traditional', 'Kristina'],
   vault: null,
 };
 
@@ -193,6 +195,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     homeLayout: f.homeLayout === undefined ? d.homeLayout : readHomeLayout(f.homeLayout),
     personalFolders: readFolders(f.personalFolders),
     vault: readVaultHeader(f.vault),
+    foodCategories: list(f.foodCategories, isStr, d.foodCategories),
   };
 }
 

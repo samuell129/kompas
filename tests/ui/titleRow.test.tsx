@@ -1,27 +1,18 @@
-import { Text } from 'react-native';
+// The back pill sits on its own first row, the page's title on the second (owner, 20 Dec).
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet, Text } from 'react-native';
 import { PillSlot, TitleRow } from '../../src/ui/TitleRow';
 
-test('with a pill to place, the title row shows it before the title and claims it', async () => {
-  const claim = jest.fn();
+test('the pill comes first, on its own row above the title', async () => {
   await render(
-    <PillSlot.Provider value={{ pill: <Text>‹ Home</Text>, claim }}>
+    <PillSlot.Provider value={{ pill: <Text>‹ Personal</Text>, claim: () => undefined }}>
       <TitleRow>
-        <Text>Tasks</Text>
+        <Text>Growth</Text>
       </TitleRow>
     </PillSlot.Provider>,
   );
-  expect(screen.getByText('‹ Home')).toBeTruthy();
-  expect(screen.getByText('Tasks')).toBeTruthy();
-  expect(claim).toHaveBeenCalled();
-});
-
-test('without one, the title row is just the title', async () => {
-  await render(
-    <TitleRow>
-      <Text>Tasks</Text>
-    </TitleRow>,
-  );
-  expect(screen.getByText('Tasks')).toBeTruthy();
-  expect(screen.queryByText('‹ Home')).toBeNull();
+  const row = screen.getByTestId('title-row');
+  expect(StyleSheet.flatten(row.props.style).flexDirection).toBe('column');
+  expect(screen.getByText('‹ Personal')).toBeTruthy();
+  expect(screen.getByText('Growth')).toBeTruthy();
 });

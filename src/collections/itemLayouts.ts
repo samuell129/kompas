@@ -5,7 +5,6 @@ import {
   COLLECTION_FOLDERS,
   DIFFICULTIES,
   ENT_LABEL,
-  FOOD_CATEGORIES,
   PLACE_TYPES,
   TOOL_CATEGORIES,
   bookState,
@@ -30,7 +29,15 @@ type F = RecordFields;
 export type Option = { value: string; label: string };
 export type Control =
   | { kind: 'segment'; label?: string; options: (f: F) => Option[]; value: (f: F) => string; pick: (f: F, v: string, today: string) => F }
-  | { kind: 'chips'; key: string; label?: string; options: readonly string[]; multi?: boolean; keep?: boolean }
+  | {
+      kind: 'chips';
+      key: string;
+      label?: string;
+      /** A fixed list, or 'food' for the owner's recipe categories (settings). */
+      options: readonly string[] | 'food';
+      multi?: boolean;
+      keep?: boolean;
+    }
   | { kind: 'stars'; key: string }
   | {
       kind: 'field';
@@ -112,7 +119,7 @@ const recipe: Layout = {
   nameLabel: 'Name',
   cover: { ratio: 4 / 3, sub: (f) => (minutesOf(f.time) ? `${minutesOf(f.time)} min` : undefined) },
   head: [
-    { kind: 'chips', key: 'categories', options: FOOD_CATEGORIES, multi: true },
+    { kind: 'chips', key: 'categories', options: 'food', multi: true },
     {
       kind: 'segment',
       options: () => opts(DIFFICULTIES),

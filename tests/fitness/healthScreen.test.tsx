@@ -1,6 +1,7 @@
 // The Health & Fitness hub (spec 8.11; plan Task 8).
 import type { Href } from 'expo-router';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
 import type { GoogleEvent } from '../../src/calendar/event';
@@ -115,4 +116,14 @@ test('Sleep and Steps with no entries show no "–" tiles, only the Today field 
   expect(screen.queryByLabelText(/^Steps, latest/)).toBeNull();
   expect(screen.getAllByText('Your average and the last 14 days show here after the first entry.')).toHaveLength(2);
   expect(screen.getByLabelText('Sleep today')).toBeTruthy();
+});
+
+test("the Sections card uses God's section tiles: the picture left, the name and count beside it (owner, 20 Dec)", async () => {
+  const opened: Href[] = [];
+  await open(EVENTS, (h) => opened.push(h));
+  const icons = screen.getAllByTestId('god-section-icon');
+  expect(icons.length).toBeGreaterThanOrEqual(4);
+  expect(StyleSheet.flatten(icons[0].props.style)).toMatchObject({ width: 56, height: 56 });
+  await fireEvent.press(screen.getByRole('button', { name: 'Fitness' }));
+  expect(opened).toEqual(['/section/fitness']);
 });

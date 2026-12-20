@@ -83,7 +83,12 @@ function DayText({
   fields,
   writer,
   rows = 2,
-}: { field: string; label: string; placeholder?: string; rows?: number } & Omit<DayProps, 'dateKey'>) {
+  autoFocus,
+  onDone,
+}: { field: string; label: string; placeholder?: string; rows?: number; autoFocus?: boolean; onDone?: () => void } & Omit<
+  DayProps,
+  'dateKey'
+>) {
   const v = useTypedValue(text(fields?.[field]));
   return (
     <TextField
@@ -92,13 +97,43 @@ function DayText({
       multiline
       value={v.value}
       onFocus={v.onFocus}
-      onBlur={v.onBlur}
+      onBlur={() => {
+        v.onBlur();
+        onDone?.();
+      }}
+      autoFocus={autoFocus}
       onChangeText={(s) => {
         v.setValue(s);
         writer.type(field, s.trim() ? s : '');
       }}
       style={{ minHeight: rows * 22 + 16, textAlignVertical: 'top', flexGrow: 1 }}
     />
+  );
+}
+
+/** A saved verse reads in full as text (a field cut it off, owner 20 Dec); a tap opens it for editing. */
+function VerseBody({ fields, writer }: Omit<DayProps, 'dateKey'>) {
+  const t = useTheme();
+  const [editing, setEditing] = useState(false);
+  const saved = text(fields?.verse);
+  if (!saved || editing)
+    return (
+      <View>
+        <DayText
+          field="verse"
+          label="Verse of the day"
+          placeholder="Paste today’s verse and its reference"
+          fields={fields}
+          writer={writer}
+          autoFocus={editing}
+          onDone={() => setEditing(false)}
+        />
+      </View>
+    );
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Edit the verse" onPress={() => setEditing(true)}>
+      <Text style={[t.type.body, { color: t.ink }]}>{saved}</Text>
+    </Pressable>
   );
 }
 
@@ -159,7 +194,7 @@ export function VerseCard({ dateKey, fields, writer }: DayProps) {
         </Pressable>
       }
     >
-      <DayText field="verse" label="Verse of the day" placeholder="Paste today’s verse and its reference" fields={fields} writer={writer} />
+      <VerseBody fields={fields} writer={writer} />
     </Card>
   );
 }

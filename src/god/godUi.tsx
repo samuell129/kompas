@@ -104,6 +104,54 @@ export function SectionPicture({ picture, size = 56 }: { picture: string; size?:
   );
 }
 
+export type SectionTile = { label: string; picture: string; sub: string; href: string };
+
+/** God's section tiles (also Health & Fitness's, owner 20 Dec): the picture left, the name and a line beside it. */
+export function SectionTiles({ tiles, onOpen }: { tiles: SectionTile[]; onOpen: (href: Href) => void }) {
+  const t = useTheme();
+  return (
+    <View style={[tileStyles.tiles, { gap: t.space.sm }]}>
+      {tiles.map((x) => (
+        <Pressable
+          key={x.label}
+          accessibilityRole="button"
+          accessibilityLabel={x.label}
+          accessibilityHint={x.sub}
+          onPress={() => onOpen(x.href as Href)}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+            tileStyles.tile,
+            { backgroundColor: hovered ? t.glass : t.glass2, borderColor: t.edge, borderRadius: 14 },
+            pressed && { opacity: 0.7 },
+          ]}
+        >
+          <SectionPicture picture={x.picture} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
+              {x.label}
+            </Text>
+            <Text numberOfLines={2} style={[t.type.small, { color: t.mute }]}>
+              {x.sub}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const tileStyles = StyleSheet.create({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap' },
+  tile: {
+    flexGrow: 1,
+    flexBasis: 220,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+});
+
 /** A small kind or key label. */
 export function Tag({ text, color, bg }: { text: string; color?: string; bg?: string }) {
   const t = useTheme();

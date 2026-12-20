@@ -78,10 +78,11 @@ export function PcFrame({
     >
       {(pill || title) && !claimed && (
         <View
+          // The pill on the first row, the title under it (owner, 20 Dec).
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 10,
             paddingTop: wide ? 16 : 8,
             paddingHorizontal: wide ? 16 : 14,
             maxWidth: PAGE_MAX,

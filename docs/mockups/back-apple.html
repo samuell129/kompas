@@ -1,0 +1,65 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Back button, Apple style</title>
+<style>
+:root{--wall:#1c1f26;--wall2:#2a2f38;--ink:#f5f5f7;--mute:#9aa0aa;--tint:#4c9dff;--glass:rgba(255,255,255,.10);--edge:rgba(255,255,255,.16);--paper:#0e1014;
+--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);overflow-x:clip}
+h1{font-size:28px;margin:28px 40px 4px}
+.lead{color:var(--mute);margin:0 40px 24px;font-size:16px}
+.row{display:flex;gap:36px;padding:0 40px 40px}
+.opt{flex:1}
+.opt h2{font-size:20px;margin:0 0 4px}
+.opt p{color:var(--mute);font-size:14px;margin:0 0 14px;line-height:1.4;min-height:58px}
+.phone{width:390px;height:520px;border-radius:44px;background:linear-gradient(170deg,var(--wall2),var(--wall) 60%);border:1px solid var(--edge);overflow:hidden;position:relative}
+.status{height:54px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-weight:600;font-size:16px}
+.bar{height:44px;display:flex;align-items:center;padding:0 8px}
+.plain{display:flex;align-items:center;gap:2px;color:var(--tint);font-size:17px;padding:0 8px}
+.chev{font-size:30px;line-height:1;font-weight:300;transform:translateY(-2px)}
+.circle{width:44px;height:44px;border-radius:22px;background:var(--glass);border:1px solid var(--edge);display:flex;align-items:center;justify-content:center;color:var(--ink);backdrop-filter:blur(20px);margin-left:8px}
+.circle .chev{font-size:28px;transform:translate(-1px,-2px)}
+.capsule{height:44px;border-radius:22px;background:var(--glass);border:1px solid var(--edge);display:flex;align-items:center;gap:4px;padding:0 16px 0 12px;color:var(--ink);font-size:17px;font-weight:500;margin-left:8px}
+.capsule .chev{font-size:26px}
+.title{display:flex;align-items:center;gap:12px;padding:6px 20px 0}
+.pic{width:52px;height:52px;border-radius:13px;background:linear-gradient(140deg,#c0392b,#7b1d1d)}
+.big{font-size:34px;font-weight:700;letter-spacing:-.4px;line-height:1.1}
+.facts{color:var(--mute);font-size:15px;padding:4px 20px 0 84px}
+.btn{margin:16px 20px 0;height:50px;border-radius:25px;background:#2f6fde;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px}
+.card{margin:14px 20px 0;height:120px;border-radius:22px;background:var(--glass);border:1px solid var(--edge)}
+.tag{display:inline-block;margin-top:12px;font-size:13px;color:var(--mute)}
+.pick{color:var(--tint)}
+</style></head><body>
+<h1>Back button, Apple style</h1>
+<p class="lead">On its own row above the title, as built today. Three ways it can look; the page under it stays the same.</p>
+<div class="row">
+ <div class="opt">
+  <h2>A. Plain text, like Settings and Mail</h2>
+  <p>A blue chevron and the previous page's name, no box. Apple's classic navigation bar. Quietest; the title leads.</p>
+  <div class="phone"><div class="status"><span>19:59</span><span>●●● 45</span></div>
+   <div class="bar"><span class="plain"><span class="chev">‹</span>Collections</span></div>
+   <div class="title"><div class="pic"></div><div class="big">Entertainment</div></div>
+   <div class="facts">0 films, 0 series, 0 albums</div>
+   <div class="btn">New title</div><div class="card"></div></div>
+  <span class="tag pick">My pick: the most Apple, no box to align, works on every wallpaper with the blue tint.</span>
+ </div>
+ <div class="opt">
+  <h2>B. Round glass button, iOS 26</h2>
+  <p>Only the chevron in a 44 pt circle of glass, as in iOS 26 apps. The name moves to the screen reader label and a long-press hint.</p>
+  <div class="phone"><div class="status"><span>19:59</span><span>●●● 45</span></div>
+   <div class="bar"><span class="circle"><span class="chev">‹</span></span></div>
+   <div class="title"><div class="pic"></div><div class="big">Entertainment</div></div>
+   <div class="facts">0 films, 0 series, 0 albums</div>
+   <div class="btn">New title</div><div class="card"></div></div>
+  <span class="tag">Newest look; you lose the word that says where back goes.</span>
+ </div>
+ <div class="opt">
+  <h2>C. Glass capsule, refined</h2>
+  <p>Today's pill made Apple-like: white chevron and name instead of blue, 44 pt tall, lighter glass, no shadow.</p>
+  <div class="phone"><div class="status"><span>19:59</span><span>●●● 45</span></div>
+   <div class="bar"><span class="capsule"><span class="chev">‹</span>Collections</span></div>
+   <div class="title"><div class="pic"></div><div class="big">Entertainment</div></div>
+   <div class="facts">0 films, 0 series, 0 albums</div>
+   <div class="btn">New title</div><div class="card"></div></div>
+  <span class="tag">Closest to today; still a box on the wallpaper.</span>
+ </div>
+</div>
+</body></html>

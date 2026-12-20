@@ -17,6 +17,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, type PracticeItem } from './collectionsModel';
 import { Cover, Stars } from './collectionsUi';
+import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
@@ -80,6 +81,7 @@ const toLines = (s: string) =>
 
 function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout } & Nav) {
   const t = useTheme();
+  const foodCats = useFoodCategories();
   const wide = useWindowDimensions().width >= 600;
   const id = String(entry.fields.id ?? entry.localId);
   const f = entry.fields;
@@ -132,11 +134,13 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       }
       case 'chips': {
         const list = c.multi ? strs(f[c.key]) : [str(f[c.key]) ?? ''];
+        // The owner's recipe categories, plus any this recipe still uses that were removed since.
+        const options = c.options === 'food' ? [...new Set([...foodCats, ...list.filter(Boolean)])] : c.options;
         return (
           <View key={i} style={{ gap: 4 }}>
             {!!c.label && <Text style={[t.type.small, { color: t.mute }]}>{c.label}</Text>}
             <View style={styles.wrap}>
-              {c.options.map((o) => (
+              {options.map((o) => (
                 <Chip
                   key={o}
                   label={valueLabel(o)}

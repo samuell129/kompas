@@ -197,3 +197,21 @@ test('Books with no books shows no counts, only how to begin', async () => {
   expect(screen.queryByText('read this year')).toBeNull();
   expect(screen.getByText('Counts show here once you add a book.')).toBeTruthy();
 });
+
+test('recipe categories are yours: add one, remove one; New recipe and the recipe page offer the new list', async () => {
+  const { store } = await withRecords(seedFood, <FoodScreen onOpen={() => undefined} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Categories' }));
+  await fireEvent.changeText(screen.getByLabelText('New category'), 'soup');
+  await fireEvent(screen.getByLabelText('New category'), 'submitEditing');
+  await fireEvent.press(screen.getByRole('button', { name: 'Remove Kristina' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  await act(async () => jest.advanceTimersByTimeAsync(300));
+  const { createSettingsService } = jest.requireActual('../../src/settings/sharedSettings');
+  const saved = (await createSettingsService(store).get()).foodCategories;
+  expect(saved).toContain('soup');
+  expect(saved).not.toContain('Kristina');
+  await fireEvent.press(screen.getByRole('button', { name: 'New recipe' }));
+  const sheet = within(screen.getByTestId('new-sheet'));
+  expect(sheet.getByRole('button', { name: 'soup' })).toBeTruthy();
+  expect(sheet.queryByRole('button', { name: 'Kristina' })).toBeNull();
+});

@@ -43,7 +43,7 @@ import {
   toStudy,
   toVerse,
 } from './godModel';
-import { Empty, GodRow, itemHref, SectionPicture, useGodList } from './godUi';
+import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -116,32 +116,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         </Span>
         <Span s={12}>
           <GlassCard style={{ padding: t.space.md }}>
-            <View style={[styles.tiles, { gap: t.space.sm }]}>
-              {tiles.map((x) => (
-                <Pressable
-                  key={x.label}
-                  accessibilityRole="button"
-                  accessibilityLabel={x.label}
-                  accessibilityHint={x.sub}
-                  onPress={() => onOpen(x.href as Href)}
-                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                    styles.tile,
-                    { backgroundColor: hovered ? t.glass : t.glass2, borderColor: t.edge, borderRadius: 14 },
-                    pressed && { opacity: 0.7 },
-                  ]}
-                >
-                  <SectionPicture picture={x.picture} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
-                      {x.label}
-                    </Text>
-                    <Text numberOfLines={2} style={[t.type.small, { color: t.mute }]}>
-                      {x.sub}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
+            <SectionTiles tiles={tiles} onOpen={onOpen} />
           </GlassCard>
         </Span>
         <Span s={6}>
@@ -273,16 +248,6 @@ function ComingUp({
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: {
-    flexGrow: 1,
-    flexBasis: 220,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
   quote: { fontSize: 18, lineHeight: 27, fontStyle: 'italic' },
   inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
   week: { flexDirection: 'row', gap: 4 },

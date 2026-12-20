@@ -14,7 +14,6 @@ import {
   DIFFICULTIES,
   valueLabel,
   DIFFICULTY_COLOR,
-  FOOD_CATEGORIES,
   byName,
   capital,
   plural,
@@ -24,6 +23,7 @@ import {
   toRecipe,
   toTip,
 } from './collectionsModel';
+import { FoodCategoriesSheet, useFoodCategories } from './FoodCategories';
 import { Bars, Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
 
 /** One recipe at random from the list (outside the component: Math.random is not pure). */
@@ -38,8 +38,13 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const tips = useCollection(COLLECTION_FOLDERS.tips, toTip);
   const [cat, setCat] = useState('all');
   const [adding, setAdding] = useState<'recipe' | 'tip' | null>(null);
+  const [editingCats, setEditingCats] = useState(false);
+  const foodCats = useFoodCategories();
 
-  const cats = sortCategories(recipes.flatMap((r) => r.categories));
+  const cats = sortCategories(
+    recipes.flatMap((r) => r.categories),
+    foodCats,
+  );
   const shown = recipes.filter((r) => cat === 'all' || r.categories.includes(cat)).sort(byName);
   const quick = recipes.filter((r) => r.minutes > 0 && r.minutes <= 30).sort((a, b) => a.minutes - b.minutes);
   const quickShown = shown.filter((r) => r.minutes > 0 && r.minutes <= 30).sort((a, b) => a.minutes - b.minutes);
@@ -70,6 +75,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       links={[
         ...(recipes.length ? [{ label: 'Random recipe', onPress: () => open(pick(shown.length ? shown : recipes).id) }] : []),
         { label: 'New tip', onPress: () => setAdding('tip') },
+        { label: 'Categories', onPress: () => setEditingCats(true) },
       ]}
     >
       {cats.length > 0 && (
@@ -180,6 +186,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           </Card>
         </Span>
       </CardGrid>
+      {editingCats && <FoodCategoriesSheet onClose={() => setEditingCats(false)} />}
       {adding && (
         <NewSheet
           title={adding === 'recipe' ? 'New recipe' : 'New tip'}
@@ -188,7 +195,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               ? [
                   { key: 'name', label: 'Name', required: true },
                   { key: 'time', label: 'Time', placeholder: 'např. 30 min' },
-                  { key: 'categories', label: 'Category', multi: true, options: FOOD_CATEGORIES.map((c) => ({ value: c, label: c })) },
+                  { key: 'categories', label: 'Category', multi: true, options: foodCats.map((c) => ({ value: c, label: c })) },
                 ]
               : [
                   { key: 'name', label: 'Tip', placeholder: 'např. Cibule bez slz', required: true },
