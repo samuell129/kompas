@@ -1,6 +1,8 @@
-// The floating back button (owner's draft docs/mockups/back-phone.png): a glass pill, "‹ Tasks", over the
-// wallpaper instead of a header strip.
-import { Pressable, StyleSheet, Text } from 'react-native';
+// The floating back button: a round glass button with only the chevron, as in iOS 26 (owner's pick B,
+// 20 Dec, docs/mockups/back-apple.png; before it was a "‹ Tasks" pill, docs/mockups/back-phone.png).
+// Where it goes is in its screen-reader label, "Back to Tasks".
+import { Pressable, StyleSheet } from 'react-native';
+import { SymbolView } from 'expo-symbols';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
 
@@ -14,37 +16,29 @@ export function BackPill({ label, onPress }: { label: string; onPress: () => voi
       hitSlop={6}
       style={({ pressed }) => [styles.wrap, pressed && { transform: [{ scale: t.motion.pressScale }] }]}
     >
-      <GlassCard floating style={[styles.pill, { borderRadius: t.radii.pill }]}>
-        <Text style={[styles.chevron, { color: t.link }]}>‹</Text>
-        <Text numberOfLines={1} style={[styles.label, { color: t.link }]}>
-          {label}
-        </Text>
+      <GlassCard testID="back-circle" floating style={[styles.circle, { borderColor: t.edge }]}>
+        <SymbolView
+          name={{ ios: 'chevron.left', android: 'chevron_left', web: 'chevron_left' } as never}
+          size={22}
+          weight="semibold"
+          tintColor={t.ink}
+        />
       </GlassCard>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    alignSelf: 'flex-start',
-    shadowColor: '#000',
-    shadowOpacity: 0.25,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    borderRadius: 999,
-  },
-  pill: {
-    flexDirection: 'row',
+  wrap: { alignSelf: 'flex-start', borderRadius: 22 },
+  circle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    padding: 0,
+    paddingVertical: 0,
+    paddingHorizontal: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    height: 40,
-    paddingVertical: 0,
-    paddingHorizontal: 14,
-    maxWidth: 240,
+    borderWidth: StyleSheet.hairlineWidth,
   },
-  // Both lines 20 px tall, centred by the row; then each nudged so its ink (not its line box) sits in the
-  // middle: the label's letters ride 1 px low, the small ‹ 3.5 px low (measured in the browser).
-  chevron: { fontSize: 22, lineHeight: 20, fontWeight: '400', transform: [{ translateY: -3.5 }] },
-  label: { fontSize: 16, lineHeight: 20, fontWeight: '600', transform: [{ translateY: -1 }] },
 });
