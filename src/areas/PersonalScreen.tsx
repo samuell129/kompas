@@ -13,6 +13,7 @@ import { useGoals } from '../goals/GoalsScreen';
 import { useProjects } from '../projects/ProjectsScreen';
 import { periodOf } from '../reviews/period';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { FoldersCard } from '../personal/FoldersCard';
 import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -111,6 +112,8 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <QuickTiles tiles={quick} onOpen={onOpen} />
 
       <PartTiles parts={parts} onOpen={onOpen} />
+
+      <FoldersCard onOpen={onOpen} />
 
       <CardGrid>
         <Span s={7}>

@@ -41,7 +41,7 @@ test("the note's group lists its actions in order", async () => {
   expect(labels()).toEqual([
     'Bookmark',
     'Read only',
-    'Lock',
+    'Lock editing',
     'Move to',
     'Copy path',
     'Open in file explorer',
@@ -79,7 +79,7 @@ test('Read only shows the note with no typing, on this device; picking it again 
 test('Lock is saved in the note: no typing, no tag changes, no Delete or Move; Unlock undoes it', async () => {
   const { note } = await setup();
   await openMenu();
-  await fireEvent.press(item('Lock'));
+  await fireEvent.press(item('Lock editing'));
   await waitFor(async () => expect((await note()).extra.locked).toBe(true));
   await waitFor(() => expect(editable()).toBe(false));
   expect(screen.queryByRole('button', { name: 'Add tag' })).toBeNull();
@@ -87,7 +87,7 @@ test('Lock is saved in the note: no typing, no tag changes, no Delete or Move; U
   await openMenu();
   expect(labels()).not.toContain('Delete note');
   expect(labels()).not.toContain('Move to');
-  await fireEvent.press(item('Unlock'));
+  await fireEvent.press(item('Unlock editing'));
   await waitFor(async () => expect((await note()).extra.locked).toBeUndefined());
   await waitFor(() => expect(editable()).toBe(true));
 });

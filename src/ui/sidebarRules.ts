@@ -66,6 +66,8 @@ const SECTION: Record<string, SidebarTab> = {
   journal: 'areas',
   health: 'collections',
   section: 'collections',
+  folder: 'areas',
+  private: 'areas',
   routines: 'collections',
   routine: 'collections',
   workout: 'collections',
@@ -83,7 +85,19 @@ export function sidebarTabFor(screen: string, from: string | undefined): Sidebar
 }
 
 /** Screens that draw their own big title (headerTitle ''): on the PC they show no header strip at all. */
-const OWN_TITLE = new Set(['tasks', 'projects', 'goals', 'personal', 'work', 'habits', 'health', 'god', 'day/[date]', 'review/[period]']);
+const OWN_TITLE = new Set([
+  'tasks',
+  'projects',
+  'goals',
+  'personal',
+  'folder/[id]',
+  'work',
+  'habits',
+  'health',
+  'god',
+  'day/[date]',
+  'review/[period]',
+]);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 /** The address of a sidebar or phone-bar item. */
@@ -128,6 +142,8 @@ export const SCREEN_TITLES: Record<string, string> = {
   'routine/[id]': 'Routine',
   health: 'Health & Fitness',
   'section/[id]': 'Section',
+  'folder/[id]': 'Folder',
+  'private/[localId]': 'Private note',
 };
 
 /** What the floating back pill says: the screen under this one (for the tabs, the tab that was open). */

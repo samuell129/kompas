@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Personal growth and Private, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 34px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+  .note b { color: #1d1d1f; }
+
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; height: 300px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 2px; }
+  .sub { color: #86868b; font-size: 9.5px; margin-bottom: 7px; }
+  .card { background: rgba(255,255,255,.82); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 9px 10px; font-size: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile { background: rgba(255,255,255,.82); border-radius: 10px; padding: 6px; font-size: 9.5px; }
+  .pic { height: 34px; border-radius: 7px; margin-bottom: 4px; }
+  .tile .t { font-weight: 600; }
+  .tile .s { color: #86868b; font-size: 8.5px; }
+  .tile.new { box-shadow: 0 0 0 2px #0066cc; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.85); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .li { display: flex; gap: 6px; align-items: center; padding: 5px 2px; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 10px; }
+  .li:last-child { border-bottom: none; }
+  .li .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .m { color: #86868b; font-size: 8.5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .bar { height: 5px; background: #e5e5ea; border-radius: 3px; overflow: hidden; width: 60px; flex: none; }
+  .bar i { display: block; height: 100%; background: #0066cc; }
+  .btn { display: inline-block; font-size: 9.5px; background: #0066cc; color: #fff; border-radius: 7px; padding: 3px 9px; font-weight: 600; }
+  .btn.ghost { background: rgba(255,255,255,.9); color: #0066cc; border: 1px solid rgba(0,0,0,.08); }
+  .btn.dis { background: #c7c7cc; }
+  .field { background: #fff; border: 1px solid rgba(0,0,0,.14); border-radius: 8px; padding: 5px 8px; font-size: 10px; color: #86868b; margin: 4px 0; }
+  .field.fill { color: #1d1d1f; letter-spacing: 2px; }
+  .field.err { border-color: #c00012; }
+  .lock { display: inline-block; width: 10px; height: 8px; border-radius: 2px; background: #1d1d1f; position: relative; margin-right: 3px; vertical-align: -1px; }
+  .lock::before { content: ""; position: absolute; left: 2px; top: -5px; width: 4px; height: 5px; border: 1.5px solid #1d1d1f; border-bottom: none; border-radius: 4px 4px 0 0; }
+  .lock.open::before { left: 4px; top: -6px; }
+  .banner { background: #fff4d6; border-radius: 8px; padding: 5px 8px; font-size: 9.5px; color: #5c4400; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .key { font: 600 11px ui-monospace, Consolas, monospace; background: #f2f2f7; border-radius: 7px; padding: 7px; text-align: center; letter-spacing: 1px; margin: 5px 0; }
+  .warn { color: #c00012; font-size: 9px; }
+  .center { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 30px; }
+  .biglock { width: 34px; height: 28px; border-radius: 6px; background: #1d1d1f; position: relative; margin: 14px 0 10px; }
+  .biglock::before { content: ""; position: absolute; left: 7px; top: -15px; width: 14px; height: 15px; border: 4px solid #1d1d1f; border-bottom: none; border-radius: 12px 12px 0 0; }
+  .phone { width: 200px; height: 330px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .gone { opacity: .35; text-decoration: line-through; }
+  .hl { box-shadow: 0 0 0 2px #0066cc; border-radius: 8px; }
+</style></head><body>
+
+<h1>Personal growth, and a Private folder: draft</h1>
+<p class="lead">Two separate additions to Personal. Part 1 is a new section, with three ways to shape it. Part 2 is the Private folder as an encrypted vault (your pick): encrypted on your device, so OneDrive and the browser hold only scrambled text, and only your password opens it. I recommend 1C and 2A; the decisions for you are at the end.</p>
+
+<!-- ========== PART 1 ========== -->
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>Personal growth</h2></div>
+  <p class="why">A new tile on the Personal page, next to Journal and Habits, opening its own page. The difference between the options is how much shape the page has.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A. Notes only <span class="tag">smallest</span></div>
+      <div class="wall"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page">
+          <div class="ph">Personal growth</div><div class="sub">12 notes</div>
+          <div class="card">
+            <div class="li"><span class="t">What I learned from failing the exam</span><span class="m">2 Dec</span></div>
+            <div class="li"><span class="t">Habits of patient people</span><span class="m">28 Nov</span></div>
+            <div class="li"><span class="t">Deep Work: my notes</span><span class="m">20 Nov</span></div>
+            <div class="li"><span class="t">Speaking: what went wrong on Sunday</span><span class="m">14 Nov</span></div>
+            <div class="li"><span class="t">Year review 2026, first thoughts</span><span class="m">9 Nov</span></div>
+          </div>
+          <div style="margin-top:6px"><span class="btn">New note</span></div>
+        </div></div>
+      <p class="note">Same as a Health section: a list of notes, newest first. Tags, <b>[[links]]</b> and search all work. Easy to start; no structure, so after a year it is one long list.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">C. Notes with topics <span class="tag rec">recommended</span></div>
+      <div class="wall"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page">
+          <div class="ph">Personal growth</div><div class="sub">12 notes, 2 goals</div>
+          <div class="chips"><span class="chip on">All</span><span class="chip">Lessons</span><span class="chip">Skills</span><span class="chip">Reading</span><span class="chip">Character</span><span class="chip">+ Topic</span></div>
+          <div class="card" style="margin-bottom:6px">
+            <div class="li"><span class="dot" style="background:#ff9f0a"></span><span class="t">What I learned from failing the exam</span><span class="m">Lessons</span></div>
+            <div class="li"><span class="dot" style="background:#30b0c7"></span><span class="t">Habits of patient people</span><span class="m">Character</span></div>
+            <div class="li"><span class="dot" style="background:#5e5ce6"></span><span class="t">Deep Work: my notes</span><span class="m">Reading</span></div>
+            <div class="li"><span class="dot" style="background:#34c759"></span><span class="t">Speaking: what went wrong on Sunday</span><span class="m">Skills</span></div>
+          </div>
+          <div class="card"><b>Goals for growth</b><div class="li"><span class="t">Read 12 books</span><span class="bar"><i style="width:58%"></i></span></div><div class="li"><span class="t">Speak in front of people monthly</span><span class="bar"><i style="width:33%"></i></span></div></div>
+        </div></div>
+      <p class="note">A topic is a tag (#lessons, #skills). The chips filter, and you add your own topics. The goals card shows your Personal goals tagged growth, so the section and Goals stay one system. Grows with you without a new data model.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">B. Growth tracker <span class="tag">most work</span></div>
+      <div class="wall"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page">
+          <div class="ph">Personal growth</div><div class="sub">4 skills, 3 courses, 9 lessons</div>
+          <div class="grid3" style="margin-bottom:6px">
+            <div class="card"><b>Skills</b><div class="li"><span class="t">Speaking</span><span class="bar"><i style="width:40%"></i></span></div><div class="li"><span class="t">English</span><span class="bar"><i style="width:70%"></i></span></div><div class="li"><span class="t">Excel</span><span class="bar"><i style="width:55%"></i></span></div></div>
+            <div class="card"><b>Courses</b><div class="li"><span class="t">Leadership 101</span><span class="m">4/10</span></div><div class="li"><span class="t">Udemy SQL</span><span class="m">done</span></div></div>
+            <div class="card"><b>Lessons</b><div class="li"><span class="t">Exam: plan earlier</span></div><div class="li"><span class="t">Ask, don't guess</span></div></div>
+          </div>
+          <div class="card"><b>This month</b><div class="sub" style="margin:2px 0 0">3 lessons written, 2 course parts done, Speaking moved up one level</div></div>
+        </div></div>
+      <p class="note">Skills with levels, courses with progress, lessons as short cards. Most structured, but it is a new kind of record in OneDrive and the most to build. Worth it only if you will really track levels and courses.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PART 2 ========== -->
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>Private: the encrypted vault</h2></div>
+  <p class="why">One Private folder, shown as a tile on the Personal page. Four moments: setting it up, locked, unlocked, and how the rest of Kompas behaves.</p>
+  <div class="row4">
+    <div class="col">
+      <div class="lab">1. Set up, once</div>
+      <div class="wall" style="height:330px"><div class="card" style="height:100%">
+        <div class="ph" style="font-size:13px">Set up Private</div>
+        <div class="sub">Notes here are encrypted on this device. OneDrive only stores scrambled text.</div>
+        <div class="field fill">••••••••••••</div>
+        <div class="field fill">••••••••••••</div>
+        <div class="sub" style="margin:2px 0 6px">At least 10 characters. A sentence is easiest to remember.</div>
+        <b style="font-size:10px">Your recovery key</b>
+        <div class="key">7KQ4-M2XD-9PRT-H6WB<br>3ZNC-81FV-QJ5Y-0SLA</div>
+        <div class="warn">Shown once. Without the password or this key, the notes cannot be opened by anyone, me included.</div>
+        <div style="font-size:9.5px;margin:6px 0">&#9744; I saved the recovery key (printed or in a safe place)</div>
+        <span class="btn dis">Create Private</span> <span class="btn ghost">Copy key</span>
+      </div></div>
+      <p class="note">The button stays grey until the box is ticked. The key is the only way back if you forget the password.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">2. Locked</div>
+      <div class="wall" style="height:330px"><div class="card center" style="height:100%">
+        <div class="biglock"></div>
+        <div class="ph" style="font-size:13px">Private is locked</div>
+        <div class="sub">8 notes</div>
+        <div class="field" style="width:80%">Password</div>
+        <span class="btn">Unlock</span>
+        <div class="sub" style="margin-top:10px">Forgot it? <span style="color:#0066cc">Use the recovery key</span></div>
+      </div></div>
+      <p class="note">Even the note titles are hidden while locked. The Personal tile just says <b>Private, locked</b>.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">3. Unlocked</div>
+      <div class="wall" style="height:330px"><div class="card" style="height:100%">
+        <div class="banner"><span><span class="lock open"></span>Unlocked. Locks after 5 min without use</span><span class="btn ghost" style="padding:1px 7px">Lock now</span></div>
+        <div class="ph" style="font-size:13px">Private</div><div class="sub">8 notes</div>
+        <div class="li"><span class="t">Passport and ID numbers</span><span class="m">3 Dec</span></div>
+        <div class="li"><span class="t">Health: test results 2026</span><span class="m">1 Dec</span></div>
+        <div class="li"><span class="t">Letter to myself</span><span class="m">22 Nov</span></div>
+        <div class="li"><span class="t">Money: account overview</span><span class="m">10 Nov</span></div>
+        <div class="li"><span class="t">Hard conversations</span><span class="m">2 Nov</span></div>
+        <div style="margin-top:6px"><span class="btn">New private note</span></div>
+      </div></div>
+      <p class="note">Notes open in the same editor (Rich text, Markdown, colours). The password is kept only in memory: it locks again on timeout, on reload, and when the phone app goes to the background.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">4. The rest of Kompas</div>
+      <div class="wall" style="height:330px"><div class="card" style="height:100%">
+        <b>Search "passport"</b>
+        <div class="field" style="color:#1d1d1f">passport</div>
+        <div class="sub">No results. Private notes are never searched.</div>
+        <b>Linking with [[</b>
+        <div class="li"><span class="t gone">Passport and ID numbers</span><span class="m">not offered</span></div>
+        <b>Home, tags, Linked from</b>
+        <div class="sub" style="margin:2px 0 6px">Private notes do not appear.</div>
+        <b>OneDrive, Apps/Kompas/private/</b>
+        <div class="key" style="font-size:8.5px;text-align:left;letter-spacing:0">01MA6…Q7.kpv<br>kompas-vault: v1<br>Xk9pQm2vL0w8Zr…4hT==</div>
+        <div class="sub">Random file names; only scrambled text.</div>
+      </div></div>
+      <p class="note">This is the price of real encryption: what's inside can't be searched or linked from outside. In a later step, search could include Private while it is unlocked.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Where Private lives, and on the phone</h2></div>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A. A tile on Personal <span class="tag rec">recommended</span></div>
+      <div class="wall" style="height:220px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Personal</div><div class="sub">Thursday 18 December</div>
+          <div class="grid3">
+            <div class="tile"><div class="pic" style="background:#c9d6e8"></div><div class="t">Tasks</div><div class="s">4 open</div></div>
+            <div class="tile"><div class="pic" style="background:#e8d9c9"></div><div class="t">Journal</div><div class="s">3 day streak</div></div>
+            <div class="tile"><div class="pic" style="background:#d4e8c9"></div><div class="t">Habits</div><div class="s">2 of 5 today</div></div>
+            <div class="tile new"><div class="pic" style="background:#f3e2b8"></div><div class="t">Personal growth</div><div class="s">12 notes</div></div>
+            <div class="tile new"><div class="pic" style="background:#2c2c2e;display:flex;align-items:center;justify-content:center"><span class="lock" style="background:#fff"></span></div><div class="t">Private</div><div class="s">locked</div></div>
+            <div class="tile"><div class="pic" style="background:#e0d4ec"></div><div class="t">Goals</div><div class="s">3 active</div></div>
+          </div></div></div>
+      <p class="note">Private sits where personal things already are. Nothing in the sidebar or on Home hints at it.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B. Its own place in the sidebar</div>
+      <div class="wall" style="height:220px"><div class="side"><div>Home</div><div>Personal</div><div>Work</div><div>Collections</div><div>Calendar</div><div style="margin-top:8px" class="on"><span class="lock" style="background:#fff"></span>Private</div></div>
+        <div class="page"><div class="card center" style="height:190px;padding-top:14px"><div class="biglock"></div><div class="ph" style="font-size:13px">Private is locked</div><div class="field" style="width:70%">Password</div><span class="btn">Unlock</span></div></div></div>
+      <p class="note">One click from anywhere, but always visible to anyone looking at your screen, and one more sidebar row on the phone tab bar's limited room.</p>
+    </div>
+    <div class="col">
+      <div class="lab">On the iPhone</div>
+      <div class="phone">
+        <div class="ph" style="font-size:13px">Private</div><div class="sub">Locked</div>
+        <div class="card center" style="padding-top:14px">
+          <div class="biglock"></div>
+          <div class="field" style="width:100%">Password</div>
+          <span class="btn">Unlock</span>
+          <div class="sub" style="margin-top:8px">Face ID: later, with a passkey</div>
+        </div>
+        <div class="sub" style="margin-top:8px">Locks when you switch apps.</div>
+      </div>
+      <p class="note">Works in the iPhone web app today (Safari has the same encryption built in). Face ID unlock is a later step.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">4</span><h2>Decisions for you</h2></div>
+  <div class="col" style="font-size:13.5px;line-height:1.6;max-width:1100px">
+    1. Personal growth: <b>A</b> notes only, <b>C</b> notes with topics (recommended), or <b>B</b> a tracker.<br>
+    2. If C: which starting topics? Suggested: Lessons, Skills, Reading, Character (you can add more later).<br>
+    3. Private: <b>A</b> a tile on Personal (recommended) or <b>B</b> its own place in the sidebar.<br>
+    4. Auto-lock after <b>5 minutes</b> without use? (or 1, 15)<br>
+    5. First version: text notes only; uploaded files (PDF, photos) in Private come as a second step. OK?<br>
+    6. The existing note menu item <b>Lock</b> becomes <b>Lock editing</b>, so it is not confused with Private.
+  </div>
+</div>
+</body></html>

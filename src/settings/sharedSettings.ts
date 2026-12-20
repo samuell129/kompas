@@ -7,6 +7,8 @@ import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '../home/ho
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
 import { findByPath, updateFixedFile } from '../model/fixedFile';
+import { DEFAULT_FOLDERS, readFolders, type PersonalFolder } from '../personal/folders';
+import { readVaultHeader, type VaultHeader } from '../private/vaultCrypto';
 
 export interface Habit {
   id: string;
@@ -68,6 +70,8 @@ export interface SharedSettings {
   icalCalendars: IcalCalendar[];
   noteGroups: NoteGroups; // your own sections in a Health & Fitness section, keyed "<collection>/<section>"
   homeLayout: HomeLayout; // which of Home's cards show, in what order (Phase 5)
+  personalFolders: PersonalFolder[]; // Folders in Personal (20 Dec), in their order
+  vault: VaultHeader | null; // the Private password's locked key (src/private); null until set up
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -152,6 +156,8 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   icalCalendars: [],
   noteGroups: {},
   homeLayout: DEFAULT_HOME_LAYOUT,
+  personalFolders: [...DEFAULT_FOLDERS],
+  vault: null,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -185,6 +191,8 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     ),
     noteGroups: isGroups(f.noteGroups) ? f.noteGroups : d.noteGroups,
     homeLayout: f.homeLayout === undefined ? d.homeLayout : readHomeLayout(f.homeLayout),
+    personalFolders: readFolders(f.personalFolders),
+    vault: readVaultHeader(f.vault),
   };
 }
 

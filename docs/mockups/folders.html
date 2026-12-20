@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Kompas: Folders in Personal, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 34px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+  .note b { color: #1d1d1f; }
+
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; height: 300px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 2px; }
+  .sub { color: #86868b; font-size: 9.5px; margin-bottom: 7px; }
+  .card { background: rgba(255,255,255,.82); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 9px 10px; font-size: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile { background: rgba(255,255,255,.82); border-radius: 10px; padding: 6px; font-size: 9.5px; }
+  .pic { height: 34px; border-radius: 7px; margin-bottom: 4px; }
+  .tile .t { font-weight: 600; }
+  .tile .s { color: #86868b; font-size: 8.5px; }
+  .tile.new { box-shadow: 0 0 0 2px #0066cc; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.85); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .li { display: flex; gap: 6px; align-items: center; padding: 5px 2px; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 10px; }
+  .li:last-child { border-bottom: none; }
+  .li .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .m { color: #86868b; font-size: 8.5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .bar { height: 5px; background: #e5e5ea; border-radius: 3px; overflow: hidden; width: 60px; flex: none; }
+  .bar i { display: block; height: 100%; background: #0066cc; }
+  .btn { display: inline-block; font-size: 9.5px; background: #0066cc; color: #fff; border-radius: 7px; padding: 3px 9px; font-weight: 600; }
+  .btn.ghost { background: rgba(255,255,255,.9); color: #0066cc; border: 1px solid rgba(0,0,0,.08); }
+  .btn.dis { background: #c7c7cc; }
+  .field { background: #fff; border: 1px solid rgba(0,0,0,.14); border-radius: 8px; padding: 5px 8px; font-size: 10px; color: #86868b; margin: 4px 0; }
+  .field.fill { color: #1d1d1f; letter-spacing: 2px; }
+  .field.err { border-color: #c00012; }
+  .lock { display: inline-block; width: 10px; height: 8px; border-radius: 2px; background: #1d1d1f; position: relative; margin-right: 3px; vertical-align: -1px; }
+  .lock::before { content: ""; position: absolute; left: 2px; top: -5px; width: 4px; height: 5px; border: 1.5px solid #1d1d1f; border-bottom: none; border-radius: 4px 4px 0 0; }
+  .lock.open::before { left: 4px; top: -6px; }
+  .banner { background: #fff4d6; border-radius: 8px; padding: 5px 8px; font-size: 9.5px; color: #5c4400; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .key { font: 600 11px ui-monospace, Consolas, monospace; background: #f2f2f7; border-radius: 7px; padding: 7px; text-align: center; letter-spacing: 1px; margin: 5px 0; }
+  .warn { color: #c00012; font-size: 9px; }
+  .center { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 30px; }
+  .biglock { width: 34px; height: 28px; border-radius: 6px; background: #1d1d1f; position: relative; margin: 14px 0 10px; }
+  .biglock::before { content: ""; position: absolute; left: 7px; top: -15px; width: 14px; height: 15px; border: 4px solid #1d1d1f; border-bottom: none; border-radius: 12px 12px 0 0; }
+  .phone { width: 200px; height: 330px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .gone { opacity: .35; text-decoration: line-through; }
+  .hl { box-shadow: 0 0 0 2px #0066cc; border-radius: 8px; }
+  .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .fgrid.two { grid-template-columns: 1fr 1fr; }
+  .fold { display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,.9); border: 1px solid rgba(0,0,0,.06); border-radius: 9px; padding: 6px; font-size: 9.5px; min-height: 34px; }
+  .fold { min-width: 0; } .fold > div { min-width: 0; } .fold .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fold .s { color: #86868b; font-size: 8.5px; }
+  .fi { width: 18px; height: 15px; border-radius: 3px 3px 4px 4px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .fi.lockd { background: #2c2c2e; }
+  .fi .lock { transform: scale(.7); margin: 0; }
+  .mini { display: block; width: 16px; height: 13px; border-radius: 3px; }
+  .sw { display: block; width: 16px; height: 16px; border-radius: 50%; }
+  .sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #1d1d1f; }
+  .tog { width: 28px; height: 16px; border-radius: 8px; background: #c7c7cc; position: relative; flex: none; }
+  .tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .tog.on { background: #34c759; } .tog.on::after { left: 14px; }
+  .menu { background: #fff; border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 4px; margin-top: 6px; font-size: 10px; width: 75%; margin-left: auto; }
+  .menu div { padding: 4px 7px; border-radius: 5px; }
+  .sep { height: 1px; background: rgba(0,0,0,.08); padding: 0 !important; margin: 3px 0; }
+</style></head><body>
+</head><body>
+<h1>Folders in Personal: draft</h1>
+<p class="lead">You make the folders; any folder can be Private. Starting folders: Growth, Important, Wishes, Conversations, Thoughts, ID. Shown here with my guess: ID, Important and Conversations private, the rest plain. One password opens all private folders. Recommended: 1A, and the rest as shown; decisions at the end.</p>
+
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>Where the folders sit on Personal</h2></div>
+  <p class="why">Two ways to fit six or more folders into the Personal page.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A. A Folders block on the page <span class="tag rec">recommended</span></div>
+      <div class="wall" style="height:330px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Personal</div><div class="sub">Sunday 20 December</div>
+          <div class="grid3" style="margin-bottom:7px">
+            <div class="tile"><div class="pic" style="background:#c9d6e8;height:22px"></div><div class="t">Tasks</div><div class="s">4 open</div></div>
+            <div class="tile"><div class="pic" style="background:#e8d9c9;height:22px"></div><div class="t">Journal</div><div class="s">3 day streak</div></div>
+            <div class="tile"><div class="pic" style="background:#d4e8c9;height:22px"></div><div class="t">Habits</div><div class="s">2 of 5 today</div></div>
+          </div>
+          <div class="card hl">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><b>Folders</b><span style="color:#0066cc;font-size:9.5px">+ New folder</span></div>
+            <div class="fgrid">
+              <div class="fold"><span class="fi" style="background:#ffcc00"></span><div><div class="t">Growth</div><div class="s">12 notes</div></div></div>
+              <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Important</div><div class="s">locked</div></div></div>
+              <div class="fold"><span class="fi" style="background:#ff6b8a"></span><div><div class="t">Wishes</div><div class="s">7 notes</div></div></div>
+              <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Conversations</div><div class="s">locked</div></div></div>
+              <div class="fold"><span class="fi" style="background:#5e5ce6"></span><div><div class="t">Thoughts</div><div class="s">21 notes</div></div></div>
+              <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">ID</div><div class="s">locked</div></div></div>
+            </div>
+          </div>
+        </div></div>
+      <p class="note">All folders one tap away, on the page where personal things already are. A private folder shows only its name and a lock until unlocked. On the phone the block is a two-column list.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">B. One Folders tile, folders on their own page</div>
+      <div class="wall" style="height:330px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Personal</div><div class="sub">Sunday 20 December</div>
+          <div class="grid3">
+            <div class="tile"><div class="pic" style="background:#c9d6e8"></div><div class="t">Tasks</div><div class="s">4 open</div></div>
+            <div class="tile"><div class="pic" style="background:#e8d9c9"></div><div class="t">Journal</div><div class="s">3 day streak</div></div>
+            <div class="tile"><div class="pic" style="background:#d4e8c9"></div><div class="t">Habits</div><div class="s">2 of 5 today</div></div>
+            <div class="tile hl"><div class="pic" style="background:#f3e2b8;display:flex;gap:3px;padding:6px"><i class="mini" style="background:#ffcc00"></i><i class="mini" style="background:#2c2c2e"></i><i class="mini" style="background:#ff6b8a"></i></div><div class="t">Folders</div><div class="s">6 folders, 3 private</div></div>
+            <div class="tile"><div class="pic" style="background:#e0d4ec"></div><div class="t">Goals</div><div class="s">3 active</div></div>
+            <div class="tile"><div class="pic" style="background:#d7e3e0"></div><div class="t">Calendar</div><div class="s">2 today</div></div>
+          </div></div></div>
+      <p class="note">The Personal page stays as it is now; the folders are one tap further. Better if the list grows past ten or so, but every folder costs an extra tap.</p>
+    </div>
+
+    <div class="col">
+      <div class="lab">The phone (A)</div>
+      <div class="phone" style="height:330px;width:230px">
+        <div class="ph" style="font-size:13px">Personal</div><div class="sub">Sunday 20 December</div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px"><b>Folders</b><span style="color:#0066cc;font-size:9px">+ New</span></div>
+          <div class="fgrid two">
+            <div class="fold"><span class="fi" style="background:#ffcc00"></span><div><div class="t">Growth</div><div class="s">12</div></div></div>
+            <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Important</div><div class="s">locked</div></div></div>
+            <div class="fold"><span class="fi" style="background:#ff6b8a"></span><div><div class="t">Wishes</div><div class="s">7</div></div></div>
+            <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Conversations</div><div class="s">locked</div></div></div>
+            <div class="fold"><span class="fi" style="background:#5e5ce6"></span><div><div class="t">Thoughts</div><div class="s">21</div></div></div>
+            <div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">ID</div><div class="s">locked</div></div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:6px"><b>Journal</b><div class="sub" style="margin:2px 0 0">3 day streak</div></div>
+      </div>
+      <p class="note">Same block, two columns, big enough to tap (44 pt rows).</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>Making and changing a folder</h2></div>
+  <div class="row4">
+    <div class="col">
+      <div class="lab">New folder</div>
+      <div class="wall" style="height:300px"><div class="card" style="height:100%">
+        <div class="ph" style="font-size:13px">New folder</div>
+        <div class="field fill" style="letter-spacing:0">Health records</div>
+        <div class="sub" style="margin:6px 0 3px">Colour</div>
+        <div style="display:flex;gap:5px;margin-bottom:8px"><i class="sw" style="background:#ffcc00"></i><i class="sw" style="background:#ff6b8a"></i><i class="sw on" style="background:#30b0c7"></i><i class="sw" style="background:#34c759"></i><i class="sw" style="background:#5e5ce6"></i><i class="sw" style="background:#8e8e93"></i></div>
+        <div class="li" style="border:none"><span class="t"><b>Private</b><br><span class="m">Encrypted. Opens with your Private password.</span></span><span class="tog on"></span></div>
+        <div style="margin-top:10px"><span class="btn">Create</span> <span class="btn ghost">Cancel</span></div>
+      </div></div>
+      <p class="note">Name, colour and the Private switch. That is all a folder has.</p>
+    </div>
+    <div class="col">
+      <div class="lab">The first private folder</div>
+      <div class="wall" style="height:300px"><div class="card" style="height:100%">
+        <div class="ph" style="font-size:13px">Set your Private password</div>
+        <div class="sub">One password for every private folder. Asked once, the first time.</div>
+        <div class="field fill">••••••••••••</div>
+        <div class="field fill">••••••••••••</div>
+        <b style="font-size:10px">Recovery key</b>
+        <div class="key">7KQ4-M2XD-9PRT-H6WB<br>3ZNC-81FV-QJ5Y-0SLA</div>
+        <div class="warn">Without the password or this key, private notes can't be opened by anyone.</div>
+        <div style="font-size:9.5px;margin:5px 0">&#9744; I saved the recovery key</div>
+        <span class="btn dis">Continue</span>
+      </div></div>
+      <p class="note">Shown only when the first folder is made private. Later private folders just use the same password.</p>
+    </div>
+    <div class="col">
+      <div class="lab">Folder menu</div>
+      <div class="wall" style="height:300px"><div class="card" style="height:100%">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div class="ph" style="font-size:13px">Thoughts</div><span style="font-size:14px">⋮</span></div>
+        <div class="menu">
+          <div>Rename</div><div>Colour</div><div>Move earlier</div><div>Move later</div>
+          <div class="sep"></div>
+          <div><span class="lock"></span>Make private…</div>
+          <div class="sep"></div>
+          <div style="color:#c00012">Delete folder…</div>
+        </div>
+      </div></div>
+      <p class="note">Everything about a folder lives in its ⋮ menu. Order can also change in Edit Home-style ↑ ↓ on the Personal page.</p>
+    </div>
+    <div class="col">
+      <div class="lab">Make private, delete</div>
+      <div class="wall" style="height:300px"><div class="card" style="height:100%">
+        <div class="ph" style="font-size:12px">Make Thoughts private?</div>
+        <div class="sub">Its 21 notes get encrypted. They leave search, tags and [[ links.</div>
+        <span class="btn">Make private</span> <span class="btn ghost">Cancel</span>
+        <div class="sep" style="margin:12px 0"></div>
+        <div class="ph" style="font-size:12px">Delete folder Wishes?</div>
+        <div class="sub">Its 7 notes are kept: they move to Notes. Only the folder goes.</div>
+        <span class="btn" style="background:#c00012">Delete folder</span> <span class="btn ghost">Cancel</span>
+      </div></div>
+      <p class="note">Deleting never deletes notes. A private folder asks for the password first, then its notes come out decrypted.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>Inside a folder</h2></div>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A plain folder (Growth)</div>
+      <div class="wall" style="height:300px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div style="font-size:9.5px;color:#0066cc;margin-bottom:3px">‹ Personal</div><div class="ph">Growth</div><div class="sub">12 notes</div>
+          <div class="chips"><span class="chip on">All</span><span class="chip">#lessons</span><span class="chip">#skills</span><span class="chip">#reading</span><span class="chip">#character</span></div>
+          <div class="card">
+            <div class="li"><span class="t">What I learned from failing the exam</span><span class="m">#lessons</span></div>
+            <div class="li"><span class="t">Habits of patient people</span><span class="m">#character</span></div>
+            <div class="li"><span class="t">Deep Work: my notes</span><span class="m">#reading</span></div>
+            <div class="li"><span class="t">Speaking: what went wrong on Sunday</span><span class="m">#skills</span></div>
+          </div>
+          <div style="margin-top:6px"><span class="btn">New note</span></div></div></div>
+      <p class="note">The chips are the tags used in this folder, so Growth gets its topics without anything special. Plain folders are searchable and their notes also show in Notes with a folder label.</p>
+    </div>
+    <div class="col">
+      <div class="lab">A private folder, locked (ID)</div>
+      <div class="wall" style="height:300px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div style="font-size:9.5px;color:#0066cc;margin-bottom:3px">‹ Personal</div>
+          <div class="card center" style="height:250px;padding-top:16px"><div class="biglock"></div><div class="ph" style="font-size:13px">ID is private</div><div class="sub">4 notes</div><div class="field" style="width:75%">Private password</div><span class="btn">Unlock</span><div class="sub" style="margin-top:8px">Unlocks all private folders</div></div></div></div>
+      <p class="note">Titles stay hidden until unlocked. One unlock opens ID, Important and Conversations together.</p>
+    </div>
+    <div class="col">
+      <div class="lab">Unlocked</div>
+      <div class="wall" style="height:300px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div style="font-size:9.5px;color:#0066cc;margin-bottom:3px">‹ Personal</div>
+          <div class="banner"><span><span class="lock open"></span>Private unlocked. Locks after 5 min without use</span><span class="btn ghost" style="padding:1px 6px">Lock now</span></div>
+          <div class="ph">ID</div><div class="sub">4 notes</div>
+          <div class="card">
+            <div class="li"><span class="t">Passport</span><span class="m">3 Dec</span></div>
+            <div class="li"><span class="t">Identity card</span><span class="m">3 Dec</span></div>
+            <div class="li"><span class="t">Driving licence</span><span class="m">12 Oct</span></div>
+            <div class="li"><span class="t">Insurance numbers</span><span class="m">1 Sep</span></div>
+          </div>
+          <div style="margin-top:6px"><span class="btn">New note</span></div></div></div>
+      <p class="note">The same editor. The bar stays on every private page while unlocked, so you always know it's open.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">4</span><h2>Decisions for you</h2></div>
+  <div class="col" style="font-size:13.5px;line-height:1.6;max-width:1100px">
+    1. Folders on Personal: <b>A</b> a Folders block on the page (recommended) or <b>B</b> one Folders tile.<br>
+    2. Private to start: <b>ID, Important, Conversations</b>? (Growth, Wishes, Thoughts plain.)<br>
+    3. Growth's starting tags: #lessons, #skills, #reading, #character?<br>
+    4. Auto-lock after <b>5 minutes</b> without use? (or 1, 15)<br>
+    5. Folder names readable, contents encrypted (recommended), or names hidden too?<br>
+    6. First version: text notes only in private folders; files later. And note menu <b>Lock</b> becomes <b>Lock editing</b>.
+  </div>
+</div>
+
+</body></html>

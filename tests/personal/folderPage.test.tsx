@@ -1,0 +1,171 @@
+// Folders in Personal and their pages (Stage 10, docs/mockups/folders.png): plain folders, tag chips,
+// a private folder set up, unlocked, written in and locked again, Make private, and Delete folder.
+import type { Href } from 'expo-router';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { parseNote, serializeNote } from '../../src/model/note';
+import { FolderPage } from '../../src/personal/FolderPage';
+import { FoldersCard } from '../../src/personal/FoldersCard';
+import { lockPrivate, privateMirror } from '../../src/private/privateSession';
+import { createSettingsService } from '../../src/settings/sharedSettings';
+import { withRecords, type MemoryStore } from '../tasks/fixtures';
+
+jest.mock('expo-router', () => ({
+  Stack: { Screen: () => null },
+  useLocalSearchParams: () => ({}),
+  useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
+}));
+jest.setTimeout(30_000);
+
+const note = (title: string, extra: Record<string, unknown>, tags: string[] = []) =>
+  serializeNote({
+    id: null,
+    type: 'note',
+    created: '2026-12-10T10:00:00Z',
+    updated: '2026-12-10T10:00:00Z',
+    tags,
+    extra,
+    body: `# ${title}\n\nSome words\n`,
+    hadFrontmatter: true,
+  });
+
+async function put(store: MemoryStore, localId: string, content: string) {
+  await store.put({
+    localId,
+    driveItemId: null,
+    path: `notes/${localId}.md`,
+    content,
+    baseContent: null,
+    remoteETag: null,
+    remoteCTag: null,
+    dirty: true,
+    pendingRename: null,
+    deleted: false,
+  });
+}
+
+async function seed(_r: unknown, store: MemoryStore) {
+  await put(store, 'g1', note('Deep Work', { folder: 'growth' }, ['reading']));
+  await put(store, 'g2', note('Patience', { folder: 'growth' }, ['character']));
+  await put(store, 't1', note('Night walk', { folder: 'thoughts' }));
+  await put(store, 'x1', note('Shopping', {}));
+}
+
+const live = async (store: MemoryStore) => (await store.getAll()).filter((r) => !r.deleted);
+const allText = async (store: MemoryStore) => (await live(store)).map((r) => r.content).join('\n');
+
+afterEach(async () => {
+  await act(async () => {
+    lockPrivate();
+    await new Promise((r) => setTimeout(r, 300));
+  });
+  jest.restoreAllMocks();
+});
+
+test('the Folders block: the six starting folders, counts, private ones locked', async () => {
+  await withRecords(seed, <FoldersCard onOpen={() => undefined} />);
+  expect(await screen.findByLabelText('Growth, 2 notes')).toBeTruthy();
+  expect(screen.getByLabelText('Thoughts, 1 note')).toBeTruthy();
+  expect(screen.getByLabelText('ID, private, 0 notes, locked')).toBeTruthy();
+  expect(screen.getAllByRole('link')).toHaveLength(6);
+});
+
+test('+ New folder: a name, a colour and Private', async () => {
+  const { store } = await withRecords(seed, <FoldersCard onOpen={() => undefined} />);
+  await fireEvent.press(await screen.findByLabelText('New folder'));
+  await fireEvent.changeText(screen.getByLabelText('Folder name'), 'Health records');
+  await fireEvent.press(screen.getByLabelText('Colour 3'));
+  await fireEvent(screen.getByLabelText('Private'), 'valueChange', true);
+  await fireEvent.press(screen.getByText('Create'));
+  expect(await screen.findByLabelText('Health records, private, 0 notes, locked')).toBeTruthy();
+  const saved = (await createSettingsService(store).get()).personalFolders.at(-1);
+  expect(saved).toEqual({ id: 'health-records', name: 'Health records', color: '#30B0C7', private: true });
+});
+
+test("a plain folder lists its notes; Growth's tag chips filter, and a new note takes the chosen tag", async () => {
+  const opened: Href[] = [];
+  const { store } = await withRecords(seed, <FolderPage id="growth" onOpen={(h) => opened.push(h)} onGone={() => undefined} />);
+  expect(await screen.findByText('Deep Work')).toBeTruthy();
+  expect(screen.queryByText('Shopping')).toBeNull();
+  for (const x of ['lessons', 'skills', 'reading', 'character']) expect(screen.getByLabelText(`Only #${x}`)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Only #character'));
+  expect(screen.queryByText('Deep Work')).toBeNull();
+  expect(screen.getByText('Patience')).toBeTruthy();
+  await fireEvent.press(screen.getByText('+ New note'));
+  await waitFor(() => expect(opened).toHaveLength(1));
+  const made = (await store.get(String(opened[0]).replace('/note/', '')))!;
+  expect(parseNote(made.content).extra.folder).toBe('growth');
+  expect(parseNote(made.content).tags).toEqual(['character']);
+});
+
+test('a private folder: set the password, save the recovery key, write a note; nothing readable is stored; Lock now hides it', async () => {
+  const opened: Href[] = [];
+  const { store } = await withRecords(seed, <FolderPage id="id" onOpen={(h) => opened.push(h)} onGone={() => undefined} />);
+  expect(await screen.findByTestId('folder-locked')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Password (at least 10 characters)'), 'correct horse battery');
+  await fireEvent.changeText(screen.getByLabelText('Password again'), 'correct horse battery');
+  await fireEvent.press(screen.getByText('Set password'));
+  expect(await screen.findByTestId('private-recovery', {}, { timeout: 15_000 })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Continue' }).props.accessibilityState.disabled).toBe(true);
+  await fireEvent.press(screen.getByLabelText('I saved the recovery key'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByTestId('private-banner')).toBeTruthy();
+  expect((await createSettingsService(store).get()).vault).not.toBeNull();
+
+  await fireEvent.press(screen.getByText('+ New note'));
+  await waitFor(() => expect(opened).toHaveLength(1));
+  const id = String(opened[0]).replace('/private/', '');
+  await act(async () => {
+    await privateMirror()!.service.saveBody(id, '# Passport\n\nNumber 123456');
+    await privateMirror()!.settled();
+  });
+  expect(await screen.findByText('Passport')).toBeTruthy();
+  const file = (await store.get(id))!;
+  expect(file.path).toBe(`private/${id}.md`);
+  expect(await allText(store)).not.toContain('123456');
+  expect(await allText(store)).not.toContain('Passport');
+
+  await fireEvent.press(screen.getByText('Lock now'));
+  expect(await screen.findByTestId('folder-locked')).toBeTruthy();
+  expect(screen.queryByText('Passport')).toBeNull();
+  expect(screen.getAllByText('1 note, locked').length).toBeGreaterThan(0);
+});
+
+test('Make private encrypts the folder: its notes leave Notes and come back with Make plain', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+  const { store } = await withRecords(seed, <FolderPage id="thoughts" onOpen={() => undefined} onGone={() => undefined} />);
+  await screen.findByText('Night walk');
+  await fireEvent.press(screen.getByLabelText('Options for Thoughts'));
+  await fireEvent.press(screen.getByLabelText('Make private…'));
+  // No password yet: the setup comes first, then the folder is encrypted.
+  await fireEvent.changeText(await screen.findByLabelText('Password (at least 10 characters)'), 'correct horse battery');
+  await fireEvent.changeText(screen.getByLabelText('Password again'), 'correct horse battery');
+  await fireEvent.press(screen.getByText('Set password'));
+  await fireEvent.press(await screen.findByLabelText('I saved the recovery key', {}, { timeout: 15_000 }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+  await waitFor(async () =>
+    expect((await createSettingsService(store).get()).personalFolders.find((f) => f.id === 'thoughts')?.private).toBe(true),
+  );
+  await waitFor(async () => expect(await allText(store)).not.toContain('Night walk'));
+  expect((await live(store)).some((r) => r.path.startsWith('private/'))).toBe(true);
+  expect(await screen.findByText('Night walk')).toBeTruthy(); // shown decrypted while unlocked
+
+  await fireEvent.press(screen.getByLabelText('Options for Thoughts'));
+  await fireEvent.press(screen.getByLabelText('Make plain…'));
+  await waitFor(async () => expect((await live(store)).some((r) => r.path.startsWith('private/'))).toBe(false));
+  const back = (await live(store)).map((r) => parseNote(r.content)).find((p) => p.body.includes('Night walk'))!;
+  expect(back.extra.folder).toBe('thoughts');
+});
+
+test('Delete folder keeps the notes, outside any folder', async () => {
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+  const gone = jest.fn();
+  const { store } = await withRecords(seed, <FolderPage id="growth" onOpen={() => undefined} onGone={gone} />);
+  await screen.findByText('Deep Work');
+  await fireEvent.press(screen.getByLabelText('Options for Growth'));
+  await fireEvent.press(screen.getByLabelText('Delete folder…'));
+  await waitFor(() => expect(gone).toHaveBeenCalled());
+  expect((await createSettingsService(store).get()).personalFolders.map((f) => f.id)).not.toContain('growth');
+  const deep = (await live(store)).map((r) => parseNote(r.content)).find((p) => p.body.includes('Deep Work'))!;
+  expect(deep.extra.folder).toBeUndefined();
+});

@@ -317,7 +317,7 @@ function Editor({
       },
     },
     {
-      label: locked ? 'Unlock' : 'Lock',
+      label: locked ? 'Unlock editing' : 'Lock editing',
       icon: locked ? ['lock_open', 'lock.open'] : ['lock', 'lock'],
       checked: locked,
       onPress: () => {
@@ -540,7 +540,7 @@ function Editor({
             tintColor={t.mute}
             size={15}
           />
-          <Text style={[t.type.small, { color: t.mute }]}>{locked ? 'Locked' : 'Read only'}</Text>
+          <Text style={[t.type.small, { color: t.mute }]}>{locked ? 'Editing locked' : 'Read only'}</Text>
         </View>
       ) : (
         <Segmented

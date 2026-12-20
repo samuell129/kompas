@@ -1,0 +1,230 @@
+// The door to Private (docs/mockups/folders.png): set the one password the first time (and save the
+// recovery key, shown once), or unlock with the password or the recovery key. One unlock opens every
+// private folder until Lock now, 5 minutes without use, or the app going to the background.
+import { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSettings } from '../notes/NotesContext';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { Button, TextField } from '../ui/controls';
+import { useTheme } from '../ui/useTheme';
+import { lockPrivate, useOpenPrivate } from './privateSession';
+import {
+  MIN_PASSWORD,
+  PASSWORD_ROUNDS,
+  changePassword,
+  createVault,
+  unlockWithPassword,
+  unlockWithRecovery,
+  vaultSupported,
+} from './vaultCrypto';
+
+type Mode = 'password' | 'recovery' | 'newPassword';
+
+export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?: () => void; rounds?: number }) {
+  const t = useTheme();
+  const header = useSharedSettings().vault;
+  const settings = useSettings();
+  const open = useOpenPrivate();
+  const [mode, setMode] = useState<Mode>('password');
+  const [text, setText] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [made, setMade] = useState<{ recoveryKey: string; key: CryptoKey; header: object } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [recoveredKey, setRecoveredKey] = useState<CryptoKey | null>(null);
+
+  if (!vaultSupported()) {
+    return (
+      <Text style={[t.type.body, { color: t.mute }]}>
+        Private folders open in the web app or the PC app; this device can’t decrypt them.
+      </Text>
+    );
+  }
+
+  const field = (label: string, value: string, set: (v: string) => void, submit: () => void, secure = true) => (
+    <TextField
+      value={value}
+      onChangeText={(v) => {
+        set(v);
+        setError('');
+      }}
+      onSubmitEditing={submit}
+      placeholder={label}
+      accessibilityLabel={label}
+      secureTextEntry={secure}
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="off"
+      {...(Platform.OS === 'web' ? ({ dataSet: { lpignore: 'true' } } as object) : {})}
+    />
+  );
+
+  const work = async (job: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await job();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // --- First time: set the password, then the recovery key, shown once.
+  if (!header) {
+    if (made) {
+      return (
+        <View style={{ gap: t.space.sm }} testID="private-recovery">
+          <Text style={[t.type.section, { color: t.ink }]}>Your recovery key</Text>
+          <Text style={[t.type.body, { color: t.mute }]}>
+            If you forget the password, this key is the only way back in. Without the password or this key, private notes can’t be opened by
+            anyone, not even you. Write it down or keep it in a password manager.
+          </Text>
+          <Text
+            selectable
+            accessibilityLabel={`Recovery key ${made.recoveryKey}`}
+            style={[styles.key, { color: t.ink, borderColor: t.line }]}
+          >
+            {made.recoveryKey}
+          </Text>
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: saved }}
+            accessibilityLabel="I saved the recovery key"
+            onPress={() => setSaved(!saved)}
+            style={[styles.row, { gap: 10, paddingVertical: 6 }]}
+          >
+            <View style={[styles.box, { borderColor: saved ? t.fill : t.line, backgroundColor: saved ? t.fill : 'transparent' }]}>
+              {saved && <Text style={{ color: '#fff', fontSize: 13, lineHeight: 15, fontWeight: '700' }}>✓</Text>}
+            </View>
+            <Text style={[t.type.body, { color: t.ink }]}>I saved the recovery key</Text>
+          </Pressable>
+          <Button
+            label="Continue"
+            disabled={!saved || busy}
+            onPress={() =>
+              work(async () => {
+                await settings.update({ vault: made.header as never });
+                await open(made.key);
+                onOpened?.();
+              })
+            }
+            style={{ alignSelf: 'flex-start' }}
+          />
+        </View>
+      );
+    }
+    const create = () =>
+      work(async () => {
+        if (text.length < MIN_PASSWORD) return setError(`At least ${MIN_PASSWORD} characters.`);
+        if (text !== again) return setError("The two passwords don't match.");
+        const v = await createVault(text, rounds);
+        setMade({ recoveryKey: v.recoveryKey, key: v.key, header: v.header });
+        setText('');
+        setAgain('');
+      });
+    return (
+      <View style={{ gap: t.space.sm }} testID="private-setup">
+        <Text style={[t.type.section, { color: t.ink }]}>Set a password for Private</Text>
+        <Text style={[t.type.body, { color: t.mute }]}>
+          One password opens every private folder. Their notes are encrypted on this device before they reach OneDrive.
+        </Text>
+        {field(`Password (at least ${MIN_PASSWORD} characters)`, text, setText, create)}
+        {field('Password again', again, setAgain, create)}
+        {!!error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}
+        <Button label={busy ? 'Setting…' : 'Set password'} disabled={busy} onPress={create} style={{ alignSelf: 'flex-start' }} />
+      </View>
+    );
+  }
+
+  // --- After the recovery key: a new password (or not now).
+  if (mode === 'newPassword' && recoveredKey) {
+    const saveNew = () =>
+      work(async () => {
+        if (text.length < MIN_PASSWORD) return setError(`At least ${MIN_PASSWORD} characters.`);
+        if (text !== again) return setError("The two passwords don't match.");
+        await settings.update({ vault: (await changePassword(header, recoveredKey, text, rounds)) as never });
+        await open(recoveredKey);
+        onOpened?.();
+      });
+    return (
+      <View style={{ gap: t.space.sm }}>
+        <Text style={[t.type.section, { color: t.ink }]}>Set a new password</Text>
+        {field(`New password (at least ${MIN_PASSWORD} characters)`, text, setText, saveNew)}
+        {field('New password again', again, setAgain, saveNew)}
+        {!!error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}
+        <View style={[styles.row, { gap: 8 }]}>
+          <Button label="Save password" disabled={busy} onPress={saveNew} />
+          <Button label="Not now" variant="secondary" onPress={() => work(async () => (await open(recoveredKey), onOpened?.()))} />
+        </View>
+      </View>
+    );
+  }
+
+  const recovery = mode === 'recovery';
+  const unlock = () =>
+    work(async () => {
+      if (!text.trim()) return;
+      const key = recovery ? await unlockWithRecovery(header, text) : await unlockWithPassword(header, text);
+      if (!key) return setError(recovery ? "That recovery key doesn't open Private." : 'Wrong password.');
+      setText('');
+      if (recovery) {
+        setRecoveredKey(key);
+        setMode('newPassword');
+        return;
+      }
+      await open(key);
+      onOpened?.();
+    });
+  return (
+    <View style={{ gap: t.space.sm }} testID="private-unlock">
+      {field(recovery ? 'Recovery key' : 'Password', text, setText, unlock, !recovery)}
+      {!!error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}
+      <View style={[styles.row, { gap: 12, flexWrap: 'wrap' }]}>
+        <Button label={busy ? 'Unlocking…' : 'Unlock'} disabled={busy} onPress={unlock} />
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            setMode(recovery ? 'password' : 'recovery');
+            setText('');
+            setError('');
+          }}
+          hitSlop={8}
+        >
+          <Text style={[t.type.body, { color: t.link }]}>
+            {recovery ? 'Use the password' : 'Forgot the password? Use the recovery key'}
+          </Text>
+        </Pressable>
+      </View>
+      <Text style={[t.type.small, { color: t.mute }]}>Unlocks all private folders.</Text>
+    </View>
+  );
+}
+
+/** Shown over private notes while open: they lock by themselves, or now. */
+export function PrivateBanner() {
+  const t = useTheme();
+  return (
+    <View
+      testID="private-banner"
+      style={[styles.row, styles.banner, { gap: 10, borderColor: t.line, backgroundColor: t.solid ? t.solidCard : t.glass2 }]}
+    >
+      <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>Private unlocked. Locks after 5 min without use.</Text>
+      <Button label="Lock now" variant="secondary" onPress={lockPrivate} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  key: {
+    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontSize: 17,
+    letterSpacing: 1,
+    padding: 12,
+    borderWidth: 1,
+    borderRadius: 10,
+  },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  banner: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 8, flexWrap: 'wrap' },
+});

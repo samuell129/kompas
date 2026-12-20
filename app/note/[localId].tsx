@@ -1,9 +1,10 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Platform, View } from 'react-native';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { NoteEditor } from '@/src/notes/NoteEditor';
+import { useNoteRecord } from '@/src/notes/useNotes';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
 export default function NoteScreen() {
@@ -12,6 +13,9 @@ export default function NoteScreen() {
   // iPhone: the header is see-through and the screen starts under it; the editor starts below it.
   const headerHeight = useHeaderHeight();
   const extra = useWebAppInsets();
+  // A private note's file holds only scrambled text: it opens in Private, never here.
+  const rec = useNoteRecord(localId);
+  if (rec?.path.startsWith('private/')) return <Redirect href={`/private/${localId}` as Href} />;
   return (
     <SafeAreaView
       edges={['left', 'right', 'bottom']}
