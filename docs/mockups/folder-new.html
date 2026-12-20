@@ -1,0 +1,225 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Kompas: folders fold, a new folder's first screen, draft</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 36px 40px 48px; background: #d9dde3; font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1d1f; width: 1440px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .lead { color: #48484a; margin: 0 0 26px; font-size: 15px; max-width: 1300px; line-height: 1.45; }
+  .sec { margin-bottom: 34px; }
+  .sechead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .num { font: 700 13px "Segoe UI"; background: #1d1d1f; color: #fff; border-radius: 6px; padding: 2px 8px; }
+  h2 { font-size: 19px; margin: 0; }
+  .why { color: #48484a; font-size: 13.5px; margin: 0 0 10px; max-width: 1300px; line-height: 1.45; }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+  .row4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: start; }
+  .col { background: rgba(255,255,255,.45); border-radius: 14px; padding: 14px 14px 16px; }
+  .lab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 13.5px; font-weight: 700; }
+  .tag { font-size: 12px; background: #8e8e93; color: #fff; border-radius: 6px; padding: 1px 7px; }
+  .tag.rec { background: #0066cc; }
+  .note { font-size: 12.5px; color: #3a3a3c; line-height: 1.45; margin: 8px 0 0; }
+  .note b { color: #1d1d1f; }
+
+  .wall { background: #f0eeea; border-radius: 10px; padding: 10px; position: relative; overflow: hidden; height: 300px; }
+  .side { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 92px; background: rgba(255,255,255,.75); border-radius: 12px; padding: 8px 7px; font-size: 9.5px; }
+  .side div { padding: 4px 5px; border-radius: 6px; }
+  .side .on { background: #0066cc; color: #fff; font-weight: 600; }
+  .page { margin-left: 100px; }
+  .ph { font: 700 15px "Segoe UI Variable Display","Segoe UI"; margin: 2px 0 2px; }
+  .sub { color: #86868b; font-size: 9.5px; margin-bottom: 7px; }
+  .card { background: rgba(255,255,255,.82); border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: 9px 10px; font-size: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .tile { background: rgba(255,255,255,.82); border-radius: 10px; padding: 6px; font-size: 9.5px; }
+  .pic { height: 34px; border-radius: 7px; margin-bottom: 4px; }
+  .tile .t { font-weight: 600; }
+  .tile .s { color: #86868b; font-size: 8.5px; }
+  .tile.new { box-shadow: 0 0 0 2px #0066cc; }
+  .chips { display: flex; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .chip { font-size: 9px; border: 1px solid rgba(0,0,0,.12); border-radius: 999px; padding: 1px 7px; background: rgba(255,255,255,.85); }
+  .chip.on { background: #1d1d1f; color: #fff; border-color: #1d1d1f; }
+  .li { display: flex; gap: 6px; align-items: center; padding: 5px 2px; border-bottom: 1px solid rgba(0,0,0,.06); font-size: 10px; }
+  .li:last-child { border-bottom: none; }
+  .li .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .m { color: #86868b; font-size: 8.5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .bar { height: 5px; background: #e5e5ea; border-radius: 3px; overflow: hidden; width: 60px; flex: none; }
+  .bar i { display: block; height: 100%; background: #0066cc; }
+  .btn { display: inline-block; font-size: 9.5px; background: #0066cc; color: #fff; border-radius: 7px; padding: 3px 9px; font-weight: 600; }
+  .btn.ghost { background: rgba(255,255,255,.9); color: #0066cc; border: 1px solid rgba(0,0,0,.08); }
+  .btn.dis { background: #c7c7cc; }
+  .field { background: #fff; border: 1px solid rgba(0,0,0,.14); border-radius: 8px; padding: 5px 8px; font-size: 10px; color: #86868b; margin: 4px 0; }
+  .field.fill { color: #1d1d1f; letter-spacing: 2px; }
+  .field.err { border-color: #c00012; }
+  .lock { display: inline-block; width: 10px; height: 8px; border-radius: 2px; background: #1d1d1f; position: relative; margin-right: 3px; vertical-align: -1px; }
+  .lock::before { content: ""; position: absolute; left: 2px; top: -5px; width: 4px; height: 5px; border: 1.5px solid #1d1d1f; border-bottom: none; border-radius: 4px 4px 0 0; }
+  .lock.open::before { left: 4px; top: -6px; }
+  .banner { background: #fff4d6; border-radius: 8px; padding: 5px 8px; font-size: 9.5px; color: #5c4400; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .key { font: 600 11px ui-monospace, Consolas, monospace; background: #f2f2f7; border-radius: 7px; padding: 7px; text-align: center; letter-spacing: 1px; margin: 5px 0; }
+  .warn { color: #c00012; font-size: 9px; }
+  .center { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 30px; }
+  .biglock { width: 34px; height: 28px; border-radius: 6px; background: #1d1d1f; position: relative; margin: 14px 0 10px; }
+  .biglock::before { content: ""; position: absolute; left: 7px; top: -15px; width: 14px; height: 15px; border: 4px solid #1d1d1f; border-bottom: none; border-radius: 12px 12px 0 0; }
+  .phone { width: 200px; height: 330px; margin: 0 auto; background: #f0eeea; border-radius: 26px; border: 6px solid #1d1d1f; padding: 14px 10px; position: relative; overflow: hidden; font-size: 10px; }
+  .gone { opacity: .35; text-decoration: line-through; }
+  .hl { box-shadow: 0 0 0 2px #0066cc; border-radius: 8px; }
+  .fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .fgrid.two { grid-template-columns: 1fr 1fr; }
+  .fold { display: flex; gap: 6px; align-items: center; background: rgba(255,255,255,.9); border: 1px solid rgba(0,0,0,.06); border-radius: 9px; padding: 6px; font-size: 9.5px; min-height: 34px; }
+  .fold { min-width: 0; } .fold > div { min-width: 0; } .fold .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fold .s { color: #86868b; font-size: 8.5px; }
+  .fi { width: 18px; height: 15px; border-radius: 3px 3px 4px 4px; flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .fi.lockd { background: #2c2c2e; }
+  .fi .lock { transform: scale(.7); margin: 0; }
+  .mini { display: block; width: 16px; height: 13px; border-radius: 3px; }
+  .sw { display: block; width: 16px; height: 16px; border-radius: 50%; }
+  .sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #1d1d1f; }
+  .tog { width: 28px; height: 16px; border-radius: 8px; background: #c7c7cc; position: relative; flex: none; }
+  .tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .tog.on { background: #34c759; } .tog.on::after { left: 14px; }
+  .menu { background: #fff; border-radius: 9px; box-shadow: 0 8px 24px rgba(0,0,0,.16); padding: 4px; margin-top: 6px; font-size: 10px; width: 75%; margin-left: auto; }
+  .menu div { padding: 4px 7px; border-radius: 5px; }
+  .sep { height: 1px; background: rgba(0,0,0,.08); padding: 0 !important; margin: 3px 0; }
+</style><style>
+  .pill { display:inline-block; font-size:9.5px; font-weight:600; background:rgba(255,255,255,.9); border:1px solid rgba(0,0,0,.1); border-radius:999px; padding:2px 10px; margin:2px 0 7px; }
+  .pill.hl2 { box-shadow:0 0 0 2px #0066cc; }
+  .chev { width:16px; height:16px; border-radius:50%; background:rgba(0,0,0,.06); display:inline-flex; align-items:center; justify-content:center; font-size:8px; color:#636366; }
+  .empty { display:flex; flex-direction:column; align-items:center; text-align:center; padding:14px 8px 12px; gap:5px; }
+  .badge { width:38px; height:32px; border-radius:9px; display:flex; align-items:center; justify-content:center; }
+  .big { font-weight:700; font-size:12px; }
+  .muted { color:#86868b; font-size:9.5px; }
+  .addchip { font-size:9px; border:1px dashed rgba(0,0,0,.25); border-radius:999px; padding:1px 7px; color:#0066cc; }
+  .peek { padding:3px 0 0 24px; font-size:9px; color:#3a3a3c; }
+  .peek div { padding:2px 0; border-top:1px solid rgba(0,0,0,.05); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fl { display:flex; gap:6px; align-items:center; }
+</style></head><body>
+<h1>Folders: fold away, and a new folder's first screen</h1>
+<p class="lead">Three things: the Folders block folds away, a new (empty) folder opens on a friendly first screen, and every folder page gets a Personal pill under its title, like the Home pill on Personal. The ‹ back pill stays as it is. Recommended: 1A, 2A, 3 as shown.</p>
+
+<div class="sec">
+  <div class="sechead"><span class="num">1</span><h2>Folding the folders</h2></div>
+  <p class="why">Today the Folders block folds only on the phone. Two ways to make the folders collapsible everywhere.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A. The whole block folds <span class="tag rec">recommended</span></div>
+      <div class="wall" style="height:250px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Personal</div><div class="pill">Home</div>
+          <div class="card hl" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px"><b>Folders</b><span class="fl"><span style="color:#0066cc;font-size:9.5px">+ New folder</span><span class="chev">▲</span></span></div>
+            <div class="fgrid"><div class="fold"><span class="fi" style="background:#ffcc00"></span><div><div class="t">Growth</div><div class="s">12 notes</div></div></div><div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Important</div><div class="s">locked</div></div></div><div class="fold"><span class="fi" style="background:#ff6b8a"></span><div><div class="t">Wishes</div><div class="s">7 notes</div></div></div><div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">Conversations</div><div class="s">locked</div></div></div><div class="fold"><span class="fi" style="background:#5e5ce6"></span><div><div class="t">Thoughts</div><div class="s">21 notes</div></div></div><div class="fold"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div><div class="t">ID</div><div class="s">locked</div></div></div></div></div>
+          <div class="card hl"><div style="display:flex;justify-content:space-between;align-items:center"><b>Folders</b><span class="fl"><span class="muted">6 folders, 3 private</span><span class="chev">▼</span></span></div></div>
+        </div></div>
+      <p class="note">The chevron (or a tap on the title) folds the block on the PC too; folded, it is one line with the count. <b>Remembered on each device</b>, like the other folded cards.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B. Each folder opens in place</div>
+      <div class="wall" style="height:250px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Personal</div><div class="pill">Home</div>
+          <div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><b>Folders</b><span style="color:#0066cc;font-size:9.5px">+ New folder</span></div>
+            <div class="fold hl" style="display:block"><div class="fl"><span class="fi" style="background:#ffcc00"></span><div style="flex:1"><div class="t">Growth</div><div class="s">12 notes</div></div><span class="chev">▲</span></div>
+              <div class="peek"><div>Deep Work, notes</div><div>Patience with people</div><div>What I learned in 2026</div><div style="color:#0066cc">Open Growth</div></div></div>
+            <div class="fold" style="margin-top:5px"><span class="fi" style="background:#ff6b8a"></span><div style="flex:1"><div class="t">Wishes</div><div class="s">7 notes</div></div><span class="chev">▼</span></div>
+            <div class="fold" style="margin-top:5px"><span class="fi lockd"><span class="lock" style="background:#fff"></span></span><div style="flex:1"><div class="t">ID</div><div class="s">locked</div></div><span class="chev">▼</span></div>
+          </div></div></div>
+      <p class="note">Folders become a list; each row opens to its 3 newest notes. A private folder opens to "Unlock" only. Faster peeking, but the block grows long and the tiles go.</p>
+    </div>
+    <div class="col">
+      <div class="lab">The phone (A)</div>
+      <div class="phone" style="height:300px;width:230px">
+        <div class="ph" style="font-size:13px">Personal</div><div class="pill">Home</div>
+        <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Folders</b><span class="fl"><span class="muted">6 folders</span><span class="chev">▼</span></span></div></div>
+        <div class="card" style="margin-top:6px"><b>Goals 2026</b><div class="muted">2 active</div></div>
+        <div class="card" style="margin-top:6px"><b>Journal</b><div class="muted">3 day streak</div></div>
+      </div>
+      <p class="note">Folded, the phone page reaches Goals and Journal without scrolling past six tiles.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">2</span><h2>A new folder's first screen</h2></div>
+  <p class="why">What you see after + New folder, before the first note. Today: one grey line. The Personal pill sits under the title in all three.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">A. A welcome card <span class="tag rec">recommended</span></div>
+      <div class="wall" style="height:290px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Recipes to try</div><div class="sub" style="margin:0">0 notes</div><div class="pill hl2">Personal</div>
+          <div class="card"><div class="empty">
+            <div class="badge" style="background:#34c759"><span class="fi" style="background:#fff;opacity:.9"></span></div>
+            <div class="big">Recipes to try is empty</div>
+            <div class="muted">Write the first note, or set the folder up first.</div>
+            <span class="btn" style="margin-top:4px">+ Write the first note</span>
+            <div class="chips" style="justify-content:center;margin-top:8px"><span class="addchip">+ Tags for this folder</span><span class="chip">Colour</span><span class="chip">Make private…</span></div>
+          </div></div>
+        </div></div>
+      <p class="note">One clear first step, in the folder's colour. The three small buttons do what the ⋯ does, so a new folder can be set up without hunting. <b>Tags for this folder</b> become its chips (like Growth's). Once the first note exists, this card is gone.</p>
+    </div>
+    <div class="col">
+      <div class="lab">B. Set up first</div>
+      <div class="wall" style="height:290px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Recipes to try</div><div class="sub" style="margin:0">0 notes</div><div class="pill hl2">Personal</div>
+          <div class="card" style="font-size:9.5px">
+            <b>Set up Recipes to try</b>
+            <div class="muted" style="margin:3px 0 2px">Colour</div>
+            <div class="fl"><i class="sw" style="background:#ffcc00"></i><i class="sw" style="background:#ff6b8a"></i><i class="sw" style="background:#30b0c7"></i><i class="sw on" style="background:#34c759"></i><i class="sw" style="background:#5e5ce6"></i><i class="sw" style="background:#8e8e93"></i></div>
+            <div class="muted" style="margin:6px 0 2px">Tags you will use here</div>
+            <div class="field">#breakfast #quick #try-soon</div>
+            <div class="fl" style="justify-content:space-between;margin:6px 0"><span>Private</span><span class="tog"></span></div>
+            <span class="btn">Done</span> <span class="btn ghost">Skip</span>
+          </div></div></div>
+      <p class="note">Every new folder asks for its colour, tags and Private once, then shows the empty list. More complete, but a step before writing anything; most of it is already in + New folder.</p>
+    </div>
+    <div class="col">
+      <div class="lab">C. Just the list, quieter</div>
+      <div class="wall" style="height:290px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Recipes to try</div><div class="sub" style="margin:0">0 notes</div><div class="pill hl2">Personal</div>
+          <span class="btn" style="display:block;text-align:center;margin-bottom:6px">+ New note</span>
+          <div class="card"><div class="muted" style="padding:6px 2px">No notes yet. + New note writes the first.</div></div>
+        </div></div>
+      <p class="note">Today's screen plus the Personal pill. Nothing new to learn, but an empty folder gives no hint about tags or Private.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">3</span><h2>The Personal pill, on every folder page</h2></div>
+  <p class="why">A plain button that always goes to Personal, wherever you came from (search, a link, a reload). The ‹ back pill still goes back one step.</p>
+  <div class="row">
+    <div class="col">
+      <div class="lab">PC, a folder with notes</div>
+      <div class="wall" style="height:250px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Growth</div><div class="sub" style="margin:0">12 notes</div><div class="pill hl2">Personal</div>
+          <div class="chips"><span class="chip">#lessons</span><span class="chip on">#reading</span><span class="chip">#skills</span><span class="chip">#character</span></div>
+          <div class="card"><div class="li"><span class="t">Deep Work, notes</span><span class="m">18 Dec</span></div><div class="li"><span class="t">Atomic Habits</span><span class="m">2 Dec</span></div></div>
+        </div></div>
+      <p class="note">Same place and look as the Home pill on Personal and Work.</p>
+    </div>
+    <div class="col">
+      <div class="lab">PC, a new private folder</div>
+      <div class="wall" style="height:250px"><div class="side"><div>Home</div><div class="on">Personal</div><div>Work</div><div>Collections</div><div>Calendar</div></div>
+        <div class="page"><div class="ph">Health records</div><div class="sub" style="margin:0">0 notes, locked</div><div class="pill hl2">Personal</div>
+          <div class="card"><div class="empty" style="padding:8px">
+            <div class="badge" style="background:#2c2c2e"><span class="lock" style="background:#fff"></span></div>
+            <div class="big">Health records is private</div>
+            <div class="muted">Unlock to write its first note. One password opens every private folder.</div>
+            <div class="field" style="width:80%">Password</div><span class="btn">Unlock</span>
+          </div></div>
+        </div></div>
+      <p class="note">With 2A, a private new folder gets the same card: a lock instead of the folder, Unlock instead of Write. (First private folder: the password setup, as now.)</p>
+    </div>
+    <div class="col">
+      <div class="lab">Phone, new folder (2A)</div>
+      <div class="phone" style="height:300px;width:230px">
+        <div class="ph" style="font-size:13px">Recipes to try</div><div class="sub" style="margin:0">0 notes</div><div class="pill hl2">Personal</div>
+        <div class="card"><div class="empty">
+          <div class="badge" style="background:#34c759"><span class="fi" style="background:#fff;opacity:.9"></span></div>
+          <div class="big">Recipes to try is empty</div>
+          <span class="btn" style="margin-top:4px">+ Write the first note</span>
+          <div class="chips" style="justify-content:center;margin-top:6px"><span class="addchip">+ Tags</span><span class="chip">Colour</span><span class="chip">Private…</span></div>
+        </div></div>
+      </div>
+      <p class="note">On the phone the pill sits under the title too; buttons are full tap size in the build.</p>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <div class="sechead"><span class="num">?</span><h2>Decisions</h2></div>
+  <p class="why">1. Fold the whole block (A) or each folder in place (B)?  2. A new folder's first screen: welcome card (A), set up first (B) or quiet (C)?  3. "+ Tags for this folder": saved per folder as its starting chips, like Growth's. OK?</p>
+</div>
+</body></html>

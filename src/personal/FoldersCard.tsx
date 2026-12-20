@@ -18,6 +18,11 @@ import { useTheme } from '../ui/useTheme';
 import { FOLDER_COLORS, addFolder, type PersonalFolder } from './folders';
 
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
+/** The folded block's one line: "6 folders, 3 private". */
+const summary = (l: PersonalFolder[]) => {
+  const p = l.filter((f) => f.private).length;
+  return `${l.length} folder${l.length === 1 ? '' : 's'}${p ? `, ${p} private` : ''}`;
+};
 
 /** Notes per folder: plain ones from their header, private ones from the scrambled files' plain folder. */
 export function useFolderCounts(): Record<string, number> {
@@ -47,6 +52,8 @@ export function FoldersCard({ onOpen }: { onOpen: (href: Href) => void }) {
       title="Folders"
       foldKey="personal.folders"
       testID="personal-folders"
+      foldAnyWidth
+      foldedRight={<Text style={[t.type.small, { color: t.mute }]}>{summary(folders)}</Text>}
       right={
         <Pressable accessibilityRole="button" accessibilityLabel="New folder" onPress={() => setAdding(true)} hitSlop={8}>
           <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>+ New folder</Text>

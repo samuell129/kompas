@@ -11,6 +11,7 @@ import {
   renameFolder,
   setFolderColor,
   setFolderPrivate,
+  setFolderTags,
 } from '../../src/personal/folders';
 import { readSettings } from '../../src/settings/sharedSettings';
 
@@ -58,9 +59,11 @@ test('rename, colour, private, move and remove change only the one folder', () =
   expect(removeFolder(l, 'id').map((f) => f.id)).not.toContain('id');
 });
 
-test("a folder's tag chips: Growth's starting tags first, then the tags its notes use", () => {
-  expect(folderTags('growth', [])).toEqual(['lessons', 'skills', 'reading', 'character']);
-  expect(folderTags('growth', [['reading', 'habits'], ['books']])).toEqual([
+const F = (id: string, tags?: string[]) => ({ id, name: id, color: '#fff', private: false, ...(tags ? { tags } : {}) });
+
+test("a folder's tag chips: its own starting tags (Growth's by default) first, then the tags its notes use", () => {
+  expect(folderTags(F('growth'), [])).toEqual(['lessons', 'skills', 'reading', 'character']);
+  expect(folderTags(F('growth'), [['reading', 'habits'], ['books']])).toEqual([
     'lessons',
     'skills',
     'reading',
@@ -68,5 +71,13 @@ test("a folder's tag chips: Growth's starting tags first, then the tags its note
     'books',
     'habits',
   ]);
-  expect(folderTags('wishes', [['travel'], ['home', 'travel']])).toEqual(['home', 'travel']);
+  expect(folderTags(F('wishes'), [['travel'], ['home', 'travel']])).toEqual(['home', 'travel']);
+  expect(folderTags(F('recipes', ['quick', 'try-soon']), [['breakfast']])).toEqual(['quick', 'try-soon', 'breakfast']);
+  expect(folderTags(F('growth', []), [])).toEqual([]);
+});
+
+test("setFolderTags: cleaned, unique; readFolders keeps a folder's tags", () => {
+  expect(setFolderTags([F('r')], 'r', ['#Quick', 'quick', ' try soon '])[0].tags).toEqual(['quick', 'try-soon']);
+  expect(readFolders([{ id: 'r', name: 'R', color: '#fff', tags: ['a', 3] }])[0].tags).toEqual(['a']);
+  expect(readFolders([{ id: 'r', name: 'R', color: '#fff' }])[0]).not.toHaveProperty('tags');
 });

@@ -1,5 +1,5 @@
 // The glass card of the Home mockup: a title row (with an optional right-hand part) over its content.
-// With foldKey, a round chevron folds it on narrow windows; the choice is remembered on this device.
+// With foldKey, a round chevron folds it on narrow windows (any width with foldAnyWidth); the choice is remembered on this device.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { SymbolView } from 'expo-symbols';
@@ -14,15 +14,19 @@ interface Props {
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Folds on every width, not only narrow windows (the Folders block, 20 Dec). */
+  foldAnyWidth?: boolean;
+  /** Shown instead of `right` while folded (a count). */
+  foldedRight?: ReactNode;
 }
 
 const NARROW = 768;
 
-export function Card({ title, right, foldKey, children, style, testID }: Props) {
+export function Card({ title, right, foldKey, children, style, testID, foldAnyWidth, foldedRight }: Props) {
   const t = useTheme();
   const { width } = useWindowDimensions();
   const [folded, setFolded] = usePersistentFlag(`fold.${foldKey ?? ''}`);
-  const foldable = !!foldKey && width < NARROW;
+  const foldable = !!foldKey && (foldAnyWidth || width < NARROW);
   const hidden = foldable && folded;
   const chevron = hidden
     ? { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
@@ -31,10 +35,19 @@ export function Card({ title, right, foldKey, children, style, testID }: Props) 
   return (
     <GlassCard style={style} testID={testID}>
       <View style={[styles.head, { gap: t.space.sm }, !hidden && { marginBottom: t.space.md }]}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
-          {title}
-        </Text>
-        {right}
+        {foldAnyWidth ? (
+          // The title folds too (a bigger target than the chevron).
+          <Pressable accessible={false} onPress={() => setFolded(!hidden)} style={{ flex: 1 }}>
+            <Text style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
+              {title}
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
+            {title}
+          </Text>
+        )}
+        {hidden && foldedRight !== undefined ? foldedRight : right}
         {foldable && (
           <Pressable
             accessibilityRole="button"

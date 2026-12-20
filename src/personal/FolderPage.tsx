@@ -31,6 +31,7 @@ import {
   renameFolder,
   setFolderColor,
   setFolderPrivate,
+  setFolderTags,
   type PersonalFolder,
 } from './folders';
 
@@ -48,7 +49,18 @@ const NEEDS: Record<Pending, string> = {
   delete: 'Unlock Private first: its notes are decrypted into Notes before the folder goes.',
 };
 
-export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: Href) => void; onGone: () => void }) {
+export function FolderPage({
+  id,
+  onOpen,
+  onGone,
+  onPersonal,
+}: {
+  id: string;
+  onOpen: (href: Href) => void;
+  onGone: () => void;
+  /** The Personal button: always to Personal, wherever the page was opened from (draft 3, 20 Dec). */
+  onPersonal?: () => void;
+}) {
   const t = useTheme();
   const list = useSharedSettings().personalFolders;
   const folder = folderOf(list, id);
@@ -63,6 +75,7 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [coloring, setColoring] = useState(false);
+  const [editingTags, setEditingTags] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -77,10 +90,12 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
         .sort((a, b) => (b.p.updated ?? b.p.created ?? '').localeCompare(a.p.updated ?? a.p.created ?? '')),
     [source, id],
   );
-  const tags = folderTags(
-    id,
-    notes.map(({ p }) => p.tags),
-  );
+  const tags = folder
+    ? folderTags(
+        folder,
+        notes.map(({ p }) => p.tags),
+      )
+    : [];
   const shown = tag ? notes.filter(({ p }) => p.tags.includes(tag)) : notes;
   const count = counts[id] ?? 0;
 
@@ -184,13 +199,20 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
     setRenaming(null);
   };
   const canWrite = !isPrivate || open;
+  // A new folder (no notes yet) opens on its welcome card (draft 2A): one first step.
+  const empty = canWrite && notes.length === 0 && !tag;
+  const finishTags = () => {
+    if (editingTags !== null) void saveList((l) => setFolderTags(l, id, editingTags.split(/[\s,]+/)));
+    setEditingTags(null);
+  };
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title={folder.name}
         facts={[{ text: isPrivate && !open ? `${plural(count)}, locked` : plural(count) }]}
-        action={canWrite ? { label: '+ New note', onPress: () => void newNote() } : undefined}
+        action={canWrite && !empty ? { label: '+ New note', onPress: () => void newNote() } : undefined}
+        links={[{ label: 'Personal', onPress: onPersonal ?? (() => onOpen('/personal' as Href)) }]}
       />
 
       <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
@@ -211,6 +233,7 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
         <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
           {item('Rename', () => setRenaming(folder.name))}
           {item('Colour', () => setColoring(true))}
+          {item('Tags…', () => setEditingTags(tags.join(' ')))}
           {item('Move earlier', () => void saveList((l) => moveFolder(l, id, -1)), { disabled: first })}
           {item('Move later', () => void saveList((l) => moveFolder(l, id, 1)), { disabled: last })}
           {isPrivate ? item('Make plain…', () => ask('plain')) : item('Make private…', () => ask('private'))}
@@ -238,6 +261,18 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
           />
         </GlassCard>
       )}
+      {editingTags !== null && (
+        <TextField
+          value={editingTags}
+          onChangeText={setEditingTags}
+          onSubmitEditing={finishTags}
+          onBlur={finishTags}
+          autoFocus
+          autoCapitalize="none"
+          placeholder="Tags, separated by spaces"
+          accessibilityLabel="Tags, separated by spaces"
+        />
+      )}
       {busy && <Text style={[t.type.body, { color: t.onWall2 }]}>Working…</Text>}
 
       {pending && !open && (
@@ -255,8 +290,14 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
               <SymbolView name={{ ios: 'lock.fill', android: 'lock', web: 'lock' } as never} size={22} tintColor="#ffffff" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{`${plural(count)}, locked`}</Text>
-              <Text style={[t.type.small, { color: t.mute }]}>Titles stay hidden until you unlock.</Text>
+              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
+                {count ? `${plural(count)}, locked` : `${folder.name} is private`}
+              </Text>
+              <Text style={[t.type.small, { color: t.mute }]}>
+                {count
+                  ? 'Titles stay hidden until you unlock.'
+                  : 'Unlock to write its first note. One password opens every private folder.'}
+              </Text>
             </View>
           </View>
           <PrivateGate />
@@ -279,7 +320,31 @@ export function FolderPage({ id, onOpen, onGone }: { id: string; onOpen: (href: 
         </View>
       )}
 
-      {canWrite && (
+      {empty && (
+        <GlassCard style={styles.welcome} testID="folder-welcome">
+          <View style={[styles.lock, { backgroundColor: folder.color }]}>
+            <SymbolView
+              name={
+                (isPrivate
+                  ? { ios: 'lock.open.fill', android: 'lock_open', web: 'lock_open' }
+                  : { ios: 'folder.fill', android: 'folder', web: 'folder' }) as never
+              }
+              size={22}
+              tintColor="#ffffff"
+            />
+          </View>
+          <Text style={[t.type.body, { color: t.ink, fontWeight: '700', textAlign: 'center' }]}>{`${folder.name} is empty`}</Text>
+          <Text style={[t.type.small, { color: t.mute, textAlign: 'center' }]}>Write the first note, or set the folder up first.</Text>
+          <Button label="+ Write the first note" onPress={() => void newNote()} />
+          <View style={[styles.row, { gap: 6, flexWrap: 'wrap', justifyContent: 'center' }]}>
+            <Chip label="+ Tags for this folder" accessibilityLabel="Tags for this folder" onPress={() => setEditingTags(tags.join(' '))} />
+            <Chip label="Colour" onPress={() => setColoring(true)} />
+            {!isPrivate && <Chip label="Make private…" onPress={() => ask('private')} />}
+          </View>
+        </GlassCard>
+      )}
+
+      {canWrite && !empty && (
         <GlassCard style={{ gap: 2 }} testID="folder-notes">
           {shown.length === 0 && (
             <Text style={[t.type.body, { color: t.mute, paddingVertical: 6 }]}>
@@ -324,6 +389,7 @@ const styles = StyleSheet.create({
   icon: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
   lock: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   note: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, minHeight: 44 },
+  welcome: { alignItems: 'center', gap: 10, paddingVertical: 22 },
   menu: { borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 4, alignSelf: 'flex-end', minWidth: 220 },
   menuItem: { paddingVertical: 9, paddingHorizontal: 10, borderRadius: 8 },
 });

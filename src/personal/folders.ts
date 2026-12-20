@@ -2,11 +2,15 @@
 // colour and a Private switch. The list lives in the shared settings (personalFolders); a plain
 // folder's notes are ordinary notes with `folder: <id>` in their header, a private folder's notes are
 // encrypted files in private/ (src/private). Pure functions; the screens use them.
+import { cleanTags } from '../notes/noteTags';
+
 export interface PersonalFolder {
   id: string;
   name: string;
   color: string;
   private: boolean;
+  /** Its starting tag chips (+ Tags for this folder); absent = the defaults (Growth's). */
+  tags?: string[];
 }
 
 /** Folder colours, readable on light and dark walls. */
@@ -34,6 +38,7 @@ export function readFolders(v: unknown): PersonalFolder[] {
       name: f.name as string,
       color: typeof f.color === 'string' ? f.color : FOLDER_COLORS[0],
       private: f.private === true,
+      ...(Array.isArray(f.tags) ? { tags: f.tags.filter((x): x is string => typeof x === 'string') } : {}),
     }));
 }
 
@@ -83,6 +88,10 @@ export function moveFolder(list: readonly PersonalFolder[], id: string, by: -1 |
   return next;
 }
 
+/** A folder's own starting tags, cleaned like note tags. */
+export const setFolderTags = (list: readonly PersonalFolder[], id: string, tags: string[]) =>
+  change(list, id, (f) => ({ ...f, tags: cleanTags(tags) }));
+
 export const removeFolder = (list: readonly PersonalFolder[], id: string) => list.filter((f) => f.id !== id);
 
 /** Tags a folder starts with, shown as chips before any note uses them (owner 20 Dec: Growth's). */
@@ -91,8 +100,8 @@ export const STARTING_TAGS: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** A folder's tag chips: its starting tags first, then every other tag its notes use, A to Z. */
-export function folderTags(id: string, noteTags: string[][]): string[] {
-  const start = STARTING_TAGS[id] ?? [];
+export function folderTags(folder: PersonalFolder, noteTags: string[][]): string[] {
+  const start = folder.tags ?? STARTING_TAGS[folder.id] ?? [];
   const used = new Set(noteTags.flat());
   return [...start, ...[...used].filter((x) => !start.includes(x)).sort((a, b) => a.localeCompare(b))];
 }

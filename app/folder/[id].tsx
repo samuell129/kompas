@@ -20,6 +20,7 @@ export default function FolderRoute() {
       <FolderPage
         id={typeof id === 'string' ? id : ''}
         onOpen={(href: Href) => router.push(href)}
+        onPersonal={() => router.navigate('/personal' as Href)}
         onGone={() => (router.canGoBack() ? router.back() : router.replace('/personal' as Href))}
       />
     </SafeAreaView>

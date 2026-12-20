@@ -98,6 +98,40 @@ test("a plain folder lists its notes; Growth's tag chips filter, and a new note 
   expect(parseNote(made.content).tags).toEqual(['character']);
 });
 
+test('the Folders block folds on any width and then shows only the count', async () => {
+  await withRecords(seed, <FoldersCard onOpen={() => undefined} />);
+  await screen.findByLabelText('Growth, 2 notes');
+  await fireEvent.press(screen.getByLabelText('Fold Folders'));
+  expect(screen.queryByLabelText('Growth, 2 notes')).toBeNull();
+  expect(screen.getByText('6 folders, 3 private')).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('Unfold Folders'));
+  expect(screen.getByLabelText('Growth, 2 notes')).toBeTruthy();
+});
+
+test('a new, empty folder opens on its welcome card; its tags become the chips', async () => {
+  const opened: Href[] = [];
+  const { store } = await withRecords(seed, <FolderPage id="wishes" onOpen={(h) => opened.push(h)} onGone={() => undefined} />);
+  expect(await screen.findByText('Wishes is empty')).toBeTruthy();
+  expect(screen.queryByText('+ New note')).toBeNull(); // one first step, not two
+  await fireEvent.press(screen.getByLabelText('Tags for this folder'));
+  await fireEvent.changeText(screen.getByLabelText('Tags, separated by spaces'), '#travel home');
+  await fireEvent(screen.getByLabelText('Tags, separated by spaces'), 'submitEditing');
+  await waitFor(async () =>
+    expect((await createSettingsService(store).get()).personalFolders.find((f) => f.id === 'wishes')?.tags).toEqual(['travel', 'home']),
+  );
+  expect(await screen.findByLabelText('Only #travel')).toBeTruthy();
+  await fireEvent.press(screen.getByText('+ Write the first note'));
+  await waitFor(() => expect(opened).toHaveLength(1));
+  expect(String(opened[0])).toMatch(/^\/note\//);
+});
+
+test('a folder page has a Personal button that always goes to Personal', async () => {
+  const personal = jest.fn();
+  await withRecords(seed, <FolderPage id="growth" onOpen={() => undefined} onGone={() => undefined} onPersonal={personal} />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Personal' }));
+  expect(personal).toHaveBeenCalled();
+});
+
 test('a private folder: set the password, save the recovery key, write a note; nothing readable is stored; Lock now hides it', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seed, <FolderPage id="id" onOpen={(h) => opened.push(h)} onGone={() => undefined} />);
@@ -112,7 +146,7 @@ test('a private folder: set the password, save the recovery key, write a note; n
   expect(await screen.findByTestId('private-banner')).toBeTruthy();
   expect((await createSettingsService(store).get()).vault).not.toBeNull();
 
-  await fireEvent.press(screen.getByText('+ New note'));
+  await fireEvent.press(screen.getByText('+ Write the first note'));
   await waitFor(() => expect(opened).toHaveLength(1));
   const id = String(opened[0]).replace('/private/', '');
   await act(async () => {
