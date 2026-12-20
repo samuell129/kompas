@@ -215,3 +215,8 @@ test('recipe categories are yours: add one, remove one; New recipe and the recip
   expect(sheet.getByRole('button', { name: 'soup' })).toBeTruthy();
   expect(sheet.queryByRole('button', { name: 'Kristina' })).toBeNull();
 });
+
+test('a collection page has a Home button under its title', async () => {
+  await withRecords(seedFood, <FoodScreen onOpen={() => undefined} />);
+  expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
+});

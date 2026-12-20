@@ -100,6 +100,10 @@ const OWN_TITLE = new Set([
 ]);
 export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
+/** The collection pages: a Home button under the title and no back button (owner, 20 Dec). */
+const COLLECTION_HUBS = new Set(['god', 'food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting']);
+export const isCollectionHub = (screen: string) => COLLECTION_HUBS.has(screen);
+
 /** The address of a sidebar or phone-bar item. */
 export const tabHref = (name: string) => (name === 'index' ? '/' : `/${name}`);
 

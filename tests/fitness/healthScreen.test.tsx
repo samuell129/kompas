@@ -127,3 +127,8 @@ test("the Sections card uses God's section tiles: the picture left, the name and
   await fireEvent.press(screen.getByRole('button', { name: 'Fitness' }));
   expect(opened).toEqual(['/section/fitness']);
 });
+
+test('Health & Fitness has a Home button under its title', async () => {
+  await open();
+  expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
+});

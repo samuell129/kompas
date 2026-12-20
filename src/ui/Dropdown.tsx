@@ -1,8 +1,8 @@
 // A pill that opens a short list under it (owner's Tasks mockup 2026-12-14: "All projects ▾",
 // "Any priority ▾"). The chosen item is ticked; picking one closes the list.
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { PLAIN_ON, PressScale } from './controls';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PLAIN_ON, PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
 
 export interface DropdownItem<V extends string> {
@@ -21,6 +21,7 @@ export function Dropdown<V extends string>({
   onChange,
   role = 'button',
   width = 240,
+  search,
 }: {
   label: string;
   /** Drawn as a chosen (white) pill: a filter is on. */
@@ -31,9 +32,14 @@ export function Dropdown<V extends string>({
   /** 'radio' for a plain one-of choice (priority). */
   role?: 'button' | 'radio';
   width?: number;
+  /** With a search field (its label): the list opens inside the page, not over it, and scrolls (routines, owner 20 Dec). */
+  search?: string;
 }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLocaleLowerCase();
+  const shown = q ? items.filter((it) => it.label.toLocaleLowerCase().includes(q)) : items;
   const on = active || open;
   return (
     <View style={{ zIndex: open ? 50 : 1 }}>
@@ -53,33 +59,52 @@ export function Dropdown<V extends string>({
         <Text style={{ color: on ? t.onLight : t.ink, fontSize: 11 }}>▼</Text>
       </PressScale>
       {open && (
-        <View style={[styles.list, { width, backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}>
-          {items.map((it) => {
-            const chosen = it.value === value;
-            return (
-              <Pressable
-                key={it.value}
-                accessibilityRole={role}
-                accessibilityLabel={it.a11y ?? it.label}
-                accessibilityState={role === 'radio' ? { checked: chosen, selected: chosen } : { selected: chosen }}
-                onPress={() => {
-                  onChange(it.value);
-                  setOpen(false);
-                }}
-                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                  styles.item,
-                  chosen && { backgroundColor: t.fill },
-                  !chosen && hovered && { backgroundColor: t.glass2 },
-                  pressed && { opacity: 0.7 },
-                ]}
-              >
-                {it.icon}
-                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: chosen ? t.onFill : t.ink }}>
-                  {it.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View
+          style={[
+            search ? styles.inline : styles.list,
+            { width: search ? undefined : width, backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow },
+          ]}
+        >
+          {search && (
+            <TextField
+              accessibilityLabel={search}
+              placeholder={search}
+              value={query}
+              onChangeText={setQuery}
+              autoCapitalize="none"
+              style={{ marginHorizontal: 6, marginBottom: 4 }}
+            />
+          )}
+          <ScrollView style={search ? { maxHeight: 280 } : undefined} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+            {search && !shown.length && <Text style={{ color: t.mute, padding: 10 }}>No routine matches.</Text>}
+            {shown.map((it) => {
+              const chosen = it.value === value;
+              return (
+                <Pressable
+                  key={it.value}
+                  accessibilityRole={role}
+                  accessibilityLabel={it.a11y ?? it.label}
+                  accessibilityState={role === 'radio' ? { checked: chosen, selected: chosen } : { selected: chosen }}
+                  onPress={() => {
+                    onChange(it.value);
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+                    styles.item,
+                    chosen && { backgroundColor: t.fill },
+                    !chosen && hovered && { backgroundColor: t.glass2 },
+                    pressed && { opacity: 0.7 },
+                  ]}
+                >
+                  {it.icon}
+                  <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, color: chosen ? t.onFill : t.ink }}>
+                    {it.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
       )}
     </View>
@@ -110,5 +135,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
+  inline: { marginTop: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 6, minWidth: 240 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 34, paddingHorizontal: 12, marginHorizontal: 4, borderRadius: 6 },
 });

@@ -132,3 +132,37 @@ test('Start now on the Work out card starts the chosen routine for that day and 
   expect(api!.session!.taskId).toBe((await tasksIn(store)).find((t) => t.routine === rid)!.id);
   expect(router.push).toHaveBeenCalledWith('/workout');
 });
+
+test('the routine picker lists every routine inside the card and a search narrows it (owner, 20 Dec)', async () => {
+  const store = createMemoryStore();
+  const records = createRecordService(store, () => new Date(2026, 11, 8, 9, 0));
+  const names = ['Arms', 'Back', 'Core', 'Full body', 'Legs', 'Mobility', 'Morning routine', 'Push', 'Pull', 'Run'];
+  for (const n of names) await records.create('routines', 'routine', n, { name: n });
+  await render(
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc'), records }}>
+      <NewTaskProvider>
+        <Harness />
+      </NewTaskProvider>
+    </NotesProvider>,
+  );
+  await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
+  for (const n of names) expect(screen.getByText(new RegExp(`^${n}, `))).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('Search routines'), 'mo');
+  expect(screen.getByText(/^Mobility, /)).toBeTruthy();
+  expect(screen.getByText(/^Morning routine, /)).toBeTruthy();
+  expect(screen.queryByText(/^Legs, /)).toBeNull();
+});
+
+test('the Work out card asks no weight, sleep or steps (owner, 20 Dec)', async () => {
+  const store = createMemoryStore();
+  await render(
+    <NotesProvider value={{ store, service: createNotesService(store, 'pc'), records: createRecordService(store) }}>
+      <NewTaskProvider>
+        <Harness />
+      </NewTaskProvider>
+    </NotesProvider>,
+  );
+  expect(screen.queryByLabelText(/^Weight/)).toBeNull();
+  expect(screen.queryByLabelText(/^Sleep/)).toBeNull();
+  expect(screen.queryByLabelText(/^Steps/)).toBeNull();
+});

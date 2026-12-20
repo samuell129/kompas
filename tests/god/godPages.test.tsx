@@ -168,3 +168,8 @@ test('a record screen edits its fields and body, and Delete removes it', async (
   expect(f).toMatchObject({ kind: 'sermon', ref: 'Efezským 2:8' });
   expect((await store.getAll()).find((x) => x.content.includes(`id: ${id}`))?.content).toContain('Nový text');
 });
+
+test("God's page has a Home button under its title", async () => {
+  await openHome();
+  expect(await screen.findByRole('button', { name: 'Home' })).toBeTruthy();
+});

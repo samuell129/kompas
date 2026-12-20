@@ -100,3 +100,10 @@ test("a KD event's teams add and edit rows", async () => {
     { team: 'Orli', who: 'Jana, Ondra' },
   ]);
 });
+
+test('New lesson and New KD event sit side by side, both blue (owner, 20 Dec)', async () => {
+  await withRecords(seed, <SborScreen onOpen={() => undefined} />);
+  const row = within(screen.getByTestId('page-actions'));
+  expect(row.getByRole('button', { name: 'New lesson' })).toBeTruthy();
+  expect(row.getByRole('button', { name: 'New KD event' })).toBeTruthy();
+});

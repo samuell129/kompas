@@ -7,6 +7,7 @@ import {
   frameTitle,
   stackHolding,
   hasOwnTitle,
+  isCollectionHub,
   sidebarTabFor,
   tabHref,
 } from '../../src/ui/sidebarRules';
@@ -106,4 +107,10 @@ test('a Health & Fitness section page lights Collections, keeps its back pill on
   expect(hasOwnTitle('section/[id]')).toBe(false);
   expect(backTitle({ name: 'section/[id]', params: { id: 'jidelnicek' } })).toBe('Jídelníček');
   expect(backTitle({ name: 'section/[id]', params: { id: 'nope' } })).toBe('Section');
+});
+
+test('the collections have a Home button and no back button (owner, 20 Dec)', () => {
+  for (const c of ['god', 'food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting'])
+    expect(isCollectionHub(c)).toBe(true);
+  for (const c of ['worship', 'item', 'personal', 'tasks']) expect(isCollectionHub(c)).toBe(false);
 });

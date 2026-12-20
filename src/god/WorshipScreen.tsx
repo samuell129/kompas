@@ -56,7 +56,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         title="Worship"
         sub={`${plural(songs.length, 'song')}, ${plural(setlists.length, 'setlist')}`}
         action={{ label: 'New song', onPress: () => setAdding('song') }}
-        links={[{ label: 'New setlist', onPress: () => setAdding('setlist') }]}
+        action2={{ label: 'New setlist', onPress: () => setAdding('setlist') }}
       />
       <View style={[styles.tools, { gap: t.space.sm }]}>
         <TextField

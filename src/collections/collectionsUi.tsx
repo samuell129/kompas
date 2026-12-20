@@ -2,7 +2,7 @@
 // title), stars, cover tiles, number tiles, bars, the hub page frame and the list hook.
 import type { PageAction } from '../ui/PageHeader';
 import { Image } from 'expo-image';
-import type { Href } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -194,7 +194,14 @@ export function Hub({
   const t = useTheme();
   return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <AreaHeader picture={picture} title={title} sub={sub} action={action} links={links} />
+      <AreaHeader
+        picture={picture}
+        title={title}
+        sub={sub}
+        action={action}
+        // Collections go Home, not back (owner, 20 Dec).
+        links={[{ label: 'Home', onPress: () => router.navigate('/') }, ...(links ?? [])]}
+      />
       {children}
     </ScrollView>
   );

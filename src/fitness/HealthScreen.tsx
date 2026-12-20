@@ -66,8 +66,8 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         sub={`${plural(stats.month, 'workout')} this month, ${streakText(stats.streak)}`}
         action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[
-          { label: 'Habits', onPress: () => onOpen('/habits' as Href) },
           { label: 'Home', onPress: () => onOpen('/' as Href) },
+          { label: 'Habits', onPress: () => onOpen('/habits' as Href) },
         ]}
       />
       <CardGrid>

@@ -100,15 +100,17 @@ export function AreaHeader({
   title,
   sub,
   action,
+  action2,
   links,
 }: {
   picture: string;
   title: string;
   sub: string | Fact[];
   action?: PageAction;
+  action2?: PageAction;
   links?: PageAction[];
 }) {
-  return <PageHeader picture={picture} title={title} facts={sub} action={action} links={links} />;
+  return <PageHeader picture={picture} title={title} facts={sub} action={action} action2={action2} links={links} />;
 }
 
 /** A number over its label in a light box (the Journal card's stats). */

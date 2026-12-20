@@ -48,21 +48,6 @@ test('ticking Bible and typing "J 3" saves habit-bible and how-bible', async () 
   expect((await days.get(TODAY))!.fields).toEqual({ 'habit-bible': true, 'how-bible': 'J 3' });
 });
 
-test('Weight "80,5" or "80.5" saves weight: 80.5; clearing it deletes the field', async () => {
-  const { days } = await setup();
-  await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '80,5');
-  await jest.advanceTimersByTimeAsync(500);
-  expect((await days.get(TODAY))!.fields).toEqual({ weight: 80.5 });
-
-  await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '80.5');
-  await jest.advanceTimersByTimeAsync(500);
-  expect((await days.get(TODAY))!.fields).toEqual({ weight: 80.5 });
-
-  await fireEvent.changeText(screen.getByLabelText('Weight (kg)'), '');
-  await jest.advanceTimersByTimeAsync(500);
-  expect((await days.get(TODAY))!.fields).toEqual({});
-});
-
 test('typing in a journal answer and leaving the screen at once still saves it', async () => {
   const { days, view } = await setup();
   await fireEvent.changeText(screen.getByLabelText(/Za co jsem vděčný/), 'rodina');

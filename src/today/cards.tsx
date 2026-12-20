@@ -137,32 +137,6 @@ function VerseBody({ fields, writer }: Omit<DayProps, 'dateKey'>) {
   );
 }
 
-/** A number box: "80,5" and "80.5" both save 80.5; empty removes the field; anything else waits. */
-function DayNumber({ field, label, unit, fields, writer }: { field: string; label: string; unit: string } & Omit<DayProps, 'dateKey'>) {
-  const v = useTypedValue(text(fields?.[field]));
-  return (
-    <View style={styles.metric}>
-      <Label>{label}</Label>
-      <TextField
-        accessibilityLabel={`${label} (${unit})`}
-        placeholder={unit}
-        keyboardType="decimal-pad"
-        inputMode="decimal"
-        value={v.value}
-        onFocus={v.onFocus}
-        onBlur={v.onBlur}
-        onChangeText={(s) => {
-          v.setValue(s);
-          const clean = s.trim().replace(',', '.');
-          if (!clean) return writer.type(field, '');
-          const n = Number(clean);
-          if (Number.isFinite(n) && n >= 0) writer.type(field, n);
-        }}
-      />
-    </View>
-  );
-}
-
 export function HabitsCard({ dateKey, fields, habits, isToday, fill }: DayProps & { habits: Habit[]; isToday: boolean; fill?: boolean }) {
   const t = useTheme();
   const active = habits.filter((h) => !h.retired);
@@ -368,6 +342,7 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
           <Dropdown
             label={chosen?.name ?? 'Choose routine'}
             active={!!chosen}
+            search="Search routines"
             value={chosen?.id ?? ''}
             items={routines.map((r) => ({ value: r.id, label: `${r.name}, ${estimateMinutes(r.exercises)} min` }))}
             onChange={(id) => {
@@ -409,17 +384,12 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
 }
 
 export function WorkoutCard({ dateKey, fields, writer, habit, fill }: DayProps & { habit: Habit | undefined; fill?: boolean }) {
-  const t = useTheme();
+  // Weight, sleep and steps left the daily note (owner, 20 Dec); Health & Fitness keeps weight.
   return (
     <Card title="Work out" style={fill ? { flex: 1 } : undefined} right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
       <RoutinePicker dateKey={dateKey} fields={fields} writer={writer} />
       <Label>How I completed it</Label>
       <DayText field={howKey('workout')} label="How I completed it" placeholder="Notes" fields={fields} writer={writer} rows={3} />
-      <View style={[styles.metrics, { gap: t.space.sm, marginTop: t.space.md }]}>
-        <DayNumber field="weight" label="Weight" unit="kg" fields={fields} writer={writer} />
-        <DayNumber field="sleep" label="Sleep" unit="h" fields={fields} writer={writer} />
-        <DayNumber field="steps" label="Steps" unit="steps" fields={fields} writer={writer} />
-      </View>
     </Card>
   );
 }

@@ -45,6 +45,7 @@ export function PageHeader({
   picture,
   facts: line,
   action,
+  action2,
   links,
   children,
 }: {
@@ -53,6 +54,8 @@ export function PageHeader({
   picture?: string;
   facts?: string | Fact[];
   action?: PageAction;
+  /** A second main action, blue, right beside the first (Worship, Sbor: owner 20 Dec). */
+  action2?: PageAction;
   /** Secondary buttons, first on the second row. */
   links?: PageAction[];
   /** The rest of the second row: view switches and the like. */
@@ -62,7 +65,23 @@ export function PageHeader({
   const { width } = useWindowDimensions();
   const phone = width < PHONE_MAX;
   const parts = typeof line === 'string' ? [{ text: line }] : (line ?? []);
-  const main = action && <Button testID="page-action" label={action.label} icon={action.icon} onPress={action.onPress} />;
+  const first = action && (
+    <Button
+      testID="page-action"
+      label={action.label}
+      icon={action.icon}
+      onPress={action.onPress}
+      style={action2 && phone ? { flex: 1 } : undefined}
+    />
+  );
+  const main = action2 ? (
+    <View testID="page-actions" style={[styles.actions, { gap: t.space.sm }]}>
+      {first}
+      <Button label={action2.label} icon={action2.icon} onPress={action2.onPress} style={phone ? { flex: 1 } : undefined} />
+    </View>
+  ) : (
+    first
+  );
   return (
     <View style={{ gap: t.space.sm }}>
       <View testID="page-top" style={[styles.top, { gap: t.space.md }]}>
@@ -107,5 +126,6 @@ const styles = StyleSheet.create({
   pic: { width: 60, height: 60, borderRadius: 15 },
   picPhone: { width: 48, height: 48, borderRadius: 12 },
   facts: { fontSize: 15, fontWeight: '600' },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   second: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

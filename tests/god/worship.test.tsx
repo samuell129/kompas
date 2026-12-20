@@ -104,3 +104,10 @@ test("a setlist adds songs in order, sets each song's key, and moves and removes
   await fireEvent.press(screen.getByRole('button', { name: 'Remove Jsi můj pastýř' }));
   expect((await fieldsOf(store, ids.next)).songs).toEqual([{ song: ids.buh, key: 'Bb' }]);
 });
+
+test('New song and New setlist sit side by side, both blue (owner, 20 Dec)', async () => {
+  await withRecords(seed, <WorshipScreen onOpen={() => undefined} />);
+  const row = within(screen.getByTestId('page-actions'));
+  expect(row.getByRole('button', { name: 'New song' })).toBeTruthy();
+  expect(row.getByRole('button', { name: 'New setlist' })).toBeTruthy();
+});
