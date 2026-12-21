@@ -128,7 +128,9 @@ export function MonthView({
       if (next !== cellH) setFitted(next);
     });
   const measureRef = useRef(measure);
-  measureRef.current = measure;
+  useEffect(() => {
+    measureRef.current = measure;
+  });
   useEffect(() => {
     measureRef.current();
   }, [windowH, rows.length, wide]);
