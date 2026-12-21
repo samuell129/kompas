@@ -5,7 +5,7 @@
 // Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
 // shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
 // (owner, 18 Dec).
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { opticalCentre } from '../ui/opticalCentre';
@@ -22,6 +22,16 @@ export const CELL_H = 150;
 export function monthCellHeight(windowH: number, top: number, rows: number): number {
   if (!top || !rows) return CELL_H;
   return Math.max(CELL_H, Math.floor((windowH - top - 30 - 130) / rows));
+}
+/** Room kept under the grid, to the window's bottom edge. */
+const BOTTOM_GAP = 24;
+
+/** After the grid is drawn: grow or shrink each row by the space measured between the grid's bottom and the
+ *  window's (21 Dec: the fixed guess above left an empty band in the PC app). Less than a pixel per row of
+ *  difference changes nothing, so it settles after one step. */
+export function fitCellHeight(cellH: number, gridBottom: number, windowH: number, rows: number): number {
+  if (!rows) return cellH;
+  return Math.max(CELL_H, cellH + Math.floor((windowH - BOTTOM_GAP - gridBottom) / rows));
 }
 const PAD = 6;
 const HEAD_H = 22;
@@ -106,8 +116,22 @@ export function MonthView({
   void now;
   const box = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
+  const [fitted, setFitted] = useState<number | null>(null);
   const { height: windowH } = useWindowDimensions();
-  const cellH = wide ? monthCellHeight(windowH, top, rows.length) : CELL_H;
+  const cellH = wide ? (fitted ?? monthCellHeight(windowH, top, rows.length)) : CELL_H;
+  // Measure where the grid ends and let the rows take what is left of the window.
+  const measure = () =>
+    box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+      setTop(Math.round(y));
+      if (!wide || !h) return;
+      const next = fitCellHeight(cellH, y + h, windowH, rows.length);
+      if (next !== cellH) setFitted(next);
+    });
+  const measureRef = useRef(measure);
+  measureRef.current = measure;
+  useEffect(() => {
+    measureRef.current();
+  }, [windowH, rows.length, wide]);
   const barEvents = events.filter(isBarEvent);
   const weekendBg = t.dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
 
@@ -157,7 +181,7 @@ export function MonthView({
   };
 
   return (
-    <View ref={box} onLayout={() => box.current?.measureInWindow?.((_x: number, y: number) => setTop(Math.round(y)))}>
+    <View ref={box} onLayout={() => measure()}>
       <View style={[styles.row, { paddingBottom: 4 }]}>
         {HEAD.map((h) => (
           <Text key={h} style={[styles.head, { color: t.mute }]}>
