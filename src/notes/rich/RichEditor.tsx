@@ -17,6 +17,7 @@ import { COLORS, type ColorName } from '../noteColors';
 import { addWebLink, colorsOfRich, lineStyleOfRich, runRich, webAddress } from './commands';
 import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
 import { richSchema as s } from './schema';
+import { opensOnClick } from './linkClick';
 
 export interface RichRef extends DOMImperativeFactory {
   /** A FormatCmd as JSON (refs across the web view carry plain values only). */
@@ -217,9 +218,10 @@ export default function RichEditor({ ref, ...props }: Props) {
       },
       handleClick(vw, _pos, event) {
         const a = (event.target as HTMLElement).closest?.('a');
-        if (a && (event.ctrlKey || event.metaKey || !live.current.editable)) {
+        const href = a?.getAttribute('href') ?? '';
+        if (a && opensOnClick(href, { editable: live.current.editable, modifier: event.ctrlKey || event.metaKey })) {
           event.preventDefault();
-          live.current.onOpenLink(a.getAttribute('href') ?? '');
+          live.current.onOpenLink(href);
           return true;
         }
         return false;

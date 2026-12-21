@@ -256,7 +256,7 @@ export default function InboxScreen() {
                 key={item.localId}
                 item={item}
                 last={i === shown.length - 1}
-                onOpen={() => router.push(`/note/${item.localId}`)}
+                onOpen={() => router.push(`/note/${item.localId}?from=inbox`)}
                 reads={readingLabel(readingOf(item))}
                 onMakeEvent={makesAs(readingOf(item)) === 'event' && readingOf(item).title ? () => makeEvent(item) : undefined}
                 onMakeTask={() => {

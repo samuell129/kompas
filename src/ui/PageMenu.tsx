@@ -15,7 +15,11 @@ import { emitShortcut } from './shortcuts';
 import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
 
 /** Room the page leaves on its right for the ⋮ button (36 wide, 16 from the edge) so it covers no page button. */
-export const MENU_GUTTER = 36;
+/** The ⋯ button's size and its distance from the window's right edge. */
+export const MENU_BUTTON = 36;
+export const MENU_RIGHT = 8;
+/** The strip at the right the page leaves free for the button: the page's scroll bar stays left of it (owner, 21 Dec). */
+export const MENU_GUTTER = 52;
 
 const icon = (web: string, ios: string) => ({ ios, android: web, web }) as never;
 const web = Platform.OS === 'web';
@@ -222,8 +226,8 @@ export function PageMenu() {
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: 'absolute', top: 12, right: 16, zIndex: 100, alignItems: 'flex-end' },
-  button: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  anchor: { position: 'absolute', top: 12, right: MENU_RIGHT, zIndex: 100, alignItems: 'flex-end' },
+  button: { width: MENU_BUTTON, height: MENU_BUTTON, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   // Fixed to the window so a click anywhere closes the menu.
   scrim: { position: 'fixed' as 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: -1, cursor: 'default' as never },
   list: {

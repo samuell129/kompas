@@ -37,12 +37,12 @@ export function TabScreen({
   const claim = useCallback(() => setClaimed(true), []);
   return (
     <WallpaperScene>
-      <SafeAreaView edges={['top', 'left', 'right']} style={styles.fill}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, width >= SIDEBAR_MIN_WIDTH && { paddingRight: MENU_GUTTER }]}>
         <View
           style={[
             styles.head,
             { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 },
-            width >= SIDEBAR_MIN_WIDTH && { paddingRight: 16 + MENU_GUTTER },
+            width >= SIDEBAR_MIN_WIDTH && { paddingRight: 16 },
           ]}
         >
           {showBack && header && !claimed ? <HomeButton /> : null}

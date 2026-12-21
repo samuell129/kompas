@@ -1,7 +1,7 @@
 // The drawn map of Czechia (spec 8.17: always drawn, online and offline; no map service): the country's
 // outline, 10 cities, and the places as pins from their GPS (green = visited, orange = want to go).
 // On a region page it zooms to that region's pins. Tapping a pin opens the place.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polygon, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../ui/useTheme';
 import type { Place } from './collectionsModel';
@@ -17,6 +17,12 @@ const CITIES: [string, number, number][] = [
   ['Praha', 14.42, 50.08], ['Brno', 16.61, 49.2], ['Ostrava', 18.29, 49.83], ['Plzeň', 13.38, 49.75], ['České Budějovice', 14.47, 48.97],
   ['Liberec', 15.06, 50.77], ['Olomouc', 17.25, 49.59], ['Hradec Králové', 15.83, 50.21], ['Karlovy Vary', 12.87, 50.23], ['Jihlava', 15.59, 49.4],
 ]; // prettier-ignore
+
+/** The app's own font for the town names; SVG text otherwise falls back to the browser's serif (owner, 21 Dec). */
+const MAP_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' : 'System';
+
+/** How a town's name is written at a zoom of `scale`. */
+export const townLabel = (scale: number) => ({ fontSize: 11 / scale, fontFamily: MAP_FONT, fontWeight: '500' as const, fill: '#6e7178' });
 
 const W = 560;
 const H = 330;
@@ -60,7 +66,7 @@ export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: bo
           const [x, y] = project(a, b);
           return [
             <Circle key={`${n}c`} cx={x} cy={y} r={2.5 / scale} fill="#8a8c91" />,
-            <SvgText key={`${n}t`} x={x + 4 / scale} y={y - 3 / scale} fontSize={10 / scale} fill="#8a8c91">
+            <SvgText key={`${n}t`} x={x + 4 / scale} y={y - 3 / scale} {...townLabel(scale)}>
               {n}
             </SvgText>,
           ];

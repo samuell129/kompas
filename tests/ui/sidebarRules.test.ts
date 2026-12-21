@@ -114,3 +114,14 @@ test('the collections have a Home button and no back button (owner, 20 Dec)', ()
     expect(isCollectionHub(c)).toBe(true);
   for (const c of ['worship', 'item', 'personal', 'tasks']) expect(isCollectionHub(c)).toBe(false);
 });
+
+test("a Travel region page is not the collection's front page: it keeps its back button (owner, 21 Dec)", () => {
+  expect(isCollectionHub('travel', { region: 'ŠUMAVA' })).toBe(false);
+  expect(isCollectionHub('travel', {})).toBe(true);
+  expect(isCollectionHub('travel', undefined)).toBe(true);
+});
+
+test('a note opened from Inbox belongs to Inbox: back leads there, even after a reload (owner, 21 Dec)', () => {
+  expect(sidebarTabFor('note/[localId]', undefined, { localId: 'x', from: 'inbox' })).toBe('inbox');
+  expect(sidebarTabFor('note/[localId]', undefined, { localId: 'x' })).toBe('notes');
+});

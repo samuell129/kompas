@@ -1,3 +1,4 @@
+import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { PHONE_BAR_ROOM, SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
@@ -69,6 +70,15 @@ export default function NotesScreen() {
           containerStyle={styles.filter}
           style={{ backgroundColor: t.solid ? t.solidCard : t.glass2 }}
         />
+        <PressScale
+          accessibilityRole="button"
+          accessibilityLabel="Inbox"
+          onPress={() => router.navigate('/inbox')}
+          style={[styles.inbox, { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.line }]}
+        >
+          <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.onWall} size={18} />
+          <Text style={[t.type.body, { color: t.onWall, fontWeight: '600' }]}>Inbox</Text>
+        </PressScale>
         <PressScale
           accessibilityRole="button"
           accessibilityLabel="New note"
@@ -179,6 +189,15 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   filter: { flex: 1 },
+  inbox: {
+    height: 44,
+    paddingHorizontal: 14,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   plus: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   plusText: { color: '#fff', fontSize: 26, lineHeight: 30, fontWeight: '300' },
   card: { flex: 1, paddingVertical: 4 },

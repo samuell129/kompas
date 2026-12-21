@@ -64,7 +64,7 @@ export function PcFrame({
   const at = routes.findIndex((r) => r.key === routeKey);
   const prev = at > 0 ? routes[at - 1] : undefined;
   const tabsState = routes.find((r) => r.name === '(tabs)')?.state;
-  const lit = sidebarTabFor(screen, focusedTab(tabsState));
+  const lit = sidebarTabFor(screen, focusedTab(tabsState), routes[at]?.params);
   const prevInfo = prev && { name: prev.name, tab: shownTab(prev.state), params: prev.params };
   const section = backSection(screen, lit);
   const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(section) as Href));
@@ -72,7 +72,7 @@ export function PcFrame({
   // On the phone, Personal and Work are in the bottom bar: they keep it and need no way back.
   const phoneTab = !wide && PHONE_ITEMS.some((x) => x.name === screen);
   const pill =
-    (wide && hasOwnTitle(screen)) || phoneTab || isCollectionHub(screen) ? null : (
+    (wide && hasOwnTitle(screen)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
       <BackPill label={backTitle(prevInfo, section)} onPress={back} />
     );
   const page = (

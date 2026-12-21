@@ -33,6 +33,13 @@ test('without back, or on a wide window, there is no Home button', async () => {
 test('on a wide window the page keeps a gutter on the right for the ⋮ menu', async () => {
   mockWidth = 1200;
   await render(page(false));
-  const head = screen.getByRole('header').parent?.parent;
-  expect(head).toHaveStyle({ paddingRight: 52 });
+  // The whole page (its scroll bar included) stops before the menu's strip (owner, 21 Dec).
+  let n = screen.getByRole('header').parent;
+  const pads: unknown[] = [];
+  while (n) {
+    const st = [n.props.style].flat(Infinity).filter(Boolean) as { paddingRight?: number }[];
+    for (const x of st) if (x.paddingRight !== undefined) pads.push(x.paddingRight);
+    n = n.parent;
+  }
+  expect(pads).toContain(52);
 });

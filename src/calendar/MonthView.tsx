@@ -5,7 +5,8 @@
 // Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
 // shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
 // (owner, 18 Dec).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { opticalCentre } from '../ui/opticalCentre';
 import { useTheme } from '../ui/useTheme';
@@ -15,6 +16,13 @@ import { isBarEvent, weekBars, type DayItem } from './layout';
 import { STRIP, tintFill } from './tint';
 
 export const CELL_H = 150;
+
+/** A row's height on the PC: the rows share what is left of the window below the grid's top (owner, 21 Dec:
+ *  "use whole screen"), never less than CELL_H. `top` 0 means not measured yet. */
+export function monthCellHeight(windowH: number, top: number, rows: number): number {
+  if (!top || !rows) return CELL_H;
+  return Math.max(CELL_H, Math.floor((windowH - top - 30 - 130) / rows));
+}
 const PAD = 6;
 const HEAD_H = 22;
 const LINE_H = 23;
@@ -96,6 +104,10 @@ export function MonthView({
 }) {
   const t = useTheme();
   void now;
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState(0);
+  const { height: windowH } = useWindowDimensions();
+  const cellH = wide ? monthCellHeight(windowH, top, rows.length) : CELL_H;
   const barEvents = events.filter(isBarEvent);
   const weekendBg = t.dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
 
@@ -145,7 +157,7 @@ export function MonthView({
   };
 
   return (
-    <View>
+    <View ref={box} onLayout={() => box.current?.measureInWindow?.((_x: number, y: number) => setTop(Math.round(y)))}>
       <View style={[styles.row, { paddingBottom: 4 }]}>
         {HEAD.map((h) => (
           <Text key={h} style={[styles.head, { color: t.mute }]}>
@@ -156,7 +168,7 @@ export function MonthView({
       {rows.map(({ days }) => {
         const bars = wide ? weekBars(days, barEvents) : [];
         const lanes = bars.reduce((n, b) => Math.max(n, b.lane + 1), 0);
-        const fit = Math.floor((CELL_H - 2 * PAD - HEAD_H - lanes * LANE_H) / LINE_H);
+        const fit = Math.floor((cellH - 2 * PAD - HEAD_H - lanes * LANE_H) / LINE_H);
         return (
           <View key={days[0]} style={[styles.row, styles.days, { borderTopColor: t.line }]}>
             {days.map((day, col) => {
@@ -176,7 +188,7 @@ export function MonthView({
                   style={({ hovered }: { hovered?: boolean }) => [
                     styles.cell,
                     {
-                      height: wide ? CELL_H : undefined,
+                      height: wide ? cellH : undefined,
                       minHeight: wide ? undefined : 52,
                       backgroundColor: col >= 5 ? weekendBg : 'transparent',
                     },

@@ -78,7 +78,9 @@ const SECTION: Record<string, SidebarTab> = {
 };
 
 /** The sidebar item lit for a pushed screen: its section, else the tab it was opened from. */
-export function sidebarTabFor(screen: string, from: string | undefined): SidebarTab {
+export function sidebarTabFor(screen: string, from: string | undefined, params?: object): SidebarTab {
+  // A note opened from Inbox carries from=inbox (owner, 21 Dec): it belongs to Inbox, also after a reload.
+  if ((params as { from?: unknown } | undefined)?.from === 'inbox') return 'inbox';
   const own = SECTION[screen.split('/')[0]];
   if (own) return own;
   return SIDEBAR_ITEMS.some((x) => x.name === from) ? (from as SidebarTab) : 'index';
@@ -102,7 +104,9 @@ export const hasOwnTitle = (screen: string) => OWN_TITLE.has(screen);
 
 /** The collection pages: a Home button under the title and no back button (owner, 20 Dec). */
 const COLLECTION_HUBS = new Set(['god', 'food', 'travel', 'entertainment', 'health', 'books', 'money', 'tools', 'interesting']);
-export const isCollectionHub = (screen: string) => COLLECTION_HUBS.has(screen);
+/** A region page (/travel?region=…) is a page inside Travel: it keeps its back button (owner, 21 Dec). */
+export const isCollectionHub = (screen: string, params?: object) =>
+  COLLECTION_HUBS.has(screen) && !(params && 'region' in params && (params as { region?: unknown }).region);
 
 /** The address of a sidebar or phone-bar item. */
 export const tabHref = (name: string) => (name === 'index' ? '/' : `/${name}`);
