@@ -29,8 +29,12 @@ export const DEFAULT_FOLDERS: readonly PersonalFolder[] = [
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** The folders as saved; broken entries are left out; anything but a list gives the starting folders. */
-export function readFolders(v: unknown): PersonalFolder[] {
-  if (!Array.isArray(v)) return [...DEFAULT_FOLDERS];
+/** Which area a folder list belongs to: Personal's starts with the owner's folders, Work's starts empty (21 Dec). */
+export type FolderArea = 'personal' | 'work';
+export const FOLDER_LIST = { personal: 'personalFolders', work: 'workFolders' } as const;
+
+export function readFolders(v: unknown, fallback: readonly PersonalFolder[] = DEFAULT_FOLDERS): PersonalFolder[] {
+  if (!Array.isArray(v)) return [...fallback];
   return v
     .filter((f): f is Record<string, unknown> => isObj(f) && typeof f.id === 'string' && f.id !== '' && typeof f.name === 'string')
     .map((f) => ({
@@ -59,10 +63,14 @@ function idFor(name: string, taken: Set<string>): string {
   return `${base}-${n}`;
 }
 
-export function addFolder(list: readonly PersonalFolder[], name: string, color: string, isPrivate: boolean): PersonalFolder[] {
+/** `prefix`: Work's folders get ids of their own ("work-…"), so their notes never mix with Personal's. */
+export function addFolder(list: readonly PersonalFolder[], name: string, color: string, isPrivate: boolean, prefix = ''): PersonalFolder[] {
   const clean = name.trim();
   if (!clean) return [...list];
-  return [...list, { id: idFor(clean, new Set(list.map((f) => f.id))), name: clean, color, private: isPrivate }];
+  return [
+    ...list,
+    { id: prefix + idFor(clean, new Set(list.map((f) => f.id.slice(prefix.length)))), name: clean, color, private: isPrivate },
+  ];
 }
 
 const change = (list: readonly PersonalFolder[], id: string, fn: (f: PersonalFolder) => PersonalFolder) =>

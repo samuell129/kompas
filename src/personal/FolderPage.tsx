@@ -33,6 +33,8 @@ import {
   setFolderPrivate,
   setFolderTags,
   type PersonalFolder,
+  type FolderArea,
+  FOLDER_LIST,
 } from './folders';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -54,15 +56,22 @@ export function FolderPage({
   onOpen,
   onGone,
   onPersonal,
+  onArea,
 }: {
   id: string;
   onOpen: (href: Href) => void;
   onGone: () => void;
   /** The Personal button: always to Personal, wherever the page was opened from (draft 3, 20 Dec). */
   onPersonal?: () => void;
+  /** The area button (Personal or Work), to the area the folder belongs to (21 Dec). */
+  onArea?: (area: FolderArea) => void;
 }) {
   const t = useTheme();
-  const list = useSharedSettings().personalFolders;
+  const shared = useSharedSettings();
+  const area: FolderArea = folderOf(shared.workFolders, id) ? 'work' : 'personal';
+  const key = FOLDER_LIST[area];
+  const areaName = area === 'work' ? 'Work' : 'Personal';
+  const list = shared[key];
   const folder = folderOf(list, id);
   const settings = useSettings();
   const store = useNotesStore();
@@ -107,8 +116,7 @@ export function FolderPage({
     );
   }
 
-  const saveList = (change: (l: typeof list) => readonly PersonalFolder[]) =>
-    settings.update((now) => ({ personalFolders: [...change(now.personalFolders)] }));
+  const saveList = (change: (l: typeof list) => readonly PersonalFolder[]) => settings.update((now) => ({ [key]: [...change(now[key])] }));
 
   const run = async (what: Pending) => {
     const key = vaultKey();
@@ -212,12 +220,17 @@ export function FolderPage({
         title={folder.name}
         facts={[{ text: isPrivate && !open ? `${plural(count)}, locked` : plural(count) }]}
         action={canWrite && !empty ? { label: '+ New note', onPress: () => void newNote() } : undefined}
-        links={[{ label: 'Personal', onPress: onPersonal ?? (() => onOpen('/personal' as Href)) }]}
+        links={[
+          {
+            label: areaName,
+            onPress: () => (onArea ? onArea(area) : area === 'personal' && onPersonal ? onPersonal() : onOpen(`/${area}` as Href)),
+          },
+        ]}
       />
 
       <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
         <View style={[styles.dot, { backgroundColor: folder.color }]} />
-        <Text style={[t.type.small, { color: t.onWall2, flex: 1 }]}>{isPrivate ? 'Private folder' : 'Folder in Personal'}</Text>
+        <Text style={[t.type.small, { color: t.onWall2, flex: 1 }]}>{isPrivate ? 'Private folder' : `Folder in ${areaName}`}</Text>
         <PressScale
           accessibilityRole="button"
           accessibilityLabel={`Options for ${folder.name}`}

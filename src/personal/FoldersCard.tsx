@@ -15,7 +15,7 @@ import { Card } from '../ui/Card';
 import { Button, PressScale, TextField } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
-import { FOLDER_COLORS, addFolder, type PersonalFolder } from './folders';
+import { FOLDER_COLORS, FOLDER_LIST, addFolder, type FolderArea, type PersonalFolder } from './folders';
 
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
 /** The folded block's one line: "6 folders, 3 private". */
@@ -38,10 +38,11 @@ export function useFolderCounts(): Record<string, number> {
   }, [notes, files]);
 }
 
-export function FoldersCard({ onOpen }: { onOpen: (href: Href) => void }) {
+export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href) => void; area?: FolderArea }) {
   const t = useTheme();
   const { width } = useWindowDimensions();
-  const folders = useSharedSettings().personalFolders;
+  const key = FOLDER_LIST[area];
+  const folders = useSharedSettings()[key];
   const settings = useSettings();
   const counts = useFolderCounts();
   const open = usePrivateMirror() !== null;
@@ -50,8 +51,8 @@ export function FoldersCard({ onOpen }: { onOpen: (href: Href) => void }) {
   return (
     <Card
       title="Folders"
-      foldKey="personal.folders"
-      testID="personal-folders"
+      foldKey={`${area}.folders`}
+      testID={`${area}-folders`}
       foldAnyWidth
       foldedRight={<Text style={[t.type.small, { color: t.mute }]}>{summary(folders)}</Text>}
       right={
@@ -75,7 +76,7 @@ export function FoldersCard({ onOpen }: { onOpen: (href: Href) => void }) {
         onCancel={() => setAdding(false)}
         onAdd={async (name, color, isPrivate) => {
           setAdding(false);
-          await settings.update((now) => ({ personalFolders: addFolder(now.personalFolders, name, color, isPrivate) }));
+          await settings.update((now) => ({ [key]: addFolder(now[key], name, color, isPrivate, area === 'work' ? 'work-' : '') }));
         }}
       />
     </Card>
@@ -128,20 +129,59 @@ function FolderTile({
 /** Colour choices as round swatches; the chosen one has a ring. */
 export function ColorRow({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   const t = useTheme();
+  // The last swatch is your own colour, typed as hex (owner, 21 Dec).
+  const custom = !FOLDER_COLORS.some((c) => c.toLowerCase() === value.toLowerCase());
+  const [typing, setTyping] = useState(false);
+  const [hex, setHex] = useState(custom ? value.replace('#', '') : '');
   return (
-    <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]} accessibilityRole="radiogroup" accessibilityLabel="Colour">
-      {FOLDER_COLORS.map((c, i) => (
+    <View style={{ gap: 8 }}>
+      <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]} accessibilityRole="radiogroup" accessibilityLabel="Colour">
+        {FOLDER_COLORS.map((c, i) => (
+          <Pressable
+            key={c}
+            accessibilityRole="radio"
+            accessibilityLabel={`Colour ${i + 1}`}
+            accessibilityState={{ checked: c === value }}
+            onPress={() => onChange(c)}
+            style={[styles.swatchRing, { borderColor: c === value ? t.ink : 'transparent' }]}
+          >
+            <View style={[styles.swatch, { backgroundColor: c }]} />
+          </Pressable>
+        ))}
         <Pressable
-          key={c}
           accessibilityRole="radio"
-          accessibilityLabel={`Colour ${i + 1}`}
-          accessibilityState={{ checked: c === value }}
-          onPress={() => onChange(c)}
-          style={[styles.swatchRing, { borderColor: c === value ? t.ink : 'transparent' }]}
+          accessibilityLabel="Custom colour"
+          accessibilityState={{ checked: custom }}
+          onPress={() => setTyping(!typing)}
+          style={[styles.swatchRing, { borderColor: custom ? t.ink : 'transparent' }]}
         >
-          <View style={[styles.swatch, { backgroundColor: c }]} />
+          <View
+            style={[
+              styles.swatch,
+              custom
+                ? { backgroundColor: value }
+                : { borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.mute, alignItems: 'center', justifyContent: 'center' },
+            ]}
+          >
+            {!custom && <Text style={{ color: t.mute, fontSize: 15, lineHeight: 17, fontWeight: '600' }}>+</Text>}
+          </View>
         </Pressable>
-      ))}
+      </View>
+      {typing && (
+        <TextField
+          accessibilityLabel="Hex colour"
+          placeholder="Hex colour, e.g. 3A7BD5"
+          autoCapitalize="characters"
+          autoFocus
+          value={hex}
+          onChangeText={(x) => {
+            const clean = x.replace(/[^0-9a-f]/gi, '').slice(0, 6);
+            setHex(clean);
+            if (clean.length === 6) onChange(`#${clean.toUpperCase()}`);
+          }}
+          containerStyle={{ maxWidth: 220 }}
+        />
+      )}
     </View>
   );
 }

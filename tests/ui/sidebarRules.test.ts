@@ -7,6 +7,7 @@ import {
   frameTitle,
   stackHolding,
   hasOwnTitle,
+  ownTitleBack,
   isCollectionHub,
   sidebarTabFor,
   tabHref,
@@ -124,4 +125,10 @@ test("a Travel region page is not the collection's front page: it keeps its back
 test('a note opened from Inbox belongs to Inbox: back leads there, even after a reload (owner, 21 Dec)', () => {
   expect(sidebarTabFor('note/[localId]', undefined, { localId: 'x', from: 'inbox' })).toBe('inbox');
   expect(sidebarTabFor('note/[localId]', undefined, { localId: 'x' })).toBe('notes');
+});
+
+test('a page with its own title keeps a back button on the PC when opened from another page, not from the sidebar (owner, 21 Dec)', () => {
+  expect(ownTitleBack({ name: 'personal' })).toBe(true);
+  expect(ownTitleBack({ name: '(tabs)', tab: 'index' })).toBe(false);
+  expect(ownTitleBack(undefined)).toBe(false);
 });

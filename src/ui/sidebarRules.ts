@@ -159,6 +159,10 @@ export const SCREEN_TITLES: Record<string, string> = {
  * Opened fresh (reload, bookmark, new window): nothing before the page, or only the tabs the router puts
  * under it without ever showing them (no tab chosen). Back then goes to the page's own sidebar section.
  */
+/** A page with its own big title shows a back button on the PC only when another page opened it (Personal's
+ *  Tasks tile, say), not when the sidebar did (owner, 21 Dec: "I can not return back"). */
+export const ownTitleBack = (prev: { name: string; tab?: string } | undefined): boolean => !!prev && prev.name !== '(tabs)';
+
 export const freshBack = (prev: { name: string; tab?: string } | undefined): boolean => !prev || (prev.name === '(tabs)' && !prev.tab);
 
 /** `fallback`: the sidebar section a page opened fresh goes back to (see freshBack). */

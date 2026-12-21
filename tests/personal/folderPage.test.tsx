@@ -203,3 +203,36 @@ test('Delete folder keeps the notes, outside any folder', async () => {
   const deep = (await live(store)).map((r) => parseNote(r.content)).find((p) => p.body.includes('Deep Work'))!;
   expect(deep.extra.folder).toBeUndefined();
 });
+
+test('Work has its own Folders block: it starts empty, a new folder is kept in Work’s list, and its page leads back to Work (owner, 21 Dec)', async () => {
+  const opened: Href[] = [];
+  const { store } = await withRecords(seed, <FoldersCard area="work" onOpen={(h) => opened.push(h)} />);
+  expect(await screen.findByTestId('work-folders')).toBeTruthy();
+  expect(screen.queryByText('Growth')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'New folder' }));
+  await fireEvent.changeText(await screen.findByLabelText('Folder name'), 'Growth');
+  await fireEvent.press(screen.getByRole('button', { name: 'Create' }));
+  await waitFor(async () => expect((await createSettingsService(store).get()).workFolders.map((f) => f.name)).toEqual(['Growth']));
+  const s = await createSettingsService(store).get();
+  // Its own id, never Personal's Growth: their notes stay apart.
+  expect(s.workFolders[0].id).toBe('work-growth');
+  expect(s.personalFolders.filter((f) => f.id === 'growth')).toHaveLength(1);
+  await fireEvent.press(await screen.findByRole('link', { name: /Growth/ }));
+  expect(opened).toEqual(['/folder/work-growth']);
+});
+
+test('a Work folder’s page says so and has a Work button', async () => {
+  const toArea = jest.fn();
+  await withRecords(
+    async (_r: unknown, st: MemoryStore) => {
+      await seed(_r, st);
+      await createSettingsService(st).update(() => ({
+        workFolders: [{ id: 'work-clients', name: 'Clients', color: '#30B0C7', private: false }],
+      }));
+    },
+    <FolderPage id="work-clients" onOpen={() => undefined} onGone={() => undefined} onArea={toArea} />,
+  );
+  expect(await screen.findByText('Folder in Work')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Work' }));
+  expect(toArea).toHaveBeenCalledWith('work');
+});

@@ -71,6 +71,7 @@ export interface SharedSettings {
   noteGroups: NoteGroups; // your own sections in a Health & Fitness section, keyed "<collection>/<section>"
   homeLayout: HomeLayout; // which of Home's cards show, in what order (Phase 5)
   personalFolders: PersonalFolder[]; // Folders in Personal (20 Dec), in their order
+  workFolders: PersonalFolder[]; // Folders in Work (21 Dec), empty to start
   vault: VaultHeader | null; // the Private password's locked key (src/private); null until set up
   foodCategories: string[]; // recipe categories, the owner's to add and remove (20 Dec)
 }
@@ -158,6 +159,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   noteGroups: {},
   homeLayout: DEFAULT_HOME_LAYOUT,
   personalFolders: [...DEFAULT_FOLDERS],
+  workFolders: [],
   foodCategories: ['breakfast', 'lunch', 'dinner', 'dessert', 'sauce', 'traditional', 'Kristina'],
   vault: null,
 };
@@ -194,6 +196,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     noteGroups: isGroups(f.noteGroups) ? f.noteGroups : d.noteGroups,
     homeLayout: f.homeLayout === undefined ? d.homeLayout : readHomeLayout(f.homeLayout),
     personalFolders: readFolders(f.personalFolders),
+    workFolders: readFolders(f.workFolders, []),
     vault: readVaultHeader(f.vault),
     foodCategories: list(f.foodCategories, isStr, d.foodCategories),
   };

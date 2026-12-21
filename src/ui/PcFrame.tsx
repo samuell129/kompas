@@ -14,6 +14,7 @@ import {
   backSection,
   backTitle,
   freshBack,
+  ownTitleBack,
   frameTitle,
   hasOwnTitle,
   isCollectionHub,
@@ -72,7 +73,7 @@ export function PcFrame({
   // On the phone, Personal and Work are in the bottom bar: they keep it and need no way back.
   const phoneTab = !wide && PHONE_ITEMS.some((x) => x.name === screen);
   const pill =
-    (wide && hasOwnTitle(screen)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
+    (wide && hasOwnTitle(screen) && !ownTitleBack(prevInfo)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
       <BackPill label={backTitle(prevInfo, section)} onPress={back} />
     );
   const page = (
