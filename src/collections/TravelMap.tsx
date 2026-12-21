@@ -1,18 +1,13 @@
-// The drawn map of Czechia (spec 8.17: always drawn, online and offline; no map service): the country's
-// outline, 10 cities, and the places as pins from their GPS (green = visited, orange = want to go).
+// The drawn map (spec 8.17: always drawn, online and offline; no map service): Czechia with 10 cities and
+// the places as pins from their GPS (green = visited, orange = want to go). With places abroad it shows
+// Europe, fitted to all the pins, countries you've been to tinted (owner 21 Dec, travel-europe.png).
 // On a region page it zooms to that region's pins. Tapping a pin opens the place.
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Polygon, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../ui/useTheme';
 import type { Place } from './collectionsModel';
+import { EUROPE } from './europeOutlines';
 
-/** Czechia's outline, simplified (lon, lat). */
-const BORDER: [number, number][] = [
-  [12.09, 50.25], [12.5, 50.4], [13.0, 50.5], [13.5, 50.7], [13.9, 50.79], [14.3, 51.05], [14.8, 50.88], [15.03, 51.01], [15.4, 50.8],
-  [16.0, 50.63], [16.4, 50.66], [16.2, 50.42], [16.6, 50.17], [16.9, 50.42], [17.25, 50.33], [17.7, 50.32], [18.05, 50.06], [18.55, 49.92],
-  [18.85, 49.52], [18.4, 49.32], [17.95, 49.0], [17.4, 48.81], [16.95, 48.62], [16.5, 48.8], [16.0, 48.75], [15.4, 48.98], [15.0, 49.0],
-  [14.72, 48.6], [14.3, 48.56], [13.83, 48.77], [13.4, 49.05], [13.0, 49.3], [12.55, 49.65], [12.4, 49.97], [12.2, 50.15],
-]; // prettier-ignore
 const CITIES: [string, number, number][] = [
   ['Praha', 14.42, 50.08], ['Brno', 16.61, 49.2], ['Ostrava', 18.29, 49.83], ['Plzeň', 13.38, 49.75], ['České Budějovice', 14.47, 48.97],
   ['Liberec', 15.06, 50.77], ['Olomouc', 17.25, 49.59], ['Hradec Králové', 15.83, 50.21], ['Karlovy Vary', 12.87, 50.23], ['Jihlava', 15.59, 49.4],
@@ -29,6 +24,16 @@ const H = 330;
 const K = Math.cos((49.8 * Math.PI) / 180) * 118;
 /** Equirectangular projection at 49.8° (inventory 2.2). */
 export const project = (lon: number, lat: number): [number, number] => [(lon - 12.0) * K + 14, (51.12 - lat) * 118 + 8];
+/** Back from map units to (lon, lat). */
+const unproject = (x: number, y: number): [number, number] => [(x - 14) / K + 12.0, 51.12 - (y - 8) / 118];
+const ringPoints = (r: number[]) => {
+  let out = '';
+  for (let i = 0; i < r.length; i += 2) {
+    const [x, y] = project(r[i], r[i + 1]);
+    out += `${x.toFixed(1)},${y.toFixed(1)} `;
+  }
+  return out;
+};
 
 /** The part of the map to show: the whole country, or around the given points (kept to the map's shape). */
 export function viewOf(points: [number, number][]): { x: number; y: number; w: number; h: number } {
@@ -47,22 +52,100 @@ export function viewOf(points: [number, number][]): { x: number; y: number; w: n
   return { x: Math.max(0, Math.min(W - w, cx - w / 2)), y: Math.max(0, Math.min(H - h, cy - h / 2)), w, h };
 }
 
+/** A ring's bounds, worked out once. */
+const RINGS = EUROPE.flatMap((c) =>
+  c.rings.map((r) => {
+    let w = 180, e = -180, s = 90, n = -90;
+    for (let i = 0; i < r.length; i += 2) {
+      w = Math.min(w, r[i]); e = Math.max(e, r[i]);
+      s = Math.min(s, r[i + 1]); n = Math.max(n, r[i + 1]);
+    }
+    return { id: c.id, r, w, e, s, n, p: ringPoints(r) };
+  }),
+); // prettier-ignore
+
+function inside(r: number[], lon: number, lat: number): boolean {
+  let hit = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    const [xi, yi, xj, yj] = [r[i], r[i + 1], r[j], r[j + 1]];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+/** The country a GPS point is in (its id, "CZ"); undefined at sea or outside Europe. */
+export function countryAt(lon: number, lat: number): string | undefined {
+  return RINGS.find((g) => lon >= g.w && lon <= g.e && lat >= g.s && lat <= g.n && inside(g.r, lon, lat))?.id;
+}
+
+/** Where each country's name goes: the middle of its biggest piece. */
+const LABELS = EUROPE.map((c) => {
+  const big = RINGS.filter((g) => g.id === c.id).sort((a, b) => (b.e - b.w) * (b.n - b.s) - (a.e - a.w) * (a.n - a.s))[0];
+  return { id: c.id, name: c.name, at: project((big.w + big.e) / 2, (big.s + big.n) / 2), size: (big.e - big.w) * (big.n - big.s) };
+});
+
+const inCzechFrame = ([x, y]: [number, number]) => x >= 0 && x <= W && y >= 0 && y <= H;
+
+/** The part of the map to show. Only Czech places: as before (all of Czechia, or zoomed to the pins).
+ *  Any place abroad: around all the pins, at least the size of the Czech map (or of a zoomed region). */
+export function mapView(points: [number, number][], zoom: boolean): { x: number; y: number; w: number; h: number } {
+  if (points.every(inCzechFrame)) return zoom ? viewOf(points) : viewOf([]);
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  // A quarter of the spread on each side, so pins and their names stay clear of the edges.
+  const sx = Math.max(...xs) - Math.min(...xs);
+  const sy = Math.max(...ys) - Math.min(...ys);
+  let w = Math.max(sx * 1.5 + 160, zoom ? 240 : W);
+  let h = Math.max(sy * 1.5 + 110, zoom ? 140 : H);
+  if (w / h > W / H) h = (w * H) / W;
+  else w = (h * W) / H;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2;
+  const cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
+}
+
 export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: boolean; onOpen: (id: string) => void }) {
   const t = useTheme();
   const pinned = places.filter((p) => p.gps);
   const pts = pinned.map((p) => project(p.gps!.lon, p.gps!.lat));
-  const v = zoom ? viewOf(pts) : viewOf([]);
+  const v = mapView(pts, !!zoom);
   const scale = W / v.w;
+  // Any place abroad: country names instead of the Czech towns (only Praha, when it is in view).
+  const europe = !pts.every(inCzechFrame);
+  // Countries with a visited place get a tint; Czechia keeps its own colours.
+  const been = new Set(pinned.filter((p) => p.visited).map((p) => countryAt(p.gps!.lon, p.gps!.lat)));
+  // Only the rings that reach into the view are drawn.
+  const [vw, vn] = unproject(v.x, v.y);
+  const [ve, vs] = unproject(v.x + v.w, v.y + v.h);
+  const rings = RINGS.filter((g) => g.e >= vw && g.w <= ve && g.n >= vs && g.s <= vn);
   return (
     <View testID="travel-map" style={[styles.box, { aspectRatio: W / H }]}>
       <Svg width="100%" height="100%" viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} preserveAspectRatio="xMidYMid meet">
-        <Polygon
-          points={BORDER.map(([a, b]) => project(a, b).join(',')).join(' ')}
-          fill="#e9f2e4"
-          stroke="#7ba36a"
-          strokeWidth={2 / scale}
-        />
-        {CITIES.map(([n, a, b]) => {
+        {rings.map((g, i) => (
+          <Polygon
+            key={i}
+            points={g.p}
+            fill={g.id === 'CZ' ? '#e9f2e4' : been.has(g.id) ? '#dcefd6' : '#f3f5f1'}
+            stroke={g.id === 'CZ' ? '#7ba36a' : '#c3cbc0'}
+            strokeWidth={(g.id === 'CZ' ? 2 : 1) / scale}
+            strokeLinejoin="round"
+          />
+        ))}
+        {/* The Czech border again on top, so neighbours' lines never cover it. */}
+        {rings
+          .filter((g) => g.id === 'CZ')
+          .map((g, i) => (
+            <Polygon key={`cz${i}`} points={g.p} fill="none" stroke="#7ba36a" strokeWidth={2 / scale} strokeLinejoin="round" />
+          ))}
+        {europe &&
+          LABELS.filter(
+            (l) => l.size > (v.w > W * 2 ? 4 : 0.3) && l.at[0] > v.x && l.at[0] < v.x + v.w && l.at[1] > v.y && l.at[1] < v.y + v.h,
+          ).map((l) => (
+            <SvgText key={l.id} x={l.at[0]} y={l.at[1]} textAnchor="middle" {...townLabel(scale)} fontWeight="600" fill="#9aa39a">
+              {l.name}
+            </SvgText>
+          ))}
+        {(europe ? CITIES.slice(0, 1) : CITIES).map(([n, a, b]) => {
           const [x, y] = project(a, b);
           return [
             <Circle key={`${n}c`} cx={x} cy={y} r={2.5 / scale} fill="#8a8c91" />,
@@ -95,7 +178,7 @@ export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: bo
 }
 
 const styles = StyleSheet.create({
-  box: { width: '100%', borderRadius: 12, backgroundColor: '#f6f9fb', overflow: 'hidden' },
+  box: { width: '100%', borderRadius: 12, backgroundColor: '#e4eef5', overflow: 'hidden' },
   pinBox: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 3, transform: [{ translateX: -7 }, { translateY: -7 }] },
   pin: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: '#ffffff' },
   pinText: { fontSize: 11, fontWeight: '600', maxWidth: 110 },
