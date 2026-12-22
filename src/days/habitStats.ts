@@ -18,7 +18,7 @@ export function daysByKey(entries: IndexEntry[]): Map<string, DayFields> {
 /** Average done-percent of the started days among `keys`; null when none has started. */
 export function periodPercent(keys: string[], byKey: Map<string, DayFields>, habits: Habit[]): number | null {
   const percents = keys
-    .map((k) => dayScore(byKey.get(k) ?? null, habits).percent)
+    .map((k) => dayScore(byKey.get(k) ?? null, habits, k).percent)
     .filter((p): p is number => p !== null);
   if (!percents.length) return null;
   return Math.round(percents.reduce((a, b) => a + b, 0) / percents.length);

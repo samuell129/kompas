@@ -143,7 +143,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
       <View style={styles.row}>
         {strip.map((d) => {
           const fields = byKey.get(d) ?? null;
-          const s = dayScore(fields, habits);
+          const s = dayScore(fields, habits, d);
           // A day with no file shows its empty ring and nothing under it (Hallmark B, 18 Dec), never a "–".
           const shown = s.percent === null ? '' : String(s.done);
           return (
@@ -157,7 +157,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
               <Text style={[styles.head, { color: d === todayKey ? t.ink : t.mute }, d === todayKey && { fontWeight: '700' }]}>
                 {parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' })}
               </Text>
-              <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
+              <HabitRing habits={habits} day={d} fields={fields} size={30} stroke={4} />
               <Text style={[styles.head, { color: t.mute }, d === todayKey && { color: t.ink, fontWeight: '700' }]}>{shown || ' '}</Text>
             </Pressable>
           );

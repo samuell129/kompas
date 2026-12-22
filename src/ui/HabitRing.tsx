@@ -1,22 +1,23 @@
-// The segmented ring: one arc per active habit, starting at 12 o'clock, in the habit's colour when
+// The segmented ring: one arc per habit the day counts, starting at 12 o'clock, in the habit's colour when
 // ticked and grey when not. A day without a file is all grey.
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { activeHabits, isDone, type DayFields } from '../days/dayFields';
+import { habitsOn, isDone, type DayFields } from '../days/dayFields';
 import type { Habit } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
 
 interface Props {
   habits: Habit[];
+  day: string; // YYYY-MM-DD
   fields: DayFields | null;
   size: number;
   stroke: number;
   label?: string;
 }
 
-export function HabitRing({ habits, fields, size, stroke, label }: Props) {
+export function HabitRing({ habits, day, fields, size, stroke, label }: Props) {
   const t = useTheme();
-  const active = activeHabits(habits);
+  const active = habitsOn(habits, day, fields);
   const done = active.filter((h) => isDone(fields, h.id)).length;
   const c = size / 2;
   const r = c - stroke / 2;

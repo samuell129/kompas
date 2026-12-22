@@ -229,3 +229,15 @@ test('a habit opens to show its colours and how-label, and closes again', async 
   await fireEvent.press(screen.getByRole('button', { name: 'Edit Bible' }));
   expect(screen.queryByRole('radio', { name: 'Bible green' })).toBeNull();
 });
+
+test('a new habit counts from today', async () => {
+  jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 22, 23, 30) });
+  try {
+    const { settings } = await setup(<HabitsEditor />);
+    await fireEvent.changeText(screen.getByLabelText('New habit'), 'Read');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add habit' }));
+    await waitFor(async () => expect((await settings.get()).habits.at(-1)).toMatchObject({ id: 'read', from: '2026-12-22' }));
+  } finally {
+    jest.useRealTimers();
+  }
+});

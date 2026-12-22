@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
@@ -68,4 +68,22 @@ test('left open overnight Sunday → Monday, the Last 7 days card moves on a day
   await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Bible, Monday 14 December' })).toBeTruthy());
   expect(screen.getByText('Last 7 days')).toBeTruthy();
   expect(screen.getByText('December 2026')).toBeTruthy();
+});
+
+test('a habit added today lowers no earlier day, and its own counts start today', async () => {
+  await setup(async (store) => {
+    const read = { id: 'read', name: 'Read', icon: '⭐', color: '#123456', from: '2026-12-08' };
+    await createSettingsService(store).update({ habits: [...DEFAULT_SETTINGS.habits, read] });
+    const all = Object.fromEntries(DEFAULT_SETTINGS.habits.map((h) => [`habit-${h.id}`, true]));
+    await createDayService(store).update('2026-12-07', () => all);
+    await createDayService(store).update('2026-12-08', () => ({ ...all, 'habit-read': true }));
+  });
+  await screen.findByText('1/1'); // Read in the last 7 days
+  expect(screen.getAllByRole('button', { name: 'Monday 7 December: 7 of 7' })).toHaveLength(2); // week and month
+  expect(screen.getAllByRole('button', { name: 'Tuesday 8 December: 8 of 8' })).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Monday 7 December: 100%' })).toBeTruthy(); // year
+  expect(within(screen.getByTestId('habits-year')).getByText('100%')).toBeTruthy(); // Read's share of its own days
+  // The week before it was added has nothing to count for it.
+  await fireEvent.press(screen.getByRole('button', { name: 'Previous week' }));
+  expect(screen.queryByText('0/0')).toBeNull();
 });

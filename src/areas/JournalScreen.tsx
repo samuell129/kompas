@@ -109,7 +109,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               {started.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No days written yet</Text>}
               {days.map((d, i) => {
                 const fields = byKey.get(d) ?? null;
-                const score = dayScore(fields, habits);
+                const score = dayScore(fields, habits, d);
                 const verse = typeof fields?.verse === 'string' ? fields.verse.trim() : '';
                 return (
                   <Pressable
@@ -124,7 +124,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       rowPress(pressed),
                     ]}
                   >
-                    <HabitRing habits={habits} fields={fields} size={36} stroke={4} />
+                    <HabitRing habits={habits} day={d} fields={fields} size={36} stroke={4} />
                     <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
                       <View style={[styles.row, { minHeight: 0, gap: 8 }]}>
                         <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600', flexShrink: 1 }]}>

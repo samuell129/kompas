@@ -245,7 +245,7 @@ export function DayPanel({
         style={[styles.section, styles.habits, { borderTopColor: t.line }]}
       >
         <View testID="day-ring">
-          <HabitRing habits={habits} fields={fields} size={40} stroke={5} />
+          <HabitRing habits={habits} day={day} fields={fields} size={40} stroke={5} />
         </View>
         <View style={{ gap: 1 }}>
           <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>Habits</Text>

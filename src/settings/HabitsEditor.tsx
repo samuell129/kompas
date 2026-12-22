@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
+import { dayKey } from '../days/dates';
 import { slug, uniqueId } from '../days/dayFields';
 import { Button } from '../ui/controls';
 import { Surface } from '../ui/glass';
@@ -44,13 +45,13 @@ export function HabitsEditor() {
       slug(name),
       habits.map((h) => h.id),
     );
-    put([...habits, { id, name, icon: '⭐', color }]);
+    put([...habits, { id, name, icon: '⭐', color, from: dayKey(new Date()) }]);
   };
 
   return (
     <EditorCard
       title="Habits"
-      hint="Open a habit to change its colour or how-label, or to retire it. Retired habits leave Today; their past ticks stay."
+      hint="Open a habit to change its colour or how-label, or to retire it. Retired habits leave Today; their past ticks stay. A new habit counts from the day you add it."
       error={error}
     >
       {active.map((h, i) => (

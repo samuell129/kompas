@@ -58,7 +58,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const last7 = last30.slice(-7);
   const pct30 = periodPercent(last30, byKey, habits);
 
-  const todayScore = dayScore(byKey.get(today) ?? null, habits);
+  const todayScore = dayScore(byKey.get(today) ?? null, habits, today);
   const weekEvents = upcomingEvents(events, today, 7, (e) => EVENT_AREAS.includes(areaOfCalendar(settings, e.calendarId) ?? '')).length;
   const started = [...byKey.entries()].filter(([, f]) => dayStarted(f)).length;
   const week = periodOf('week', today);
@@ -136,7 +136,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               </View>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
                 {last7.map((d) => {
-                  const score = dayScore(byKey.get(d) ?? null, habits);
+                  const score = dayScore(byKey.get(d) ?? null, habits, d);
                   return (
                     <View
                       key={d}
@@ -150,7 +150,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       {score.percent === null ? (
                         <EmptyCircle size={32} />
                       ) : (
-                        <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={32} stroke={4} />
+                        <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={32} stroke={4} />
                       )}
                       <Text style={[t.type.small, { color: t.mute }]}>{score.percent === null ? ' ' : String(score.done)}</Text>
                     </View>

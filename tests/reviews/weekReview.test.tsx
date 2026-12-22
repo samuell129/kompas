@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { createDayService } from '../../src/days/days';
 import { parseNote } from '../../src/model/note';
 import { ReviewScreen } from '../../src/reviews/ReviewScreen';
+import { createSettingsService, DEFAULT_SETTINGS } from '../../src/settings/sharedSettings';
 import { addTask, withRecords } from '../tasks/fixtures';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 13, 12, 0) }));
@@ -100,4 +101,21 @@ test('Overview: the habit ring with tasks done, open and overdue, as in the plug
   expect(card.getByLabelText('Open: 1')).toBeTruthy(); // Buy tiles
   expect(card.getByLabelText('Overdue: 1')).toBeTruthy(); // Buy tiles, due 10 Dec
   expect(card.getByLabelText('Events: –')).toBeTruthy(); // calendar not live in tests
+});
+
+test('a habit added on Wednesday counts from Wednesday', async () => {
+  await withRecords(
+    async (_r, store) => {
+      const read = { id: 'read', name: 'Read', icon: '⭐', color: '#123456', from: '2026-12-09' };
+      await createSettingsService(store).update({ habits: [...DEFAULT_SETTINGS.habits, read] });
+      const days = createDayService(store);
+      await days.update('2026-12-07', () => ticks(ALL));
+      await days.update('2026-12-09', () => ticks([...ALL, 'read']));
+    },
+    <ReviewScreen periodKey="2026-W50" onOpen={onOpen} onBack={jest.fn()} />,
+  );
+  expect(await screen.findByText('1/5')).toBeTruthy(); // Wednesday to Sunday
+  expect(screen.getByText('8/8')).toBeTruthy();
+  expect(screen.getByLabelText('100 % done')).toBeTruthy();
+  expect(screen.getByLabelText('Read, Monday 7 December: not added yet')).toBeTruthy();
 });

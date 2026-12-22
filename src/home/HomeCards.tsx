@@ -80,7 +80,7 @@ export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: bo
   const t = useTheme();
   const { habits } = useSharedSettings();
   const fields = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields ?? null);
-  const s = dayScore(fields, habits);
+  const s = dayScore(fields, habits, todayKey);
   return (
     <Card
       title="Habits"
@@ -89,7 +89,7 @@ export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: bo
       right={<Text style={{ color: t.mute, fontSize: 15 }}>{`${s.done} of ${s.total}`}</Text>}
     >
       <View style={[styles.center, { gap: 4, marginBottom: t.space.md }]}>
-        <HabitRing habits={habits} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
+        <HabitRing habits={habits} day={todayKey} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
       </View>
       <HabitRows dateKey={todayKey} home />

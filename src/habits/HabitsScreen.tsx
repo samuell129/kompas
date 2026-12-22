@@ -7,7 +7,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { addDays, dayKey, monthGrid, parseKey } from '../days/dates';
-import { activeHabits, dayScore, habitKey, isDone, withField, type DayFields } from '../days/dayFields';
+import { activeHabits, countsOn, dayScore, habitKey, isDone, withField, type DayFields } from '../days/dayFields';
 import { daysByKey, periodPercent, shade } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { useDays } from '../notes/NotesContext';
@@ -116,7 +116,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <View style={styles.weekRings}>
         {week.map((d) => {
           const fields = byKey.get(d) ?? null;
-          const s = dayScore(fields, habits);
+          const s = dayScore(fields, habits, d);
           const isToday = d === todayKey;
           return (
             <Pressable
@@ -138,7 +138,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 {phone ? '\n' : ' '}
                 {Number(d.slice(8))}
               </Text>
-              <HabitRing habits={habits} fields={fields} size={ring} stroke={Math.max(4, Math.round(ring / 10))} />
+              <HabitRing habits={habits} day={d} fields={fields} size={ring} stroke={Math.max(4, Math.round(ring / 10))} />
               <Text style={{ color: t.mute, fontSize: 14 }}>
                 <Text style={{ color: t.ink, fontWeight: '700' }}>{s.percent === null ? '–' : String(s.done)}</Text>
                 {`/${s.total}`}
@@ -150,6 +150,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <View style={[styles.rule, { backgroundColor: t.line }]} />
       <View>
         {rows.map((h) => {
+          const of = week.filter((d) => countsOn(h, d, byKey.get(d) ?? null)).length;
           const count = week.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
           return (
             <View key={h.id} style={[styles.row, { minHeight: 41 }]}>
@@ -171,7 +172,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                   </Pressable>
                 );
               })}
-              <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{`${count}/7`}</Text>
+              <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{of ? `${count}/${of}` : '–'}</Text>
             </View>
           );
         })}
@@ -200,6 +201,10 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
     const d = new Date(ym.y, ym.m + n, 1);
     setYm({ y: d.getFullYear(), m: d.getMonth() });
   };
+  const dayLabel = (d: string) => {
+    const s = dayScore(byKey.get(d) ?? null, habits, d);
+    return `${longDay(d)}: ${s.done} of ${s.total}`;
+  };
   const title = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
   return (
@@ -227,12 +232,12 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               <Pressable
                 key={d}
                 accessibilityRole="button"
-                accessibilityLabel={`${longDay(d)}: ${dayScore(byKey.get(d) ?? null, habits).done} of ${activeHabits(habits).length}`}
+                accessibilityLabel={dayLabel(d)}
                 onPress={() => onOpenDay(d)}
                 style={styles.monthCell}
               >
                 <View style={{ opacity: d > todayKey ? 0.55 : 1 }}>
-                  <HabitRing habits={habits} fields={byKey.get(d) ?? null} size={42} stroke={4} />
+                  <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={42} stroke={4} />
                 </View>
                 <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
                   <View style={[styles.monthNumBox, d === todayKey && { backgroundColor: t.ink }]}>
@@ -280,15 +285,16 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
     return firstOfMonth ? MONTHS[Number(firstOfMonth.slice(5, 7)) - 1] : '';
   });
   const past = days.filter((d) => d <= todayKey);
-  const started = past.filter((d) => dayScore(byKey.get(d) ?? null, habits).percent !== null).length;
+  const started = past.filter((d) => dayScore(byKey.get(d) ?? null, habits, d).percent !== null).length;
   const color = (level: number) => (level === 0 ? t.line : withAlpha(HEAT, HEAT_ALPHA[level]));
   const pct = periodPercent(days, byKey, habits);
   // Open at the newest weeks (the year is wider than the card).
   const scroller = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
-  // Each habit's share of the year's days so far; any tick shows as at least 1 %.
+  // Each habit's share of the year's days so far, from the day it was added; any tick shows as at least 1 %.
   const share = (h: Habit) => {
-    const n = past.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
-    return past.length ? (n ? Math.max(1, Math.round((n / past.length) * 100)) : 0) : 0;
+    const of = past.filter((d) => countsOn(h, d, byKey.get(d) ?? null));
+    const n = of.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
+    return of.length ? `${n ? Math.max(1, Math.round((n / of.length) * 100)) : 0}%` : '–';
   };
 
   return (
@@ -332,14 +338,14 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                       <Pressable
                         key={k}
                         accessibilityRole="button"
-                        accessibilityLabel={`${longDay(d)}: ${pctText(dayScore(byKey.get(d) ?? null, habits).percent)}`}
+                        accessibilityLabel={`${longDay(d)}: ${pctText(dayScore(byKey.get(d) ?? null, habits, d).percent)}`}
                         onPress={() => onOpenDay(d)}
                         style={styles.heatHit}
                       >
                         <View
                           style={[
                             styles.heat,
-                            { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits).percent)) },
+                            { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits, d).percent)) },
                             d === todayKey && { borderWidth: 1.5, borderColor: t.link },
                           ]}
                         />
@@ -366,7 +372,7 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <View style={styles.shares}>
         {activeHabits(habits).map((h) => (
           <View key={h.id} style={styles.share}>
-            <Text style={{ color: readable(h.color, t.dark), fontSize: 26, fontWeight: '700' }}>{`${share(h)}%`}</Text>
+            <Text style={{ color: readable(h.color, t.dark), fontSize: 26, fontWeight: '700' }}>{share(h)}</Text>
             <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
               {h.name}
             </Text>
@@ -384,7 +390,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
   const { habits } = useSharedSettings();
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
   const today = byKey.get(todayKey) ?? null;
-  const s = dayScore(today, habits);
+  const s = dayScore(today, habits, todayKey);
   const data: Data = { todayKey, habits, byKey, onOpenDay };
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const gap = { gap: t.space.md };
@@ -392,7 +398,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
   const todayCard = (
     <Card title="Today" testID="habits-today" style={wide ? CARD : undefined} right={<Right text={`${s.done} of ${s.total}`} />}>
       <View style={[styles.center, { marginBottom: t.space.md, gap: 4 }]}>
-        <HabitRing habits={habits} fields={today} size={150} stroke={14} label={`${s.done}/${s.total}`} />
+        <HabitRing habits={habits} day={todayKey} fields={today} size={150} stroke={14} label={`${s.done}/${s.total}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
       </View>
       <HabitRows dateKey={todayKey} icons={false} divided />

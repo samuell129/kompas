@@ -5,7 +5,7 @@ import type { Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { dayKey, parseKey } from '../days/dates';
-import { activeHabits, dayScore, dayStarted, isDone } from '../days/dayFields';
+import { activeHabits, countsOn, dayScore, dayStarted, isDone } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import type { Habit } from '../settings/sharedSettings';
@@ -76,6 +76,7 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
             <View style={styles.count} />
           </View>
           {habits.map((h) => {
+            const of = p.days.filter((d) => countsOn(h, d, byKey.get(d) ?? null)).length;
             const count = p.days.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
             return (
               <View key={h.id} style={[styles.row, { minHeight: 30 }]}>
@@ -94,21 +95,21 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
                       key={d}
                       accessible
                       role="img"
-                      accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
+                      accessibilityLabel={`${h.name}, ${longDay(d)}: ${!countsOn(h, d, fields) ? 'not added yet' : !on ? 'no day file' : done ? 'done' : 'not done'}`}
                       style={styles.cell}
                     >
                       {done ? <TickCircle color={h.color} checked size={24} check={HABIT_CHECK} /> : <EmptyCircle />}
                     </View>
                   );
                 })}
-                <Text style={[styles.count, { color: t.ink, fontSize: 12 }]}>{`${count}/7`}</Text>
+                <Text style={[styles.count, { color: t.ink, fontSize: 12 }]}>{of ? `${count}/${of}` : '–'}</Text>
               </View>
             );
           })}
           <View style={[styles.row, styles.perDay, { borderTopColor: t.line }]}>
             <Text style={[styles.name, { color: t.mute, fontSize: 13 }]}>Per day</Text>
             {p.days.map((d) => {
-              const s = dayScore(byKey.get(d) ?? null, all);
+              const s = dayScore(byKey.get(d) ?? null, all, d);
               return (
                 <Text key={d} style={[styles.cell, { color: t.mute, fontSize: 12, textAlign: 'center' }]}>
                   {s.percent === null ? '–' : `${s.done}/${s.total}`}

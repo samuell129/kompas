@@ -45,3 +45,9 @@ test('shade: null → 0, 0 → 1, 1–20 → 1, 21–40 → 2, …, 81–100 →
   expect(shade(81)).toBe(5);
   expect(shade(100)).toBe(5);
 });
+
+test('a habit added later leaves the average of the days before it alone', () => {
+  const byKey = daysByKey([entry('2026-12-07', all), entry('2026-12-08', all)]);
+  const later = [...habits, { id: 'read', name: 'Read', icon: '⭐', color: '#000000', from: '2026-12-09' }];
+  expect(periodPercent(['2026-12-07', '2026-12-08'], byKey, later)).toBe(100);
+});

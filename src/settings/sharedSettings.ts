@@ -18,6 +18,7 @@ export interface Habit {
   color: string;
   howLabel?: string; // label of the "how I completed it" text; default "How"
   retired?: boolean; // hidden from today, past ticks kept
+  from?: string; // the day it was added (YYYY-MM-DD): earlier days don't count it; none = every day
 }
 export interface JournalQuestion {
   id: string; // answers are stored by id, so rewording a question keeps old answers

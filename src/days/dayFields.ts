@@ -63,6 +63,14 @@ export const isDone = (fields: DayFields | null, habitId: string): boolean => fi
 /** Habits shown today: not retired, in the list's order. */
 export const activeHabits = (habits: Habit[]): Habit[] => habits.filter((h) => !h.retired);
 
+/** Whether `day` counts this habit: from the day it was added, and earlier where it is ticked anyway. */
+export const countsOn = (h: Habit, day: string, fields: DayFields | null): boolean =>
+  typeof h.from !== 'string' || day >= h.from || isDone(fields, h.id);
+
+/** The habits a day is measured by. */
+export const habitsOn = (habits: Habit[], day: string, fields: DayFields | null): Habit[] =>
+  activeHabits(habits).filter((h) => countsOn(h, day, fields));
+
 /** A day counts as started once a habit, a number or a typed field is set; the verse alone does not. */
 export function dayStarted(fields: DayFields | null): boolean {
   if (!fields) return false;
@@ -74,9 +82,9 @@ export function dayStarted(fields: DayFields | null): boolean {
   });
 }
 
-/** Ticked active habits; `percent` is null for a day that has not started (shown as "–"). */
-export function dayScore(fields: DayFields | null, habits: Habit[]): { done: number; total: number; percent: number | null } {
-  const active = activeHabits(habits);
+/** Ticked habits of those the day counts; `percent` is null for a day that has not started (shown as "–"). */
+export function dayScore(fields: DayFields | null, habits: Habit[], day: string): { done: number; total: number; percent: number | null } {
+  const active = habitsOn(habits, day, fields);
   const done = active.filter((h) => isDone(fields, h.id)).length;
   const total = active.length;
   const percent = dayStarted(fields) && total > 0 ? Math.round((done / total) * 100) : null;

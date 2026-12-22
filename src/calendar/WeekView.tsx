@@ -305,7 +305,7 @@ function TodayRing({ day }: { day: string }) {
       hitSlop={8}
       onPress={() => router.push(`/day/${day}` as Href)}
     >
-      <HabitRing habits={habits} fields={fields} size={30} stroke={4} />
+      <HabitRing habits={habits} day={day} fields={fields} size={30} stroke={4} />
     </Pressable>
   );
 }

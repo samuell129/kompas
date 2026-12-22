@@ -6,7 +6,7 @@ import { useSession } from '../fitness/SessionProvider';
 import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
+import { habitKey, habitsOn, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
 import type { DayWriter } from '../days/useDay';
 import { CALENDAR_AREAS, areaOfCalendar, type Habit, type JournalQuestion } from '../settings/sharedSettings';
 import { Card } from '../ui/Card';
@@ -128,7 +128,7 @@ function VerseBody({ fields, writer }: Omit<DayProps, 'dateKey'>) {
 
 export function HabitsCard({ dateKey, fields, habits, isToday, fill }: DayProps & { habits: Habit[]; isToday: boolean; fill?: boolean }) {
   const t = useTheme();
-  const active = habits.filter((h) => !h.retired);
+  const active = habitsOn(habits, dateKey, fields);
   const done = active.filter((h) => isDone(fields, h.id)).length;
   return (
     <Card
@@ -137,7 +137,7 @@ export function HabitsCard({ dateKey, fields, habits, isToday, fill }: DayProps 
       right={<Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${active.length}`}</Text>}
     >
       <View style={[styles.ring, { marginBottom: t.space.md }]}>
-        <HabitRing habits={habits} fields={fields} size={118} stroke={12} label={`${done}/${active.length}`} />
+        <HabitRing habits={habits} day={dateKey} fields={fields} size={118} stroke={12} label={`${done}/${active.length}`} />
         <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
       </View>
       <HabitRows dateKey={dateKey} icons={false} divided />

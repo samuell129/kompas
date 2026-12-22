@@ -13,7 +13,7 @@ const KEY = '2026-12-08';
 
 test('the ring has one arc per active habit and says "3 of 7 habits done"', async () => {
   const fields = { 'habit-bible': true, 'habit-journal': true, 'habit-learn': true };
-  await render(<HabitRing habits={DEFAULT_SETTINGS.habits} fields={fields} size={120} stroke={10} label="3/7" />);
+  await render(<HabitRing habits={DEFAULT_SETTINGS.habits} day="2026-12-08" fields={fields} size={120} stroke={10} label="3/7" />);
 
   expect(screen.getByLabelText('3 of 7 habits done')).toBeTruthy();
   expect(screen.getAllByTestId('ring-arc')).toHaveLength(7);
@@ -22,7 +22,7 @@ test('the ring has one arc per active habit and says "3 of 7 habits done"', asyn
 
 test('a retired habit gets no arc', async () => {
   const habits = DEFAULT_SETTINGS.habits.map((h) => (h.id === 'selfcare' ? { ...h, retired: true } : h));
-  await render(<HabitRing habits={habits} fields={null} size={120} stroke={10} />);
+  await render(<HabitRing habits={habits} day="2026-12-08" fields={null} size={120} stroke={10} />);
 
   expect(screen.getAllByTestId('ring-arc')).toHaveLength(6);
   expect(screen.getByLabelText('0 of 6 habits done')).toBeTruthy();

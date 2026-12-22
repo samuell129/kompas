@@ -5,7 +5,7 @@ import type { Href } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { dayKey, monthGrid, parseKey } from '../days/dates';
-import { activeHabits, dayScore, dayStarted, isDone } from '../days/dayFields';
+import { activeHabits, countsOn, dayScore, dayStarted, isDone } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -46,7 +46,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
     name: shortHabit(h),
     color: h.color,
     done: startedDays.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length,
-    of: startedDays.length,
+    of: startedDays.filter((d) => countsOn(h, d, byKey.get(d) ?? null)).length,
   }));
   const weeks = weeksOf(p);
 
@@ -74,7 +74,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
               {r.days.map((d) => {
                 if (d < p.start || d > p.end) return <View key={d} style={styles.cell} />;
                 const fields = byKey.get(d) ?? null;
-                const pct = dayScore(fields, habits).percent;
+                const pct = dayScore(fields, habits, d).percent;
                 return (
                   <Pressable
                     key={d}
@@ -84,7 +84,11 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
                     style={styles.cell}
                   >
                     <DayNumber day={d} today={today} size={11} />
-                    {pct === null ? <EmptyCircle size={28} /> : <HabitRing habits={habits} fields={fields} size={28} stroke={3.5} />}
+                    {pct === null ? (
+                      <EmptyCircle size={28} />
+                    ) : (
+                      <HabitRing habits={habits} day={d} fields={fields} size={28} stroke={3.5} />
+                    )}
                   </Pressable>
                 );
               })}

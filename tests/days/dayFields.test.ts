@@ -49,12 +49,12 @@ test('a day with only the verse is not started; a tick, a number or a typed answ
 
 test('dayScore: 3 of 7 → 43 %; no file → percent null; a retired habit is out of the total', () => {
   const f = { 'habit-workout': true, 'habit-bible': true, 'habit-learn': true };
-  expect(dayScore(f, habits)).toEqual({ done: 3, total: 7, percent: 43 });
-  expect(dayScore(null, habits)).toEqual({ done: 0, total: 7, percent: null });
-  expect(dayScore({ verse: 'x' }, habits).percent).toBeNull();
+  expect(dayScore(f, habits, '2026-12-08')).toEqual({ done: 3, total: 7, percent: 43 });
+  expect(dayScore(null, habits, '2026-12-08')).toEqual({ done: 0, total: 7, percent: null });
+  expect(dayScore({ verse: 'x' }, habits, '2026-12-08').percent).toBeNull();
   const retired = habits.map((h) => (h.id === 'learn' ? { ...h, retired: true } : h));
   expect(activeHabits(retired).map((h) => h.id)).not.toContain('learn');
-  expect(dayScore(f, retired)).toEqual({ done: 2, total: 6, percent: 33 });
+  expect(dayScore(f, retired, '2026-12-08')).toEqual({ done: 2, total: 6, percent: 33 });
 });
 
 test('two devices tick different habits, vitamins and journal answers offline: mergeNote succeeds', () => {
@@ -79,4 +79,12 @@ test('a vitamin key is "vitamin-" + its slug, whatever else is listed; an emoji-
   expect(vitaminKey('zinek')).toBe('vitamin-zinek');
   expect(vitaminKey('Zinek')).toBe('vitamin-zinek');
   expect(vitaminKey('💊')).toBe('vitamin-');
+});
+
+test('a habit added later counts from its day; earlier days count it only where it is ticked', () => {
+  const later = [...habits, { id: 'read', name: 'Read', icon: '⭐', color: '#000000', from: '2026-12-10' }];
+  const all = Object.fromEntries(habits.map((h) => [`habit-${h.id}`, true]));
+  expect(dayScore(all, later, '2026-12-09')).toEqual({ done: 7, total: 7, percent: 100 });
+  expect(dayScore(all, later, '2026-12-10')).toEqual({ done: 7, total: 8, percent: 88 });
+  expect(dayScore({ ...all, 'habit-read': true }, later, '2026-12-09')).toEqual({ done: 8, total: 8, percent: 100 });
 });
