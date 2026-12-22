@@ -111,3 +111,17 @@ test('New song and New setlist sit side by side, both blue (owner, 20 Dec)', asy
   expect(row.getByRole('button', { name: 'New song' })).toBeTruthy();
   expect(row.getByRole('button', { name: 'New setlist' })).toBeTruthy();
 });
+
+test('a song keeps its details compact: the fields share four rows, Favourite sits by the title (owner, 22 Dec)', async () => {
+  const Item = () => <GodItemScreen id={ids.buh} onBack={() => undefined} onOpen={() => undefined} />;
+  const { store } = await withRecords(seed, <Item />);
+  const row = (n: number) => within(screen.getByTestId(`fields-row-${n}`));
+  expect(within(screen.getByTestId('name-row')).getByRole('button', { name: 'Favourite' })).toBeTruthy();
+  for (const l of ['Author', 'Style']) expect(row(0).getByLabelText(l)).toBeTruthy();
+  for (const l of ['Key', 'Tempo', 'Time signature', 'cs', 'pomalá']) expect(row(1).getByLabelText(l)).toBeTruthy();
+  for (const l of ['Order', 'Verse', 'Themes', 'Use']) expect(row(2).getByLabelText(l)).toBeTruthy();
+  for (const l of ['YouTube link', 'PDF link', 'PPTX link']) expect(row(3).getByLabelText(l)).toBeTruthy();
+  // Still saved as before.
+  await fireEvent.press(row(1).getByRole('button', { name: 'rychlá' }));
+  expect((await fieldsOf(store, ids.buh)).pace).toBe('rychlá');
+});
