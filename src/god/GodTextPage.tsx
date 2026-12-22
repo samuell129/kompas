@@ -1,8 +1,9 @@
-// A reflection, a saved verse or a study passage (owner, 22 Dec, docs/mockups/reflection-page.png, B): one
+// A reflection, a saved verse, a study passage or a setlist (with its songs above the text) (owner, 22 Dec, docs/mockups/reflection-page.png, B): one
 // page to read and to write, in the notes' own editor. Around the text: its title, one line with its
 // details (press to change them), and the text size and Mark read (reflections) beside Rich text | Markdown.
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import type { Href } from 'expo-router';
+import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
@@ -13,6 +14,7 @@ import { PAGE_MAX } from '../ui/pageWidth';
 import { useTheme } from '../ui/useTheme';
 import { useTypedFields } from '../ui/useTyped';
 import type { FieldSpec, Schema } from './GodItemScreen';
+import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, shortDate } from './godModel';
 import { READING_SIZES, stepReadingSize, useReadingSize } from './readingSize';
 import { shrink } from '../ui/press';
@@ -21,7 +23,19 @@ const LAST = READING_SIZES.length - 1;
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; schema: Schema; onBack: () => void }) {
+export function GodTextPage({
+  entry,
+  schema,
+  onBack,
+  onOpen,
+}: {
+  entry: IndexEntry;
+  schema: Schema;
+  onBack: () => void;
+  onOpen: (href: Href) => void;
+}) {
+  const Extra = EXTRAS[entry.folder];
+  const { height } = useWindowDimensions();
   const t = useTheme();
   const { fields } = entry;
   const writer = useRecordWriter(String(fields.id));
@@ -58,6 +72,46 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
       )}
     </View>
   );
+
+  const details = (viewOnly: boolean, onDelete: () => void) =>
+    open &&
+    !viewOnly && (
+      <View style={styles.details}>
+        {schema.fields.map((f) =>
+          f.kind === 'choice' ? (
+            <View key={f.key} style={styles.row}>
+              {f.options!.map((o) => (
+                <Chip
+                  key={o.value}
+                  label={o.label}
+                  accessibilityLabel={o.label}
+                  selected={chosen(f).value === o.value}
+                  onPress={() => void writer.change((x) => ({ ...x, [f.key]: o.value }))}
+                />
+              ))}
+            </View>
+          ) : (
+            <View key={f.key} style={{ gap: 4 }}>
+              <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+              <TextField
+                accessibilityLabel={f.label}
+                placeholder={f.placeholder}
+                value={boxes.shown(f.key)}
+                onChangeText={(v) => {
+                  const base = boxes.base(f.key);
+                  boxes.type(f.key, v);
+                  writer.type(f.key, v.trim(), base);
+                }}
+                {...boxes.guard(f.key)}
+              />
+            </View>
+          ),
+        )}
+        <View style={styles.row}>
+          <Button variant="danger" label={`Delete ${schema.what}`} onPress={onDelete} />
+        </View>
+      </View>
+    );
 
   const head = ({ viewOnly, onDelete }: { viewOnly: boolean; onDelete: () => void }) => (
     <View style={styles.head}>
@@ -119,42 +173,17 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
       >
         <Text style={[styles.aboutText, { color: t.mute }]}>{viewOnly ? about : `${about} ${open ? '▴' : '▾'}`}</Text>
       </Pressable>
-      {open && !viewOnly && (
-        <View style={styles.details}>
-          {schema.fields.map((f) =>
-            f.kind === 'choice' ? (
-              <View key={f.key} style={styles.row}>
-                {f.options!.map((o) => (
-                  <Chip
-                    key={o.value}
-                    label={o.label}
-                    accessibilityLabel={o.label}
-                    selected={chosen(f).value === o.value}
-                    onPress={() => void writer.change((x) => ({ ...x, [f.key]: o.value }))}
-                  />
-                ))}
-              </View>
-            ) : (
-              <View key={f.key} style={{ gap: 4 }}>
-                <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
-                <TextField
-                  accessibilityLabel={f.label}
-                  placeholder={f.placeholder}
-                  value={boxes.shown(f.key)}
-                  onChangeText={(v) => {
-                    const base = boxes.base(f.key);
-                    boxes.type(f.key, v);
-                    writer.type(f.key, v.trim(), base);
-                  }}
-                  {...boxes.guard(f.key)}
-                />
-              </View>
-            ),
-          )}
-          <View style={styles.row}>
-            <Button variant="danger" label={`Delete ${schema.what}`} onPress={onDelete} />
-          </View>
-        </View>
+      {Extra ? (
+        <>
+          {/* A long list of songs scrolls by itself, so the text below always keeps its room. */}
+          <ScrollView style={{ maxHeight: Math.round(height * 0.42) }} keyboardShouldPersistTaps="handled">
+            {details(viewOnly, onDelete)}
+            <Extra entry={entry} onOpen={onOpen} viewOnly={viewOnly} />
+          </ScrollView>
+          <Text style={[t.type.small, { color: t.mute, paddingTop: 10 }]}>{schema.bodyLabel}</Text>
+        </>
+      ) : (
+        details(viewOnly, onDelete)
       )}
     </View>
   );

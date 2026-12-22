@@ -128,3 +128,24 @@ test('a long title wraps instead of being cut, and Enter does not break it', asy
   await wait(600);
   expect((await fieldsOf(store, id)).name).toBe(long);
 });
+
+const setlist = () => open('god/setlists', 'setlist', { date: '2026-10-16', band: 'Youth' }, 'Welcome everyone');
+
+test('a setlist writes its notes in the notes’ editor, under its songs', async () => {
+  const { store, id } = await setlist();
+  const rich = await screen.findByTestId('rich-editor');
+  expect(rich.props).toMatchObject({ value: 'Welcome everyone', editable: true });
+  expect(screen.getByRole('button', { name: 'Add a song' })).toBeTruthy();
+  await fireEvent.changeText(rich, '**Welcome** everyone');
+  await wait(6000);
+  expect((await fileOf(store, id))?.content).toContain('**Welcome** everyone');
+  expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull();
+});
+
+test('a setlist’s date, place and band sit behind one line', async () => {
+  const { store, id } = await setlist();
+  await fireEvent.press(await screen.findByRole('button', { name: '16 Oct, Youth' }));
+  await fireEvent.changeText(screen.getByLabelText('Place'), 'Olomouc');
+  await wait(600);
+  expect(await fieldsOf(store, id)).toMatchObject({ date: '2026-10-16', place: 'Olomouc', band: 'Youth' });
+});

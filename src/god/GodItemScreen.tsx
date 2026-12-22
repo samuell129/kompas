@@ -125,7 +125,7 @@ export const SCHEMAS: Record<string, Schema> = {
 };
 
 /** Kinds that are mostly text open in the notes' editor instead of a form. */
-const TEXT_PAGES: string[] = [GOD_FOLDERS.reflections, GOD_FOLDERS.verses, GOD_FOLDERS.studies];
+const TEXT_PAGES: string[] = [GOD_FOLDERS.reflections, GOD_FOLDERS.verses, GOD_FOLDERS.studies, GOD_FOLDERS.setlists];
 
 type Nav = { onBack: () => void; onOpen: (href: Href) => void };
 
@@ -133,7 +133,7 @@ export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
   const schema = entry && SCHEMAS[entry.folder];
   if (!entry || !schema) return <MissingRecord what="page" onBack={nav.onBack} />;
-  if (TEXT_PAGES.includes(entry.folder)) return <GodTextPage key={id} entry={entry} schema={schema} onBack={nav.onBack} />;
+  if (TEXT_PAGES.includes(entry.folder)) return <GodTextPage key={id} entry={entry} schema={schema} {...nav} />;
   return <ItemForm key={id} entry={entry} schema={schema} {...nav} />;
 }
 

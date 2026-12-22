@@ -4,5 +4,9 @@ import type { Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import type { IndexEntry } from '../data/fileIndex';
 
-export type ExtraProps = { entry: IndexEntry; onOpen: (href: Href) => void };
+export type ExtraProps = {
+  entry: IndexEntry;
+  onOpen: (href: Href) => void;
+  /** Read only or locked: shown without its controls. */ viewOnly?: boolean;
+};
 export const EXTRAS: Record<string, (p: ExtraProps) => ReactNode> = {};

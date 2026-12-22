@@ -157,15 +157,15 @@ test('a record screen edits its fields and body, and Delete removes it', async (
   const Item = () => <GodItemScreen id={id} onBack={back} onOpen={() => undefined} />;
   const { store } = await withRecords(
     async (r) => {
-      id = await r.create('god/setlists', 'setlist', 'Milost', { name: 'Milost' }, 'Původní text');
+      id = await r.create('god/lessons', 'lesson', 'Milost', { name: 'Milost' }, 'Původní text');
     },
     <Item />,
   );
-  await fireEvent.changeText(screen.getByLabelText('Place'), 'Sbor');
-  await fireEvent.changeText(screen.getByLabelText('Notes and words between songs'), 'Nový text');
+  await fireEvent.changeText(screen.getByLabelText('Goal'), 'Sbor');
+  await fireEvent.changeText(screen.getByLabelText('Lesson text'), 'Nový text');
   await act(async () => jest.advanceTimersByTimeAsync(600));
   const f = await fieldsOf(store, id);
-  expect(f).toMatchObject({ place: 'Sbor' });
+  expect(f).toMatchObject({ goal: 'Sbor' });
   expect((await store.getAll()).find((x) => x.content.includes(`id: ${id}`))?.content).toContain('Nový text');
 });
 
@@ -179,11 +179,11 @@ test('the text box grows with its text, and then stays put at 150 % screen scali
   const Item = () => <GodItemScreen id={id} onBack={() => undefined} onOpen={() => undefined} />;
   await withRecords(
     async (r) => {
-      id = await r.create('god/setlists', 'setlist', 'Sunday', { name: 'Sunday' }, 'long text');
+      id = await r.create('god/lessons', 'lesson', 'Sunday', { name: 'Sunday' }, 'long text');
     },
     <Item />,
   );
-  const box = () => screen.getByLabelText('Notes and words between songs');
+  const box = () => screen.getByLabelText('Lesson text');
   const measured = (height: number) => fireEvent(box(), 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height } } });
   const tall = () => StyleSheet.flatten(box().props.style).minHeight;
   await measured(460);
@@ -195,7 +195,7 @@ test('the text box grows with its text, and then stays put at 150 % screen scali
   expect(tall()).toBe(486);
 });
 
-test('Delete goes back at once and Undo there brings the setlist back with the last words typed', async () => {
+test('Delete goes back at once and Undo there brings the lesson back with the last words typed', async () => {
   let id = '';
   const back = jest.fn();
   const Item = () => (
@@ -206,14 +206,14 @@ test('Delete goes back at once and Undo there brings the setlist back with the l
   );
   const { store } = await withRecords(
     async (r) => {
-      id = await r.create('god/setlists', 'setlist', 'Milost', { name: 'Milost' }, 'text');
+      id = await r.create('god/lessons', 'lesson', 'Milost', { name: 'Milost' }, 'text');
     },
     <Item />,
   );
-  await fireEvent.changeText(screen.getByLabelText('Place'), 'Sbor');
-  await fireEvent.press(screen.getByRole('button', { name: 'Delete setlist' }));
+  await fireEvent.changeText(screen.getByLabelText('Goal'), 'Sbor');
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete lesson' }));
   await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   expect(await fieldsOf(store, id)).toEqual({});
   await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
-  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ name: 'Milost', place: 'Sbor' }));
+  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ name: 'Milost', goal: 'Sbor' }));
 });

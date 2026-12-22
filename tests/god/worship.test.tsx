@@ -1,4 +1,9 @@
 // Stage 6 part 2: Worship, a song's Stage view, and a setlist's songs (spec 8.14).
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  Stack: { Screen: () => null },
+  useFocusEffect: (fn: () => void | (() => void)) => jest.requireActual('react').useEffect(fn, [fn]),
+}));
 import type { Href } from 'expo-router';
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { GodItemScreen } from '../../src/god/GodItemScreen';
@@ -124,4 +129,19 @@ test('a song keeps its details compact: the fields share four rows, Favourite si
   // Shown in English, saved as before.
   await fireEvent.press(row(1).getByRole('button', { name: 'fast' }));
   expect((await fieldsOf(store, ids.buh)).pace).toBe('rychlá');
+});
+
+test('a key typed just before a song is moved stays with its song', async () => {
+  const Item = () => <GodItemScreen id={ids.next} onBack={() => undefined} onOpen={() => undefined} />;
+  const { store } = await withRecords(seed, <Item />);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add a song' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add Jsi můj pastýř' }));
+  await fireEvent.changeText(screen.getByLabelText('Key for Bůh je láska'), 'Bb');
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Bůh je láska down' }));
+  await act(async () => jest.advanceTimersByTimeAsync(600));
+  expect((await fieldsOf(store, ids.next)).songs).toEqual([
+    { song: ids.past, key: 'D' },
+    { song: ids.buh, key: 'Bb' },
+  ]);
+  expect(screen.getByLabelText('Key for Jsi můj pastýř').props.value).toBe('D');
 });

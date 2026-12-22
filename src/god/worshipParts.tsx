@@ -115,7 +115,7 @@ function SongExtra({ entry }: ExtraProps) {
 
 // ------------------------------------------------------------------ setlist
 
-function SetlistExtra({ entry }: ExtraProps) {
+function SetlistExtra({ entry, viewOnly }: ExtraProps) {
   const t = useTheme();
   const records = useRecords();
   const setlist = toSetlist(entry);
@@ -140,15 +140,21 @@ function SetlistExtra({ entry }: ExtraProps) {
 
   const list = setlist.songs;
   const nameOf = (s: SetlistSong) => byId.get(s.song)?.name ?? 'Song not found';
-  const change = (next: SetlistSong[]) => {
-    flush();
+  // On the list as typed so far, so a key or singer not saved yet stays with its song.
+  const change = (fn: (now: SetlistSong[]) => SetlistSong[]) => {
+    const next = fn(pending.current ?? list);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    pending.current = null;
+    setTyped({});
     void save(next);
   };
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...list];
-    [next[i], next[i + d]] = [next[i + d], next[i]];
-    change(next);
-  };
+  const move = (i: number, d: -1 | 1) =>
+    change((now) => {
+      const next = [...now];
+      [next[i], next[i + d]] = [next[i + d], next[i]];
+      return next;
+    });
   const typeField = (i: number, field: 'key' | 'singer', v: string) => {
     setTyped((x) => ({ ...x, [`${i}-${field}`]: v }));
     const next = (pending.current ?? list).map((s, j) => (j === i ? { ...s, [field]: v.trim() } : s));
@@ -157,7 +163,7 @@ function SetlistExtra({ entry }: ExtraProps) {
     timer.current = setTimeout(flush, 400);
   };
   const add = (songId: string) => {
-    change([...list, { song: songId, ...(byId.get(songId)?.key ? { key: byId.get(songId)!.key } : {}) }]);
+    change((now) => [...now, { song: songId, ...(byId.get(songId)?.key ? { key: byId.get(songId)!.key } : {}) }]);
     setPicking(false);
     setQuery('');
   };
@@ -169,7 +175,7 @@ function SetlistExtra({ entry }: ExtraProps) {
         <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
           Songs
         </Text>
-        <Button label="Add a song" variant="secondary" onPress={() => setPicking((p) => !p)} />
+        {!viewOnly && <Button label="Add a song" variant="secondary" onPress={() => setPicking((p) => !p)} />}
       </View>
       {list.map((s, i) => {
         const name = nameOf(s);
@@ -185,6 +191,7 @@ function SetlistExtra({ entry }: ExtraProps) {
               accessibilityLabel={`Key for ${name}`}
               placeholder="Key"
               value={typed[`${i}-key`] ?? s.key ?? ''}
+              editable={!viewOnly}
               onChangeText={(v) => typeField(i, 'key', v)}
               containerStyle={{ width: 70 }}
             />
@@ -192,17 +199,22 @@ function SetlistExtra({ entry }: ExtraProps) {
               accessibilityLabel={`Singer for ${name}`}
               placeholder="Singer"
               value={typed[`${i}-singer`] ?? s.singer ?? ''}
+              editable={!viewOnly}
               onChangeText={(v) => typeField(i, 'singer', v)}
               containerStyle={{ width: 110 }}
             />
-            <Small label={`Move ${name} up`} text="↑" disabled={i === 0} onPress={() => move(i, -1)} />
-            <Small label={`Move ${name} down`} text="↓" disabled={i === list.length - 1} onPress={() => move(i, 1)} />
-            <Small label={`Remove ${name}`} text="✕" onPress={() => change(list.filter((_, j) => j !== i))} />
+            {!viewOnly && (
+              <>
+                <Small label={`Move ${name} up`} text="↑" disabled={i === 0} onPress={() => move(i, -1)} />
+                <Small label={`Move ${name} down`} text="↓" disabled={i === list.length - 1} onPress={() => move(i, 1)} />
+                <Small label={`Remove ${name}`} text="✕" onPress={() => change((now) => now.filter((_, j) => j !== i))} />
+              </>
+            )}
           </View>
         );
       })}
       {!list.length && <Empty text="No songs yet. Add them in the order you'll play them." />}
-      {picking && (
+      {picking && !viewOnly && (
         <View style={{ gap: t.space.sm, marginTop: t.space.sm }}>
           <TextField accessibilityLabel="Find a song" placeholder="Find a song…" value={query} onChangeText={setQuery} autoFocus />
           {choices.slice(0, 30).map((s) => (
