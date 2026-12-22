@@ -46,6 +46,25 @@
       [data-own-focus]:focus-visible {
         outline: none;
       }
+      /* A long press on a button is not a text selection, as in a native app. Text to read stays selectable. */
+      @media (pointer: coarse) {
+        [role='button'],
+        [role='checkbox'],
+        [role='radio'],
+        [role='tab'],
+        [role='switch'],
+        [role^='menuitem'] {
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
+        }
+        input,
+        textarea,
+        [contenteditable='true'] {
+          -webkit-user-select: text;
+          user-select: text;
+        }
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;
@@ -66,6 +85,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-298cacf7b920a0e8d060d31c5bdde894.js" defer></script><script src="/kompas/_expo/static/js/web/entry-c8d8c516b62646c48b2656e6537dc9f5.js" defer></script>
+  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-fb314f31c04da40f1d1a3f421569af47.js" defer></script><script src="/kompas/_expo/static/js/web/entry-9976f049477c4d28d1519dec5da423a0.js" defer></script>
 </body>
 </html>
