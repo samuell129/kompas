@@ -1,6 +1,6 @@
 // The web wiring of note formatting: right-click opens the menu where the mouse is, Ctrl+B/I/K and
 // Ctrl+Shift+H format, and edits go in as typing when the browser allows it.
-import { applyToField, formatKey, listenForFormatting } from '../../src/notes/formatField';
+import { applyToField, formatKey, listenForFormatting, revealCursor } from '../../src/notes/formatField';
 
 const field = (text: string, start: number, end: number) => {
   const el = document.createElement('textarea');
@@ -52,4 +52,23 @@ test('a read-only note keeps the browser menu', () => {
 test('applyToField says false when the browser can’t type it in (the editor then sets the text itself)', () => {
   const el = field('ab', 1, 1);
   expect(applyToField(el, { from: 1, to: 1, insert: '**', sel: { start: 2, end: 2 } })).toBe(false);
+});
+
+test('revealCursor brings the cursor’s line into view from below and from above, and leaves a seen one alone', () => {
+  const el = field('a\nb\nc', 0, 0);
+  Object.defineProperty(el, 'clientHeight', { value: 100 });
+  // jsdom lays nothing out: the hidden copy that measures says how far down the cursor's line ends.
+  const down = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get');
+  Object.assign(el.style, { lineHeight: '24px', padding: '0px' });
+  el.scrollTop = 0;
+  down.mockReturnValue(400);
+  revealCursor(el, 5);
+  expect(el.scrollTop).toBe(300);
+  down.mockReturnValue(350);
+  revealCursor(el, 3);
+  expect(el.scrollTop).toBe(300);
+  down.mockReturnValue(124);
+  revealCursor(el, 1);
+  expect(el.scrollTop).toBe(100);
+  down.mockRestore();
 });

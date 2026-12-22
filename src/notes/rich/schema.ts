@@ -133,6 +133,10 @@ export const richSchema = new Schema({
       parseDOM: [{ tag: 'em' }, { tag: 'i' }],
       toDOM: (): DOMOutputSpec => ['em', 0],
     },
+    underline: {
+      parseDOM: [{ tag: 'u' }],
+      toDOM: (): DOMOutputSpec => ['u', 0],
+    },
     strike: {
       parseDOM: [{ tag: 's' }, { tag: 'del' }, { tag: 'strike' }],
       toDOM: (): DOMOutputSpec => ['s', 0],

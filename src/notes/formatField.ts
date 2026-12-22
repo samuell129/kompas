@@ -12,6 +12,7 @@ export function formatKey(e: KeyLike): FormatCmd | null {
   if (e.shiftKey) return k === 'h' ? { wrap: '==' } : null;
   if (k === 'b') return { wrap: '**' };
   if (k === 'i') return { wrap: '*' };
+  if (k === 'u') return { wrap: '<u>' };
   if (k === 'k') return 'webLink'; // in a note's text; Ctrl+K elsewhere opens search
   return null;
 }
@@ -44,6 +45,28 @@ export function listenForFormatting(
     el.removeEventListener('keydown', key);
     delete el.dataset.formatKeys;
   };
+}
+
+/** Scrolls a text field so its cursor is seen (the keyboard has just taken part of it): a hidden copy tells how far down it is. */
+export function revealCursor(el: HTMLTextAreaElement, at: number): void {
+  const css = getComputedStyle(el);
+  const copy = document.createElement('div');
+  for (const k of ['font', 'letterSpacing', 'padding', 'lineHeight'] as const) copy.style[k] = css[k];
+  Object.assign(copy.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    boxSizing: 'border-box',
+    whiteSpace: 'pre-wrap',
+    overflowWrap: 'break-word',
+    width: `${el.clientWidth}px`,
+  });
+  copy.textContent = el.value.slice(0, at) + '\u200b';
+  document.body.appendChild(copy);
+  const down = copy.offsetHeight; // the cursor's line, with the padding under it
+  copy.remove();
+  const line = down - (parseFloat(css.lineHeight) || 24) - (parseFloat(css.paddingBottom) || 0); // its top
+  if (down > el.scrollTop + el.clientHeight) el.scrollTop = down - el.clientHeight;
+  else if (line < el.scrollTop) el.scrollTop = Math.max(0, line);
 }
 
 /** Types the edit into the field (undoable); false when the browser won't, so the caller sets the text. */

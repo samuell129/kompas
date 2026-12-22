@@ -8,6 +8,7 @@ import { useTheme } from '../ui/useTheme';
 import { COLORS, setColor, type ColorKind, type ColorName } from './noteColors';
 import {
   clearFormat,
+  indentLines,
   insertBlock,
   setLineStyle,
   toggleWrap,
@@ -30,7 +31,10 @@ export type FormatCmd =
   | 'cut'
   | 'copy'
   | 'paste'
-  | 'selectAll';
+  | 'selectAll'
+  | 'indent'
+  | 'outdent'
+  | 'undo';
 
 /** The text change a command makes; null for the clipboard and Select all, which the editor does itself. */
 export function runCommand(text: string, sel: Sel, cmd: FormatCmd): Edit | null {
@@ -41,6 +45,7 @@ export function runCommand(text: string, sel: Sel, cmd: FormatCmd): Edit | null 
     return insertBlock(text, sel, cmd.block);
   }
   if (cmd === 'clear') return clearFormat(text, sel);
+  if (cmd === 'indent' || cmd === 'outdent') return indentLines(text, sel, cmd === 'indent' ? 1 : -1);
   if (cmd === 'webLink') return webLink(text, sel);
   if (cmd === 'noteLink') {
     // [[ opens the note list; the selected words become its search.
@@ -68,6 +73,7 @@ const COLOR_W = 330; // Text and Highlight side by side
 const FORMAT: Row[] = [
   { label: 'Bold', glyph: ['format_bold', 'bold'], cmd: { wrap: '**' }, keys: 'Ctrl+B' },
   { label: 'Italic', glyph: ['format_italic', 'italic'], cmd: { wrap: '*' }, keys: 'Ctrl+I' },
+  { label: 'Underline', glyph: ['format_underlined', 'underline'], cmd: { wrap: '<u>' }, keys: 'Ctrl+U' },
   { label: 'Strikethrough', glyph: ['strikethrough_s', 'strikethrough'], cmd: { wrap: '~~' } },
   { label: 'Highlight', glyph: ['ink_highlighter', 'highlighter'], cmd: { wrap: '==' }, keys: 'Ctrl+Shift+H' },
   { label: 'Code', glyph: ['code', 'chevron.left.forwardslash.chevron.right'], cmd: { wrap: '`' } },
@@ -92,7 +98,7 @@ const INSERT: Row[] = [
 type Sub = 'format' | 'color' | 'paragraph' | 'insert';
 /** Each submenu's name, width and height (a little generous), to place it before it is drawn. */
 const SUBS: Record<Sub, { label: string; w: number; h: number }> = {
-  format: { label: 'Format', w: SUB_W, h: 232 },
+  format: { label: 'Format', w: SUB_W, h: 266 },
   color: { label: 'Color', w: COLOR_W, h: 400 },
   paragraph: { label: 'Paragraph', w: SUB_W, h: 306 },
   insert: { label: 'Insert', w: SUB_W, h: 188 },
@@ -196,7 +202,7 @@ export function FormatMenu({
           label,
           glyph,
           open: which,
-          onPress: () => (sub?.which === which ? setSub(null) : open()),
+          onPress: open, // never closes: the pointer arriving has already opened it
           right: <SymbolView name={icon('chevron_right', 'chevron.right')} tintColor={t.mute} size={14} />,
         })}
       </View>

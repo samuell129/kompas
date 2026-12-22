@@ -4,13 +4,22 @@
 jest.mock('../src/notes/rich/richEditorLoader', () => {
   const React = require('react');
   const { Pressable, TextInput, View } = require('react-native');
+  const execCalls = [];
   function RichEditor(props) {
+    React.useImperativeHandle(props.ref, () => ({
+      exec: (cmd, quiet) => execCalls.push([JSON.parse(cmd), quiet]),
+      insertNoteLink: () => undefined,
+      focus: () => props.onFocusChange?.(true),
+      blur: () => props.onFocusChange?.(false),
+    }));
     const link = /\]\(([^)\s]+)\)/.exec(props.value);
     return React.createElement(
       View,
       null,
       React.createElement(TextInput, {
         testID: 'rich-editor',
+        onFocus: () => props.onFocusChange?.(true),
+        onBlur: () => props.onFocusChange?.(false),
         multiline: true,
         value: props.value,
         editable: props.editable,
@@ -20,5 +29,5 @@ jest.mock('../src/notes/rich/richEditorLoader', () => {
       link && React.createElement(Pressable, { accessibilityLabel: 'Open first link', onPress: () => props.onOpenLink(link[1]) }),
     );
   }
-  return { RichEditor };
+  return { RichEditor, execCalls };
 });

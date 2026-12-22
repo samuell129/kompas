@@ -9,21 +9,24 @@ import { InputRule, inputRules, textblockTypeInputRule, wrappingInputRule } from
 import { keymap } from 'prosemirror-keymap';
 import { liftListItem, sinkListItem, splitListItem } from 'prosemirror-schema-list';
 import { EditorState, Plugin, TextSelection, type Transaction } from 'prosemirror-state';
-import { EditorView } from 'prosemirror-view';
+import { Decoration, DecorationSet, EditorView } from 'prosemirror-view';
 import { useEffect, useLayoutEffect, useRef, useState, type Ref } from 'react';
+import type { BarState } from '../FormatBar';
 import type { FormatCmd } from '../FormatMenu';
 import type { LineStyle } from '../mdFormat';
 import { COLORS, type ColorName } from '../noteColors';
-import { addWebLink, colorsOfRich, lineStyleOfRich, runRich, webAddress } from './commands';
+import { addWebLink, colorsOfRich, lineStyleOfRich, marksOfRich, runRich, webAddress } from './commands';
 import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
 import { richSchema as s } from './schema';
 import { opensOnClick } from './linkClick';
 
 export interface RichRef extends DOMImperativeFactory {
   /** A FormatCmd as JSON (refs across the web view carry plain values only). */
-  exec: (cmd: unknown) => void;
+  /** quiet: without taking the focus, so the phone's keyboard stays away while a panel is open. */
+  exec: (cmd: unknown, quiet?: unknown) => void;
   insertNoteLink: (title: unknown, id: unknown) => void;
   focus: () => void;
+  blur: () => void;
 }
 
 export type RichPalette = { ink: string; mute: string; link: string; line: string; glass: string; accent: string; code: string };
@@ -47,7 +50,32 @@ type Props = {
   onLinkQuery: (query: string | null) => void;
   /** Arrow keys, Enter and Escape while the [[ list is open. */
   onLinkKey: (key: 'up' | 'down' | 'enter' | 'escape') => void;
+  /** The text is being typed in (the phone's format bar shows). */
+  onFocusChange?: (focused: boolean) => void;
+  /** The formatting at the cursor, for the phone's format bar; sent when it changes. */
+  onState?: (state: BarState) => void;
+  /** A formatting panel has the keyboard's place: the selected words stay marked without the focus. */
+  hold?: boolean;
 };
+
+/** The selection drawn by the editor itself: the browser shows none in a text without the focus. */
+function heldSelection(state: EditorState): DecorationSet {
+  const { from, to, empty } = state.selection;
+  if (!empty) return DecorationSet.create(state.doc, [Decoration.inline(from, to, { class: 'kr-held' })]);
+  const caret = () => {
+    const el = document.createElement('span');
+    el.className = 'kr-caret';
+    return el;
+  };
+  return DecorationSet.create(state.doc, [Decoration.widget(from, caret, { side: -1 })]);
+}
+
+const barStateOf = (state: EditorState): BarState => ({
+  lineStyle: lineStyleOfRich(state),
+  marks: marksOfRich(state),
+  colors: colorsOfRich(state),
+  empty: state.selection.empty,
+});
 
 const LINK_QUERY = /\[\[([^\]\n]{0,60})$/;
 
@@ -98,6 +126,27 @@ export default function RichEditor({ ref, ...props }: Props) {
     linkOpen.current = q !== null;
   };
 
+  const sentState = useRef('');
+  const emitState = (state: EditorState) => {
+    if (!live.current.onState) return;
+    const next = barStateOf(state);
+    const key = JSON.stringify(next);
+    if (key === sentState.current) return;
+    sentState.current = key;
+    live.current.onState(next);
+  };
+
+  /** Scrolls the cursor into what is seen of the note (the keyboard or a panel has just taken some of it). */
+  const reveal = () => {
+    const v = view.current;
+    const box = host.current?.parentElement;
+    if (!v || !box) return;
+    const at = v.coordsAtPos(v.state.selection.head);
+    const seen = box.getBoundingClientRect();
+    if (at.bottom > seen.bottom - 12) box.scrollTop += at.bottom - seen.bottom + 12;
+    else if (at.top < seen.top + 4) box.scrollTop -= seen.top + 4 - at.top;
+  };
+
   const makeState = (markdown: string) => {
     parsed.current = parseMarkdown(markdown);
     return EditorState.create({
@@ -115,6 +164,7 @@ export default function RichEditor({ ref, ...props }: Props) {
           'Mod-Shift-z': redo,
           'Mod-b': toggleMark(s.marks.strong),
           'Mod-i': toggleMark(s.marks.em),
+          'Mod-u': toggleMark(s.marks.underline),
           'Mod-Shift-h': toggleMark(s.marks.highlight),
           'Mod-k': () => (exec('webLink'), true),
           Tab: sinkListItem(s.nodes.list_item),
@@ -159,11 +209,14 @@ export default function RichEditor({ ref, ...props }: Props) {
     v.focus();
   };
 
-  const exec = (cmd: FormatCmd) => {
+  const exec = (cmd: FormatCmd, quiet = false) => {
     const v = view.current;
     if (!v) return;
-    v.focus();
-    if (runRich(cmd, v.state, v.dispatch)) return;
+    if (!quiet) v.focus();
+    if (runRich(cmd, v.state, v.dispatch)) {
+      if (quiet) reveal();
+      return;
+    }
     if (cmd === 'selectAll') selectAll(v.state, v.dispatch);
     else if (cmd === 'cut' || cmd === 'copy') document.execCommand(cmd);
     else if (cmd === 'paste')
@@ -185,8 +238,9 @@ export default function RichEditor({ ref, ...props }: Props) {
   useDOMImperativeHandle(
     ref as Ref<RichRef>,
     () => ({
-      exec: (cmd: unknown) => exec(JSON.parse(String(cmd)) as FormatCmd),
+      exec: (cmd: unknown, quiet?: unknown) => exec(JSON.parse(String(cmd)) as FormatCmd, quiet === true),
       focus: () => view.current?.focus(),
+      blur: () => view.current?.dom.blur(),
       insertNoteLink: (titleArg: unknown, idArg: unknown) => {
         const title = String(titleArg);
         const id = String(idArg);
@@ -217,6 +271,7 @@ export default function RichEditor({ ref, ...props }: Props) {
         v.updateState(next);
         if (tr.docChanged && parsed.current) live.current.onChange(serializeDoc(next.doc, parsed.current));
         if (tr.docChanged || tr.selectionSet) emitLinkQuery(next);
+        emitState(next);
       },
       handleClick(vw, _pos, event) {
         const a = (event.target as HTMLElement).closest?.('a');
@@ -229,6 +284,21 @@ export default function RichEditor({ ref, ...props }: Props) {
         return false;
       },
       handleDOMEvents: {
+        focus(vw) {
+          emitState(vw.state);
+          live.current.onFocusChange?.(true);
+          return false;
+        },
+        blur() {
+          live.current.onFocusChange?.(false);
+          return false;
+        },
+        // Underline in the iPhone's own text menu: the editor's mark, so it is saved.
+        beforeinput(vw, event) {
+          if ((event as InputEvent).inputType !== 'formatUnderline') return false;
+          event.preventDefault();
+          return toggleMark(s.marks.underline)(vw.state, vw.dispatch);
+        },
         // A task's box sits in the item's left padding: clicking it ticks the task.
         mousedown(vw, event) {
           const li = (event.target as HTMLElement).closest?.('li.task');
@@ -250,7 +320,20 @@ export default function RichEditor({ ref, ...props }: Props) {
       },
     });
     view.current = v;
+    const box = host.current.parentElement;
+    let later: ReturnType<typeof setTimeout> | undefined;
+    const sized =
+      box && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            // A moment later: a tap gives the text the focus before it puts the cursor there.
+            clearTimeout(later);
+            later = setTimeout(() => (v.hasFocus() || live.current.hold) && reveal(), 120);
+          })
+        : null;
+    if (box) sized?.observe(box);
     return () => {
+      sized?.disconnect();
+      clearTimeout(later);
       v.destroy();
       view.current = null;
     };
@@ -270,6 +353,11 @@ export default function RichEditor({ ref, ...props }: Props) {
   useEffect(() => {
     view.current?.setProps({ editable: () => editable });
   }, [editable]);
+
+  const hold = props.hold === true;
+  useEffect(() => {
+    view.current?.setProps({ decorations: hold ? heldSelection : () => null });
+  }, [hold]);
 
   return (
     <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
@@ -338,6 +426,9 @@ html,body{margin:0;background:transparent}
 .kr code{background:${p.code};border-radius:4px;padding:1px 4px;font:.9em ui-monospace,"Cascadia Mono",Consolas,monospace}
 .kr pre code{background:none;padding:0}
 .kr pre.raw{border:1px dashed ${p.line};color:${p.mute};cursor:default;user-select:text}
+.kr u{text-decoration:underline;text-underline-offset:2px}
+.kr .kr-held{background:${dark ? 'rgba(10,132,255,.45)' : 'rgba(10,132,255,.25)'};border-radius:2px}
+.kr .kr-caret{display:inline-block;width:2px;height:1.1em;margin:0 -1px;vertical-align:-.18em;background:${p.accent}}
 .kr mark.hl{background:${dark ? 'rgba(255,214,10,0.35)' : 'rgba(255,214,10,0.55)'};color:inherit;border-radius:2px}
 .kr mark[data-bg]{color:inherit;border-radius:2px}
 .kr hr{border:none;border-top:1px solid ${p.line};margin:14px 0}

@@ -29,6 +29,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
   const main: Btn[] = [
     { label: 'Bold', text: 'B', cmd: { wrap: '**' }, style: { fontWeight: '800' } },
     { label: 'Italic', text: 'I', cmd: { wrap: '*' }, style: { fontStyle: 'italic' } },
+    { label: 'Underline', text: 'U', cmd: { wrap: '<u>' }, style: { textDecorationLine: 'underline' } },
     { label: 'Strikethrough', text: 'S', cmd: { wrap: '~~' }, style: { textDecorationLine: 'line-through' } },
     // Heading steps through H1, H2, H3 and back to body text.
     { label: 'Heading', text: 'H', cmd: { line: NEXT_HEADING[lineStyle] } },

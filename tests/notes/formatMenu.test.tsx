@@ -67,3 +67,10 @@ test('Color shows Text and Highlight side by side, ticks the current ones, and p
     'a <span style="color:#4CD07D">b</span>',
   );
 });
+
+test('a click on Format keeps the submenu that hovering has already opened, with Underline in it', async () => {
+  await render(<FormatMenu at={{ x: 10, y: 10 }} lineStyle="body" onPick={jest.fn()} onClose={jest.fn()} />);
+  await fireEvent.press(item('Format')); // open, as the pointer arriving leaves it
+  await fireEvent.press(item('Format'));
+  expect(item('Underline')).toBeTruthy();
+});

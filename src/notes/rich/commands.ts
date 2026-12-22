@@ -2,10 +2,11 @@
 // Same commands as the Markdown editor's (src/notes/mdFormat.ts); they write the same Markdown.
 import { lift, setBlockType, toggleMark, wrapIn } from 'prosemirror-commands';
 import type { Mark, MarkType, Node as PMNode } from 'prosemirror-model';
-import { liftListItem, wrapInList } from 'prosemirror-schema-list';
+import { liftListItem, sinkListItem, wrapInList } from 'prosemirror-schema-list';
+import { undo } from 'prosemirror-history';
 import { EditorState, Selection, TextSelection, type Command, type Transaction } from 'prosemirror-state';
 import type { FormatCmd } from '../FormatMenu';
-import { dateLabel, type LineStyle } from '../mdFormat';
+import { dateLabel, type LineStyle, type Mark as MdMark } from '../mdFormat';
 import { COLORS, type ColorName } from '../noteColors';
 import { richSchema as s } from './schema';
 
@@ -17,6 +18,7 @@ const MARKS: Record<string, MarkType> = {
   '~~': s.marks.strike,
   '==': s.marks.highlight,
   '`': s.marks.code,
+  '<u>': s.marks.underline,
 };
 
 /** Runs several commands one after another as one change (one undo step). */
@@ -160,6 +162,9 @@ export function runRich(cmd: FormatCmd, state: EditorState, dispatch?: Dispatch)
         return true;
     }
   }
+  if (cmd === 'indent') return sinkListItem(s.nodes.list_item)(state, dispatch);
+  if (cmd === 'outdent') return liftListItem(s.nodes.list_item)(state, dispatch);
+  if (cmd === 'undo') return undo(state, dispatch);
   if (cmd === 'clear') return removeMarks(Object.values(s.marks).filter((m) => m !== s.marks.link))(state, dispatch);
   return false;
 }
@@ -177,6 +182,23 @@ export function lineStyleOfRich(state: EditorState): LineStyle {
     if (n.type === s.nodes.blockquote) return 'quote';
   }
   return 'body';
+}
+
+/** The marks every selected word has (or, with only a cursor, what is typed next), as their Markdown signs. */
+export function marksOfRich(state: EditorState): MdMark[] {
+  const { from, to, empty, $from } = state.selection;
+  const on = (type: MarkType) => {
+    if (empty) return !!type.isInSet(state.storedMarks ?? $from.marks());
+    let any = false;
+    let all = true;
+    state.doc.nodesBetween(from, to, (n) => {
+      if (!n.isText) return;
+      any = true;
+      if (!type.isInSet(n.marks)) all = false;
+    });
+    return any && all;
+  };
+  return (Object.keys(MARKS) as MdMark[]).filter((k) => on(MARKS[k]));
 }
 
 const nameOf = (kind: 'text' | 'highlight', hex: string) =>

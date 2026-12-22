@@ -46,6 +46,8 @@ type MdIt = {
 const COLOR_TAGS = [
   { type: 'kcolor', open: /^<span style="color:\s*(#[0-9a-fA-F]{6,8})">/, close: '</span>', attr: 'color' },
   { type: 'kmark', open: /^<mark style="background:\s*(#[0-9a-fA-F]{6,8})">/, close: '</mark>', attr: 'background' },
+  // Underline: Markdown has none, so it is the plain HTML tag (Obsidian shows it too).
+  { type: 'kunder', open: /^<u>/, close: '</u>', attr: null },
 ];
 
 function tokenizer(): MdIt {
@@ -80,7 +82,8 @@ function tokenizer(): MdIt {
       const m = rest.match(tag.open);
       if (m && rest.indexOf(tag.close, m[0].length) >= 0) {
         if (!silent) {
-          state.push(`${tag.type}_open`, 'span', 1).attrSet(tag.attr, m[1].toUpperCase());
+          const tok = state.push(`${tag.type}_open`, 'span', 1);
+          if (tag.attr) tok.attrSet(tag.attr, m[1].toUpperCase());
           open[tag.type] = (open[tag.type] ?? 0) + 1;
         }
         state.pos += m[0].length;
@@ -171,6 +174,7 @@ const parser = new MarkdownParser(richSchema, md as never, {
   hl: { mark: 'highlight' },
   kcolor: { mark: 'text_color', getAttrs: (tok) => ({ color: (tok as unknown as Token).attrGet('color') }) },
   kmark: { mark: 'mark_color', getAttrs: (tok) => ({ background: (tok as unknown as Token).attrGet('background') }) },
+  kunder: { mark: 'underline' },
   link: {
     mark: 'link',
     getAttrs: (tok) => ({
@@ -263,6 +267,7 @@ const serializer = new KompasSerializer(
       close: (state, mark, parent, index) => (mark.attrs.bare ? '' : (base.marks.link.close as Function)(state, mark, parent, index)),
       mixable: false,
     },
+    underline: { open: '<u>', close: '</u>', mixable: true, expelEnclosingWhitespace: true },
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
     highlight: { open: '==', close: '==', mixable: true, expelEnclosingWhitespace: true },
     text_color: colorMark((m) => `<span style="color:${m.attrs.color}">`, '</span>'),

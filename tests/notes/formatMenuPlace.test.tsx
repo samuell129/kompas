@@ -9,7 +9,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esM
 const item = (name: string) => screen.getByRole('menuitem', { name });
 type Box = { left: number; top: number; width: number };
 const box = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style) as Box;
-const HEIGHT = { Format: 226, Color: 390, Paragraph: 300, Insert: 182 };
+const HEIGHT = { Format: 260, Color: 390, Paragraph: 300, Insert: 182 };
 
 async function show(width: number, height: number, x: number, y: number) {
   Object.assign(mockWindow, { width, height });

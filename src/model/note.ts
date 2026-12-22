@@ -25,8 +25,14 @@ function str(v: unknown): string | null {
 
 export function parseNote(text: string): ParsedNote {
   const plain: ParsedNote = {
-    id: null, type: 'note', created: null, updated: null,
-    tags: [], extra: {}, body: text, hadFrontmatter: false,
+    id: null,
+    type: 'note',
+    created: null,
+    updated: null,
+    tags: [],
+    extra: {},
+    body: text,
+    hadFrontmatter: false,
   };
   const m = FRONTMATTER.exec(text);
   if (!m) return plain;
@@ -87,7 +93,11 @@ export function splitFrontmatter(text: string): { fields: Record<string, unknown
 export function extractTitle(body: string): string {
   for (const line of body.split(/\r?\n/)) {
     const t = line.trim();
-    if (t) return t.replace(/^#+(\s+|$)/, '').trim();
+    if (t)
+      return t
+        .replace(/^#+(\s+|$)/, '')
+        .replace(/<\/?u>/g, '')
+        .trim();
   }
   return '';
 }

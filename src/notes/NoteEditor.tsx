@@ -1,7 +1,7 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { InputAccessoryView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { InputAccessoryView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Segmented } from '../ui/controls';
@@ -23,11 +23,14 @@ import { fullPath, isReadOnly, openInFileExplorer, setReadOnly } from './noteFil
 import { NoteProperties } from './NoteProperties';
 import { colorsAt } from './noteColors';
 import { FormatMenu, runCommand, type FormatCmd } from './FormatMenu';
+import { FormatBar, wantsKeyboard, type BarPanel, type BarState } from './FormatBar';
 import { FormatRow } from './FormatRow';
-import { applyToField, listenForFormatting } from './formatField';
+import { applyToField, listenForFormatting, revealCursor } from './formatField';
+import { isPhoneLike, useKeyboardInset } from '../ui/keyboardInset';
+import { useWebAppInsets } from '../ui/webAppInsets';
 import { RichEditor } from './rich/richEditorLoader';
 import type { RichMenu, RichRef } from './rich/RichEditor';
-import { apply, lineStyleAt, type Edit, type Sel } from './mdFormat';
+import { apply, lineStyleAt, marksOn, type Edit, type Sel } from './mdFormat';
 
 const FORMAT_BAR_ID = 'note-format';
 
@@ -124,6 +127,10 @@ const MODES = [
   { value: 'rich', label: 'Rich text' },
   { value: 'markdown', label: 'Markdown' },
 ] as const;
+
+const REVEAL_DELAY = 120;
+const BAR_ONLY = 64; // the format bar without a panel
+const NO_FORMAT: BarState = { lineStyle: 'body', marks: [], colors: { text: null, highlight: null }, empty: true };
 
 const CONFLICT_NOTICE = 'Changed on another device — your version was saved as a copy';
 
@@ -498,11 +505,24 @@ function Editor({
   // --- Formatting (layout A, 17 Dec): right-click menu and Ctrl+B/I/K on the PC, a format row on the phone.
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const selRef = useRef<Sel>({ start: initialBody.length, end: initialBody.length });
+  const [mdSel, setMdSel] = useState<Sel>({ start: initialBody.length, end: initialBody.length });
+  const quietEdits = useRef<{ before: string; after: string; sel: Sel }[]>([]); // the panel's changes, for Undo
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; sel: Sel } | null>(null);
   const field = () => (Platform.OS === 'web' ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null);
-  const put = (edit: Edit) => {
+  const put = (edit: Edit, quiet = false) => {
     const el = field();
+    const was = selRef.current;
     selRef.current = edit.sel;
+    setMdSel(edit.sel);
+    if (quiet) {
+      // A panel has the keyboard's place: change the text without the focus, which would bring the keyboard back.
+      const before = bodyRef.current;
+      const after = apply(before, edit);
+      quietEdits.current.push({ before, after, sel: was });
+      onChange(after);
+      setCursor(edit.sel.end);
+      return;
+    }
     if (!(el && applyToField(el, edit))) {
       onChange(apply(bodyRef.current, edit));
       setSelection(edit.sel);
@@ -510,10 +530,22 @@ function Editor({
     }
     setCursor(edit.sel.end);
   };
-  const runFormat = (cmd: FormatCmd, s: Sel = selRef.current) => {
+  const runFormat = (cmd: FormatCmd, s: Sel = selRef.current, quiet = false) => {
     const el = field();
     const text = bodyRef.current;
-    if (cmd === 'selectAll') {
+    if (cmd === 'undo') {
+      const last = quietEdits.current.at(-1);
+      if (last?.after === text) {
+        quietEdits.current.pop();
+        selRef.current = last.sel;
+        setMdSel(last.sel);
+        onChange(last.before);
+        setCursor(last.sel.end);
+      } else if (el) {
+        el.focus();
+        document.execCommand?.('undo');
+      }
+    } else if (cmd === 'selectAll') {
       el?.focus();
       el?.select();
     } else if (cmd === 'copy' || cmd === 'cut') {
@@ -531,7 +563,7 @@ function Editor({
         .catch((e) => console.warn('Pasting failed', e));
     } else {
       const edit = runCommand(text, s, cmd);
-      if (edit) put(edit);
+      if (edit) put(edit, quiet);
     }
   };
   const formatRef = useRef(runFormat);
@@ -547,6 +579,80 @@ function Editor({
       onFormat: (cmd, sel) => formatRef.current(cmd, sel),
     });
   }, [showRich]);
+
+  // --- The phone's format bar (pick A, 22 Dec): above the keyboard while the text is typed in; its panel
+  // (Aa, colours, insert) takes the keyboard's place, so the text loses the focus but keeps its selection.
+  const phoneLike = isPhoneLike(useWindowDimensions().width);
+  const homeBar = useWebAppInsets().bottom;
+  const [typing, setTyping] = useState(false);
+  const [panel, setPanel] = useState<BarPanel | null>(null);
+  const [richState, setRichState] = useState<BarState>(NO_FORMAT);
+  const [barHeight, setBarHeight] = useState(BAR_ONLY);
+  const barOn = phoneLike && !viewOnly && (typing || panel !== null);
+  const keyboard = useKeyboardInset(barOn && panel === null);
+  // With the keyboard or a panel up little is left of the page: the section, tags and links make room for the
+  // text until typing ends (kept over the moment between the two, so the text doesn't jump).
+  const [tight, setTight] = useState(false);
+  if (barOn && !tight && (keyboard > 0 || panel !== null)) setTight(true);
+  if (!barOn && tight) setTight(false);
+  const mdState: BarState = {
+    lineStyle: lineStyleAt(body, cursor ?? body.length),
+    marks: marksOn(body, mdSel),
+    colors: colorsAt(body, mdSel),
+    empty: mdSel.start === mdSel.end,
+  };
+  const focusText = () => {
+    if (showRich) return richRef.current?.focus();
+    const el = field();
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    el.setSelectionRange(selRef.current.start, selRef.current.end);
+    revealCursor(el, selRef.current.end);
+  };
+  const openPanel = (next: BarPanel | null) => {
+    if (next === null) return focusText(); // the keyboard comes back; the focus closes the panel
+    const el = field();
+    if (!showRich && el && panel === null) {
+      selRef.current = { start: el.selectionStart, end: el.selectionEnd };
+      setMdSel(selRef.current);
+    }
+    setPanel(next);
+    if (showRich) richRef.current?.blur();
+    else inputRef.current?.blur();
+  };
+  const pickFromBar = (cmd: FormatCmd) => {
+    const quiet = panel !== null && !wantsKeyboard(cmd);
+    if (!quiet) setPanel(null);
+    if (showRich) return richRef.current?.exec(JSON.stringify(cmd), quiet);
+    const el = field();
+    // Read the selection from the field itself while it has the focus: its last event may be behind.
+    const sel = panel === null && el ? { start: el.selectionStart, end: el.selectionEnd } : selRef.current;
+    runFormat(cmd, sel, quiet);
+  };
+  const onTyping = (on: boolean) => {
+    setTyping(on);
+    if (on) setPanel(null);
+  };
+  // Typing somewhere else (the title, search) ends the panel.
+  useEffect(() => {
+    if (panel === null || Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const away = (e: FocusEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) setPanel(null);
+    };
+    document.addEventListener('focusin', away);
+    return () => document.removeEventListener('focusin', away);
+  }, [panel]);
+  // The bar's height is measured a moment after a panel closes; until then don't count the panel and the keyboard.
+  const panelText = panel === null ? null : body; // a panel's change sends the Markdown field to its end
+  const room = barOn ? keyboard + (panel ? barHeight : Math.min(barHeight, BAR_ONLY)) : 0;
+  useEffect(() => {
+    const el = room && !showRich && Platform.OS === 'web' ? (inputRef.current as unknown as HTMLTextAreaElement | null) : null;
+    if (!el || typeof el.setSelectionRange !== 'function') return;
+    // A moment later: a tap gives the field the focus before it puts the cursor there.
+    const timer = setTimeout(() => revealCursor(el, document.activeElement === el ? el.selectionEnd : selRef.current.end), REVEAL_DELAY);
+    return () => clearTimeout(timer);
+  }, [room, showRich, panelText]);
 
   const toolbar = (
     <View style={styles.tools}>
@@ -567,6 +673,8 @@ function Editor({
           value={mode}
           onChange={(v) => {
             setRichQuery(null);
+            setTyping(false); // the editor that had the focus goes away
+            setPanel(null);
             setMode(v);
           }}
         />
@@ -587,7 +695,7 @@ function Editor({
   );
 
   return (
-    <View style={[styles.flex, { backgroundColor: t.solid ? t.solidCard : t.paper }]}>
+    <View testID="note-editor" style={[styles.flex, { backgroundColor: t.solid ? t.solidCard : t.paper, paddingBottom: room }]}>
       {/* The web has no header strip (a floating back pill instead): the toolbar keeps its own row there. */}
       {toolbarInHeader && Platform.OS !== 'web' ? (
         <Stack.Screen options={{ headerRight: () => toolbar }} />
@@ -609,14 +717,16 @@ function Editor({
           <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
-      {page ? (
-        <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
-      ) : (
-        <>
-          <SectionPicker localId={localId} content={content} />
-          <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
-        </>
-      )}
+      <View testID="note-head" style={tight && styles.away}>
+        {page ? (
+          <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
+        ) : (
+          <>
+            <SectionPicker localId={localId} content={content} />
+            <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
+          </>
+        )}
+      </View>
       {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
       {showRich ? (
         <View style={styles.flex}>
@@ -634,13 +744,16 @@ function Editor({
               onMenu={setRichMenu}
               onOpenLink={onLink}
               onLinkQuery={setRichQuery}
+              onFocusChange={onTyping}
+              onState={phoneLike ? setRichState : undefined}
+              hold={panel !== null}
               onLinkKey={(key) =>
                 onKeyPress({ nativeEvent: { key: { up: 'ArrowUp', down: 'ArrowDown', enter: 'Enter', escape: 'Escape' }[key] } })
               }
             />
           </Suspense>
           {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          {!page && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+          {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
           {richMenu && (
             <FormatMenu
               at={{ x: richMenu.x, y: richMenu.y }}
@@ -659,8 +772,11 @@ function Editor({
             onChangeText={onChange}
             ref={inputRef}
             selection={selection}
+            onFocus={() => onTyping(true)}
+            onBlur={() => setTyping(false)}
             onSelectionChange={(e) => {
               selRef.current = e.nativeEvent.selection;
+              setMdSel(e.nativeEvent.selection);
               setCursor(e.nativeEvent.selection.end);
             }}
             inputAccessoryViewID={Platform.OS === 'ios' ? FORMAT_BAR_ID : undefined}
@@ -671,7 +787,7 @@ function Editor({
             style={[styles.input, { color: t.ink }, !!page?.textSize && { fontSize: page.textSize, lineHeight: page.textSize * 1.5 }]}
           />
           {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          {!page && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+          {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
           {menu && (
             <FormatMenu
               at={menu.at}
@@ -695,12 +811,29 @@ function Editor({
           )}
         </View>
       )}
+      {barOn && (
+        <FormatBar
+          state={showRich ? richState : mdState}
+          panel={panel}
+          onPanel={openPanel}
+          onPick={pickFromBar}
+          onHide={() => {
+            setPanel(null);
+            if (showRich) richRef.current?.blur();
+            else inputRef.current?.blur();
+          }}
+          bottom={keyboard}
+          foot={homeBar}
+          onHeight={setBarHeight}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  away: { display: 'none' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
