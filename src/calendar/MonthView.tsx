@@ -222,11 +222,10 @@ export function MonthView({
                     // The frame sits inside the cell (padding shrinks by its width), so nothing moves.
                     day === selected ? { borderWidth: 2, borderColor: t.fill, borderRadius: 8, padding: PAD - 2 } : { padding: PAD },
                     hovered && { backgroundColor: t.glass2 },
-                    outside && { opacity: 0.6 },
                   ]}
                 >
                   <View style={[styles.cellHead, { height: wide ? HEAD_H : 20 }]}>
-                    <View style={[styles.date, isToday && { backgroundColor: t.danger }]}>
+                    <View style={[styles.date, isToday && { backgroundColor: t.today }]}>
                       <Text
                         style={[
                           styles.dateText,

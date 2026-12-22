@@ -40,6 +40,7 @@ import {
 import { useSession, type SessionApi } from './SessionProvider';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { SECTION_HEADING } from '../ui/heading';
 
 // The timer's own signal colours (Apple's system red, green and orange), as in the standalone timer.
 const RED = '#FF3B30';
@@ -189,7 +190,9 @@ function Done({ title, line }: { title: string; line: string }) {
       <View style={styles.check}>
         <Text style={styles.checkMark}>✓</Text>
       </View>
-      <Text style={[t.type.section, { color: t.ink, marginTop: 8 }]}>{title}</Text>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, marginTop: 8 }]}>
+        {title}
+      </Text>
       <Text style={[t.type.body, styles.nums, { color: t.mute }]}>{line}</Text>
     </View>
   );
@@ -232,7 +235,7 @@ function SetsView({
               {paused ? 'Paused, ' : ''}
               {s.phase === 'rest' ? 'Rest' : `Set ${set} of ${x.sets}`}
             </Text>
-            <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} style={[styles.title, { color: t.ink }]}>
               {s.phase === 'rest' ? `Next: ${x.name}` : x.name}
             </Text>
             {!!target && s.phase !== 'rest' && <Text style={[styles.target, { color: t.mute }]}>{target}</Text>}
@@ -279,7 +282,9 @@ function SetsView({
       </GlassCard>
       <GlassCard testID="sets-list" style={{ gap: 4 }}>
         <View style={[styles.secHead, { gap: t.space.sm }]}>
-          <Text style={[t.type.section, { color: t.ink }]}>Sets</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            Sets
+          </Text>
           <Text style={[t.type.small, { color: t.mute }]}>{`${s.log.flat().length} of ${all}`}</Text>
         </View>
         {s.plan.map((p, i) => {
@@ -362,7 +367,7 @@ function AmrapView({
               {paused ? 'Paused, ' : ''}
               {s.phase === 'ready' ? `AMRAP, ${mmss(s.capMs / 1000)}` : `Round ${s.rounds + 1}`}
             </Text>
-            <Text accessibilityRole="header" style={[styles.title, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} style={[styles.title, { color: t.ink }]}>
               {s.phase === 'ready' ? 'As many rounds as possible' : `${plural(s.rounds, 'round')} done`}
             </Text>
             <Ring s={s} now={now} paused={paused} />
@@ -402,7 +407,9 @@ function AmrapView({
       {!fin && (
         <GlassCard testID="round-list" style={{ gap: 4 }}>
           <View style={[styles.secHead, { gap: t.space.sm }]}>
-            <Text style={[t.type.section, { color: t.ink }]}>{s.phase === 'running' ? `Round ${s.rounds + 1}` : 'One round'}</Text>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+              {s.phase === 'running' ? `Round ${s.rounds + 1}` : 'One round'}
+            </Text>
             <Text style={[t.type.small, { color: t.mute }]}>{`${extra} of ${s.plan.length}`}</Text>
           </View>
           <View style={styles.amHead}>
@@ -477,7 +484,9 @@ function AmrapView({
       )}
       <GlassCard testID="rounds-list" style={{ gap: 8 }}>
         <View style={[styles.secHead, { gap: t.space.sm }]}>
-          <Text style={[t.type.section, { color: t.ink }]}>Rounds</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            Rounds
+          </Text>
           {times.length > 0 && <Text style={[t.type.small, { color: t.mute }]}>{times.length}</Text>}
         </View>
         {times.length ? (

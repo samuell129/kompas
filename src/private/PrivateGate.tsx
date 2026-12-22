@@ -20,6 +20,7 @@ import {
   vaultSupported,
   type VaultHeader,
 } from './vaultCrypto';
+import { SECTION_HEADING } from '../ui/heading';
 
 type Mode = 'password' | 'recovery' | 'newPassword';
 
@@ -79,7 +80,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
     if (made) {
       return (
         <View style={{ gap: t.space.sm }} testID="private-recovery">
-          <Text style={[t.type.section, { color: t.ink }]}>Your recovery key</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            Your recovery key
+          </Text>
           <Text style={[t.type.body, { color: t.mute }]}>
             If you forget the password, this key is the only way back in. Without the password or this key, private notes can’t be opened by
             anyone, not even you. Write it down or keep it in a password manager.
@@ -134,7 +137,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
             : 'The password can be set once the sync has finished.';
       return (
         <View style={{ gap: t.space.sm }} testID="private-wait">
-          <Text style={[t.type.section, { color: t.ink }]}>Set a password for Private</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            Set a password for Private
+          </Text>
           <Text
             style={[t.type.body, { color: t.mute }]}
           >{`Kompas first checks OneDrive for a password you set on another device. ${why}`}</Text>
@@ -161,7 +166,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
       });
     return (
       <View style={{ gap: t.space.sm }} testID="private-setup">
-        <Text style={[t.type.section, { color: t.ink }]}>Set a password for Private</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+          Set a password for Private
+        </Text>
         <Text style={[t.type.body, { color: t.mute }]}>
           One password opens every private folder. Their notes are encrypted on this device before they reach OneDrive.
         </Text>
@@ -187,7 +194,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
       });
     return (
       <View style={{ gap: t.space.sm }}>
-        <Text style={[t.type.section, { color: t.ink }]}>Set a new password</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+          Set a new password
+        </Text>
         <Text style={[t.type.body, { color: t.mute }]}>
           The old password stops working in Kompas. It still opens an old copy of your files, if someone who knows it has one.
         </Text>

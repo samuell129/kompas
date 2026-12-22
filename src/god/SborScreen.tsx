@@ -21,6 +21,7 @@ import { PlanBar } from './sborParts';
 import { PageScroll } from '../ui/PageScroll';
 import { tickTask } from '../tasks/tickTask';
 import { saveOrTell } from '../ui/notice';
+import { SECTION_HEADING } from '../ui/heading';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -87,7 +88,9 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               {next ? (
                 <>
                   <Pressable accessibilityRole="link" accessibilityLabel={next.name} onPress={() => onOpen(itemHref(next.id))}>
-                    <Text style={[t.type.section, { color: t.ink }]}>{next.name}</Text>
+                    <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+                      {next.name}
+                    </Text>
                   </Pressable>
                   {(next.goal || next.age) && (
                     <Text style={[t.type.small, { color: t.mute }]}>

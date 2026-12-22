@@ -27,6 +27,8 @@ import { useNotes } from './useNotes';
 import { PageScroll } from '../ui/PageScroll';
 import { rowPress } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
+import { useReturnFocus } from '../ui/useReturnFocus';
 
 const COLLECTION = 'health';
 const SHOWN = 3;
@@ -181,16 +183,17 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
         <Text style={[t.type.body, { color: t.onWall2 }]}>No notes yet. Add a section, then + to write in it.</Text>
       )}
 
-      <AddSection
-        visible={adding}
-        where={label}
-        bottom={width < SIDEBAR_MIN_WIDTH}
-        onCancel={() => setAdding(false)}
-        onAdd={async (name) => {
-          setAdding(false);
-          await save((g) => addGroup(g, key, name, newGroupId()));
-        }}
-      />
+      {adding && (
+        <AddSection
+          where={label}
+          bottom={width < SIDEBAR_MIN_WIDTH}
+          onCancel={() => setAdding(false)}
+          onAdd={async (name) => {
+            setAdding(false);
+            await save((g) => addGroup(g, key, name, newGroupId()));
+          }}
+        />
+      )}
     </PageScroll>
   );
 }
@@ -345,34 +348,26 @@ function GroupCard(props: {
 }
 
 function AddSection({
-  visible,
   where,
   bottom,
   onCancel,
   onAdd,
 }: {
-  visible: boolean;
   where: string;
   bottom: boolean;
   onCancel: () => void;
   onAdd: (name: string) => void;
 }) {
   const t = useTheme();
+  useReturnFocus();
   const grow = useGrowIn();
   const [name, setName] = useState('');
-  const close = () => {
-    setName('');
-    onCancel();
-  };
   const add = () => {
-    if (!name.trim()) return;
-    const n = name;
-    setName('');
-    onAdd(n);
+    if (name.trim()) onAdd(name);
   };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable accessibilityLabel="Close" onPress={close} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable accessibilityLabel="Close" onPress={onCancel} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
           style={[
@@ -382,7 +377,7 @@ function AddSection({
             { backgroundColor: t.solid ? t.solidCard : t.paper },
           ]}
         >
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>
           <TextField
             value={name}
             onChangeText={setName}
@@ -395,7 +390,7 @@ function AddSection({
             You can rename, reorder or delete it later from its ⋯. Deleting a section keeps its notes.
           </Text>
           <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
-            <Button label="Cancel" variant="secondary" onPress={close} />
+            <Button label="Cancel" variant="secondary" onPress={onCancel} />
             <Button label="Add" onPress={add} disabled={!name.trim()} />
           </View>
         </Pressable>

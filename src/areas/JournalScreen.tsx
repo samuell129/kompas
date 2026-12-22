@@ -131,7 +131,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                           {longDay(d)}
                         </Text>
                         {d === today && (
-                          <View style={[styles.pill, { backgroundColor: t.danger }]}>
+                          <View style={[styles.pill, { backgroundColor: t.today }]}>
                             <Text style={{ color: t.onFill, fontSize: 12, fontWeight: '700' }}>Today</Text>
                           </View>
                         )}

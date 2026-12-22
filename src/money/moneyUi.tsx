@@ -13,6 +13,8 @@ import { useTheme } from '../ui/useTheme';
 import { CATEGORIES, categoryLabel, colorOf, monthInitial, monthLabel, shiftMonth, type Flow } from './moneyModel';
 import { rowPress, shrink } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
+import { underWhite } from '../ui/readable';
 
 export const GREEN = '#1e9e4a';
 export const RED = '#e5484d';
@@ -131,7 +133,7 @@ export function Dot({ color, size = 9 }: { color: string; size?: number }) {
 /** A coloured round letter (a payee, a child). */
 export function Initial({ text, color }: { text: string; color: string }) {
   return (
-    <View style={[styles.initial, { backgroundColor: color }]}>
+    <View style={[styles.initial, { backgroundColor: underWhite(color) }]}>
       <Text style={styles.initialText}>{(text.trim()[0] ?? '·').toUpperCase()}</Text>
     </View>
   );
@@ -150,7 +152,7 @@ export function AccountIcon({ type }: { type: AccountType }) {
 /** A small coloured ticker badge (VWCE, BTC). */
 export function Ticker({ text, color }: { text: string; color: string }) {
   return (
-    <View style={[styles.ticker, { backgroundColor: color }]}>
+    <View style={[styles.ticker, { backgroundColor: underWhite(color) }]}>
       <Text numberOfLines={1} style={styles.tickerText}>
         {text}
       </Text>
@@ -211,7 +213,7 @@ export function CategoryPicker({
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="category-picker" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
-          <Text accessibilityRole="header" numberOfLines={2} style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} numberOfLines={2} style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>
           <View style={styles.chips}>

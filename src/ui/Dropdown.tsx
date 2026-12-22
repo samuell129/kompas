@@ -1,11 +1,12 @@
 // A pill that opens a short list under it (owner's Tasks mockup 2026-12-14: "All projects ▾",
 // "Any priority ▾"). The chosen item is ticked; picking one closes the list.
-import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
 import { rowPress } from './press';
+import { useCloseOnLeave } from './useCloseOnLeave';
 
 export interface DropdownItem<V extends string> {
   value: V;
@@ -40,10 +41,20 @@ export function Dropdown<V extends string>({
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const box = useRef<ComponentRef<typeof View>>(null);
+  // The list took the focus with it: the keyboard goes on from the pill.
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    setQuery('');
+    if (refocus && Platform.OS === 'web') {
+      (box.current as unknown as HTMLElement | null)?.querySelector<HTMLElement>('[role=button],button')?.focus({ preventScroll: true });
+    }
+  };
+  useCloseOnLeave(open, box, close);
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? items.filter((it) => it.label.toLocaleLowerCase().includes(q)) : items;
   return (
-    <View style={{ zIndex: open ? 50 : 1 }}>
+    <View ref={box} style={{ zIndex: open ? 50 : 1 }}>
       <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${label} ▾`}
@@ -88,8 +99,7 @@ export function Dropdown<V extends string>({
                   accessibilityState={role === 'radio' ? { checked: chosen, selected: chosen } : { selected: chosen }}
                   onPress={() => {
                     onChange(it.value);
-                    setOpen(false);
-                    setQuery('');
+                    close(true);
                   }}
                   style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                     styles.item,

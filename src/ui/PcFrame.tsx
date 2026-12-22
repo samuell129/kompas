@@ -89,6 +89,7 @@ export function PcFrame({
   if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
   const page = (
     <SafeAreaView
+      role="main"
       edges={wide ? [] : top.attached ? ['left'] : ['top', 'left']}
       style={{ flex: 1, minWidth: 0, paddingTop: top.attached ? 0 : extra.top, paddingRight: wide ? MENU_GUTTER : 0 }}
     >

@@ -10,6 +10,7 @@ import { fullPath, wordCount } from './noteFile';
 import type { IndexedNote } from './noteIndex';
 import { linkedFrom, linksIn } from './noteLinks';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
 
 const when = (iso: string | null) =>
   iso
@@ -36,7 +37,7 @@ export function NoteProperties({ rec, index, onClose }: { rec: FileRecord; index
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="note-properties" floating style={[styles.sheet, grow, { gap: t.space.sm }]}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             File properties
           </Text>
           {rows.map(([k, v]) => (

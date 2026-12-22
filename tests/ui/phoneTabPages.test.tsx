@@ -44,18 +44,18 @@ const frame = (screenName: string) => {
 
 test('on the phone, Personal and Work are tabs: the bar stays, with no back pill', async () => {
   await render(frame('personal'));
-  const tabs = screen.getAllByRole('tab');
+  const tabs = screen.getAllByRole('link');
   expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Personal', 'Work', 'Collections', 'Calendar']);
-  expect(screen.getByRole('tab', { name: 'Personal' }).props.accessibilityState).toEqual({ selected: true });
+  expect(screen.getByRole('link', { name: 'Personal' }).props.accessibilityState).toEqual({ selected: true });
   expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
-  await fireEvent.press(screen.getByRole('tab', { name: 'Collections' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Collections' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/collections');
-  await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Home' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/');
 });
 
 test('other pushed pages on the phone keep the back pill and no tab bar', async () => {
   await render(frame('tasks'));
-  expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  expect(screen.queryAllByRole('link')).toHaveLength(0);
   expect(screen.getByRole('button', { name: /^Back to/ })).toBeTruthy();
 });

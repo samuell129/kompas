@@ -89,7 +89,9 @@ export function PageHeader({
       <View testID="page-top" style={[styles.top, { gap: t.space.md }]}>
         <TitleRow>
           <View style={[styles.title, { gap: t.space.md }]}>
-            {picture && <Image source={homePicture(picture)} style={phone ? styles.picPhone : styles.pic} contentFit="cover" />}
+            {picture && (
+              <Image accessibilityLabel="" source={homePicture(picture)} style={phone ? styles.picPhone : styles.pic} contentFit="cover" />
+            )}
             <View style={{ flexShrink: 1 }}>
               <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
                 {title}

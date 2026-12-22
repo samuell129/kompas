@@ -75,11 +75,14 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
 /** Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab sits on a lighter rounded highlight. */
 export function PhoneBar({ items }: { items: SidebarItem[] }) {
   const t = useTheme();
+  const on = t.dark ? t.link : t.fill; // the fill was 2.5:1 on the dark bar
   const insets = useSafeAreaInsets();
   const extra = useWebAppInsets();
   return (
     <View
       testID="phone-tab-bar"
+      role="navigation"
+      aria-label="Pages"
       pointerEvents="box-none"
       style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, extra.bottom, 10) }]}
     >
@@ -87,7 +90,7 @@ export function PhoneBar({ items }: { items: SidebarItem[] }) {
         {items.map(({ key, name, focused, label, onPress }) => (
           <Pressable
             key={key}
-            accessibilityRole="tab"
+            accessibilityRole="link"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
             onPress={onPress}
@@ -98,8 +101,8 @@ export function PhoneBar({ items }: { items: SidebarItem[] }) {
               shrink(pressed),
             ]}
           >
-            <Icon route={name} color={focused ? t.fill : t.ink} size={24} />
-            <Text numberOfLines={1} style={[styles.bottomLabel, { color: focused ? t.fill : t.ink }]}>
+            <Icon route={name} color={focused ? on : t.ink} size={24} />
+            <Text numberOfLines={1} style={[styles.bottomLabel, { color: focused ? on : t.ink }]}>
               {label}
             </Text>
           </Pressable>
@@ -140,16 +143,16 @@ export function Sidebar({ items }: { items: SidebarItem[] }) {
   const t = useTheme();
   const inbox = useInboxCount();
   return (
-    <View style={styles.sideWrap}>
+    <View role="navigation" aria-label="Pages" style={styles.sideWrap}>
       <GlassCard floating style={styles.side}>
         <View style={styles.brand}>
-          <Image source={require('../../assets/images/icon.png')} style={styles.logo} contentFit="contain" accessible={false} />
+          <Image source={require('../../assets/images/icon.png')} style={styles.logo} contentFit="contain" accessibilityLabel="" />
           <Text style={[styles.brandText, { color: t.ink }]}>Kompas</Text>
         </View>
         {items.map(({ key, name, focused, label, onPress }) => (
           <Pressable
             key={key}
-            accessibilityRole="tab"
+            accessibilityRole="link"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={name === 'inbox' && inbox ? `${label}, ${inbox} to go through` : label}
             onPress={onPress}

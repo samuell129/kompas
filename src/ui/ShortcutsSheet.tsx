@@ -6,6 +6,7 @@ import { Button } from './controls';
 import { GlassCard } from './glass';
 import { onShortcut, SHORTCUT_LIST } from './shortcuts';
 import { useTheme } from './useTheme';
+import { SECTION_HEADING } from './heading';
 
 export function ShortcutsSheet() {
   const t = useTheme();
@@ -17,7 +18,7 @@ export function ShortcutsSheet() {
     <Modal transparent animationType="none" visible onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard floating style={[styles.sheet, { gap: t.space.md }]}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             Keyboard shortcuts
           </Text>
           {SHORTCUT_LIST.map((s) => (

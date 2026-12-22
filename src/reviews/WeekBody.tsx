@@ -93,6 +93,7 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
                     <View
                       key={d}
                       accessible
+                      role="img"
                       accessibilityLabel={`${h.name}, ${longDay(d)}: ${!on ? 'no day file' : done ? 'done' : 'not done'}`}
                       style={styles.cell}
                     >

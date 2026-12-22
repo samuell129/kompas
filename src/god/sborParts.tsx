@@ -12,8 +12,11 @@ import { EXTRAS, type ExtraProps } from './godExtras';
 import { GOD_FOLDERS, minutesOf, planTotal, toKdEvent, toLesson, type PlanStep } from './godModel';
 import { Empty } from './godUi';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
+import { underWhite } from '../ui/readable';
 
 export const PLAN_COLORS = ['#34c759', '#ff9500', '#5856d6', '#30b0c7', '#af52de', '#8e8e93'];
+const partColor = (i: number) => PLAN_COLORS[i % PLAN_COLORS.length];
 
 /** The plan as one bar, each step as wide as its minutes. */
 export function PlanBar({ plan, small }: { plan: PlanStep[]; small?: boolean }) {
@@ -24,7 +27,10 @@ export function PlanBar({ plan, small }: { plan: PlanStep[]; small?: boolean }) 
       {plan.map((s, i) => (
         <View
           key={i}
-          style={[styles.barPart, { flex: Math.max(1, minutesOf(s.minutes)[1]), backgroundColor: PLAN_COLORS[i % PLAN_COLORS.length] }]}
+          style={[
+            styles.barPart,
+            { flex: Math.max(1, minutesOf(s.minutes)[1]), backgroundColor: small ? partColor(i) : underWhite(partColor(i)) },
+          ]}
         >
           {!small && (
             <Text numberOfLines={1} style={styles.barText}>
@@ -95,7 +101,9 @@ function RowsEditor({
   return (
     <GlassCard style={{ gap: t.space.sm }}>
       <View style={styles.head}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]}>{title}</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+          {title}
+        </Text>
         <Button label={`Add a ${noun}`} variant="secondary" onPress={() => change([...rows, newRow])} />
       </View>
       {rows.map((r, i) => (

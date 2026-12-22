@@ -23,6 +23,7 @@ import {
 } from './godModel';
 import { Empty, GodRow } from './godUi';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 // ------------------------------------------------------------------ lyrics
 
@@ -101,7 +102,9 @@ function SongExtra({ entry }: ExtraProps) {
   return (
     <GlassCard style={{ gap: t.space.md }}>
       <View style={styles.head}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]}>Lyrics</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+          Lyrics
+        </Text>
         <Button label="Stage view" onPress={() => setStage(true)} disabled={!parts.length} />
       </View>
       {parts.length ? <Lyrics parts={parts} chords /> : <Empty text="No lyrics yet. Write them below, a part at a time." />}
@@ -163,7 +166,9 @@ function SetlistExtra({ entry }: ExtraProps) {
   return (
     <GlassCard style={{ gap: t.space.sm }}>
       <View style={styles.head}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]}>Songs</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+          Songs
+        </Text>
         <Button label="Add a song" variant="secondary" onPress={() => setPicking((p) => !p)} />
       </View>
       {list.map((s, i) => {

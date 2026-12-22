@@ -25,6 +25,7 @@ import { SHORTCUT_LIST } from '@/src/ui/shortcuts';
 import { SettingsPanes, type Pane } from '@/src/settings/SettingsPanes';
 import { useSharedSettings } from '@/src/settings/useSharedSettings';
 import { useAppearance } from '@/src/ui/appearance';
+import { SECTION_HEADING } from '@/src/ui/heading';
 
 const MODE_TEXT = { auto: 'Auto appearance', light: 'Light', dark: 'Dark' } as const;
 const STATUS_COLOR: Record<string, string> = { ok: '#34C759', syncing: '#0A84FF', offline: '#FF9500', error: '#FF3B30' };
@@ -125,7 +126,7 @@ export default function SettingsScreen() {
 
   const account = (
     <GlassCard style={styles.card}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
         Account
       </Text>
       {signedIn === null && <ActivityIndicator />}
@@ -157,7 +158,7 @@ export default function SettingsScreen() {
 
   const sync = (
     <GlassCard style={styles.card}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
         Sync
       </Text>
       <View style={styles.statusRow}>
@@ -281,7 +282,7 @@ export default function SettingsScreen() {
             group: 'Kompas',
             render: () => (
               <GlassCard style={styles.card}>
-                <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+                <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
                   Keyboard shortcuts
                 </Text>
                 {SHORTCUT_LIST.map((s) => (
@@ -305,7 +306,7 @@ export default function SettingsScreen() {
       group: Platform.OS === 'web' ? undefined : 'Kompas',
       render: () => (
         <GlassCard style={styles.card}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             About
           </Text>
           <Text style={{ color: t.mute }}>{`Kompas ${version}`}</Text>

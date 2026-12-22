@@ -1,7 +1,7 @@
 // The phone layout of the habit tracker, the daily note and the week and month notes (owner,
 // 2026-12-14): cards grow with their content, rings and grids fit 375 px, header buttons wrap.
 import { StyleSheet } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
@@ -36,6 +36,13 @@ async function habits() {
 test('phone: the habit cards grow with their content instead of sharing a fixed height', async () => {
   await habits();
   for (const id of ['habits-today', 'habits-week', 'habits-month', 'habits-year']) expect(styleOf(id).flex).toBeUndefined();
+});
+
+test('a day in the year is at least 24 px to press, with no gap to miss (13 px was too small for a finger)', async () => {
+  await habits();
+  const day = StyleSheet.flatten(within(screen.getByTestId('habits-year')).getByLabelText(/^Tuesday 8 December: /).props.style);
+  expect(day.width).toBeGreaterThanOrEqual(24);
+  expect(day.height).toBeGreaterThanOrEqual(24);
 });
 
 test('PC: the habit cards still fill their column', async () => {

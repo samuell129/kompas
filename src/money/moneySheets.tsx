@@ -19,6 +19,7 @@ import {
 } from './moneyModel';
 import { CategoryPill } from './moneyUi';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
 
 export type FormField = {
   key: string;
@@ -88,7 +89,7 @@ export function FormSheet({
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="money-sheet" floating style={[styles.sheet, grow]}>
           <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
-            <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               {title}
             </Text>
             <View style={[styles.fields, { gap: t.space.md }]}>
@@ -220,7 +221,7 @@ export function CsvImportSheet({
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="csv-import" floating style={[styles.sheet, grow, { maxWidth: 620 }]}>
           <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
-            <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               Import bank CSV
             </Text>
             {Platform.OS !== 'web' && read === pickFile ? (

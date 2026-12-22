@@ -74,7 +74,7 @@ export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Hre
                 ]}
               >
                 <GlassCard testID="part-tile" style={styles.part}>
-                  <Image source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
+                  <Image accessibilityLabel="" source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
                       {p.label}

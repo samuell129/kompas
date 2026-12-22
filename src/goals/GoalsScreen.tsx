@@ -24,6 +24,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -86,7 +87,9 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
 
       <View style={[styles.row, { gap: t.space.sm }]}>
         <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(year - 1)} />
-        <Text style={[t.type.section, { color: t.onWall }]}>{String(year)}</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall }]}>
+          {String(year)}
+        </Text>
         <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(year + 1)} />
       </View>
 

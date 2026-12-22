@@ -17,6 +17,7 @@ import { holidayOn } from './holidays';
 import { durationLabel, type DayItem } from './layout';
 import { STRIP, tintFill } from './tint';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 export const longDay = (day: string) =>
   new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))).toLocaleDateString('en-GB', {
@@ -189,7 +190,7 @@ export function DayPanel({
       <View style={styles.head}>
         {/* The name never breaks mid-word: in a narrow panel the buttons wrap under it instead. */}
         <View style={styles.titleBox}>
-          <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} numberOfLines={1} style={[styles.title, { color: t.ink }]}>
             {isToday ? 'Today' : weekdayName(day)}
           </Text>
           <Text style={{ color: t.mute, fontSize: 13 }}>{sub}</Text>

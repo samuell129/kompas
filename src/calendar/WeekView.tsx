@@ -19,6 +19,7 @@ import { STRIP, tintFill } from './tint';
 import type { CalEvent } from './event';
 import { holidayOn } from './holidays';
 import { isBarEvent, weekBars, type DayItem } from './layout';
+import { SECTION_HEADING } from '../ui/heading';
 
 const LANE_H = 24;
 /** The week's hour height and label column (taller than a day's timeline, owner's mockup). */
@@ -90,7 +91,7 @@ export function WeekView({
                 const y = cardY.current.get(d);
                 if (y !== undefined) onReveal?.(y);
               }}
-              style={[styles.stripDay, d === today && { backgroundColor: t.danger }]}
+              style={[styles.stripDay, d === today && { backgroundColor: t.today }]}
             >
               <Text style={{ color: d === today ? t.onFill : t.mute, fontSize: 11, fontWeight: '600' }}>{weekday(d)}</Text>
               <Text style={{ color: d === today ? t.onFill : holidayOn(d) ? t.danger : t.ink, fontSize: 17, fontWeight: '600' }}>
@@ -245,7 +246,7 @@ function PhoneDay({
   return (
     <GlassCard style={[{ gap: 14 }, isToday && { borderColor: t.danger, borderWidth: 2 }]}>
       <View style={styles.dayHead}>
-        <Text accessibilityRole="header" style={[styles.dayName, { color: t.ink }]}>
+        <Text {...SECTION_HEADING} style={[styles.dayName, { color: t.ink }]}>
           {isToday ? 'Today' : longWeekday(day)}
         </Text>
         <Text style={[styles.dayDate, { color: t.mute }]}>{short(day, true, false)}</Text>

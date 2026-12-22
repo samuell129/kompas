@@ -80,6 +80,26 @@ describe('pageTitle', () => {
     expect(pageTitle('/tasks')).toBe('Tasks · Kompas');
     expect(pageTitle('/task/abc')).toBe('Task · Kompas');
     expect(pageTitle('/day/2026-12-14')).toBe('14 Dec · Kompas');
+    for (const [path, name] of [
+      ['money', 'Money'],
+      ['food', 'Food'],
+      ['books', 'Books'],
+      ['travel', 'Travel'],
+      ['tools', 'Tools'],
+      ['interesting', 'Interesting'],
+      ['entertainment', 'Entertainment'],
+      ['bible', 'Bible verses'],
+      ['worship', 'Worship'],
+      ['sbor', 'Church'],
+      ['zamysleni', 'Reflections'],
+      ['health', 'Health & Fitness'],
+      ['routines', 'Routines'],
+      ['folder/growth', 'Folder'],
+      ['event/new', 'New event'],
+      ['event/a/b', 'Event'],
+    ])
+      expect(pageTitle(`/${path}`)).toBe(`${name} · Kompas`);
+    expect(pageTitle('/section/supplements')).toBe('Supplements · Kompas'); // the section's own name
     expect(pageTitle('/unknown-thing')).toBe('Kompas');
   });
 });

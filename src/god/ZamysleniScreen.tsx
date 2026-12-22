@@ -17,6 +17,7 @@ import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList 
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -69,7 +70,9 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <Span s={12}>
             <Card title="Today's reflection" right={<Text style={[t.type.small, { color: t.mute }]}>a different one every day</Text>}>
               <Pressable accessibilityRole="link" accessibilityLabel={`Read ${pick.name}`} onPress={() => onOpen(itemHref(pick.id))}>
-                <Text style={[t.type.section, { color: t.ink }]}>{pick.name}</Text>
+                <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+                  {pick.name}
+                </Text>
                 {!!pick.ref && <Text style={[t.type.small, { color: t.mute, fontWeight: '600', marginTop: 2 }]}>{pick.ref}</Text>}
                 <Text style={[t.type.body, { color: t.mute, marginTop: t.space.sm }]} numberOfLines={3}>
                   {firstLine(pick.body)}{' '}

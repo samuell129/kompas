@@ -15,6 +15,7 @@ import { BIBLE_TRANSLATIONS } from './bibleTranslations';
 import type { SharedSettings } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 /** Saves part of the shared settings; `error` is "Not saved: …" after a failure. */
 export function useSaveSettings() {
@@ -109,7 +110,7 @@ export function EditorCard({ title, hint, error, children }: { title: string; hi
   return (
     <GlassCard style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
-        <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
           {title}
         </Text>
         {hint ? <Text style={[t.type.small, { color: t.mute }]}>{hint}</Text> : null}

@@ -33,21 +33,21 @@ function props(): BarProps {
   } as unknown as BarProps;
 }
 
-const tabs = () => screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
+const tabs = () => screen.getAllByRole('link').map((t) => t.props.accessibilityLabel);
 
 test('narrow bar shows exactly Home, Personal, Work, Collections, Calendar (owner, 2026-12-17)', async () => {
   await render(<GlassTabBar {...props()} wide={false} />);
   expect(tabs()).toEqual(['Home', 'Personal', 'Work', 'Collections', 'Calendar']);
-  await fireEvent.press(screen.getByRole('tab', { name: 'Work' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Work' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/work');
 });
 
 test('wide sidebar shows all ten in order; Tasks, Projects and Goals open their pages', async () => {
   await render(<GlassTabBar {...props()} wide />);
   expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Tasks', 'Projects', 'Goals', 'Areas', 'Collections', 'Notes', 'Settings']);
-  await fireEvent.press(screen.getByRole('tab', { name: 'Projects' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Projects' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/projects');
-  await fireEvent.press(screen.getByRole('tab', { name: 'Goals' }));
+  await fireEvent.press(screen.getByRole('link', { name: 'Goals' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/goals');
 });
 

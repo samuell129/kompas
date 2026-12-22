@@ -26,6 +26,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
 import { rowPress, shrink } from '../ui/press';
+import { readable } from '../ui/readable';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -194,19 +195,13 @@ function NewProject({ today, onCancel, onCreated }: { today: string; onCancel: (
 
 function Pill({ label, color }: { label: string; color: string }) {
   const t = useTheme();
+  const tint = t.dark ? 0.26 : 0.18;
   return (
-    <View style={[styles.pill, { backgroundColor: withAlpha(color, t.dark ? 0.26 : 0.18) }]}>
-      <Text style={{ color: t.dark ? lighten(color) : color, fontSize: 11, fontWeight: '700' }}>{label}</Text>
+    <View style={[styles.pill, { backgroundColor: withAlpha(color, tint) }]}>
+      <Text style={{ color: readable(color, t.dark, tint), fontSize: 11, fontWeight: '700' }}>{label}</Text>
     </View>
   );
 }
-
-/** Pill text on the dark theme: the colour mixed toward white, so it reads on its own tint. */
-const lighten = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(c + (255 - c) * 0.45);
-  return `rgb(${mix((n >> 16) & 255)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
-};
 
 const GREY = '#8e8e93';
 const ORANGE = '#FF9500';
@@ -268,7 +263,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
               >
                 <View style={[styles.circle, { borderColor: late ? t.danger : t.fill }]} />
                 <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-                  {x.priority === 'high' ? <Text style={{ color: ORANGE, fontWeight: '800' }}>{'! '}</Text> : null}
+                  {x.priority === 'high' ? <Text style={{ color: readable(ORANGE, t.dark), fontWeight: '800' }}>{'! '}</Text> : null}
                   {x.title}
                 </Text>
                 {x.due ? (

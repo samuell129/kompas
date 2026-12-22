@@ -155,6 +155,7 @@ const COLORS = {
     shadow: '#000000',
     success: '#34c759',
     warning: '#ff9500',
+    today: '#e30000', // under white: today's number
     // Phase 6: text on cards meets 4.5:1 on the worst wallpaper (tests/ui/contrast.test.ts); icons 3:1.
     gain: '#13773a', // money up, "Left", income amounts
     loss: '#c00012', // money down, "Over", overdue
@@ -177,8 +178,9 @@ const COLORS = {
     ink: '#f5f5f7',
     mute: '#a9afbb',
     fill: '#0071e3',
-    link: '#2997ff',
-    danger: '#ff6961',
+    // 4.5:1 on the lightest dark card (#383b45, measured 22 Dec); #2997ff and #ff6961 were 3.7 and 4.0.
+    link: '#55adff',
+    danger: '#ff857e',
     field: 'rgba(255,255,255,0.08)',
     line: 'rgba(255,255,255,0.09)',
     onFill: '#ffffff',
@@ -190,8 +192,9 @@ const COLORS = {
     shadow: '#000000',
     success: '#30d158',
     warning: '#ff9f0a',
+    today: '#e30000',
     gain: '#30d158',
-    loss: '#ff6961',
+    loss: '#ff857e',
     rating: '#ff9f0a',
     toast: '#f5f5f7',
     onToast: '#1d1d1f',

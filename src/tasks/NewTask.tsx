@@ -12,6 +12,8 @@ import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { DURATIONS, durationLabel, type Priority } from './task';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
+import { useReturnFocus } from '../ui/useReturnFocus';
 
 export interface NewTaskPrefill {
   title?: string;
@@ -55,6 +57,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onClose: () => void; onCreated?: (id: string) => void }) {
   const t = useTheme();
   const grow = useGrowIn();
+  useReturnFocus();
   const records = useRecords();
   const [title, setTitle] = useState(prefill.title ?? '');
   const [linked, setLinked] = useState(prefill.linked);
@@ -92,7 +95,7 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard floating style={[styles.sheet, grow]}>
           <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
-            <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               New task
             </Text>
             <TextField accessibilityLabel="Title" placeholder="What needs doing?" value={title} onChangeText={setTitle} autoFocus />

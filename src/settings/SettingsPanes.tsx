@@ -12,6 +12,7 @@ import { useTheme } from '../ui/useTheme';
 import { SettingsIcon, type SettingsGlyph } from './settingsIcons';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { SECTION_HEADING } from '../ui/heading';
 
 /** The selected row: Action Blue, 5.57:1 behind white text (Apple DESIGN.md review, 2026-12-14). */
 const SELECTED = '#0066CC';
@@ -51,7 +52,7 @@ function PaneRow({ pane, selected, onPress, chevron }: { pane: Pane; selected: b
           {pane.label}
         </Text>
         {pane.sub ? (
-          <Text numberOfLines={1} style={[t.type.small, { color: selected ? 'rgba(255,255,255,0.85)' : t.mute }]}>
+          <Text numberOfLines={1} style={[t.type.small, { color: selected ? t.onFill : t.mute }]}>
             {pane.sub}
           </Text>
         ) : null}
@@ -77,10 +78,14 @@ function PaneList({
   const groups: Pane[][] = [];
   panes.forEach((p, i) => (i === 0 || p.group ? groups.push([p]) : groups[groups.length - 1].push(p)));
   return (
-    <View style={{ gap: t.space.md }} accessibilityRole="list">
+    <View style={{ gap: t.space.md }}>
       {groups.map((g) => (
         <View key={g[0].id} style={{ gap: 6 }}>
-          {g[0].group ? <Text style={[styles.groupTitle, { color: t.onWall2 }]}>{g[0].group}</Text> : null}
+          {g[0].group ? (
+            <Text {...SECTION_HEADING} style={[styles.groupTitle, { color: t.onWall2 }]}>
+              {g[0].group}
+            </Text>
+          ) : null}
           <GlassCard style={styles.listCard}>
             {g.map((p, i) => (
               <View key={p.id}>

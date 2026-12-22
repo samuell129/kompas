@@ -25,6 +25,7 @@ export function Wallpaper() {
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: w.color }]}>
       {source && (
         <Image
+          accessibilityLabel=""
           source={source}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
@@ -36,4 +37,3 @@ export function Wallpaper() {
     </View>
   );
 }
-

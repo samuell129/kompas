@@ -5,6 +5,7 @@ import { useTheme } from '../ui/useTheme';
 import { GlassCard } from '../ui/glass';
 import { TextField } from '../ui/controls';
 import { useSharedSettings } from './useSharedSettings';
+import { SECTION_HEADING } from '../ui/heading';
 
 /** "Your name" for Home's greeting, shared by every device through .kompas/settings.md. Saves on blur. */
 export function NameCard() {
@@ -30,7 +31,7 @@ export function NameCard() {
   };
   return (
     <GlassCard style={styles.card}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
         Your name
       </Text>
       <TextField

@@ -23,8 +23,8 @@ test('Inbox in the sidebar carries its count; nothing when empty or without note
       <Sidebar items={items} />
     </NotesProvider>,
   );
-  expect(await screen.findByRole('tab', { name: 'Inbox, 2 to go through' })).toBeTruthy();
+  expect(await screen.findByRole('link', { name: 'Inbox, 2 to go through' })).toBeTruthy();
   expect(screen.getByText('2')).toBeTruthy();
   await render(<Sidebar items={items} />);
-  expect(screen.getByRole('tab', { name: 'Inbox' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Inbox' })).toBeTruthy();
 });

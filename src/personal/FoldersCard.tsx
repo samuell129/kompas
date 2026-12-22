@@ -18,6 +18,8 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { FOLDER_COLORS, FOLDER_LIST, addFolder, type FolderArea, type PersonalFolder } from './folders';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
+import { useReturnFocus } from '../ui/useReturnFocus';
 
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
 /** The folded block's one line: "6 folders, 3 private". */
@@ -72,15 +74,16 @@ export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href
           ))}
         </View>
       )}
-      <NewFolderSheet
-        visible={adding}
-        bottom={width < SIDEBAR_MIN_WIDTH}
-        onCancel={() => setAdding(false)}
-        onAdd={async (name, color, isPrivate) => {
-          setAdding(false);
-          await settings.update((now) => ({ [key]: addFolder(now[key], name, color, isPrivate, area === 'work' ? 'work-' : '') }));
-        }}
-      />
+      {adding && (
+        <NewFolderSheet
+          bottom={width < SIDEBAR_MIN_WIDTH}
+          onCancel={() => setAdding(false)}
+          onAdd={async (name, color, isPrivate) => {
+            setAdding(false);
+            await settings.update((now) => ({ [key]: addFolder(now[key], name, color, isPrivate, area === 'work' ? 'work-' : '') }));
+          }}
+        />
+      )}
     </Card>
   );
 }
@@ -189,39 +192,26 @@ export function ColorRow({ value, onChange }: { value: string; onChange: (c: str
 }
 
 function NewFolderSheet({
-  visible,
   bottom,
   onCancel,
   onAdd,
 }: {
-  visible: boolean;
   bottom: boolean;
   onCancel: () => void;
   onAdd: (name: string, color: string, isPrivate: boolean) => void;
 }) {
   const t = useTheme();
+  useReturnFocus();
   const grow = useGrowIn();
   const [name, setName] = useState('');
   const [color, setColor] = useState(FOLDER_COLORS[0]);
   const [isPrivate, setPrivate] = useState(false);
-  const reset = () => {
-    setName('');
-    setColor(FOLDER_COLORS[0]);
-    setPrivate(false);
-  };
-  const close = () => {
-    reset();
-    onCancel();
-  };
   const add = () => {
-    if (!name.trim()) return;
-    const v = [name, color, isPrivate] as const;
-    reset();
-    onAdd(...v);
+    if (name.trim()) onAdd(name, color, isPrivate);
   };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable accessibilityLabel="Close" onPress={close} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <Pressable accessibilityLabel="Close" onPress={onCancel} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
           style={[
@@ -231,7 +221,7 @@ function NewFolderSheet({
             { backgroundColor: t.solid ? t.solidCard : t.paper },
           ]}
         >
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             New folder
           </Text>
           <TextField
@@ -251,7 +241,7 @@ function NewFolderSheet({
             <Switch accessibilityLabel="Private" value={isPrivate} onValueChange={setPrivate} />
           </View>
           <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
-            <Button label="Cancel" variant="secondary" onPress={close} />
+            <Button label="Cancel" variant="secondary" onPress={onCancel} />
             <Button label="Create" onPress={add} disabled={!name.trim()} />
           </View>
         </Pressable>

@@ -47,6 +47,7 @@ export function PercentRing({ percent, size = 56 }: { percent: number | null; si
     return (
       <View
         accessible
+        role="img"
         accessibilityLabel="No day started"
         style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
       >
@@ -225,7 +226,7 @@ export function Overview({
       {bars && bars.length > 0 && (
         <View style={{ gap: 6, marginTop: 12 }}>
           {bars.map((b) => (
-            <View key={b.id} accessible accessibilityLabel={`${b.name}: ${b.done} of ${b.of} days`} style={styles.bar}>
+            <View key={b.id} accessible role="img" accessibilityLabel={`${b.name}: ${b.done} of ${b.of} days`} style={styles.bar}>
               <Dot color={b.color} />
               <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13, width: 80 }}>
                 {b.name}

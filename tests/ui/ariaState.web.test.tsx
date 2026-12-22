@@ -34,6 +34,12 @@ test.each<[string, PressableProps, Record<string, string>]>([
   ],
   ['a chosen radio', { accessibilityRole: 'radio', accessibilityState: { selected: true } }, { role: 'radio', 'aria-checked': 'true' }],
   ['the open tab', { accessibilityRole: 'tab', accessibilityState: { selected: true } }, { role: 'tab', 'aria-selected': 'true' }],
+  [
+    'the open page of a menu',
+    { accessibilityRole: 'link', accessibilityState: { selected: true } },
+    { role: 'link', 'aria-current': 'page' },
+  ],
+  ['another page of a menu', { accessibilityRole: 'link', accessibilityState: { selected: false } }, { role: 'link' }],
   ['a pressed button', { accessibilityRole: 'button', accessibilityState: { selected: true } }, { role: 'button', 'aria-pressed': 'true' }],
   [
     'a folded group',

@@ -2,6 +2,9 @@
 // browser tab's title per page, and the registry that lets Ctrl/⌘+Z undo the delete an Undo toast offers.
 // The key handler itself is useGlobalShortcuts (src/ui/useGlobalShortcuts.ts); this file stays pure.
 
+import { healthSection } from '../fitness/healthSections';
+import { SCREEN_TITLES, SIDEBAR_TABS } from './sidebarRules';
+
 export type Shortcut = 'settings' | 'search' | 'capture' | 'newTask' | 'undo' | 'previous' | 'next' | 'sidebar' | 'shortcuts';
 
 export interface KeyLike {
@@ -96,31 +99,10 @@ export function emitShortcut(name: Shortcut): boolean {
 }
 
 // --- Browser tab title (Apple: a useful title per window, not the app name alone).
-const TITLES: Record<string, string> = {
-  '': 'Home',
-  inbox: 'Inbox',
-  calendar: 'Calendar',
-  areas: 'Areas',
-  collections: 'Collections',
-  notes: 'Notes',
-  settings: 'Settings',
-  note: 'Note',
-  conflicts: 'Conflicts',
-  habits: 'Habits',
-  later: 'Later',
-  tasks: 'Tasks',
-  task: 'Task',
-  projects: 'Projects',
-  project: 'Project',
-  goals: 'Goals',
-  goal: 'Goal',
-  review: 'Review',
-  journal: 'Journal',
-  personal: 'Personal',
-  work: 'Work',
-  god: 'God',
-  event: 'Event',
-};
+const TITLES: Record<string, string> = Object.fromEntries([
+  ...SIDEBAR_TABS.map((x) => [x.name === 'index' ? '' : x.name, x.title]),
+  ...Object.entries(SCREEN_TITLES).map(([screen, title]) => [screen.split('/')[0], title]),
+]);
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -129,6 +111,12 @@ export function pageTitle(pathname: string): string {
   if (first === 'day' && second && /^\d{4}-\d{2}-\d{2}$/.test(second)) {
     return `${Number(second.slice(8))} ${MONTHS[Number(second.slice(5, 7)) - 1]} · Kompas`;
   }
-  const name = TITLES[first];
+  // A Health & Fitness section carries its own name. A folder stays "Folder": its name can be a private one.
+  const name =
+    first === 'section'
+      ? (healthSection(second)?.label ?? TITLES.section)
+      : first === 'event' && second === 'new'
+        ? 'New event'
+        : TITLES[first];
   return name ? `${name} · Kompas` : 'Kompas';
 }

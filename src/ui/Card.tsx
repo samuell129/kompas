@@ -8,6 +8,7 @@ import { GlassCard } from './glass';
 import { useTheme } from './appearance';
 import { usePersistentFlag } from './usePersistentFlag';
 import { shrink } from './press';
+import { SECTION_HEADING } from './heading';
 
 interface Props {
   title: string;
@@ -40,12 +41,12 @@ export function Card({ title, right, foldKey, children, style, testID, foldAnyWi
         {foldAnyWidth ? (
           // The title folds too (a bigger target than the chevron).
           <Pressable accessible={false} onPress={() => setFolded(!hidden)} style={{ flex: 1 }}>
-            <Text style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
               {title}
             </Text>
           </Pressable>
         ) : (
-          <Text style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]} numberOfLines={1}>
             {title}
           </Text>
         )}

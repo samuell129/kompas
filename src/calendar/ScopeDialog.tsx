@@ -5,6 +5,7 @@ import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
 
 export type Scope = 'this' | 'all';
 
@@ -25,7 +26,7 @@ export function ScopeDialog({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
         <GlassCard floating style={[styles.card, grow, { gap: t.space.sm }]}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             {action === 'change' ? 'Change a repeating event' : 'Delete a repeating event'}
           </Text>
           <Text style={{ color: t.mute }}>

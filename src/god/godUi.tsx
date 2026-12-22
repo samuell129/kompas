@@ -14,6 +14,9 @@ import { useTheme } from '../ui/useTheme';
 import type { GodFolder } from './godModel';
 import { shrink } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
+import { SECTION_HEADING } from '../ui/heading';
+import { useReturnFocus } from '../ui/useReturnFocus';
+import { readable } from '../ui/readable';
 
 export const itemHref = (id: string): Href => `/god-item/${id}` as Href;
 
@@ -99,6 +102,7 @@ export function SectionPicture({ picture, size = 56 }: { picture: string; size?:
   return (
     <Image
       testID="god-section-icon"
+      accessibilityLabel=""
       source={homePicture(picture)}
       style={{ width: size, height: size, borderRadius: size / 4 }}
       contentFit="cover"
@@ -158,7 +162,13 @@ const tileStyles = StyleSheet.create({
 export function Tag({ text, color, bg }: { text: string; color?: string; bg?: string }) {
   const t = useTheme();
   return (
-    <Text style={[styles.tag, { color: color ?? t.mute, backgroundColor: bg ?? t.glass2, borderColor: t.edge }]} numberOfLines={1}>
+    <Text
+      style={[
+        styles.tag,
+        { color: color ? readable(color, t.dark, bg ? 0.14 : 0) : t.mute, backgroundColor: bg ?? t.glass2, borderColor: t.edge },
+      ]}
+      numberOfLines={1}
+    >
       {text}
     </Text>
   );
@@ -190,6 +200,7 @@ export function NewSheet({
 }) {
   const t = useTheme();
   const grow = useGrowIn();
+  useReturnFocus();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.filter((f) => f.initial !== undefined).map((f) => [f.key, f.initial as string])),
   );
@@ -211,7 +222,7 @@ export function NewSheet({
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="new-sheet" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
-          <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>
           {fields.map((f, i) => (

@@ -22,6 +22,7 @@ import { Cover, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 import { PageScroll } from '../ui/PageScroll';
+import { SECTION_HEADING } from '../ui/heading';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
 
@@ -92,7 +93,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                   accessibilityLabel={o.label}
                   accessibilityState={{ checked: cur === o.value }}
                   onPress={() => void save.change((x) => c.pick(x, o.value, today))}
-                  style={[styles.segItem, cur === o.value && { backgroundColor: t.link }]}
+                  style={[styles.segItem, cur === o.value && { backgroundColor: t.fill }]}
                 >
                   <Text numberOfLines={1} style={[t.type.small, { color: cur === o.value ? t.onFill : t.ink, fontWeight: '600' }]}>
                     {o.label}
@@ -223,7 +224,9 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       case 'lines':
         return (
           <GlassCard key={i} style={{ gap: 6 }}>
-            <Text style={[t.type.section, { color: t.ink }]}>{s.label}</Text>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+              {s.label}
+            </Text>
             <TextField
               accessibilityLabel={s.label}
               multiline
@@ -238,7 +241,9 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       case 'text':
         return (
           <GlassCard key={i} style={{ gap: 6 }}>
-            <Text style={[t.type.section, { color: t.ink }]}>{s.label}</Text>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+              {s.label}
+            </Text>
             <TextField
               accessibilityLabel={s.label}
               multiline
@@ -253,7 +258,9 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       case 'body':
         return (
           <GlassCard key={i} style={{ gap: 6 }}>
-            <Text style={[t.type.section, { color: t.ink }]}>{s.label}</Text>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+              {s.label}
+            </Text>
             <TextField
               accessibilityLabel={s.label}
               multiline
@@ -350,7 +357,9 @@ function Checklist({
   return (
     <GlassCard style={{ gap: 4 }}>
       <View style={styles.titleRow}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]}>{label}</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+          {label}
+        </Text>
         {open > 0 && <Text style={[t.type.small, { color: t.mute }]}>{`${open} open`}</Text>}
       </View>
       {list.map((x, i) => (
@@ -438,7 +447,9 @@ function Chapters({
   return (
     <GlassCard style={{ gap: t.space.sm }}>
       <View style={styles.titleRow}>
-        <Text style={[t.type.section, { color: t.ink, flex: 1 }]}>Chapters</Text>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+          Chapters
+        </Text>
         <Button
           label="Add chapter"
           variant="secondary"

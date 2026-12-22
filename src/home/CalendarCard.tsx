@@ -18,8 +18,8 @@ import { HabitRing } from '../ui/HabitRing';
 import { holidayOn } from '../calendar/holidays';
 import { opticalCentre } from '../ui/opticalCentre';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
-const TODAY_RED = '#E30000';
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 
@@ -57,7 +57,9 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
           onPress={() => onOpen(`/review/${ym.y}-${String(ym.m + 1).padStart(2, '0')}` as Href)}
           style={{ flex: 1 }}
         >
-          <Text style={[t.type.section, { color: t.ink }]}>{monthName}</Text>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            {monthName}
+          </Text>
         </Pressable>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           <ArrowButton dir="left" label="Previous month" onPress={() => move(-1)} />
@@ -100,14 +102,13 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
                   shrink(pressed),
                 ]}
               >
-                <View style={[styles.dayDot, isToday && { backgroundColor: TODAY_RED }]}>
+                <View style={[styles.dayDot, isToday && { backgroundColor: t.today }]}>
                   <Text
                     testID={holiday ? `home-day-${d}-holiday` : undefined}
                     style={[
                       styles.day,
-                      { color: isToday ? t.onFill : outside ? t.mute : started ? t.ink : t.mute },
+                      { color: isToday ? t.onFill : outside ? t.mute : t.ink },
                       (started || isToday) && { fontWeight: '700' },
-                      outside && { opacity: 0.8 }, // 0.55 measured about 3.3:1 on the dark card
                       isToday && opticalCentre(Number(d.slice(8))),
                     ]}
                   >

@@ -24,6 +24,7 @@ import { useNow } from '../ui/useNow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { readable } from '../ui/readable';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -170,7 +171,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                   </Pressable>
                 );
               })}
-              <Text style={[styles.count, { color: h.color }]}>{`${count}/7`}</Text>
+              <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{`${count}/7`}</Text>
             </View>
           );
         })}
@@ -249,7 +250,8 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   );
 }
 
-const HEAT_CELL = 13;
+// 20 + 4: each day's press area is 24 px, the least a finger can hit (13 + 4 was 17).
+const HEAT_CELL = 20;
 const HEAT_GAP = 4;
 
 function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
@@ -322,9 +324,9 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 </View>
               ))}
             </View>
-            <View style={[styles.row, { gap: HEAT_GAP, alignItems: 'flex-start' }]}>
+            <View style={[styles.row, { alignItems: 'flex-start' }]}>
               {columns.map((col, w) => (
-                <View key={w} style={{ gap: HEAT_GAP }}>
+                <View key={w}>
                   {col.map((d, k) =>
                     d ? (
                       <Pressable
@@ -332,14 +334,18 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                         accessibilityRole="button"
                         accessibilityLabel={`${longDay(d)}: ${pctText(dayScore(byKey.get(d) ?? null, habits).percent)}`}
                         onPress={() => onOpenDay(d)}
-                        style={[
-                          styles.heat,
-                          { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits).percent)) },
-                          d === todayKey && { borderWidth: 1.5, borderColor: t.link },
-                        ]}
-                      />
+                        style={styles.heatHit}
+                      >
+                        <View
+                          style={[
+                            styles.heat,
+                            { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits).percent)) },
+                            d === todayKey && { borderWidth: 1.5, borderColor: t.link },
+                          ]}
+                        />
+                      </Pressable>
                     ) : (
-                      <View key={k} style={styles.heat} />
+                      <View key={k} style={styles.heatHit} />
                     ),
                   )}
                 </View>
@@ -360,7 +366,7 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <View style={styles.shares}>
         {activeHabits(habits).map((h) => (
           <View key={h.id} style={styles.share}>
-            <Text style={{ color: h.color, fontSize: 26, fontWeight: '700' }}>{`${share(h)}%`}</Text>
+            <Text style={{ color: readable(h.color, t.dark), fontSize: 26, fontWeight: '700' }}>{`${share(h)}%`}</Text>
             <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
               {h.name}
             </Text>
@@ -453,6 +459,7 @@ const styles = StyleSheet.create({
   monthCell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   monthNumBox: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
   monthNum: { fontSize: 11, fontWeight: '700' },
+  heatHit: { width: HEAT_CELL + HEAT_GAP, height: HEAT_CELL + HEAT_GAP },
   heat: { width: HEAT_CELL, height: HEAT_CELL, borderRadius: 3 },
   heatLabel: { fontSize: 11, height: HEAT_CELL, lineHeight: HEAT_CELL },
   monthLabel: { fontSize: 12, width: 40 },

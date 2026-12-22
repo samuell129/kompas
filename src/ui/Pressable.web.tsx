@@ -37,6 +37,8 @@ function ariaState(role: PressableProps['accessibilityRole'], s: State): Partial
     if (role === 'menuitem') out.role = 'menuitemcheckbox';
   } else if (!role) {
     if (s.selected) out['aria-current'] = true; // a calendar day: it holds a button, so it can't be one
+  } else if (role === 'link') {
+    if (s.selected) out['aria-current'] = 'page'; // the open page in the sidebar
   } else if (s.selected !== undefined) out[role === 'tab' ? 'aria-selected' : 'aria-pressed'] = s.selected;
   if (s.expanded !== undefined) out['aria-expanded'] = s.expanded;
   return out;

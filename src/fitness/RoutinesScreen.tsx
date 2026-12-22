@@ -35,7 +35,12 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, flexShrink: 1 }}>
-          <Image source={homePicture('ROUTINES.webp')} style={{ width: 52, height: 52, borderRadius: 13 }} contentFit="cover" />
+          <Image
+            accessibilityLabel=""
+            source={homePicture('ROUTINES.webp')}
+            style={{ width: 52, height: 52, borderRadius: 13 }}
+            contentFit="cover"
+          />
           <Text style={[t.type.body, { color: t.onWall2, flexShrink: 1, fontWeight: '600' }]}>
             {routines.length === 1 ? '1 routine' : `${routines.length} routines`}
           </Text>

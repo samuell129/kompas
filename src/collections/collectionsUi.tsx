@@ -213,9 +213,9 @@ export function Hub({
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   cover: { width: '100%', overflow: 'hidden', backgroundColor: '#8e8e93' },
-  coverText: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 7 },
+  coverText: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 7, backgroundColor: 'rgba(0,0,0,0.5)' }, // white reads on every gradient,
   coverTitle: { color: '#ffffff', fontWeight: '700', fontSize: 12, lineHeight: 15 },
-  coverSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11 },
+  coverSub: { color: '#ffffff', fontSize: 11 },
   stars: { flexDirection: 'row', gap: 4 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   stats: { flexDirection: 'row', flexWrap: 'wrap' },

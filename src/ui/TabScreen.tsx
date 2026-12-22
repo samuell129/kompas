@@ -60,6 +60,7 @@ export function TabScreen({
   return (
     <WallpaperScene>
       <SafeAreaView
+        role="main"
         edges={top.attached ? ['left', 'right'] : ['top', 'left', 'right']}
         style={[styles.fill, wide && { paddingRight: MENU_GUTTER }]}
       >

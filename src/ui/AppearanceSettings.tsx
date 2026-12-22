@@ -9,6 +9,7 @@ import { CUSTOM_WALL, THEME_MODES, wallpapersFor, type BuiltInWallId, type Schem
 import { WALL_IMAGES } from './wallImages';
 import { Segmented } from './controls';
 import { shrink } from './press';
+import { SECTION_HEADING } from './heading';
 
 const MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 
@@ -40,7 +41,7 @@ function Thumb({
         shrink(pressed),
       ]}
     >
-      {source && <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}
+      {source && <Image accessibilityLabel="" source={source} style={StyleSheet.absoluteFill} contentFit="cover" />}
       {children}
     </Pressable>
   );
@@ -115,7 +116,7 @@ export function AppearanceSettings() {
   const a = useAppearance();
   return (
     <View style={styles.wrap}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
         Appearance
       </Text>
       <Segmented

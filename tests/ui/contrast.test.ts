@@ -14,7 +14,7 @@ export const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const WORST = { light: '#f3f3f3', dark: '#2d2d2d' } as const;
+const WORST = { light: '#f3f3f3', dark: '#383b45' } as const; // the real dark glass over the wallpaper goes up to #383b45 (22 Dec)
 const theme = (scheme: 'light' | 'dark') =>
   buildTheme({ scheme, wallLight: 'studio', wallDark: 'graphite', reduceTransparency: false, highContrast: false } as never);
 

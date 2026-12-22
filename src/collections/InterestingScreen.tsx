@@ -60,7 +60,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                       style={({ pressed }) => [
                         styles.group,
                         phone && { maxWidth: '100%' },
-                        { backgroundColor: on ? t.link : t.glass, borderColor: t.line },
+                        { backgroundColor: on ? t.fill : t.glass, borderColor: t.line },
                         shrink(pressed),
                       ]}
                     >

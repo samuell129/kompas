@@ -16,6 +16,7 @@ import { useTheme } from '../ui/useTheme';
 import { dayKey } from '../days/dates';
 import { CALENDAR_AREAS, nextIcalColor, normalizeIcalUrl, type CalendarChoice, type IcalCalendar } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
+import { SECTION_HEADING } from '../ui/heading';
 
 export const SETUP_GUIDE_URL = 'https://github.com/samuell129/kompas/blob/main/docs/calendar-helper-setup.md';
 
@@ -150,7 +151,7 @@ export function CalendarSettings() {
 
   return (
     <GlassCard style={styles.card}>
-      <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
         Calendar
       </Text>
 
@@ -321,7 +322,7 @@ function IcalSection({ save }: { save: (patch: { icalCalendars: IcalCalendar[] }
 
   return (
     <View style={{ gap: t.space.md }}>
-      <Text accessibilityRole="header" style={[t.type.small, { color: t.mute }]}>
+      <Text {...SECTION_HEADING} style={[t.type.small, { color: t.mute }]}>
         iCal calendars
       </Text>
       {list.map((c) => (

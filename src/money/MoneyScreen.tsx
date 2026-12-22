@@ -591,7 +591,7 @@ export function Kpi({ n, label, color }: { n: string; label: string; color?: str
 
 const styles = StyleSheet.create({
   tile: { flexGrow: 1 },
-  open: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
+  open: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28, minWidth: 24, justifyContent: 'flex-end' },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kpi: { flexBasis: 140, flexGrow: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },

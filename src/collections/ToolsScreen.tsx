@@ -26,6 +26,7 @@ import {
 } from './collectionsModel';
 import { Hub, itemHref, useCollection } from './collectionsUi';
 import { saveOrTell } from '../ui/notice';
+import { underWhite } from '../ui/readable';
 
 const BADGE_COLORS = ['#5856d6', '#ff9500', '#0066cc', '#34c759', '#ff3b30', '#30b0c7', '#af52de'];
 const badgeColor = (name: string) => BADGE_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % BADGE_COLORS.length];
@@ -67,7 +68,7 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
   const card = (x: Tool) => (
     <View key={x.id} style={[styles.tool, { borderTopColor: t.line }]}>
-      <View style={[styles.badge, { backgroundColor: badgeColor(x.name) }]}>
+      <View style={[styles.badge, { backgroundColor: underWhite(badgeColor(x.name)) }]}>
         <Text style={styles.badgeText}>{x.name.slice(0, 1).toUpperCase()}</Text>
       </View>
       <Pressable accessibilityRole="link" accessibilityLabel={x.name} onPress={() => open(x.id)} style={{ flex: 1, minWidth: 0 }}>

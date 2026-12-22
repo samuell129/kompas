@@ -9,6 +9,7 @@ import { GlassCard, Surface } from '@/src/ui/glass';
 import { noteTitle } from '@/src/ui/format';
 import { PageScroll } from '@/src/ui/PageScroll';
 import { useTheme } from '@/src/ui/useTheme';
+import { SECTION_HEADING } from '@/src/ui/heading';
 
 // 'name (conflict pc1abc 2026-12-06 1432).md' -> device tag and date from the file name.
 function copyLabel(path: string): string {
@@ -79,7 +80,9 @@ export default function ConflictsScreen() {
             actions.push({ label: 'Keep both', variant: 'primary', press: () => run(() => service.resolveConflictKeepBoth(id)) });
           return (
             <GlassCard key={id} style={styles.card}>
-              <Text style={[t.type.section, { color: t.ink }]}>{noteTitle(original ?? copy)}</Text>
+              <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+                {noteTitle(original ?? copy)}
+              </Text>
               <Text style={[styles.label, { color: t.mute }]}>{original ? 'Current version' : 'Original is gone'}</Text>
               {original && (
                 <Surface style={styles.body}>

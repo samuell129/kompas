@@ -34,6 +34,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -125,7 +126,9 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
 
             <View style={[styles.row, { gap: t.space.sm }]}>
               <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(g.year - 1)} />
-              <Text style={[t.type.section, { color: t.ink }]}>{String(g.year)}</Text>
+              <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+                {String(g.year)}
+              </Text>
               <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(g.year + 1)} />
             </View>
             <View style={styles.chips}>

@@ -6,6 +6,7 @@ import { HelperError, type HelperMember } from '../calendar/helperClient';
 import { Button, TextField } from '../ui/controls';
 import { confirmAction } from '../ui/confirm';
 import { useTheme } from '../ui/useTheme';
+import { SECTION_HEADING } from '../ui/heading';
 
 const UNREACHABLE = "Couldn't reach the helper.";
 const MAX_NAME = 60; // the helper's limit
@@ -85,7 +86,7 @@ export function PeopleSection() {
 
   return (
     <View style={{ gap: t.space.md }}>
-      <Text accessibilityRole="header" style={[t.type.small, { color: t.mute }]}>
+      <Text {...SECTION_HEADING} style={[t.type.small, { color: t.mute }]}>
         People
       </Text>
       {people.map((m) => (

@@ -11,6 +11,7 @@ import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
 import { TaskCard } from './TaskCard';
 import { boardColumn, doneRecently, type Column, type Task } from './task';
 import { useReducedMotion } from '../ui/appearance';
+import { SECTION_HEADING } from '../ui/heading';
 
 const HOLD_MS = 300;
 /** Each column's dot (owner's mockup 2026-12-14). */
@@ -224,7 +225,9 @@ export function Board(props: Props) {
         >
           <View style={styles.colHead}>
             <View style={[styles.colDot, { backgroundColor: COLUMN_COLORS[c.key] ?? t.mute }]} />
-            <Text style={[styles.colTitle, { color: t.ink }]}>{c.title}</Text>
+            <Text {...SECTION_HEADING} style={[styles.colTitle, { color: t.ink }]}>
+              {c.title}
+            </Text>
             <View style={[styles.count, { backgroundColor: t.glass2 }]}>
               <Text style={{ color: t.mute, fontSize: 12 }}>{items.length}</Text>
             </View>

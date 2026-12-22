@@ -24,6 +24,7 @@ import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 import { rowPress, shrink } from '../ui/press';
+import { SECTION_HEADING } from '../ui/heading';
 
 type Open = (href: Href) => void;
 const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
@@ -43,6 +44,7 @@ function Tile({ picture, size = 44, testID }: { picture: string; size?: number; 
   return (
     <Image
       testID={testID}
+      accessibilityLabel=""
       source={homePicture(picture)}
       style={{ width: size, height: size, borderRadius: size * 0.24 }}
       contentFit="cover"
@@ -176,7 +178,7 @@ export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; 
   return (
     <View style={{ gap: t.space.sm }}>
       {heading && (
-        <Text accessibilityRole="header" style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
           Areas
         </Text>
       )}

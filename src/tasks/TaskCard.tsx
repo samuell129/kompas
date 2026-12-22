@@ -15,6 +15,7 @@ import { isOverdue, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
 import { shrink } from '../ui/press';
+import { readable } from '../ui/readable';
 
 /** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
 export function ProjectPill({ text }: { text: string }) {
@@ -30,21 +31,16 @@ export function ProjectPill({ text }: { text: string }) {
 
 export function Pill({ text, color, dot }: { text: string; color: string; dot?: boolean }) {
   const t = useTheme();
+  const tint = t.dark ? 0.22 : 0.14;
   return (
-    <View style={[styles.pill, { backgroundColor: withAlpha(color, t.dark ? 0.22 : 0.14) }]}>
+    <View style={[styles.pill, { backgroundColor: withAlpha(color, tint) }]}>
       {dot && <View style={[styles.dot, { backgroundColor: color }]} />}
-      <Text numberOfLines={1} style={{ color: t.dark ? color : darken(color), fontSize: 11, fontWeight: '600', flexShrink: 1 }}>
+      <Text numberOfLines={1} style={{ color: readable(color, t.dark, tint), fontSize: 11, fontWeight: '600', flexShrink: 1 }}>
         {text}
       </Text>
     </View>
   );
 }
-// Light pills need a darker text than the bright dot colour to stay readable.
-const darken = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  const f = (v: number) => Math.round(v * 0.62);
-  return `rgb(${f(n >> 16)}, ${f((n >> 8) & 255)}, ${f(n & 255)})`;
-};
 
 export function TaskCard({
   task,
@@ -94,7 +90,7 @@ export function TaskCard({
         accessibilityRole="button"
         accessibilityLabel={`Open ${task.title}`}
         onPress={() => onOpen(task.id)}
-        style={({ pressed }) => shrink(pressed)}
+        style={({ pressed }) => [{ minHeight: 24, justifyContent: 'center' }, shrink(pressed)]}
       >
         <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }, done && styles.struck]}>
           {task.title}
@@ -102,7 +98,7 @@ export function TaskCard({
       </Pressable>
       <View style={styles.bottom}>
         {when ? (
-          <View style={[styles.when, done && { opacity: 0.6 }]}>
+          <View style={styles.when}>
             <OverdueIcon color={overdue ? t.danger : t.mute} size={13} />
             <Text style={[{ color: overdue ? t.danger : t.mute, fontSize: 12 }, done && styles.struck]}>{whenLabel(when, now)}</Text>
           </View>
@@ -127,7 +123,11 @@ export function TaskCard({
             <SymbolView name={{ ios: 'play.fill', android: 'play_arrow', web: 'play_arrow' } as never} tintColor={t.fill} size={14} />
           </Pressable>
         ) : null}
-        {area ? <Text style={{ color: calendarAreaColor(area.id) ?? t.mute, fontSize: 12, fontWeight: '500' }}>{area.name}</Text> : null}
+        {area ? (
+          <Text style={{ color: readable(calendarAreaColor(area.id) ?? t.mute, t.dark), fontSize: 12, fontWeight: '500' }}>
+            {area.name}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -252,7 +252,7 @@ export function TaskListRow({
     <View style={wide ? styles.colArea : undefined}>
       {area ? (
         <View style={[styles.pill, { backgroundColor: withAlpha(areaColor, t.dark ? 0.2 : 0.12) }]}>
-          <Text style={{ color: areaColor, fontSize: 11, fontWeight: '600' }}>{area.name}</Text>
+          <Text style={{ color: readable(areaColor, t.dark, t.dark ? 0.2 : 0.12), fontSize: 11, fontWeight: '600' }}>{area.name}</Text>
         </View>
       ) : null}
     </View>
@@ -274,7 +274,7 @@ export function TaskListRow({
         accessibilityLabel={`Open ${task.title}`}
         onPress={() => onOpen(task.id)}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-          { flex: 1, minWidth: 0, gap: 4, paddingVertical: 2 },
+          { flex: 1, minWidth: 0, minHeight: 32, justifyContent: 'center', gap: 4, paddingVertical: 2 },
           hovered && { opacity: 0.75 },
           shrink(pressed),
         ]}

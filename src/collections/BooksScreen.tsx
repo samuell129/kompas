@@ -3,7 +3,8 @@
 // and all books by status. New book makes empty chapters to fill in.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
@@ -196,7 +197,12 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             title="A quote from your books"
             right={
               quotes.length > 1 ? (
-                <Pressable accessibilityRole="button" accessibilityLabel="Another quote" onPress={() => setQuoteAt((n) => n + 1)}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Another quote"
+                  hitSlop={8}
+                  onPress={() => setQuoteAt((n) => n + 1)}
+                >
                   <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>Another</Text>
                 </Pressable>
               ) : undefined
