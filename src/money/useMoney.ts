@@ -16,6 +16,7 @@ import {
   mergeTxs,
   monthOf,
   newestFirst,
+  payPlanned,
   toAccounts,
   toBudget,
   toPlanned,
@@ -95,6 +96,19 @@ export function useMoney() {
       editRows(kind, (rows) =>
         rows.some((r) => r.id === row.id) ? rows.map((r) => (r.id === row.id ? { ...r, ...row } : r)) : [...rows, row],
       ),
+    [editRows],
+  );
+  /** Ticks a planned expense paid or not; returns the date of the next one it made. */
+  const payRow = useCallback(
+    async (id: string, paid: boolean) => {
+      let next: string | undefined;
+      await editRows('planned', (rows) => {
+        const done = payPlanned(rows, id, paid);
+        next = done.next;
+        return done.rows;
+      });
+      return next;
+    },
     [editRows],
   );
   const removeRow = useCallback((kind: DataKind, id: string) => editRows(kind, (rows) => rows.filter((r) => r.id !== id)), [editRows]);
@@ -186,6 +200,19 @@ export function useMoney() {
   /** A new empty money note; returns its local id for the note editor. */
   const newNote = useCallback(async () => (await notesService.createNote({ collection: 'money' })).localId, [notesService]);
 
-  return { ...data, editRow, putRow, removeRow, importTxs, setCategory, setPayeeCategory, putRule, removeRule, changeCategories, newNote };
+  return {
+    ...data,
+    editRow,
+    putRow,
+    removeRow,
+    payRow,
+    importTxs,
+    setCategory,
+    setPayeeCategory,
+    putRule,
+    removeRule,
+    changeCategories,
+    newNote,
+  };
 }
 export type Money = ReturnType<typeof useMoney>;

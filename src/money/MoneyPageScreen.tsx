@@ -27,6 +27,10 @@ import {
   monthsToGoal,
   pct,
   plannedGroup,
+  dueIn,
+  nextMonth,
+  regularLabel,
+  regularMonthly,
   positions,
   projection,
   short,
@@ -46,7 +50,7 @@ import {
   type Trade,
   type Tx,
 } from './moneyModel';
-import { BudgetSheet, ChildSheet, PaymentSheet, PlannedSheet, PlannedTick, RuleSheet, TradeSheet } from './moneyForms';
+import { BudgetSheet, ChildSheet, PaymentSheet, PlannedSheet, PlannedTick, payOrTell, RuleSheet, TradeSheet } from './moneyForms';
 import { CsvImportSheet } from './moneySheets';
 import { Kpi } from './MoneyScreen';
 import {
@@ -366,21 +370,20 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
   const groups: PlannedGroup[] = ['Overdue', 'This month', 'Later', 'No date', 'Paid'];
   const sorted = [...money.planned].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
   const open = money.planned.filter((p) => !p.paid);
+  const month = monthOf(today);
+  const coming = nextMonth(month);
+  // This month's, and what is overdue from before.
+  const toPay = open.filter((p) => ['Overdue', 'This month'].includes(plannedGroup(p, today))).reduce((s, p) => s + p.amount, 0);
+  const regular = regularMonthly(open);
   return (
     <>
       <View style={styles.toolbar}>
         <Button label="Add planned expense" variant="secondary" onPress={() => setEdit('new')} />
       </View>
       <View style={styles.kpis}>
-        <Kpi n={kc(open.reduce((s, p) => s + p.amount, 0))} label="Still to pay" />
-        <Kpi
-          n={kc(
-            open
-              .filter((p) => plannedGroup(p, today) === 'This month' || plannedGroup(p, today) === 'Overdue')
-              .reduce((s, p) => s + p.amount, 0),
-          )}
-          label={`By end of ${monthName(monthOf(today))}`}
-        />
+        <Kpi n={kc(toPay)} label={`Still to pay in ${monthName(month)}`} />
+        <Kpi n={kc(dueIn(open, coming))} label={`Due in ${monthName(coming)}`} />
+        {regular > 0 && <Kpi n={kc(regular)} label="Regular payments, a month on average" />}
       </View>
       {money.planned.length ? (
         groups.map((g) => {
@@ -393,19 +396,8 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
                   key={p.id}
                   title={p.item}
                   label={`Change ${p.item}`}
-                  line={[p.date ? dm(p.date) : '', categoryLabel(p.category)].filter(Boolean).join(', ')}
-                  left={
-                    <PlannedTick
-                      item={p}
-                      onTick={() =>
-                        void saveOrTell(
-                          'Planned expense not saved',
-                          () => money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid })),
-                          { key: `money:${p.id}` },
-                        )
-                      }
-                    />
-                  }
+                  line={[p.date ? dm(p.date) : '', regularLabel(p), categoryLabel(p.category)].filter(Boolean).join(', ')}
+                  left={<PlannedTick item={p} onTick={() => payOrTell(money, p)} />}
                   right={<Text style={[t.type.small, { color: g === 'Overdue' ? t.loss : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
                   onPress={() => setEdit(p)}
                 />

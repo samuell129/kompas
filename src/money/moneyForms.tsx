@@ -2,7 +2,9 @@
 // a rule or a payment typed by hand. Each one saves into its own data file through useMoney.
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { dayKey } from '../days/dates';
+import { dayKey, isRealDate } from '../days/dates';
+import { formatRepeat, parseRepeat, repeatFor } from '../days/repeat';
+import { nextLabel } from '../tasks/tickTask';
 import {
   amount,
   CATEGORIES,
@@ -22,7 +24,7 @@ import {
   type Tx,
 } from './moneyModel';
 import { FormField, FormSheet } from './moneySheets';
-import { saveOrTell } from '../ui/notice';
+import { offerUndo, saveOrTell } from '../ui/notice';
 import { useTheme } from '../ui/useTheme';
 import type { Money } from './useMoney';
 
@@ -121,6 +123,21 @@ export function TradeSheet({
   );
 }
 
+const REPEATS = [
+  { value: '', label: 'Never' },
+  { value: '1 month', label: 'Every month' },
+  { value: '3 month', label: 'Every 3 months' },
+  { value: '1 year', label: 'Every year' },
+] as const;
+const plain = (repeat?: string) => repeat?.split(' ').slice(0, 2).join(' ') ?? '';
+
+/** The rule as saved: kept while its date and kind are the same, so a 31st survives a change of the amount. */
+function ruleOf(choice: string, date: string, item?: Planned): string {
+  const r = parseRepeat(choice);
+  if (!r) return '';
+  return item?.repeat && item.date === date && plain(item.repeat) === choice ? item.repeat : formatRepeat(repeatFor(r.unit, r.every, date));
+}
+
 export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Planned; onClose: () => void }) {
   return (
     <FormSheet
@@ -130,10 +147,17 @@ export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Pl
         { key: 'amount', label: 'Amount in Kč', number: true, required: true },
         { key: 'date', label: 'Due (optional)', placeholder: '2026-12-20', date: true },
         { key: 'category', label: 'Category', options: opts(EXPENSE_CATEGORIES) },
+        { key: 'repeat', label: 'Repeats', options: REPEATS },
       ]}
-      initial={item ? { item: item.item, amount: str(item.amount), date: item.date, category: item.category } : {}}
+      initial={
+        item
+          ? { item: item.item, amount: str(item.amount), date: item.date, category: item.category, repeat: plain(item.repeat) }
+          : { repeat: '' }
+      }
+      check={(v) => (v.repeat && !isRealDate(v.date) ? 'A regular payment needs the date it is next due.' : null)}
       saveLabel={item ? 'Save' : 'Add'}
       onSave={(v) => {
+        const repeat = ruleOf(v.repeat, v.date, item);
         const row: Planned = {
           id: item?.id ?? rowId(),
           item: v.item,
@@ -141,6 +165,7 @@ export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Pl
           date: v.date,
           category: v.category,
           paid: item?.paid ?? false,
+          ...(repeat || item?.repeat ? { repeat } : {}),
         };
         put(money, 'planned', 'Planned expense', row);
         onClose();
@@ -307,6 +332,20 @@ export function PaymentSheet({ money, onClose }: { money: Money; onClose: () => 
       onClose={onClose}
     />
   );
+}
+
+/** Ticks a planned expense. A regular one says when the next is due, with Undo. */
+export function payOrTell(money: Money, item: Planned, now: Date = new Date()): void {
+  const save = (paid: boolean) =>
+    saveOrTell(
+      'Planned expense not saved',
+      async () => {
+        const next = await money.payRow(item.id, paid);
+        if (paid && next) offerUndo(`Paid. Next one: ${nextLabel(next, now)}`, () => void save(false));
+      },
+      { key: `money:${item.id}` },
+    );
+  void save(!item.paid);
 }
 
 /** The round tick of a planned bill: marks it paid. */

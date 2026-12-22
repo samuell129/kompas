@@ -223,3 +223,42 @@ test('New note in Money: a failed save is told, and Try again opens the note', a
   await press('Try again');
   await waitFor(() => expect(onOpen).toHaveBeenCalledWith(expect.stringMatching(/^\/note\//)));
 });
+
+test('a regular payment: paid says when the next is due, and Undo takes it back', async () => {
+  const { store } = await show('planned', async (r) => {
+    await r.create('money', 'money', 'planned', {
+      kind: 'planned',
+      items: [{ id: 'r1', item: 'Rent', date: '2026-12-31', amount: 14500, category: 'housing', repeat: '1 month 31' }],
+    });
+  });
+  await screen.findByText('Regular payments, a month on average');
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Paid: Rent' }));
+  await waitFor(() => expect(screen.getByText('Paid. Next one: Sun 31 Jan 2027')).toBeTruthy());
+  expect((await rows(store, 'money/planned.md', 'items')).map((r) => [r.date, r.paid])).toEqual([
+    ['2026-12-31', true],
+    ['2027-01-31', false],
+  ]);
+  await press('Undo');
+  await waitFor(async () => expect(await rows(store, 'money/planned.md', 'items')).toHaveLength(1));
+});
+
+test('adding a regular payment needs a date; a change of the amount keeps the 31st', async () => {
+  const { store } = await show('planned');
+  await press('Add planned expense');
+  await type('What', 'Rent');
+  await type('Amount in Kč', '14500');
+  await press('Repeats Every month');
+  await press('Add');
+  expect(screen.getByText('A regular payment needs the date it is next due.')).toBeTruthy();
+  await type('Due (optional)', '2027-01-31');
+  await press('Add');
+  await waitFor(async () => expect(await rows(store, 'money/planned.md', 'items')).toMatchObject([{ repeat: '1 month 31' }]));
+  await fireEvent.press(await screen.findByRole('checkbox', { name: 'Paid: Rent' }));
+  await waitFor(async () => expect(await rows(store, 'money/planned.md', 'items')).toHaveLength(2));
+  await fireEvent.press(screen.getAllByRole('link', { name: 'Change Rent' })[0]);
+  await type('Amount in Kč', '15000');
+  await press('Save');
+  await waitFor(async () =>
+    expect((await rows(store, 'money/planned.md', 'items'))[1]).toMatchObject({ amount: 15000, date: '2027-02-28', repeat: '1 month 31' }),
+  );
+});

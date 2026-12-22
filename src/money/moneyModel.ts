@@ -2,6 +2,9 @@
 // bank CSV reader (any Czech bank), positions from trades, budget, planned bills and savings goals.
 // Pure functions only; the screens read the files through useMoney.
 
+import { addDays, isRealDate } from '../days/dates';
+import { afterDate, monthlyShare, parseRepeat, repeatLabel } from '../days/repeat';
+
 // ------------------------------------------------------------------ files
 /** money/<name>.md holds one list each; transactions live one month per file in money/transactions/. */
 export const MONEY_FOLDER = 'money';
@@ -521,6 +524,8 @@ export interface Planned {
   amount: number;
   category: string;
   paid: boolean;
+  /** A regular payment's rule (src/days/repeat.ts); the next one is made when this one is paid. */
+  repeat?: string;
 }
 export const toPlanned = (v: unknown): Planned[] =>
   rowsOf(v)
@@ -531,6 +536,7 @@ export const toPlanned = (v: unknown): Planned[] =>
       amount: num(r.amount),
       category: str(r.category),
       paid: r.paid === true || r.paid === 'true',
+      ...(parseRepeat(r.repeat) ? { repeat: str(r.repeat) } : {}),
     }))
     .filter((p) => p.item);
 export const openPlanned = (items: Planned[]) =>
@@ -542,6 +548,63 @@ export function plannedGroup(p: Planned, today: string): PlannedGroup {
   if (p.date < today) return 'Overdue';
   return monthOf(p.date) === monthOf(today) ? 'This month' : 'Later';
 }
+
+/** The one after this. A missed payment is still owed, so unlike a task it goes on one date at a time. */
+const paymentAfter = (repeat: unknown, date: string) => {
+  const r = parseRepeat(repeat);
+  return r && isRealDate(date) ? afterDate(r, date, '') : undefined;
+};
+
+type Row = Record<string, unknown>;
+/**
+ * Ticks a planned expense paid or not. A regular one that gets paid makes its next one (`next`: its date),
+ * with an id made from the first one's and the date, so two devices make the same row. Not paid after
+ * all takes the next one back; if that was changed meanwhile it stays, and carries the repeat alone.
+ */
+export function payPlanned(rows: Row[], id: string, paid: boolean): { rows: Row[]; next?: string } {
+  const row = rows.find((r) => r.id === id);
+  const date = row && paymentAfter(row.repeat, str(row.date));
+  const set = (change: Row) => rows.map((r) => (r.id === id ? { ...r, ...change, paid } : r));
+  if (!row || !date) return { rows: set({}), next: undefined };
+  const nextId = `${id.replace(/-\d{8}$/, '')}-${date.replace(/-/g, '')}`;
+  const there = rows.find((r) => r.id === nextId);
+  if (paid) return there ? { rows: set({}) } : { rows: [...set({}), { ...row, id: nextId, date, paid: false }], next: date };
+  const untouched =
+    there && ['item', 'amount', 'category', 'date', 'repeat'].every((k) => (k === 'date' ? there[k] === date : there[k] === row[k]));
+  if (untouched && !there.paid) return { rows: set({}).filter((r) => r.id !== nextId) };
+  return { rows: there ? set({ repeat: '' }) : set({}) };
+}
+
+/** Everything unpaid that falls in the month: a regular payment counts each time it comes round. */
+export function dueIn(items: Planned[], month: string): number {
+  let sum = 0;
+  for (const p of items) {
+    if (p.paid) continue;
+    for (let d: string | undefined = p.date; d && monthOf(d) <= month; d = paymentAfter(p.repeat, d))
+      if (monthOf(d) === month) sum += p.amount;
+  }
+  return sum;
+}
+
+/** What the regular payments come to in a month, a yearly one as a twelfth. */
+export const regularMonthly = (items: Planned[]): number =>
+  Math.round(
+    items.reduce((s, p) => {
+      const r = p.paid ? undefined : parseRepeat(p.repeat);
+      return r ? s + monthlyShare(r, p.amount) : s;
+    }, 0),
+  );
+
+/** "every month" beside a regular payment that is still to pay. */
+export function regularLabel(p: Planned): string {
+  const r = p.paid ? undefined : parseRepeat(p.repeat);
+  return r
+    ? `↻ ${repeatLabel({ every: r.every, unit: r.unit }).replace('Monthly', 'every month').replace('Yearly', 'every year').replace('Every', 'every')}`
+    : '';
+}
+
+/** The month after this one, "2027-01". */
+export const nextMonth = (month: string) => monthOf(addDays(`${month}-28`, 7));
 
 /** Budget for the month minus this month's expenses minus open bills dated from today to month end. */
 export function leftToSpend(lines: BudgetLine[], txs: Tx[], planned: Planned[], today: string): number | null {
