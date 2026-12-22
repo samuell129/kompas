@@ -133,3 +133,89 @@ test('a private save that failed is told and written on the next try', async () 
   await m.close();
   warn.mockRestore();
 });
+
+const bodies = async (real: Store) =>
+  (await Promise.all((await real.getAll()).filter((r) => !r.deleted).map((r) => bodyIn(real, key, r.localId)))).sort();
+const until = async (done: () => Promise<boolean> | boolean) => {
+  for (let i = 0; i < 100 && !(await done()); i++) await new Promise((r) => setTimeout(r, 10));
+};
+test('locking just as a sync brings changed private notes deletes none of them', async () => {
+  const real = createMemoryStore();
+  const ids: string[] = [];
+  for (let i = 0; i < 20; i++) ids.push(await seed(real, key, 'id', `# Note ${i}`, `drive-${i}`));
+  const changed = await Promise.all(
+    ids.map(async (id, i) => ({
+      ...(await real.get(id))!,
+      content: makePrivateFile('id', await encryptText(key, noteText('id', `# Changed ${i}`))),
+    })),
+  );
+  const m = await openPrivateMirror(real, key, 'pc');
+  setTimeout(() => changed.forEach((r) => void real.put(r)), 250); // as the lock's last save starts
+  await m.close();
+  await new Promise((r) => setTimeout(r, 200));
+  expect((await real.getAll()).filter((r) => r.deleted)).toEqual([]);
+  expect((await bodies(real)).filter((b) => b.startsWith('# Changed'))).toHaveLength(20);
+});
+
+test('a private save that fails while locking waits, encrypted, and Try again writes it', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const real = createMemoryStore();
+  const id = await seed(real, key, 'id', '# Passport');
+  const m = await openPrivateMirror(real, key, 'pc');
+  const put = jest.spyOn(real, 'put').mockRejectedValue(new Error('disk full'));
+  await m.service.saveBody(id, '# Passport 2');
+  await m.close();
+  expect(await m.store.getAll()).toEqual([]);
+  put.mockRestore();
+  expect(await bodyIn(real, key, id)).toBe('# Passport');
+  retryFailed();
+  await until(async () => (await bodyIn(real, key, id)) === '# Passport 2');
+  expect(await bodies(real)).toEqual(['# Passport 2']);
+  warn.mockRestore();
+});
+
+test.each(['theirs first', 'mine first'])('both devices edit one private note: both texts stay (%s)', async (order) => {
+  const real = createMemoryStore();
+  const id = await seed(real, key, 'id', 'base', 'drive-1');
+  const other = await seed(real, key, 'id', 'other');
+  const m = await openPrivateMirror(real, key, 'pc');
+  const theirs = { ...(await real.get(id))!, content: makePrivateFile('id', await encryptText(key, noteText('id', 'THEIRS'))) };
+  if (order === 'theirs first') {
+    const landing = real.put(theirs);
+    await m.service.saveBody(id, 'MINE', 'base');
+    await landing;
+  } else {
+    // A save of mine is still on its way when theirs lands.
+    const mine = m.service.saveBody(id, 'MINE', 'base');
+    await real.put(theirs);
+    await mine;
+  }
+  await m.settled();
+  await m.settled();
+  await until(async () => (await bodies(real)).length === 3);
+  expect(await bodies(real)).toEqual(['MINE', 'THEIRS', 'other']);
+  // The second one is marked, and shows in the open folder beside the first.
+  await until(async () => (await m.store.getAll()).length === 3);
+  const marked = (await m.store.getAll()).filter((r) => m.isConflictCopy(r.localId));
+  expect(marked).toHaveLength(1);
+  expect(m.isConflictCopy(id)).toBe(false);
+  expect(m.isConflictCopy(other)).toBe(false);
+  // With the first one gone it is an ordinary note.
+  await m.service.deleteFile(id);
+  await m.settled();
+  expect(m.isConflictCopy(marked[0].localId)).toBe(false);
+  await m.close();
+});
+
+test('a private note edited on another device after it was deleted here stays', async () => {
+  const real = createMemoryStore();
+  const id = await seed(real, key, 'id', 'base', 'drive-1');
+  const m = await openPrivateMirror(real, key, 'pc');
+  const landing = real.put({ ...(await real.get(id))!, content: makePrivateFile('id', await encryptText(key, noteText('id', 'THEIRS'))) });
+  await m.service.deleteFile(id);
+  await landing;
+  await m.settled();
+  await m.settled();
+  expect(await bodies(real)).toEqual(['THEIRS']);
+  await m.close();
+});

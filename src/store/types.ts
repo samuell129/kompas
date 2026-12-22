@@ -5,6 +5,7 @@ export type MetaKey =
   | 'deltaLink'
   | 'deviceTag'
   | 'accountId'
+  | 'owedFolders' // files folders of deleted tasks, to go once OneDrive deleted the task (files/owedFolders.ts)
   | 'themeMode'
   | 'wallLight'
   | 'wallDark'

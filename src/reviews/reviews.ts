@@ -2,7 +2,8 @@
 // 2026). Like day files, the path is the identity, so both devices write the same file and the sync
 // merges it field by field. The focus checklist is keyed field pairs (focus-<key>, focusDone-<key>).
 import type { Store } from '../store/types';
-import { findByPath, updateFixedFile } from '../model/fixedFile';
+import { findByPath, typeInFixedFile, updateFixedFile } from '../model/fixedFile';
+import type { TypedEdit } from '../model/typedSave';
 import { parseNote } from '../model/note';
 import { keyedItems, type ItemKeys } from '../tasks/lists';
 import type { PeriodKind } from './period';
@@ -48,7 +49,7 @@ export function reviewWritten(fields: Record<string, unknown> | null): boolean {
   return Object.entries(fields).some(([k, v]) => TEXT_KEYS.has(k) && typeof v === 'string' && v.trim() !== '');
 }
 
-export function createReviewService(store: Store, now: () => Date = () => new Date()) {
+export function createReviewService(store: Store, now: () => Date = () => new Date(), deviceTag = 'device') {
   return {
     async get(key: string): Promise<{ fields: Record<string, unknown>; body: string } | null> {
       const r = await findByPath(store, reviewPath(key));
@@ -61,5 +62,9 @@ export function createReviewService(store: Store, now: () => Date = () => new Da
     update(key: string, change: (fields: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
       return updateFixedFile(store, reviewPath(key), 'review', change, now);
     },
+
+    /** Saves what was typed in its boxes; true when some of it went to a new conflict copy. */
+    saveTyped: (key: string, edits: TypedEdit[]): Promise<boolean> =>
+      typeInFixedFile(store, reviewPath(key), 'review', edits, now, deviceTag),
   };
 }

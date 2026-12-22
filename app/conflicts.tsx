@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { parseNote } from '@/src/model/note';
 import { fieldDiff, fieldLine } from '@/src/sync/fieldDiff';
+import { isFixedPath } from '@/src/model/paths';
 import { useConflicts, useNotesService } from '@/src/notes/useNotes';
 import { confirmAction } from '@/src/ui/confirm';
 import { Button } from '@/src/ui/controls';
@@ -72,8 +73,10 @@ export default function ConflictsScreen() {
                   run(() => service.resolveConflictKeepTheirs(id)),
                 ),
             },
-            { label: 'Keep both', variant: 'primary', press: () => run(() => service.resolveConflictKeepBoth(id)) },
           ];
+          // One day, review or settings file each: a second one would never be read.
+          if (!original || !isFixedPath(original.path))
+            actions.push({ label: 'Keep both', variant: 'primary', press: () => run(() => service.resolveConflictKeepBoth(id)) });
           return (
             <GlassCard key={id} style={styles.card}>
               <Text style={[t.type.section, { color: t.ink }]}>{noteTitle(original ?? copy)}</Text>

@@ -7,7 +7,7 @@ import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
-import { useTyped } from '../tasks/TaskScreen';
+import { useTyped } from '../ui/useTyped';
 import { useTasks } from '../tasks/TasksScreen';
 import { StatBox } from '../areas/hubTiles';
 import { Card } from '../ui/Card';
@@ -55,7 +55,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
   const removals = usePendingRemove();
   const tasks = useTasks();
   const session = useSession();
-  const [name, setName, nameGuard] = useTyped(r.name);
+  const [name, setName, nameGuard, nameBase] = useTyped(r.name);
   const use = routineUse(tasks, r.id);
   const sets = r.exercises.reduce((n, x) => n + x.sets, 0);
 
@@ -82,7 +82,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
           value={name}
           onChangeText={(v) => {
             setName(v);
-            if (v.trim()) writer.type('name', v.trim());
+            if (v.trim()) writer.type('name', v.trim(), nameBase);
           }}
           onFocus={nameGuard.onFocus}
           onBlur={() => {
@@ -185,7 +185,7 @@ function Typed({
   numeric?: boolean;
 }) {
   const t = useTheme();
-  const [text, setText, guard] = useTyped(value);
+  const [text, setText, guard, base] = useTyped(value);
   return (
     <View style={[styles.field, { gap: 4 }]}>
       <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
@@ -195,7 +195,7 @@ function Typed({
         keyboardType={numeric ? 'number-pad' : undefined}
         onChangeText={(v) => {
           setText(v);
-          writer.type(field, v.trim());
+          writer.type(field, v.trim(), base);
         }}
         onFocus={guard.onFocus}
         onBlur={guard.onBlur}

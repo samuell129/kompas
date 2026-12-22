@@ -8,6 +8,7 @@ import { FolderPage } from '../../src/personal/FolderPage';
 import { FoldersCard } from '../../src/personal/FoldersCard';
 import { lockPrivate, privateMirror } from '../../src/private/privateSession';
 import { createSettingsService } from '../../src/settings/sharedSettings';
+import { useSyncStatus } from '../../src/sync/syncStatus';
 import { withRecords, type MemoryStore } from '../tasks/fixtures';
 
 jest.mock('expo-router', () => ({
@@ -54,6 +55,7 @@ async function seed(_r: unknown, store: MemoryStore) {
 const live = async (store: MemoryStore) => (await store.getAll()).filter((r) => !r.deleted);
 const allText = async (store: MemoryStore) => (await live(store)).map((r) => r.content).join('\n');
 
+beforeEach(() => useSyncStatus.setState({ lastSync: '2026-12-22T10:00:00Z' }));
 afterEach(async () => {
   await act(async () => {
     lockPrivate();

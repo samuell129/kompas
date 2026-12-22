@@ -14,6 +14,7 @@ import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
+import { useTyped, useTypedFields } from '../ui/useTyped';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
@@ -138,6 +139,12 @@ export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
 
 const asText = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
+const toList = (v: string) =>
+  v
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
 function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema: Schema } & Nav) {
   const t = useTheme();
   // On a phone the star stands alone, so the title keeps its room.
@@ -145,22 +152,16 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
   const id = String(entry.fields.id);
   const writer = useRecordWriter(id);
   const records = useRecords();
-  const [text, setText] = useState<Record<string, string>>(() =>
-    Object.fromEntries([['name', asText(entry.fields.name)], ...schema.fields.map((f) => [f.key, asText(entry.fields[f.key])])]),
-  );
-  const [body, setBody] = useState(entry.body);
+  const boxes = useTypedFields((key) => asText(entry.fields[key]));
+  const [body, setBody, bodyGuard, bodyBase] = useTyped(entry.body);
   const [bodyHeight, setBodyHeight] = useState(0);
   const Extra = EXTRAS[entry.folder];
 
   const typed = (f: FieldSpec | { key: string; kind?: undefined }, v: string) => {
-    setText((x) => ({ ...x, [f.key]: v }));
-    if (f.kind === 'list') {
-      const list = v
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      void writer.change((x) => ({ ...x, [f.key]: list.length ? list : undefined }));
-    } else if (f.key !== 'name' || v.trim()) writer.type(f.key, v.trim());
+    const base = boxes.base(f.key);
+    boxes.type(f.key, v);
+    if (f.kind === 'list') writer.type(f.key, toList(v), toList(base), (x) => toList(asText(x)));
+    else if (f.key !== 'name' || v.trim()) writer.type(f.key, v.trim(), base, asText);
   };
 
   // What was typed is saved first, so Undo brings back all of it.
@@ -188,19 +189,30 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
     ) : (
       <View key={f.key} style={[{ gap: 4 }, inRow && { flexGrow: f.grow ?? 1, flexBasis: f.min, minWidth: f.min }]}>
         <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
-        <TextField accessibilityLabel={f.label} placeholder={f.placeholder} value={text[f.key]} onChangeText={(v) => typed(f, v)} />
+        <TextField
+          accessibilityLabel={f.label}
+          placeholder={f.placeholder}
+          value={boxes.shown(f.key)}
+          onChangeText={(v) => typed(f, v)}
+          {...boxes.guard(f.key)}
+        />
       </View>
     );
 
   return (
-    <PageScroll title={text.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll
+      title={boxes.shown('name')}
+      contentContainerStyle={[styles.content, { gap: t.space.md }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <GlassCard style={{ gap: t.space.md }}>
         <View testID="name-row" style={styles.nameRow}>
           <TextField
             accessibilityLabel={schema.nameLabel}
             placeholder={schema.nameLabel}
-            value={text.name}
+            value={boxes.shown('name')}
             onChangeText={(v) => typed({ key: 'name' }, v)}
+            {...boxes.guard('name')}
             style={styles.name}
             containerStyle={styles.nameField}
           />
@@ -238,8 +250,9 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
           value={body}
           onChangeText={(v) => {
             setBody(v);
-            writer.typeBody(v);
+            writer.typeBody(v, bodyBase);
           }}
+          {...bodyGuard}
           // The box grows with its text, so the page scrolls and not the box.
           // A pixel or two is only border rounding (150 % screen scaling); following it would grow it for ever.
           onContentSizeChange={(e) => {

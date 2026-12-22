@@ -3,7 +3,7 @@
 // screen closes or moves to another day.
 import { router, type Href } from 'expo-router';
 import { useSession } from '../fitness/SessionProvider';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
@@ -25,6 +25,7 @@ import { HabitRing } from '../ui/HabitRing';
 import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
 import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/appearance';
+import { useTyped } from '../ui/useTyped';
 import { SmallButton, TimedRows } from '../calendar/DayPanel';
 import { STRIP, tintFill } from '../calendar/tint';
 import { useVerseOfTheDay } from '../calendar/useVerse';
@@ -64,21 +65,6 @@ function Label({ children }: { children: string }) {
   return <Text style={[t.type.small, styles.label, { color: t.mute }]}>{children}</Text>;
 }
 
-/** Shows the stored value; while focused, what is typed wins (a sync arriving mid-typing doesn't overwrite it). */
-function useTypedValue(stored: string) {
-  const [value, setValue] = useState(stored);
-  const focused = useRef(false);
-  useEffect(() => {
-    if (!focused.current) setValue(stored);
-  }, [stored]);
-  return {
-    value,
-    setValue,
-    onFocus: () => (focused.current = true),
-    onBlur: () => (focused.current = false),
-  };
-}
-
 function DayText({
   field,
   label,
@@ -92,22 +78,22 @@ function DayText({
   DayProps,
   'dateKey'
 >) {
-  const v = useTypedValue(text(fields?.[field]));
+  const [value, setValue, guard, base] = useTyped(text(fields?.[field]));
   return (
     <TextField
       accessibilityLabel={label}
       placeholder={placeholder}
       multiline
-      value={v.value}
-      onFocus={v.onFocus}
+      value={value}
+      onFocus={guard.onFocus}
       onBlur={() => {
-        v.onBlur();
+        guard.onBlur();
         onDone?.();
       }}
       autoFocus={autoFocus}
       onChangeText={(s) => {
-        v.setValue(s);
-        writer.type(field, s.trim() ? s : '');
+        setValue(s);
+        writer.type(field, s.trim() ? s : '', base);
       }}
       style={{ minHeight: rows * 22 + 16, textAlignVertical: 'top', flexGrow: 1 }}
     />

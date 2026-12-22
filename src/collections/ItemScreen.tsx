@@ -2,30 +2,28 @@
 // card with the cover beside its controls, then the sections its layout lists. Choices save at once;
 // typed text saves after a short pause and when the page closes.
 import type { Href } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
-import { withValue, type RecordFields } from '../records/records';
+import { withValue } from '../records/records';
 import { useRecordById, useRecords } from '../records/useRecords';
+import { useRecordWriter } from '../records/useRecordWriter';
 import { removeWithUndo } from '../records/removeWithUndo';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { LinksIn } from '../ui/LinksIn';
 import { MissingRecord } from '../ui/MissingRecord';
-import { usePageHide } from '../ui/usePageHide';
 import { useTheme } from '../ui/useTheme';
+import { useTyped, useTypedFields } from '../ui/useTyped';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, type PracticeItem } from './collectionsModel';
 import { Cover, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 import { PageScroll } from '../ui/PageScroll';
-import { saveOrTell } from '../ui/notice';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
-const PAUSE_MS = 400;
 
 export function ItemScreen({ id, onBack }: { id: string } & Nav) {
   const entry = useRecordById(id);
@@ -34,47 +32,11 @@ export function ItemScreen({ id, onBack }: { id: string } & Nav) {
   return <ItemForm key={id} entry={entry} layout={layout} onBack={onBack} />;
 }
 
-/** Saves typed values after a pause (any value: text or a list), choices at once. */
-function useSaver(id: string) {
-  const records = useRecords();
-  const pending = useRef(new Map<string, unknown>());
-  const body = useRef<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const flush = useCallback(async () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const entries = [...pending.current.entries()];
-    const text = body.current;
-    pending.current.clear();
-    body.current = null;
-    const write = (job: () => Promise<void>) => saveOrTell('Changes not saved', job, { key: id });
-    if (entries.length) await write(() => records.update(id, (f) => entries.reduce((acc, [k, v]) => withValue(acc, k, v), f)));
-    if (text !== null) await write(() => records.setBody(id, text));
-  }, [id, records]);
-  const wait = () => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), PAUSE_MS);
-  };
-  useEffect(() => () => void flush(), [flush]);
-  usePageHide(() => void flush());
-  return {
-    later: (key: string, value: unknown) => {
-      pending.current.set(key, value);
-      wait();
-    },
-    now: async (fn: (f: RecordFields) => RecordFields) => {
-      await flush();
-      await saveOrTell('Changes not saved', () => records.update(id, fn), { key: id });
-    },
-    body: (text: string) => {
-      body.current = text;
-      wait();
-    },
-    flush,
-  };
-}
-
 const textOf = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : (str(v) ?? ''));
+const chaptersOf = (v: unknown): Chapter[] =>
+  (Array.isArray(v) ? (v as Chapter[]) : [])
+    .filter((c) => c && typeof c === 'object')
+    .map((c) => ({ name: str(c.name), summary: str(c.summary), notes: str(c.notes) }));
 const toLines = (s: string) =>
   s
     .split('\n')
@@ -88,15 +50,24 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
   const id = String(entry.fields.id ?? entry.localId);
   const f = entry.fields;
   const records = useRecords();
-  const save = useSaver(id);
+  const save = useRecordWriter(id);
   const today = dayKey(new Date());
-  // What is typed stays on screen while it waits to be saved.
-  const [typed, setTyped] = useState<Record<string, string>>({});
-  const [bodyText, setBodyText] = useState(entry.body);
-  const valueOf = (key: string) => typed[key] ?? textOf(f[key]);
+  // The boxes of text and of lists; a numbered list shows its numbers, the file keeps only the lines.
+  const lines = new Map(layout.sections.flatMap((s) => (s.kind === 'lines' ? [[s.key, !!s.numbered] as const] : [])));
+  const boxes = useTypedFields((key) =>
+    lines.has(key)
+      ? strs(f[key])
+          .map((l, n) => (lines.get(key) ? `${n + 1}. ${l}` : l))
+          .join('\n')
+      : textOf(f[key]),
+  );
+  const [bodyText, setBodyText, bodyGuard, bodyBase] = useTyped(entry.body);
+  const valueOf = boxes.shown;
   const type = (key: string, v: string) => {
-    setTyped((x) => ({ ...x, [key]: v }));
-    if (key !== 'name' || v.trim()) save.later(key, v.trim());
+    const base = boxes.base(key);
+    boxes.type(key, v);
+    if (lines.has(key)) save.type(key, toLines(v), toLines(base), strs);
+    else if (key !== 'name' || v.trim()) save.type(key, v.trim(), base, textOf);
   };
   const name = valueOf('name');
 
@@ -120,10 +91,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                   accessibilityRole="radio"
                   accessibilityLabel={o.label}
                   accessibilityState={{ checked: cur === o.value }}
-                  onPress={() => {
-                    setTyped({});
-                    void save.now((x) => c.pick(x, o.value, today));
-                  }}
+                  onPress={() => void save.change((x) => c.pick(x, o.value, today))}
                   style={[styles.segItem, cur === o.value && { backgroundColor: t.link }]}
                 >
                   <Text numberOfLines={1} style={[t.type.small, { color: cur === o.value ? t.onFill : t.ink, fontWeight: '600' }]}>
@@ -150,7 +118,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                   accessibilityLabel={valueLabel(o)}
                   selected={list.includes(o)}
                   onPress={() =>
-                    void save.now((x) => {
+                    void save.change((x) => {
                       if (!c.multi) return withValue(x, c.key, x[c.key] === o ? undefined : o);
                       const cur = strs(x[c.key]);
                       return withValue(x, c.key, cur.includes(o) ? cur.filter((y) => y !== o) : [...cur, o]);
@@ -164,7 +132,12 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       }
       case 'stars':
         return (
-          <Stars key={i} value={ratingOf(f[c.key])} size={24} onChange={(n) => void save.now((x) => withValue(x, c.key, n || undefined))} />
+          <Stars
+            key={i}
+            value={ratingOf(f[c.key])}
+            size={24}
+            onChange={(n) => void save.change((x) => withValue(x, c.key, n || undefined))}
+          />
         );
       case 'toggle':
         return (
@@ -173,7 +146,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               label={f[c.key] === true ? c.on : c.on.replace('★', '☆')}
               accessibilityLabel={c.label}
               selected={f[c.key] === true}
-              onPress={() => void save.now((x) => withValue(x, c.key, x[c.key] === true ? undefined : true))}
+              onPress={() => void save.change((x) => withValue(x, c.key, x[c.key] === true ? undefined : true))}
             />
           </View>
         );
@@ -198,6 +171,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                 placeholder={c.placeholder}
                 value={v}
                 onChangeText={(x) => type(c.key, x)}
+                {...boxes.guard(c.key)}
                 containerStyle={{ flex: 1 }}
               />
               {act && <Button label={act.label} variant="secondary" onPress={() => void Linking.openURL(act.url)} />}
@@ -246,12 +220,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
   const section = (s: Section, i: number) => {
     if ('show' in s && s.show && !s.show(f)) return null;
     switch (s.kind) {
-      case 'lines': {
-        const v =
-          typed[s.key] ??
-          strs(f[s.key])
-            .map((l, n) => (s.numbered ? `${n + 1}. ${l}` : l))
-            .join('\n');
+      case 'lines':
         return (
           <GlassCard key={i} style={{ gap: 6 }}>
             <Text style={[t.type.section, { color: t.ink }]}>{s.label}</Text>
@@ -259,16 +228,13 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               accessibilityLabel={s.label}
               multiline
               placeholder={s.placeholder}
-              value={v}
-              onChangeText={(x) => {
-                setTyped((y) => ({ ...y, [s.key]: x }));
-                save.later(s.key, toLines(x));
-              }}
+              value={valueOf(s.key)}
+              onChangeText={(x) => type(s.key, x)}
+              {...boxes.guard(s.key)}
               style={styles.area}
             />
           </GlassCard>
         );
-      }
       case 'text':
         return (
           <GlassCard key={i} style={{ gap: 6 }}>
@@ -279,6 +245,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               placeholder={s.placeholder}
               value={valueOf(s.key)}
               onChangeText={(x) => type(s.key, x)}
+              {...boxes.guard(s.key)}
             />
             <LinksIn text={valueOf(s.key)} />
           </GlassCard>
@@ -294,8 +261,9 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               value={bodyText}
               onChangeText={(x) => {
                 setBodyText(x);
-                save.body(x);
+                save.typeBody(x, bodyBase);
               }}
+              {...bodyGuard}
               style={[styles.area, { minHeight: 160 }]}
             />
             <LinksIn text={bodyText} />
@@ -307,17 +275,17 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
             key={i}
             label={s.label}
             items={practiceOf(f[s.key])}
-            onChange={(list) => save.later(s.key, list)}
-            onNow={(list) => void save.now((x) => withValue(x, s.key, list))}
+            onChange={(list, base) => save.type(s.key, list, base, practiceOf)}
+            onNow={() => void save.flush()}
           />
         );
       case 'chapters':
         return (
           <Chapters
             key={i}
-            chapters={(Array.isArray(f[s.key]) ? (f[s.key] as Chapter[]) : []).filter((c) => c && typeof c === 'object')}
-            onChange={(list) => save.later(s.key, list)}
-            onNow={(list) => void save.now((x) => withValue(x, s.key, list))}
+            chapters={chaptersOf(f[s.key])}
+            onChange={(list, base) => save.type(s.key, list, base, chaptersOf)}
+            onNow={() => void save.flush()}
           />
         );
     }
@@ -338,6 +306,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
           placeholder={layout.nameLabel}
           value={name}
           onChangeText={(x) => type('name', x)}
+          {...boxes.guard('name')}
           style={styles.name}
         />
         <View style={[styles.head, { gap: t.space.md }, !wide && layout.cover && layout.cover.ratio >= 1 && { flexDirection: 'column' }]}>
@@ -362,14 +331,20 @@ function Checklist({
 }: {
   label: string;
   items: PracticeItem[];
-  onChange: (l: PracticeItem[]) => void;
-  onNow: (l: PracticeItem[]) => void;
+  /** The list as it is now, and as it was before the changes made here. */
+  onChange: (l: PracticeItem[], base: PracticeItem[]) => void;
+  /** Saves the last change at once. */
+  onNow: () => void;
 }) {
   const t = useTheme();
-  const [list, setList] = useState(items);
+  const [list, setList, guard, base] = useTyped(items);
   const set = (next: PracticeItem[], now: boolean) => {
     setList(next);
-    (now ? onNow : onChange)(next.filter((x) => x.text.trim()));
+    onChange(
+      next.filter((x) => x.text.trim()),
+      base,
+    );
+    if (now) onNow();
   };
   const open = list.filter((x) => !x.done && x.text.trim()).length;
   return (
@@ -399,6 +374,7 @@ function Checklist({
                 false,
               )
             }
+            {...guard}
             containerStyle={{ flex: 1 }}
             style={x.done ? { textDecorationLine: 'line-through', color: t.mute } : undefined}
           />
@@ -441,15 +417,23 @@ export function Tick({ on, label, onPress }: { on: boolean; label: string; onPre
 }
 
 /** A book's chapters: name, summary, notes; add and remove. */
-function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange: (l: Chapter[]) => void; onNow: (l: Chapter[]) => void }) {
+function Chapters({
+  chapters,
+  onChange,
+  onNow,
+}: {
+  chapters: Chapter[];
+  onChange: (l: Chapter[], base: Chapter[]) => void;
+  onNow: () => void;
+}) {
   const t = useTheme();
-  const [list, setList] = useState<Chapter[]>(chapters.map((c) => ({ name: str(c.name), summary: str(c.summary), notes: str(c.notes) })));
+  const [list, setList, guard, base] = useTyped(chapters);
   const clean = (l: Chapter[]) =>
     l.map((c) => Object.fromEntries(Object.entries(c).filter(([, v]) => typeof v === 'string' && v.trim())) as Chapter);
   const edit = (i: number, key: keyof Chapter, v: string) => {
     const next = list.map((c, j) => (j === i ? { ...c, [key]: v } : c));
     setList(next);
-    onChange(clean(next));
+    onChange(clean(next), base);
   };
   return (
     <GlassCard style={{ gap: t.space.sm }}>
@@ -461,7 +445,8 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
           onPress={() => {
             const next = [...list, {}];
             setList(next);
-            onNow(clean(next));
+            onChange(clean(next), base);
+            onNow();
           }}
         />
       </View>
@@ -476,6 +461,7 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
               placeholder="Name"
               value={c.name ?? ''}
               onChangeText={(v) => edit(i, 'name', v)}
+              {...guard}
               containerStyle={{ flex: 1 }}
             />
             <Pressable
@@ -484,7 +470,8 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
               onPress={() => {
                 const next = list.filter((_, j) => j !== i);
                 setList(next);
-                onNow(clean(next));
+                onChange(clean(next), base);
+                onNow();
               }}
               hitSlop={8}
             >
@@ -497,6 +484,7 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
             placeholder="Summary"
             value={c.summary ?? ''}
             onChangeText={(v) => edit(i, 'summary', v)}
+            {...guard}
           />
           <TextField
             accessibilityLabel={`Chapter ${i + 1} notes`}
@@ -504,6 +492,7 @@ function Chapters({ chapters, onChange, onNow }: { chapters: Chapter[]; onChange
             placeholder="Notes, one per line"
             value={c.notes ?? ''}
             onChangeText={(v) => edit(i, 'notes', v)}
+            {...guard}
           />
         </View>
       ))}

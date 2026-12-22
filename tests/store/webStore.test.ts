@@ -110,3 +110,43 @@ describe('web store keeps the files in memory', () => {
     expect((await store.getAll())[0].content).toMatch(/due: 2026-12-30[\s\S]*priority: high/);
   });
 });
+
+describe('web store after the browser drops the database', () => {
+  afterEach(() => jest.restoreAllMocks());
+  const connections = async (name: string) => {
+    const db = await new Promise<IDBDatabase>((res) => {
+      const o = indexedDB.open(name);
+      o.onsuccess = () => res(o.result);
+    });
+    return (db as unknown as { _rawDatabase: { connections: IDBDatabase[] } })._rawDatabase.connections;
+  };
+
+  it('a closed connection is opened again, and the save goes through', async () => {
+    const name = `kompas-lost-${n++}`;
+    const s = createWebStore(name);
+    await s.put(rec({ content: 'one' }));
+    for (const c of [...(await connections(name))]) c.close();
+    await s.put(rec({ content: 'two' }));
+    expect((await s.get('L1'))!.content).toBe('two');
+    expect((await createWebStore(name).get('L1'))!.content).toBe('two');
+  });
+
+  it('Safari’s "connection lost" is tried once more', async () => {
+    const s = createWebStore(`kompas-lost-${n++}`);
+    await s.put(rec({ content: 'one' }));
+    jest.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(() => {
+      throw new DOMException('Connection to Indexed Database server lost. Refresh the page to try again', 'UnknownError');
+    });
+    await s.put(rec({ content: 'two' }));
+    expect((await s.get('L1'))!.content).toBe('two');
+  });
+
+  it('any other failure is still told', async () => {
+    const s = createWebStore(`kompas-lost-${n++}`);
+    await s.put(rec());
+    jest.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new DOMException('disk full', 'QuotaExceededError');
+    });
+    await expect(s.put(rec({ content: 'two' }))).rejects.toThrow('disk full');
+  });
+});

@@ -4,6 +4,7 @@ import { Offline } from '../graph/GraphClient';
 import type { GraphClient, RemoteItem } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
 import { newUlid, parseNote } from '../model/note';
+import { isFixedPath } from '../model/paths';
 import { makeConflictCopy } from './decide';
 import { mergeNote } from './merge';
 
@@ -19,17 +20,8 @@ export function withSuffix(path: string, n: number): string {
  * First candidate of `path` (n=1), path-2, path-3 ... starting at `from` that no other live local
  * record uses (case-insensitive).
  */
-export async function freePath(
-  store: Store,
-  path: string,
-  exceptLocalId: string | null,
-  from = 1,
-): Promise<{ path: string; n: number }> {
-  const taken = new Set(
-    (await store.getAll())
-      .filter((r) => !r.deleted && r.localId !== exceptLocalId)
-      .map((r) => r.path.toLowerCase()),
-  );
+export async function freePath(store: Store, path: string, exceptLocalId: string | null, from = 1): Promise<{ path: string; n: number }> {
+  const taken = new Set((await store.getAll()).filter((r) => !r.deleted && r.localId !== exceptLocalId).map((r) => r.path.toLowerCase()));
   for (let n = from; ; n++) {
     const p = n === 1 ? path : withSuffix(path, n);
     if (!taken.has(p.toLowerCase())) return { path: p, n };
@@ -77,13 +69,15 @@ export interface Ctx {
 
 /**
  * Both sides changed the file. First try a field-by-field merge (spec 5.3): if it works, the record
- * gets the merged text (dirty, so push uploads it). Otherwise the remote text goes to the original
- * record and the local text to a new dirty conflict copy. Call inside the store lock.
+ * gets the merged text (dirty, so push uploads it). Where the two clash, the original record gets the remote
+ * value and a new dirty conflict copy the local one. Call inside the store lock.
  */
 export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteItem, remoteText: string) {
   const { store } = ctx;
   const path = item.path || cur.path;
-  const merged = cur.baseContent !== null ? mergeNote(cur.baseContent, cur.content, remoteText) : null;
+  // Without a common base only a file both devices write (a day, the settings) can be merged.
+  const merged = cur.baseContent !== null || isFixedPath(path) ? mergeNote(cur.baseContent, cur.content, remoteText) : null;
+  const clash = merged && !merged.ok ? merged.clash : undefined;
   if (merged?.ok) {
     const dirty = merged.content !== remoteText;
     await store.put({
@@ -103,7 +97,7 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
   if (cur.content !== remoteText) {
     // The copy points at the record that keeps the remote text (its id, which differs when two
     // devices made the same fixed-path file on their own).
-    const c = makeConflictCopy(cur.content, path, ctx.deviceTag, ctx.now(), parseNote(remoteText).id);
+    const c = makeConflictCopy(clash?.mine ?? cur.content, path, ctx.deviceTag, ctx.now(), parseNote(remoteText).id, clash?.fields);
     const copy: FileRecord = {
       localId: newUlid(),
       driveItemId: null,
@@ -120,17 +114,19 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
     ctx.conflicts++;
     ctx.queue.push(copy.localId);
   }
+  const content = clash?.content ?? remoteText;
   await store.put({
     ...cur,
     path,
-    content: remoteText,
+    content,
     baseContent: remoteText,
     remoteETag: item.eTag,
     remoteCTag: item.cTag,
-    dirty: false,
+    dirty: content !== remoteText,
     pendingRename: null,
     deleted: false,
   });
+  if (content !== remoteText) ctx.queue.push(cur.localId);
 }
 
 /**
@@ -140,28 +136,10 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
  * Call inside the store lock.
  */
 export async function adoptFixed(ctx: Ctx, mine: FileRecord, item: RemoteItem, remoteText: string) {
-  const merged = mergeNote(null, mine.content, remoteText);
-  if (!merged.ok) {
-    await resolveConflict(ctx, { ...mine, driveItemId: item.id, baseContent: null }, item, remoteText);
-    return;
-  }
-  const dirty = merged.content !== remoteText;
-  await ctx.store.put({
-    ...mine,
-    driveItemId: item.id,
-    path: item.path,
-    content: merged.content,
-    baseContent: remoteText,
-    remoteETag: item.eTag,
-    remoteCTag: item.cTag,
-    dirty,
-    pendingRename: null,
-    deleted: false,
-  });
-  if (dirty) ctx.queue.push(mine.localId);
+  await resolveConflict(ctx, { ...mine, driveItemId: item.id, baseContent: null }, item, remoteText);
 }
 
-export const takeRemote =(cur: FileRecord, item: RemoteItem, text: string): FileRecord => ({
+export const takeRemote = (cur: FileRecord, item: RemoteItem, text: string): FileRecord => ({
   ...cur,
   path: item.path,
   content: text,
@@ -172,4 +150,3 @@ export const takeRemote =(cur: FileRecord, item: RemoteItem, text: string): File
   deleted: false,
   pendingRename: null,
 });
-

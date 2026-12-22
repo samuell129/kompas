@@ -57,6 +57,9 @@ export function tickItem(fields: RecordFields, key: string, done: boolean, keys:
   return next;
 }
 
+/** The field that holds an item's text. */
+export const itemKey = (key: string, keys: ItemKeys = LIST_KEYS): string => `${keys.item}-${key}`;
+
 /** Changes an item's text; an item removed meanwhile (on another device) stays removed. */
 export function renameItem(fields: RecordFields, key: string, text: string, keys: ItemKeys = LIST_KEYS): RecordFields {
   return `${keys.item}-${key}` in fields ? { ...fields, [`${keys.item}-${key}`]: text } : fields;

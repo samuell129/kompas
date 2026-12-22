@@ -22,5 +22,5 @@ export type DayWriter = FixedWriter;
 
 export function useDayWriter(key: string): DayWriter {
   const days = useDays();
-  return useFixedWriter(days.update, key, 'day');
+  return useFixedWriter(days, key, 'day');
 }

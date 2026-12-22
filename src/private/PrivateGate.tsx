@@ -6,6 +6,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { useSettings } from '../notes/NotesContext';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { useSyncStatus } from '../sync/syncStatus';
 import { Button, TextField } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
 import { lockPrivate, useOpenPrivate } from './privateSession';
@@ -17,13 +18,15 @@ import {
   unlockWithPassword,
   unlockWithRecovery,
   vaultSupported,
+  type VaultHeader,
 } from './vaultCrypto';
 
 type Mode = 'password' | 'recovery' | 'newPassword';
 
 export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?: () => void; rounds?: number }) {
   const t = useTheme();
-  const header = useSharedSettings().vault;
+  const { vault: header, vaultOther } = useSharedSettings();
+  const sync = useSyncStatus();
   const settings = useSettings();
   const open = useOpenPrivate();
   const [mode, setMode] = useState<Mode>('password');
@@ -31,9 +34,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
   const [again, setAgain] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [made, setMade] = useState<{ recoveryKey: string; key: CryptoKey; header: object } | null>(null);
+  const [made, setMade] = useState<{ recoveryKey: string; key: CryptoKey; header: VaultHeader } | null>(null);
   const [saved, setSaved] = useState(false);
-  const [recoveredKey, setRecoveredKey] = useState<CryptoKey | null>(null);
+  const [recovered, setRecovered] = useState<{ key: CryptoKey; header: VaultHeader } | null>(null);
 
   if (!vaultSupported()) {
     return (
@@ -105,13 +108,45 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
             disabled={!saved || busy}
             onPress={() =>
               work(async () => {
-                await settings.update({ vault: made.header as never });
+                let taken = false;
+                await settings.update((now) => {
+                  taken = !!now.vault; // it arrived from the other device just now: never written over
+                  return taken ? {} : { vault: made.header };
+                });
+                setMade(null);
+                if (taken) return setError('A password was already set on your other device. Unlock with that one.');
                 await open(made.key);
                 onOpened?.();
               })
             }
             style={{ alignSelf: 'flex-start' }}
           />
+        </View>
+      );
+    }
+    // Another device may have set the password already: a second one would open only its own notes.
+    if (!sync.lastSync) {
+      const why =
+        sync.status === 'signed-out'
+          ? 'Sign in to OneDrive in Settings first.'
+          : sync.status === 'offline'
+            ? 'You are offline now; the password can be set once a sync has finished.'
+            : 'The password can be set once the sync has finished.';
+      return (
+        <View style={{ gap: t.space.sm }} testID="private-wait">
+          <Text style={[t.type.section, { color: t.ink }]}>Set a password for Private</Text>
+          <Text
+            style={[t.type.body, { color: t.mute }]}
+          >{`Kompas first checks OneDrive for a password you set on another device. ${why}`}</Text>
+          {sync.status !== 'signed-out' && (
+            <Button
+              label={sync.status === 'syncing' ? 'Syncing…' : 'Sync now'}
+              variant="secondary"
+              disabled={sync.status === 'syncing'}
+              onPress={() => void sync.syncNow()}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          )}
         </View>
       );
     }
@@ -139,13 +174,15 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
   }
 
   // --- After the recovery key: a new password (or not now).
-  if (mode === 'newPassword' && recoveredKey) {
+  if (mode === 'newPassword' && recovered) {
     const saveNew = () =>
       work(async () => {
         if (text.length < MIN_PASSWORD) return setError(`At least ${MIN_PASSWORD} characters.`);
         if (text !== again) return setError("The two passwords don't match.");
-        await settings.update({ vault: (await changePassword(header, recoveredKey, text, rounds)) as never });
-        await open(recoveredKey);
+        const next = await changePassword(recovered.header, recovered.key, text, rounds);
+        const swap = (h: VaultHeader) => (h.salt === recovered.header.salt ? next : h);
+        await settings.update((now) => ({ vault: now.vault && swap(now.vault), vaultOther: now.vaultOther.map(swap) }));
+        await open(recovered.key);
         onOpened?.();
       });
     return (
@@ -156,7 +193,7 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
         {!!error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}
         <View style={[styles.row, { gap: 8 }]}>
           <Button label="Save password" disabled={busy} onPress={saveNew} />
-          <Button label="Not now" variant="secondary" onPress={() => work(async () => (await open(recoveredKey), onOpened?.()))} />
+          <Button label="Not now" variant="secondary" onPress={() => work(async () => (await open(recovered.key), onOpened?.()))} />
         </View>
       </View>
     );
@@ -166,15 +203,22 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
   const unlock = () =>
     work(async () => {
       if (!text.trim()) return;
-      const key = recovery ? await unlockWithRecovery(header, text) : await unlockWithPassword(header, text);
-      if (!key) return setError(recovery ? "That recovery key doesn't open Private." : 'Wrong password.');
+      let found: { key: CryptoKey; header: VaultHeader } | null = null;
+      for (const h of [header, ...vaultOther]) {
+        const key = recovery ? await unlockWithRecovery(h, text) : await unlockWithPassword(h, text);
+        if (key) {
+          found = { key, header: h };
+          break;
+        }
+      }
+      if (!found) return setError(recovery ? "That recovery key doesn't open Private." : 'Wrong password.');
       setText('');
       if (recovery) {
-        setRecoveredKey(key);
+        setRecovered(found);
         setMode('newPassword');
         return;
       }
-      await open(key);
+      await open(found.key);
       onOpened?.();
     });
   return (

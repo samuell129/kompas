@@ -1,6 +1,7 @@
 import type { FileRecord } from '../model/types';
 import type { RemoteItem } from '../graph/GraphClient';
 import { parse as parseYaml } from 'yaml';
+import { CONFLICT_FIELDS } from '../model/conflictFields';
 import { newUlid, parseNote, serializeNote } from '../model/note';
 
 export type PullAction =
@@ -61,6 +62,8 @@ export function makeConflictCopy(
   date: Date,
   /** The id of the file that keeps the other version, when it differs from localText's own id. */
   originalId?: string | null,
+  /** What clashed (model/conflictFields.ts), when it was not the whole file. */
+  fields?: string[],
 ): { path: string; content: string } {
   const slash = originalPath.lastIndexOf('/');
   const folder = slash >= 0 ? originalPath.slice(0, slash + 1) : '';
@@ -71,6 +74,7 @@ export function makeConflictCopy(
   const extra = { ...parsed.extra };
   const origId = originalId || rawId(localText, parsed.id);
   if (origId) extra.conflictOf = origId;
+  if (fields) extra[CONFLICT_FIELDS] = fields;
   const content = serializeNote({
     ...parsed,
     id: newUlid(date.getTime()),

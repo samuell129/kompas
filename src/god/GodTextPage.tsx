@@ -11,6 +11,7 @@ import { useRecordWriter } from '../records/useRecordWriter';
 import { Button, Chip, TextField } from '../ui/controls';
 import { PAGE_MAX } from '../ui/pageWidth';
 import { useTheme } from '../ui/useTheme';
+import { useTypedFields } from '../ui/useTyped';
 import type { FieldSpec, Schema } from './GodItemScreen';
 import { GOD_FOLDERS, shortDate } from './godModel';
 import { READING_SIZES, stepReadingSize, useReadingSize } from './readingSize';
@@ -25,10 +26,8 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
   const { fields } = entry;
   const writer = useRecordWriter(String(fields.id));
   const size = useReadingSize();
-  const [name, setName] = useState(text(fields.name));
-  const [typed, setTyped] = useState<Record<string, string>>(() =>
-    Object.fromEntries(schema.fields.map((f) => [f.key, text(fields[f.key])])),
-  );
+  const boxes = useTypedFields((key) => text(fields[key]));
+  const name = boxes.shown('name');
   const [open, setOpen] = useState(false);
   const [sizing, setSizing] = useState(false);
   const reflection = entry.folder === GOD_FOLDERS.reflections;
@@ -38,7 +37,7 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
 
   const shown = schema.fields
     .map((f) => {
-      const v = typed[f.key].trim();
+      const v = boxes.shown(f.key).trim();
       if (f.kind === 'choice') return chosen(f).label;
       if (f.kind === 'date') return shortDate(v) || v;
       return v === name.trim() ? '' : v; // a saved verse is titled with its reference
@@ -102,9 +101,11 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
           value={name}
           onChangeText={(v) => {
             const line = v.replace(/\s*\n\s*/g, ' ').trimStart();
-            setName(line);
-            if (line.trim()) writer.type('name', line.trim());
+            const base = boxes.base('name');
+            boxes.type('name', line);
+            if (line.trim()) writer.type('name', line.trim(), base);
           }}
+          {...boxes.guard('name')}
           style={[styles.title, StyleSheet.absoluteFill, { color: t.ink }]}
         />
       </View>
@@ -139,11 +140,13 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
                 <TextField
                   accessibilityLabel={f.label}
                   placeholder={f.placeholder}
-                  value={typed[f.key]}
+                  value={boxes.shown(f.key)}
                   onChangeText={(v) => {
-                    setTyped((x) => ({ ...x, [f.key]: v }));
-                    writer.type(f.key, v.trim());
+                    const base = boxes.base(f.key);
+                    boxes.type(f.key, v);
+                    writer.type(f.key, v.trim(), base);
                   }}
+                  {...boxes.guard(f.key)}
                 />
               </View>
             ),

@@ -12,6 +12,7 @@ import { withStoreLock } from '../store/lock';
 import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/note';
 import { slugify, uniqueName } from '../model/naming';
 import { restoreFile } from '../model/restoreFile';
+import { writeTyped, type TypedEdit } from '../model/typedSave';
 
 export type RecordFields = Record<string, unknown>;
 export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder | MoneyFolder;
@@ -30,7 +31,7 @@ const clean = (fields: RecordFields): RecordFields => Object.fromEntries(Object.
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-export function createRecordService(store: Store, now: () => Date = () => new Date()) {
+export function createRecordService(store: Store, now: () => Date = () => new Date(), deviceTag = 'device') {
   const locked = <T>(fn: () => Promise<T>) => withStoreLock(store, fn);
 
   async function find(id: string): Promise<FileRecord> {
@@ -139,6 +140,10 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
           return true;
         }),
       ),
+
+    /** Saves what was typed in the record's boxes; true when some of it went to a new conflict copy. */
+    saveTyped: (id: string, edits: TypedEdit[]): Promise<boolean> =>
+      locked(async () => writeTyped(store, await find(id), edits, now(), deviceTag)),
 
     /** The file's id, giving it one first if it has none (notes and ideas are made without one). */
     ensureId: (localId: string): Promise<string> =>

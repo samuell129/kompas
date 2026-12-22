@@ -17,6 +17,7 @@ import { TabScreen } from '@/src/ui/TabScreen';
 import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
 import { useNow } from '@/src/ui/useNow';
 import { HomeHeader } from '@/src/home/HomeHeader';
+import { SignedOutCard } from '@/src/home/SignedOutCard';
 import { CalendarCard } from '@/src/home/CalendarCard';
 import { AreasCard, CollectionsCard, HabitsHomeCard, OneLineCard, OngoingCard, useOngoingCounts } from '@/src/home/HomeCards';
 import { HOME_CARD_NAMES, homeBlocks, moveCard, toggleHidden, type HomeCardId, type HomeLayout } from '@/src/home/homeLayout';
@@ -145,6 +146,7 @@ export default function HomeScreen() {
       header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} editing={editing} onEdit={setEditing} />}
     >
       <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
+        <SignedOutCard onSignIn={() => open('/settings' as Href)} />
         {blocks.map((b, i) => {
           switch (b.kind) {
             case 'grid':

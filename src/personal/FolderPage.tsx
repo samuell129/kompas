@@ -383,6 +383,11 @@ export function FolderPage({
                 <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
                   {noteTitle(rec)}
                 </Text>
+                {isPrivate && mirror?.isConflictCopy(rec.localId) && (
+                  <Text style={[t.type.small, { color: t.danger }]}>
+                    Second version, changed on two devices. Delete the one you don’t need.
+                  </Text>
+                )}
                 {p.tags.length > 0 && (
                   <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
                     {p.tags.map((x) => `#${x}`).join(' ')}

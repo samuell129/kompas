@@ -7,8 +7,9 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { newUlid } from '../model/note';
-import { addItem, keyedItems, removeItem, renameItem, tickItem } from '../tasks/lists';
-import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
+import { addItem, keyedItems, removeItem, itemKey, tickItem } from '../tasks/lists';
+import { ChecklistText, Section } from '../tasks/TaskScreen';
+import { useTyped } from '../ui/useTyped';
 import { ArrowButton } from '../ui/ArrowButton';
 import { Button, TextField } from '../ui/controls';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -114,7 +115,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
               label={f.label}
               placeholder={PLACEHOLDERS[f.key]}
               value={String(fields?.[f.key] ?? '')}
-              onType={(v) => writer.type(f.key, v)}
+              onType={(v, base) => writer.type(f.key, v, base)}
             />
           </Span>
         ))}
@@ -135,9 +136,9 @@ function ReviewText({
   label: string;
   placeholder?: string;
   value: string;
-  onType: (v: string) => void;
+  onType: (v: string, base: string) => void;
 }) {
-  const [text, setText, guard] = useTyped(value);
+  const [text, setText, guard, base] = useTyped(value);
   return (
     <Section title={label} fill>
       <TextField
@@ -149,7 +150,7 @@ function ReviewText({
         onBlur={guard.onBlur}
         onChangeText={(v) => {
           setText(v);
-          onType(v);
+          onType(v, base);
         }}
         style={styles.multi}
       />
@@ -205,7 +206,7 @@ function FocusList({
             >
               <TickCircle color={t.fill} checked={k.done} size={22} />
             </Pressable>
-            <ChecklistText value={k.text} onSave={(v) => void writer.change((f) => renameItem(f, k.key, v, FOCUS_KEYS))} />
+            <ChecklistText value={k.text} onSave={(text, base) => writer.type(itemKey(k.key, FOCUS_KEYS), text, base)} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Remove ${k.text}`}

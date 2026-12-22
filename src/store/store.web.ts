@@ -1,18 +1,44 @@
-import { openDB } from 'idb';
+import { openDB, type IDBPDatabase } from 'idb';
 import type { FileRecord } from '../model/types';
 import { createRecordCache } from './recordCache';
 import { createEmitter, type Store } from './types';
 
+const isLost = (e: unknown) =>
+  e instanceof Error && (e.name === 'InvalidStateError' || /connection.*(lost|clos)/i.test(e.message) || /database.*clos/i.test(e.message));
+
 export function createWebStore(dbName = 'kompas'): Store {
-  const dbp = openDB(dbName, 1, {
-    upgrade(db) {
-      const files = db.createObjectStore('files', { keyPath: 'localId' });
-      files.createIndex('driveItemId', 'driveItemId');
-      db.createObjectStore('meta');
-    },
-  });
+  let opened: Promise<IDBPDatabase> | null = null;
+  const connect = () => {
+    if (opened) return opened;
+    const p: Promise<IDBPDatabase> = openDB(dbName, 1, {
+      upgrade(db) {
+        const files = db.createObjectStore('files', { keyPath: 'localId' });
+        files.createIndex('driveItemId', 'driveItemId');
+        db.createObjectStore('meta');
+      },
+      terminated: (): void => drop(p),
+    });
+    p.catch(() => drop(p)); // the next call tries again
+    return (opened = p);
+  };
+  const drop = (p: Promise<IDBPDatabase>) => {
+    if (opened === p) opened = null;
+  };
+  // The browser may drop the connection while the app stays open (iPhone after a while in the background):
+  // it is opened again and the work done once more. Every one of ours can be repeated safely.
+  async function withDb<T>(work: (db: IDBPDatabase) => Promise<T>): Promise<T> {
+    const p = connect();
+    try {
+      return await work(await p);
+    } catch (e) {
+      if (!isLost(e)) throw e;
+      drop(p);
+      void p.then((db) => db.close()).catch(() => undefined);
+      return work(await connect());
+    }
+  }
   const ev = createEmitter();
-  const cache = createRecordCache(async () => (await dbp).getAll('files'));
+  const cache = createRecordCache(() => withDb((db) => db.getAll('files')));
   // Other windows/tabs of this app share the database: tell them about our writes so their
   // lists and open editors refresh, and fire our listeners for theirs. The message names the file;
   // one without a name (an older version of the app) means anything may have changed.
@@ -21,7 +47,7 @@ export function createWebStore(dbName = 'kompas'): Store {
     channel.onmessage = async (e: MessageEvent) => {
       const id = (e.data as { id?: string } | null)?.id;
       try {
-        if (id) cache.changed(id, ((await (await dbp).get('files', id)) as FileRecord | undefined) ?? null);
+        if (id) cache.changed(id, ((await withDb((db) => db.get('files', id))) as FileRecord | undefined) ?? null);
         else cache.forget();
       } catch {
         cache.forget();
@@ -48,27 +74,28 @@ export function createWebStore(dbName = 'kompas'): Store {
   return {
     getAll: cache.all,
     async get(id) {
-      return ((await (await dbp).get('files', id)) as FileRecord | undefined) ?? null;
+      return ((await withDb((db) => db.get('files', id))) as FileRecord | undefined) ?? null;
     },
     async getByDriveId(id) {
-      return ((await (await dbp).getFromIndex('files', 'driveItemId', id)) as FileRecord | undefined) ?? null;
+      return ((await withDb((db) => db.getFromIndex('files', 'driveItemId', id))) as FileRecord | undefined) ?? null;
     },
     async put(r) {
       const written = { ...r };
-      await (await dbp).put('files', written);
+      await withDb((db) => db.put('files', written));
       changed(r.localId, written);
     },
     async remove(id) {
-      await (await dbp).delete('files', id);
+      await withDb((db) => db.delete('files', id));
       changed(id, null);
     },
     async getMeta(key) {
-      return ((await (await dbp).get('meta', key)) as string | undefined) ?? null;
+      return ((await withDb((db) => db.get('meta', key))) as string | undefined) ?? null;
     },
     async setMeta(key, value) {
-      const db = await dbp;
-      if (value === null) await db.delete('meta', key);
-      else await db.put('meta', value, key);
+      await withDb(async (db) => {
+        if (value === null) await db.delete('meta', key);
+        else await db.put('meta', value, key);
+      });
     },
     subscribe: ev.subscribe,
   };

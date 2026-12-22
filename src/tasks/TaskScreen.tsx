@@ -9,7 +9,7 @@ import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { newUlid } from '../model/note';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
-import { addItem as addListItem, CHECK_KEYS, removeItem, renameItem, tickItem } from './lists';
+import { addItem as addListItem, CHECK_KEYS, removeItem, itemKey, tickItem } from './lists';
 import { RecordPicker, recordTitle } from '../records/RecordPicker';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
@@ -23,10 +23,13 @@ import { useNow } from '../ui/useNow';
 import { usePageHide } from '../ui/usePageHide';
 import { MissingRecord } from '../ui/MissingRecord';
 import { useGrowingField } from '../ui/useGrowingField';
+import { useTyped } from '../ui/useTyped';
 import { useTheme } from '../ui/useTheme';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { MakeEvent } from './MakeEvent';
-import { FilesSection, forgetFiles } from '../files/FilesSection';
+import { FilesSection } from '../files/FilesSection';
+import { forgetFiles } from '../files/owedFolders';
+import { useNotesStore } from '../notes/NotesContext';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
@@ -56,30 +59,6 @@ type Nav = {
   /** Opens a Google event (after Make event). */
   onOpenEvent?: (calendarId: string, eventId: string) => void;
 };
-
-/**
- * A typed box that follows a value saved elsewhere (this screen's own save, another device), except
- * while it has focus: then what is typed wins, so a save coming back mid-typing never takes away
- * a space or a letter. Pass `guard` to the box (onFocus / onBlur).
- */
-export function useTyped(value: string): [string, (v: string) => void, { onFocus: () => void; onBlur: () => void }] {
-  const [text, setText] = useState(value);
-  const [seen, setSeen] = useState(value);
-  const [focused, setFocused] = useState(false);
-  if (value !== seen && !focused) {
-    setSeen(value);
-    setText(value);
-  }
-  const guard = {
-    onFocus: () => setFocused(true),
-    // Leaving the box keeps what was typed (its save may still be on the way).
-    onBlur: () => {
-      setFocused(false);
-      setSeen(value);
-    },
-  };
-  return [text, setText, guard];
-}
 
 /** `fill` stretches the card to its row's height (review grids). */
 export function Section({
@@ -121,15 +100,12 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   const linked = useRecordById(task.linked);
   const helper = useEventsActions().client !== null;
   const files = useFilesClient();
-  const fieldsRef = useRef(fields);
-  useEffect(() => {
-    fieldsRef.current = fields;
-  });
-  const removeTask = () => records.remove(task.id).then(() => forgetFiles(files, 'tasks', task.id, fieldsRef.current));
+  const store = useNotesStore();
+  const removeTask = () => records.remove(task.id).then((gone) => forgetFiles(store, 'tasks', task.id, gone));
 
-  const [title, setTitle, titleGuard] = useTyped(task.title);
+  const [title, setTitle, titleGuard, titleBase] = useTyped(task.title);
   const grow = useGrowingField(title);
-  const [description, setDescription, descriptionGuard] = useTyped(task.body);
+  const [description, setDescription, descriptionGuard, descriptionBase] = useTyped(task.body);
   const [newItem, setNewItem] = useState('');
   const [loopError, setLoopError] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -196,7 +172,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             onChangeText={(raw) => {
               const v = raw.replace(/\s*\r?\n\s*/g, ' ');
               setTitle(v);
-              if (v.trim()) writer.type('title', v.trim()); // an emptied title is not saved
+              if (v.trim()) writer.type('title', v.trim(), titleBase); // an emptied title is not saved
             }}
             onFocus={titleGuard.onFocus}
             onBlur={() => {
@@ -291,7 +267,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             onBlur={descriptionGuard.onBlur}
             onChangeText={(v) => {
               setDescription(v);
-              writer.typeBody(v);
+              writer.typeBody(v, descriptionBase);
             }}
             style={{ minHeight: 90, textAlignVertical: 'top' }}
           />
@@ -353,7 +329,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
                 >
                   <TickCircle color={t.fill} checked={item.done} size={22} />
                 </Pressable>
-                <ChecklistText value={item.text} onSave={(text) => void writer.change((f) => renameItem(f, item.key, text, CHECK_KEYS))} />
+                <ChecklistText value={item.text} onSave={(text, base) => writer.type(itemKey(item.key, CHECK_KEYS), text, base)} />
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${item.text}`}
@@ -450,12 +426,12 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   );
 }
 
-export function ChecklistText({ value, onSave }: { value: string; onSave: (text: string) => void }) {
+export function ChecklistText({ value, onSave }: { value: string; onSave: (text: string, base: string) => void }) {
   const t = useTheme();
-  const [text, setText, guard] = useTyped(value);
+  const [text, setText, guard, base] = useTyped(value);
   const save = () => {
     const next = text.trim();
-    if (next && next !== value) onSave(next);
+    if (next && next !== value) onSave(next, base);
     return !!next;
   };
   const commit = () => {

@@ -10,7 +10,7 @@ import { Offline } from '../graph/GraphClient';
 import { newUlid } from '../model/note';
 import type { RecordFields } from '../records/records';
 import { Card } from '../ui/Card';
-import { saveOrTell } from '../ui/notice';
+import { tellFailed } from '../ui/notice';
 import { UndoToast } from '../ui/UndoToast';
 import { Button } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
@@ -49,12 +49,6 @@ export function uploadReason(e: unknown): string {
   if (code === 429 || code === 503) return 'OneDrive is busy, try again in a minute';
   if (code < 500) return `OneDrive refused it (${code})`;
   return `OneDrive had a problem (${code})`;
-}
-
-/** After a task or project is deleted for good: its files folder goes too (to the OneDrive recycle bin). */
-export async function forgetFiles(client: FilesClient, owner: 'tasks' | 'projects', id: string, fields: RecordFields): Promise<void> {
-  if (filesOf(fields).length === 0) return;
-  await saveOrTell('Its files not deleted', () => client.remove(filesFolder(owner, id)), { key: `files:${id}` });
 }
 
 const isIOS = () =>
@@ -131,12 +125,21 @@ export function FilesSection({
   const patch = (rowId: string, p: Partial<Row> | null) =>
     setRows((rs) => (p === null ? rs.filter((r) => r.id !== rowId) : rs.map((r) => (r.id === rowId ? { ...r, ...p } : r))));
 
+  // An upload goes on after its page is left; one that fails then has no row to say so.
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const send = async (row: Row) => {
     patch(row.id, { failed: false, fraction: 0 });
     try {
       await uploadOne(client, folder, row.file, today(), onChange, (fraction) => patch(row.id, { fraction }));
       patch(row.id, null);
     } catch (e) {
+      if (!here.current) return tellFailed(`${row.file.name} not uploaded: ${uploadReason(e)}`, e, `upload:${row.id}`);
       patch(row.id, { failed: true, reason: uploadReason(e) });
       if (e instanceof Error && /250 MB|programs or scripts/.test(e.message)) {
         patch(row.id, null);

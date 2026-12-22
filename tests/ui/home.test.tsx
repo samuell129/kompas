@@ -1,10 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import HomeScreen from '../../app/(tabs)/index';
 import { createRecordService } from '../../src/records/records';
+import { useSyncStatus } from '../../src/sync/syncStatus';
 import { NewTaskProvider } from '../../src/tasks/NewTask';
 import { readSettings, SETTINGS_PATH } from '../../src/settings/sharedSettings';
 import { splitFrontmatter } from '../../src/model/note';
@@ -40,6 +41,21 @@ describe('home', () => {
     await setup('Sam');
     await waitFor(() => expect(screen.getByText('Good morning, Sam.')).toBeTruthy());
     expect(screen.getByText('Tuesday 8 December, Week 50')).toBeTruthy();
+  });
+
+  test('signed out: Home says so and how many changes are only here, also while a sync tries', async () => {
+    const { service } = await setup(undefined, ['one', 'two']);
+    expect(screen.queryByTestId('signed-out')).toBeNull();
+    await act(async () => useSyncStatus.setState({ status: 'signed-out' }));
+    expect(screen.getByText('2 changes are only on this device.')).toBeTruthy();
+    await act(async () => useSyncStatus.setState({ status: 'syncing' }));
+    expect(screen.getByTestId('signed-out')).toBeTruthy();
+    await act(async () => void (await service.createIdea('three')));
+    await waitFor(() => expect(screen.getByText('3 changes are only on this device.')).toBeTruthy());
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(mockPush).toHaveBeenCalledWith('/settings');
+    await act(async () => useSyncStatus.setState({ status: 'ok' }));
+    expect(screen.queryByTestId('signed-out')).toBeNull();
   });
 
   test('without a name the greeting has no comma', async () => {

@@ -12,12 +12,15 @@ import { dayKey, isRealDate } from '../days/dates';
 import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
-import { FilesSection, forgetFiles } from '../files/FilesSection';
+import { FilesSection } from '../files/FilesSection';
+import { forgetFiles } from '../files/owedFolders';
+import { useNotesStore } from '../notes/NotesContext';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
 import { AREAS } from '../settings/sharedSettings';
 import { useNewTask } from '../tasks/NewTask';
-import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
+import { ChecklistText, Section } from '../tasks/TaskScreen';
+import { useTyped } from '../ui/useTyped';
 import { TaskRow } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { dateOf, isBlocked, isOverdue, type Task } from '../tasks/task';
@@ -110,10 +113,10 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   const mine = tasksOf(p, all);
   const progress = projectProgress(p, all);
 
-  const [name, setName, nameGuard] = useTyped(p.name);
+  const [name, setName, nameGuard, nameBase] = useTyped(p.name);
   const grow = useGrowingField(name);
-  const [goal, setGoal, goalGuard] = useTyped(p.goal ?? '');
-  const [notes, setNotes, notesGuard] = useTyped(p.body);
+  const [goal, setGoal, goalGuard, goalBase] = useTyped(p.goal ?? '');
+  const [notes, setNotes, notesGuard, notesBase] = useTyped(p.body);
 
   // Rows are changed by their id in the file's latest copy (rows without one get one on writing).
   const setMilestones = (fn: (items: Milestone[]) => Milestone[]) =>
@@ -127,11 +130,8 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   const linkedNotes = allNotes.filter((e) => e.fields.project === p.id);
   const [deleting, setDeleting] = useState(false);
   const files = useFilesClient();
-  const fieldsRef = useRef(fields);
-  useEffect(() => {
-    fieldsRef.current = fields;
-  });
-  const removeProject = () => records.remove(p.id).then(() => forgetFiles(files, 'projects', p.id, fieldsRef.current));
+  const store = useNotesStore();
+  const removeProject = () => records.remove(p.id).then((gone) => forgetFiles(store, 'projects', p.id, gone));
 
   // Leaving the screen while the Undo toast is up deletes the project then, as for a task.
   const deletingRef = useRef(false);
@@ -160,7 +160,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
             onChangeText={(raw) => {
               const v = raw.replace(/\s*\r?\n\s*/g, ' ');
               setName(v);
-              if (v.trim()) writer.type('name', v.trim()); // an emptied name is not saved
+              if (v.trim()) writer.type('name', v.trim(), nameBase); // an emptied name is not saved
             }}
             onFocus={nameGuard.onFocus}
             onBlur={() => {
@@ -209,7 +209,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
             onBlur={goalGuard.onBlur}
             onChangeText={(v) => {
               setGoal(v);
-              writer.type('goal', v);
+              writer.type('goal', v, goalBase);
             }}
             style={{ minHeight: 60, textAlignVertical: 'top' }}
           />
@@ -271,7 +271,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
             onBlur={notesGuard.onBlur}
             onChangeText={(v) => {
               setNotes(v);
-              writer.typeBody(v);
+              writer.typeBody(v, notesBase);
             }}
             style={{ minHeight: 120, textAlignVertical: 'top' }}
           />

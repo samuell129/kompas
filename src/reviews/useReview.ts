@@ -16,5 +16,5 @@ export function useReview(key: string): Record<string, unknown> | null {
 
 export function useReviewWriter(key: string): FixedWriter {
   const reviews = useReviews();
-  return useFixedWriter(reviews.update, key, 'review');
+  return useFixedWriter(reviews, key, 'review');
 }

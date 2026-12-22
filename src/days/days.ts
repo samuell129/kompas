@@ -2,7 +2,8 @@
 // so both devices write the same file and the sync engine merges them.
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
-import { findByPath, updateFixedFile } from '../model/fixedFile';
+import { findByPath, typeInFixedFile, updateFixedFile } from '../model/fixedFile';
+import type { TypedEdit } from '../model/typedSave';
 
 export const dayPath = (key: string): string => `days/${key}.md`;
 
@@ -11,7 +12,7 @@ export interface DayFile {
   body: string;
 }
 
-export function createDayService(store: Store, now: () => Date = () => new Date()) {
+export function createDayService(store: Store, now: () => Date = () => new Date(), deviceTag = 'device') {
   return {
     async get(key: string): Promise<DayFile | null> {
       const r = await findByPath(store, dayPath(key));
@@ -24,5 +25,8 @@ export function createDayService(store: Store, now: () => Date = () => new Date(
     update(key: string, change: (fields: Record<string, unknown>) => Record<string, unknown>): Promise<void> {
       return updateFixedFile(store, dayPath(key), 'day', change, now);
     },
+
+    /** Saves what was typed in its boxes; true when some of it went to a new conflict copy. */
+    saveTyped: (key: string, edits: TypedEdit[]): Promise<boolean> => typeInFixedFile(store, dayPath(key), 'day', edits, now, deviceTag),
   };
 }

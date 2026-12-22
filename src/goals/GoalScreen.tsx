@@ -12,8 +12,9 @@ import { useProjects } from '../projects/ProjectsScreen';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
-import { addItem, removeItem, renameItem, tickItem } from '../tasks/lists';
-import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
+import { addItem, removeItem, itemKey, tickItem } from '../tasks/lists';
+import { ChecklistText, Section } from '../tasks/TaskScreen';
+import { useTyped } from '../ui/useTyped';
 import { TaskRow } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { dateOf } from '../tasks/task';
@@ -57,9 +58,9 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
   const removals = usePendingRemove();
   const tasks = useTasks();
   const projects = useProjects();
-  const [name, setName, nameGuard] = useTyped(g.name);
-  const [why, setWhy, whyGuard] = useTyped(g.why ?? '');
-  const [measure, setMeasure, measureGuard] = useTyped(g.measure ?? '');
+  const [name, setName, nameGuard, nameBase] = useTyped(g.name);
+  const [why, setWhy, whyGuard, whyBase] = useTyped(g.why ?? '');
+  const [measure, setMeasure, measureGuard, measureBase] = useTyped(g.measure ?? '');
   const [newKr, setNewKr] = useState('');
   const quarterNo = g.quarter ? Number(g.quarter.slice(-1)) : 0;
 
@@ -101,7 +102,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
               value={name}
               onChangeText={(v) => {
                 setName(v);
-                if (v.trim()) writer.type('name', v.trim());
+                if (v.trim()) writer.type('name', v.trim(), nameBase);
               }}
               onFocus={nameGuard.onFocus}
               onBlur={() => {
@@ -188,7 +189,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
                       >
                         <TickCircle color={t.fill} checked={k.done} size={22} />
                       </Pressable>
-                      <ChecklistText value={k.text} onSave={(text) => void writer.change((f) => renameItem(f, k.key, text, KR_KEYS))} />
+                      <ChecklistText value={k.text} onSave={(text, base) => writer.type(itemKey(k.key, KR_KEYS), text, base)} />
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Remove ${k.text}`}
@@ -245,7 +246,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
                   onBlur={whyGuard.onBlur}
                   onChangeText={(v) => {
                     setWhy(v);
-                    writer.type('why', v);
+                    writer.type('why', v, whyBase);
                   }}
                   style={styles.multi}
                 />
@@ -260,7 +261,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
                   onBlur={measureGuard.onBlur}
                   onChangeText={(v) => {
                     setMeasure(v);
-                    writer.type('measure', v);
+                    writer.type('measure', v, measureBase);
                   }}
                   style={styles.multi}
                 />

@@ -66,6 +66,12 @@ export function tellFailed(message: string, e: unknown, key = message) {
   tell();
 }
 
+/** The same text was changed on another device while it was typed here: both are kept. */
+export function tellConflict() {
+  failed.set('conflict', { message: 'Also changed on your other device. Your text is kept in Conflicts.', jobs: [], running: null });
+  tell();
+}
+
 // Writes what waits under `key`, oldest first; stops at the first that fails again.
 async function drain(key: string, f: Failed): Promise<boolean> {
   while (f.jobs.length) {

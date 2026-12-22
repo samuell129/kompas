@@ -123,3 +123,54 @@ describe('mergeNote: lists of rows with ids', () => {
     expect(mergeNote(fm({ id: 'x', l: [1] }), fm({ id: 'x', l: [1, 2] }), fm({ id: 'x', l: [1, 3] })).ok).toBe(false);
   });
 });
+
+describe('mergeNote with a clash: only what clashes is set apart', () => {
+  const clash = (r: ReturnType<typeof mergeNote>) => {
+    if (r.ok || !r.clash) throw new Error('expected a clash');
+    return r.clash;
+  };
+
+  test('the other fields merge on both sides; the file keeps the remote value, the copy mine', () => {
+    const c = clash(
+      mergeNote(fm({ id: 'x', q: 'a' }), fm({ id: 'x', q: 'mine', weight: 80 }), fm({ id: 'x', q: 'theirs', 'habit-bible': true })),
+    );
+    expect(fields(c.content)).toEqual({ id: 'x', q: 'theirs', weight: 80, 'habit-bible': true });
+    expect(fields(c.mine)).toEqual({ id: 'x', q: 'mine', weight: 80, 'habit-bible': true });
+    expect(c.fields).toEqual(['q']);
+  });
+
+  test('two texts below the header clash as one', () => {
+    const c = clash(mergeNote(fm({ id: 'x' }, 'old'), fm({ id: 'x', w: 1 }, 'mine'), fm({ id: 'x' }, 'theirs')));
+    expect(bodyOf(c.content)).toBe('theirs');
+    expect(fields(c.content).w).toBe(1);
+    expect(bodyOf(c.mine)).toBe('mine');
+    expect(c.fields).toEqual(['(text)']);
+  });
+
+  test('of a list of rows only the row that clashes is set apart', () => {
+    const rows = (...r: [string, number][]) => fm({ id: 'x', items: r.map(([id, sum]) => ({ id, sum })) });
+    const c = clash(mergeNote(rows(['a', 1]), rows(['a', 2], ['m', 5]), rows(['a', 3], ['t', 6])));
+    const of = (t: string) => Object.fromEntries((fields(t).items as { id: string; sum: number }[]).map((x) => [x.id, x.sum]));
+    expect(of(c.content)).toEqual({ a: 3, m: 5, t: 6 });
+    expect(of(c.mine)).toEqual({ a: 2, m: 5, t: 6 });
+  });
+
+  test('two Private passwords never clash: both stay in the settings', () => {
+    const r = merged(mergeNote(null, fm({ id: 'L', vault: { v: 1, salt: 'mine' } }), fm({ id: 'R', vault: { v: 1, salt: 'theirs' } })));
+    expect(fields(r)).toMatchObject({ vault: { salt: 'theirs' }, vaultOther: [{ v: 1, salt: 'mine' }] });
+  });
+
+  test('a new Private password on one side replaces the old one, also when the other device set its own vault', () => {
+    const v = (rkSalt: string, salt: string) => ({ v: 1, salt, rkSalt });
+    const base = fm({ id: 'x', vault: v('A', 'old') });
+    const r = merged(mergeNote(base, fm({ id: 'x', vault: v('A', 'new') }), base));
+    expect(fields(r)).toEqual({ id: 'x', vault: v('A', 'new') });
+    const two = merged(mergeNote(base, fm({ id: 'x', vault: v('B', 'mine') }), fm({ id: 'x', vault: v('A', 'new') })));
+    expect(fields(two)).toEqual({ id: 'x', vault: v('A', 'new'), vaultOther: [v('B', 'mine')] });
+  });
+
+  test('a Private password missing on one side stays', () => {
+    const base = fm({ id: 'x', vault: { v: 1, salt: 's' } });
+    expect(fields(merged(mergeNote(base, fm({ id: 'x' }), base)))).toMatchObject({ vault: { salt: 's' } });
+  });
+});

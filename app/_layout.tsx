@@ -12,7 +12,10 @@ import { DesktopBar, DesktopBarTools, hasDesktopBar, useFocusPillOpen } from '@/
 import { SCREEN_TITLES } from '@/src/ui/sidebarRules';
 import { NotesProvider, useNotesStore } from '@/src/notes/NotesContext';
 import { initAuth } from '@/src/auth';
-import { useSyncScheduler } from '@/src/sync/syncStatus';
+import { useSyncScheduler, useSyncStatus } from '@/src/sync/syncStatus';
+import { settleFolders } from '@/src/files/owedFolders';
+import { useFilesClient } from '@/src/files/useFilesClient';
+import { keepStorage } from '@/src/store/keepStorage';
 import { NewTaskProvider } from '@/src/tasks/NewTask';
 import { FocusProvider } from '@/src/focus/FocusProvider';
 import { SessionProvider } from '@/src/fitness/SessionProvider';
@@ -47,6 +50,8 @@ if (Platform.OS === 'web' && !__DEV__ && typeof window !== 'undefined' && 'servi
   else window.addEventListener('load', register, { once: true });
 }
 
+if (Platform.OS === 'web') void keepStorage();
+
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
@@ -76,6 +81,12 @@ export default function RootLayout() {
 // Mounted inside NotesProvider: needs the same store object the notes service uses.
 function SyncScheduler() {
   useSyncScheduler();
+  const store = useNotesStore();
+  const files = useFilesClient();
+  const { lastSync } = useSyncStatus();
+  useEffect(() => {
+    if (lastSync) void settleFolders(store, files).catch((e) => console.warn('Deleting files of deleted items failed', e));
+  }, [lastSync, store, files]);
   return null;
 }
 

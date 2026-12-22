@@ -70,7 +70,9 @@ async function pushDelete(ctx: Ctx, rec: FileRecord) {
     const remote = item;
     await withStoreLock(store, async () => {
       const cur = await store.get(rec.localId);
-      if (cur && cur.driveItemId === id) await store.put(takeRemote(cur, remote, text));
+      if (!cur || cur.driveItemId !== id) return;
+      if (cur.deleted) await store.put(takeRemote(cur, remote, text));
+      else await resolveConflict(ctx, cur, remote, text); // Undo meanwhile, and perhaps typed on: both stay
     });
     return;
   }
@@ -87,8 +89,13 @@ async function pushDelete(ctx: Ctx, rec: FileRecord) {
     if (cur.deleted) await store.remove(cur.localId);
     else
       await store.put({
-        ...cur, driveItemId: null, remoteETag: null, remoteCTag: null, baseContent: null,
-        pendingRename: null, dirty: true,
+        ...cur,
+        driveItemId: null,
+        remoteETag: null,
+        remoteCTag: null,
+        baseContent: null,
+        pendingRename: null,
+        dirty: true,
       });
   });
 }
@@ -170,8 +177,13 @@ async function mergeIntoExisting(ctx: Ctx, rec: FileRecord) {
       ctx.queue.push(other.localId);
       return;
     }
-    const c = makeConflictCopy(cur.content, cur.path, ctx.deviceTag, ctx.now(), parseNote(other.content).id);
+    const { clash } = merged;
+    const c = makeConflictCopy(clash?.mine ?? cur.content, cur.path, ctx.deviceTag, ctx.now(), parseNote(other.content).id, clash?.fields);
     await store.put({ ...cur, path: (await freePath(store, c.path, cur.localId)).path, content: c.content });
+    if (clash && clash.content !== other.content) {
+      await store.put({ ...other, content: clash.content, dirty: true });
+      ctx.queue.push(other.localId);
+    }
     ctx.conflicts++;
     ctx.queue.push(cur.localId);
   });

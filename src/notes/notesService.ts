@@ -5,6 +5,8 @@ import type { FileRecord } from '../model/types';
 import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
 import { inboxFileName, slugify, uniqueName } from '../model/naming';
 import { makeConflictCopy } from '../sync/decide';
+import { clashedFields, CONFLICT_FIELDS, TEXT_FIELD } from '../model/conflictFields';
+import { keepVaults } from '../model/keepVaults';
 import { cleanTag, cleanTags } from './noteTags';
 import { restoreFile } from '../model/restoreFile';
 
@@ -101,7 +103,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     if (p.body === body) return { kind: 'saved' };
     if (baseBody !== undefined && p.body !== baseBody) {
       const mine = serializeNote({ ...p, body, updated: iso });
-      const c = makeConflictCopy(mine, r.path, deviceTag, at);
+      const c = makeConflictCopy(mine, r.path, deviceTag, at, null, [TEXT_FIELD]);
       const slash = c.path.lastIndexOf('/');
       const path = uniqueName(c.path.slice(0, slash), c.path.slice(slash + 1).replace(/\.md$/i, ''), await takenPaths());
       return { kind: 'conflict', copyLocalId: (await create(path, c.content)).localId };
@@ -191,6 +193,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   async function dropConflictOf(copy: FileRecord): Promise<void> {
     const p = noteOf(copy);
     delete p.extra.conflictOf;
+    delete p.extra[CONFLICT_FIELDS];
     await store.put({ ...copy, content: serializeNote(p), dirty: true });
   }
 
@@ -336,9 +339,9 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     },
 
     /**
-     * The copy's version replaces the original's: body, tags and every other field (a settings or
-     * day file's values live in fields, not the body). The original keeps its id and created date.
-     * Then the copy is deleted.
+     * The copy's version replaces the original's: what clashed, or in a copy that doesn't say, body, tags
+     * and every other field (a settings or day file's values live in fields, not the body). The original
+     * keeps its id and created date, and its Private password. Then the copy is deleted.
      */
     resolveConflictKeepMine: (copyId: string): Promise<void> =>
       locked(async () => {
@@ -348,8 +351,27 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
         if (!original) return dropConflictOf(copy); // nothing to merge into: keep the text as a note
         const o = parseNote(original.content);
         const c = parseNote(copy.content);
-        const { conflictOf: _drop, ...extra } = c.extra;
-        const content = serializeNote({ ...o, type: c.type, tags: c.tags, extra, body: c.body, updated: now().toISOString() });
+        const only = clashedFields(c.extra);
+        const takes = (k: string) => !only || only.includes(k);
+        const { conflictOf: _of, [CONFLICT_FIELDS]: _fields, ...theirs } = c.extra;
+        let extra = theirs;
+        if (only) {
+          extra = { ...o.extra };
+          for (const k of only) {
+            if (k in theirs) extra[k] = theirs[k];
+            else delete extra[k];
+          }
+        }
+        delete extra.vault;
+        delete extra.vaultOther;
+        const content = serializeNote({
+          ...o,
+          type: takes('type') ? c.type : o.type,
+          tags: takes('tags') ? c.tags : o.tags,
+          extra: keepVaults(extra, o.extra, c.extra),
+          body: takes(TEXT_FIELD) ? c.body : o.body,
+          updated: now().toISOString(),
+        });
         if (content !== original.content) await store.put({ ...original, content, dirty: true });
         await deleteUnlocked(copyId);
       }),
@@ -358,6 +380,13 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       locked(async () => {
         const copy = await store.get(copyId);
         if (!copy || copy.deleted) return;
+        const original = await originalOf(copy);
+        if (original) {
+          const o = parseNote(original.content);
+          const extra = keepVaults(o.extra, parseNote(copy.content).extra);
+          if (JSON.stringify(extra) !== JSON.stringify(o.extra))
+            await store.put({ ...original, content: serializeNote({ ...o, extra }), dirty: true });
+        }
         await deleteUnlocked(copyId);
       }),
 

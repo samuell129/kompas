@@ -3,63 +3,66 @@
 // saved when the screen closes, moves to another file, or the app goes to the background.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePageHide } from '../ui/usePageHide';
-import { withField } from '../days/dayFields';
-import { saveOrTell } from '../ui/notice';
+import { saveOrTell, tellConflict } from '../ui/notice';
+import { createTypedQueue, type TypedEdit } from './typedSave';
 
 type Fields = Record<string, unknown>;
-type Update = (key: string, change: (fields: Fields) => Fields) => Promise<void>;
+interface Files {
+  update(key: string, change: (fields: Fields) => Fields): Promise<void>;
+  saveTyped(key: string, edits: TypedEdit[]): Promise<boolean>;
+}
 const TYPING_PAUSE_MS = 400;
 
 export interface FixedWriter {
   /** Saves a value now (ticks, picks). An empty value removes the field. */
   set(field: string, value: unknown): Promise<void>;
-  /** Saves typed text once typing pauses; the latest value per field wins. */
-  type(field: string, value: unknown): void;
+  /** Saves typed text once typing pauses. `base` is what the box showed before the typing (useTyped). */
+  type(field: string, value: unknown, base: unknown): void;
   /** Saves what is waiting, then applies a change to several fields at once (checklists). */
   change(fn: (fields: Fields) => Fields): Promise<void>;
   /** Saves anything still waiting. */
   flush(): Promise<void>;
 }
 
-export function useFixedWriter(update: Update, key: string, what: string): FixedWriter {
-  const pending = useRef(new Map<string, unknown>());
+export function useFixedWriter(files: Files, key: string, what: string): FixedWriter {
+  const queue = useRef(createTypedQueue());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const write = useCallback(
-    (k: string, fn: (fields: Fields) => Fields) =>
-      saveOrTell(`${what.charAt(0).toUpperCase()}${what.slice(1)} not saved`, () => update(k, fn), { key: `${what}:${k}` }).then(
-        () => undefined,
-      ),
-    [update, what],
+    (k: string, job: () => Promise<unknown>) =>
+      saveOrTell(`${what.charAt(0).toUpperCase()}${what.slice(1)} not saved`, job, { key: `${what}:${k}` }),
+    [what],
   );
 
   // Writes what is waiting to `k` (the file it was typed in), then `then` if given.
   const flushTo = useCallback(
-    (k: string, then?: (fields: Fields) => Fields) => {
+    async (k: string, then?: (fields: Fields) => Fields): Promise<void> => {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
-      const entries = [...pending.current.entries()];
-      pending.current.clear();
-      if (!entries.length && !then) return Promise.resolve();
-      return write(k, (fields) => {
-        const typed = entries.reduce((acc, [f, v]) => withField(acc, f, v), fields);
-        return then ? then(typed) : typed;
-      });
+      const edits = queue.current.take();
+      if (edits.length) await write(k, async () => (await files.saveTyped(k, edits)) && tellConflict());
+      if (then) await write(k, () => files.update(k, then));
     },
-    [write],
+    [files, write],
   );
 
-  useEffect(() => () => void flushTo(key), [key, flushTo]);
+  useEffect(
+    () => () => {
+      void flushTo(key);
+      queue.current = createTypedQueue();
+    },
+    [key, flushTo],
+  );
   usePageHide(() => void flushTo(key));
 
   return useMemo<FixedWriter>(
     () => ({
       set: (field, value) => {
-        pending.current.set(field, value);
+        queue.current.type(field, value);
         return flushTo(key);
       },
-      type: (field, value) => {
-        pending.current.set(field, value);
+      type: (field, value, base) => {
+        queue.current.type(field, value, base);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => void flushTo(key), TYPING_PAUSE_MS);
       },

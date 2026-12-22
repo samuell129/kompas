@@ -56,10 +56,10 @@ export function NotesProvider({ value, children }: { value?: NotesContextValue; 
       ctx && {
         ...ctx,
         index: ctx.index ?? createFileIndex(ctx.store),
-        days: ctx.days ?? createDayService(ctx.store),
+        days: ctx.days ?? createDayService(ctx.store, undefined, ctx.deviceTag),
         settings: ctx.settings ?? createSettingsService(ctx.store),
-        records: ctx.records ?? createRecordService(ctx.store),
-        reviews: ctx.reviews ?? createReviewService(ctx.store),
+        records: ctx.records ?? createRecordService(ctx.store, undefined, ctx.deviceTag),
+        reviews: ctx.reviews ?? createReviewService(ctx.store, undefined, ctx.deviceTag),
       },
     [ctx],
   );

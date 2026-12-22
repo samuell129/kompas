@@ -137,14 +137,3 @@ test('an uploaded file is added to the record only after OneDrive has it', async
   ).rejects.toThrow();
   expect(fields).toEqual({});
 });
-
-test('deleting a task or project deletes its files folder, but only when it had files', async () => {
-  const { forgetFiles } = require('../../src/files/FilesSection');
-  const client = fakeClient();
-  await forgetFiles(client, 'projects', 'P1', {});
-  expect(client.remove).not.toHaveBeenCalled();
-  await forgetFiles(client, 'projects', 'P1', withFile({}, pdf));
-  expect(client.remove).toHaveBeenCalledWith('files/projects/P1');
-  const failing = fakeClient({ remove: jest.fn(async () => Promise.reject(new Error('Offline'))) });
-  await expect(forgetFiles(failing, 'tasks', 'T1', withFile({}, pdf))).resolves.toBeUndefined();
-});
