@@ -11,7 +11,9 @@ const to = path.join(dist, 'assets', 'vendor');
 
 if (fs.existsSync(from)) {
   fs.rmSync(to, { recursive: true, force: true });
-  fs.renameSync(from, to);
+  // Copied, not renamed: Windows refuses to rename a folder that a running dev server watches.
+  fs.cpSync(from, to, { recursive: true });
+  fs.rmSync(from, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
 function walk(dir) {
