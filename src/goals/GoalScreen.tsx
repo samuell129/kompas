@@ -97,7 +97,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
     <View style={styles.fill}>
       <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
         <GlassCard style={[styles.hero, { gap: t.space.lg }]}>
-          <View style={{ flex: 1, minWidth: 260, gap: t.space.md }}>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 260, minWidth: 0, gap: t.space.md }}>
             <TextField
               accessibilityLabel="Name"
               value={name}

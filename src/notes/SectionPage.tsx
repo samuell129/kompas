@@ -5,7 +5,8 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { healthSection } from '../fitness/healthSections';
 import { parseNote } from '../model/note';
@@ -15,7 +16,7 @@ import { CardGrid, Span } from '../ui/CardGrid';
 import { confirmAction } from '../ui/confirm';
 import { Button, PressScale, TextField } from '../ui/controls';
 import { noteTitle } from '../ui/format';
-import { GlassCard } from '../ui/glass';
+import { GlassCard, OnCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { PAGE_MAX } from '../ui/pageWidth';
 import { useTheme } from '../ui/useTheme';
@@ -46,7 +47,7 @@ type Row = { rec: FileRecord; title: string; snippet: string; when: string; at: 
 
 export function SectionPage({ section, onOpen }: { section: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const service = useNotesService();
   const settingsService = useSettings();
   const settings = useSharedSettings();
@@ -130,7 +131,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
       <PageHeader picture={info?.picture} title={label} facts={sub} />
 
       <View style={[styles.row, styles.wrap, { gap: 8 }]}>
-        <View style={[styles.row, { flexGrow: 1, flexBasis: 260, gap: 8 }]}>
+        <View style={[styles.row, { flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: 8 }]}>
           <TextField
             value={query}
             onChangeText={setQuery}
@@ -292,7 +293,7 @@ function GroupCard(props: {
         )}
       </View>
       {menu && (
-        <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
+        <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.paper, borderColor: t.line }]}>
           {item('Rename', () => setRenaming(name))}
           {item('Move up', () => props.onMove(-1), { disabled: props.first })}
           {item('Move down', () => props.onMove(1), { disabled: props.last })}
@@ -374,25 +375,27 @@ function AddSection({
             styles.sheet,
             grow,
             bottom ? styles.sheetBottom : styles.sheetCenter,
-            { backgroundColor: t.solid ? t.solidCard : t.paper },
+            { backgroundColor: t.paper },
           ]}
         >
-          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>
-          <TextField
-            value={name}
-            onChangeText={setName}
-            onSubmitEditing={add}
-            autoFocus
-            placeholder="Name"
-            accessibilityLabel="Section name"
-          />
-          <Text style={[t.type.small, { color: t.mute }]}>
-            You can rename, reorder or delete it later from its ⋯. Deleting a section keeps its notes.
-          </Text>
-          <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
-            <Button label="Cancel" variant="secondary" onPress={onCancel} />
-            <Button label="Add" onPress={add} disabled={!name.trim()} />
-          </View>
+          <OnCard>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>
+            <TextField
+              value={name}
+              onChangeText={setName}
+              onSubmitEditing={add}
+              autoFocus
+              placeholder="Name"
+              accessibilityLabel="Section name"
+            />
+            <Text style={[t.type.small, { color: t.mute }]}>
+              You can rename, reorder or delete it later from its ⋯. Deleting a section keeps its notes.
+            </Text>
+            <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
+              <Button label="Cancel" variant="secondary" onPress={onCancel} />
+              <Button label="Add" onPress={add} disabled={!name.trim()} />
+            </View>
+          </OnCard>
         </Pressable>
       </Pressable>
     </Modal>

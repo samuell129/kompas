@@ -252,7 +252,7 @@ export function FolderPage({
       </View>
 
       {menu && (
-        <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
+        <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.paper, borderColor: t.line }]}>
           {item('Rename', () => setRenaming(folder.name))}
           {item('Colour', () => setColoring(true))}
           {item('Tags…', () => setEditingTags(tags.join(' ')))}

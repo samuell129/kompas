@@ -3,6 +3,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { PressScale } from './controls';
+import { useControlFill } from './glass';
 import { useTheme } from './useTheme';
 import { usePop } from './motion';
 
@@ -52,6 +53,7 @@ export function FilterChip({
   role?: 'button' | 'radio';
 }) {
   const t = useTheme();
+  const fill = useControlFill();
   const chosen = selected && !toggle;
   return (
     <PressScale
@@ -62,7 +64,7 @@ export function FilterChip({
       style={[
         styles.chip,
         {
-          backgroundColor: chosen ? t.fill : t.solid ? t.solidCard : t.glass2,
+          backgroundColor: chosen ? t.fill : fill,
           borderColor: chosen ? 'transparent' : t.line,
         },
       ]}

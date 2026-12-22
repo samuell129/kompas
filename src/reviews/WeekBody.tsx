@@ -13,8 +13,10 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
 import { withAlpha } from '../ui/controls';
 import { HABIT_CHECK, TickCircle } from '../ui/HabitRows';
+import { NARROW_TABLE } from '../ui/narrowTable';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
+import { useWindowSize } from '../ui/useWindowSize';
 import type { Period } from './period';
 import { Span } from '../ui/CardGrid';
 import { Overview, PeriodEvents, PeriodTasks } from './ReviewParts';
@@ -55,6 +57,7 @@ export function DayNumber({ day, today, size = 15 }: { day: string; today: strin
 export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href: Href) => void }) {
   const t = useTheme();
   const today = dayKey(useNow(60_000));
+  const narrow = useWindowSize().width < NARROW_TABLE;
   const { habits: all } = useSharedSettings();
   const habits = activeHabits(all);
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
@@ -66,48 +69,62 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
       <Span s={8}>
         <Card title="Habits" style={{ flex: 1 }} right={<Text style={{ color: t.mute, fontSize: 14 }}>{`${started} of 7 days`}</Text>}>
           <View style={styles.row}>
-            <View style={styles.name} />
+            {!narrow && <View style={styles.name} />}
             {p.days.map((d, i) => (
               <View key={d} style={styles.cell}>
                 <Text style={{ color: t.mute, fontSize: 11 }}>{WEEKDAYS[i]}</Text>
                 <DayNumber day={d} today={today} />
               </View>
             ))}
-            <View style={styles.count} />
+            {!narrow && <View style={styles.count} />}
           </View>
           {habits.map((h) => {
             const of = p.days.filter((d) => countsOn(h, d, byKey.get(d) ?? null)).length;
             const count = p.days.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
-            return (
-              <View key={h.id} style={[styles.row, { minHeight: 30 }]}>
-                <View testID="week-habit-name" style={[styles.name, styles.row, { gap: 7 }]}>
-                  <View style={[styles.dot, { backgroundColor: h.color }]} />
-                  <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
-                    {shortHabit(h)}
-                  </Text>
+            const name = (
+              <View testID="week-habit-name" style={[styles.name, styles.row, { gap: 7 }]}>
+                <View style={[styles.dot, { backgroundColor: h.color }]} />
+                <Text numberOfLines={1} style={{ color: t.ink, fontSize: 13, flexShrink: 1 }}>
+                  {shortHabit(h)}
+                </Text>
+              </View>
+            );
+            const total = <Text style={[styles.count, { color: t.ink, fontSize: 12 }]}>{of ? `${count}/${of}` : '–'}</Text>;
+            const cells = p.days.map((d) => {
+              const fields = byKey.get(d) ?? null;
+              const on = dayStarted(fields);
+              const done = isDone(fields, h.id);
+              return (
+                <View
+                  key={d}
+                  accessible
+                  role="img"
+                  accessibilityLabel={`${h.name}, ${longDay(d)}: ${!countsOn(h, d, fields) ? 'not added yet' : !on ? 'no day file' : done ? 'done' : 'not done'}`}
+                  style={styles.cell}
+                >
+                  {done ? <TickCircle color={h.color} checked size={24} check={HABIT_CHECK} /> : <EmptyCircle />}
                 </View>
-                {p.days.map((d) => {
-                  const fields = byKey.get(d) ?? null;
-                  const on = dayStarted(fields);
-                  const done = isDone(fields, h.id);
-                  return (
-                    <View
-                      key={d}
-                      accessible
-                      role="img"
-                      accessibilityLabel={`${h.name}, ${longDay(d)}: ${!countsOn(h, d, fields) ? 'not added yet' : !on ? 'no day file' : done ? 'done' : 'not done'}`}
-                      style={styles.cell}
-                    >
-                      {done ? <TickCircle color={h.color} checked size={24} check={HABIT_CHECK} /> : <EmptyCircle />}
-                    </View>
-                  );
-                })}
-                <Text style={[styles.count, { color: t.ink, fontSize: 12 }]}>{of ? `${count}/${of}` : '–'}</Text>
+              );
+            });
+            return narrow ? (
+              <View key={h.id} style={{ paddingTop: 8, gap: 4 }}>
+                <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                  {name}
+                  {total}
+                </View>
+                <View style={styles.row}>{cells}</View>
+              </View>
+            ) : (
+              <View key={h.id} style={[styles.row, { minHeight: 30 }]}>
+                {name}
+                {cells}
+                {total}
               </View>
             );
           })}
-          <View style={[styles.row, styles.perDay, { borderTopColor: t.line }]}>
-            <Text style={[styles.name, { color: t.mute, fontSize: 13 }]}>Per day</Text>
+          {narrow && <Text style={[styles.perDay, { color: t.mute, fontSize: 13, borderTopColor: t.line }]}>Per day</Text>}
+          <View style={[styles.row, !narrow && [styles.perDay, { borderTopColor: t.line }]]}>
+            {!narrow && <Text style={[styles.name, { color: t.mute, fontSize: 13 }]}>Per day</Text>}
             {p.days.map((d) => {
               const s = dayScore(byKey.get(d) ?? null, all, d);
               return (
@@ -116,7 +133,7 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
                 </Text>
               );
             })}
-            <View style={styles.count} />
+            {!narrow && <View style={styles.count} />}
           </View>
         </Card>
       </Span>

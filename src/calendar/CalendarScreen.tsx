@@ -5,7 +5,8 @@ import { useAreaParam } from '../areas/useAreaParam';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { onShortcut } from '../ui/shortcuts';
-import { StyleSheet, Text, View, useWindowDimensions, type ScrollView } from 'react-native';
+import { StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { addDays, dayKey, isoWeek, monthGrid, parseKey, weekDays } from '../days/dates';
 import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -16,7 +17,7 @@ import { Button, Segmented } from '../ui/controls';
 import { SymbolView } from 'expo-symbols';
 import { FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
-import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { SIDEBAR_MIN_WIDTH, THREE_COLUMNS } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { DayPanel } from './DayPanel';
@@ -65,7 +66,7 @@ export function statusNote(status: EventsStatus, loadedAt: number | null): strin
 
 export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialArea }: CalendarNav & { initialArea?: string }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const now = useNow(60_000);
   const today = dayKey(now);
@@ -263,7 +264,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       {wide && view === 'month' ? (
         <View style={[styles.split, { gap: t.space.md }]}>
           {grid}
-          <View style={styles.panel}>{dayPanel}</View>
+          <View style={{ width: width >= THREE_COLUMNS ? 320 : 250 }}>{dayPanel}</View>
         </View>
       ) : (
         <>
@@ -293,7 +294,6 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', flexShrink: 1, maxWidth: '100%' },
   divider: { width: StyleSheet.hairlineWidth * 2, height: 24, marginHorizontal: 6 },
   split: { flexDirection: 'row', alignItems: 'flex-start' },
-  panel: { width: 320 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   swatch: { width: 7, height: 7, borderRadius: 4 },

@@ -1,4 +1,4 @@
-// Home's cards after the calendar (spec 8.2): Habits, Ongoing, Areas and Collections. God is a
+// Home's pictures (spec 8.2, A3 Gallery): Ongoing, Areas and Collections. God is a
 // collection (owner, 2026-12-14): its tile opens /god (src/god/GodScreen).
 // Links into later stages go to /later, which says which stage brings them.
 import { useMemo } from 'react';
@@ -7,8 +7,6 @@ import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { dayScore } from '../days/dayFields';
-import { dayPath } from '../days/days';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
 import { toGoal } from '../goals/goal';
@@ -17,14 +15,13 @@ import { toProject } from '../projects/project';
 import { isConflictCopy, useRecordList } from '../records/useRecords';
 import { toTask } from '../tasks/task';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
-import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from '../ui/appearance';
-import { Card } from '../ui/Card';
+import { FoldButton, useFold } from '../ui/Card';
 import { GlassCard } from '../ui/glass';
-import { HabitRing } from '../ui/HabitRing';
-import { HabitRows } from '../ui/HabitRows';
 import { rowPress, shrink } from '../ui/press';
 import { SECTION_HEADING } from '../ui/heading';
+import { Pictures, TWO_IN_ROW, type Picture } from '../ui/Pictures';
+import { useWindowSize } from '../ui/useWindowSize';
 
 type Open = (href: Href) => void;
 const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
@@ -76,24 +73,22 @@ function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title:
   );
 }
 
-export function HabitsHomeCard({ todayKey, fill }: { todayKey: string; fill?: boolean }) {
+/** A heading on the wallpaper with pictures under it, no card around them (A3 Gallery); folds on the phone. */
+function Shelf({ title, foldKey, items, inRow }: { title: string; foldKey: string; items: Picture[]; inRow: number }) {
   const t = useTheme();
-  const { habits } = useSharedSettings();
-  const fields = useIndex((ix) => ix.byPath(dayPath(todayKey))?.fields ?? null);
-  const s = dayScore(fields, habits, todayKey);
+  const { width } = useWindowSize();
+  const { foldable, hidden, toggle } = useFold(foldKey);
+  const fit = width < TWO_IN_ROW ? 2 : inRow;
   return (
-    <Card
-      title="Habits"
-      foldKey="home.habits"
-      style={fill && { flex: 1 }}
-      right={<Text style={{ color: t.mute, fontSize: 15 }}>{`${s.done} of ${s.total}`}</Text>}
-    >
-      <View style={[styles.center, { gap: 4, marginBottom: t.space.md }]}>
-        <HabitRing habits={habits} day={todayKey} fields={fields} size={130} stroke={14} label={`${s.done}/${s.total}`} />
-        <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
+    <View style={{ gap: t.space.md, marginBottom: 8 }}>
+      <View style={[styles.shelfHead, { gap: t.space.sm }]}>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall, flex: 1 }]} numberOfLines={1}>
+          {title}
+        </Text>
+        {foldable && <FoldButton title={title} hidden={hidden} onPress={toggle} />}
       </View>
-      <HabitRows dateKey={todayKey} home />
-    </Card>
+      {!hidden && <Pictures items={items} inRow={fit} size={width < 360 ? 56 : 68} />}
+    </View>
   );
 }
 
@@ -111,24 +106,25 @@ export function useOngoingCounts(year: number) {
   return { tasks, projects, onHold, goals, empty: tasks + projects + onHold + goals === 0 };
 }
 
-export function OngoingCard({ year, onOpen, fill }: { year: number; onOpen: Open; fill?: boolean }) {
+export function OngoingShelf({ year, onOpen }: { year: number; onOpen: Open }) {
   const { tasks, projects, onHold, goals } = useOngoingCounts(year);
+  const go = (path: string) => () => onOpen(path as Href);
   return (
-    <Card title="Ongoing" foldKey="home.ongoing" style={fill && { flex: 1 }}>
-      <LinkRow icon={<Tile picture="TO-DO.webp" />} title="Tasks" line={`${tasks} open`} onPress={() => onOpen('/tasks' as Href)} />
-      <LinkRow
-        icon={<Tile picture="PROJECTS.webp" />}
-        title="Projects"
-        line={onHold ? `${projects} active, ${onHold} on hold` : `${projects} active`}
-        onPress={() => onOpen('/projects' as Href)}
-      />
-      <LinkRow
-        icon={<Tile picture="GOALS.webp" />}
-        title="Goals"
-        line={`${goals} active in ${year}`}
-        onPress={() => onOpen('/goals' as Href)}
-      />
-    </Card>
+    <Shelf
+      title="Ongoing"
+      foldKey="home.ongoing"
+      inRow={3}
+      items={[
+        { picture: 'TO-DO.webp', name: 'Tasks', line: `${tasks} open`, onPress: go('/tasks') },
+        {
+          picture: 'PROJECTS.webp',
+          name: 'Projects',
+          line: onHold ? `${projects} active, ${onHold} on hold` : `${projects} active`,
+          onPress: go('/projects'),
+        },
+        { picture: 'GOALS.webp', name: 'Goals', line: `${goals} active in ${year}`, onPress: go('/goals') },
+      ]}
+    />
   );
 }
 
@@ -193,16 +189,11 @@ export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; 
   );
 }
 
-/** Personal and Work as rows in one card, for Home under Ongoing. */
-export function AreasCard({ onOpen, fill }: { onOpen: Open; fill?: boolean }) {
+/** `beside`: it stands next to Ongoing, whose pictures are as wide; alone it keeps the same three in a row. */
+export function AreasShelf({ onOpen, beside }: { onOpen: Open; beside: boolean }) {
   const lines = useAreaLines();
-  return (
-    <Card title="Areas" foldKey="home.areas" style={fill && { flex: 1 }}>
-      {AREAS.map((a) => (
-        <LinkRow key={a.id} icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen(AREA_HREF[a.id])} />
-      ))}
-    </Card>
-  );
+  const items = AREAS.map((a) => ({ picture: a.picture, name: a.name, line: lines[a.id], onPress: () => onOpen(AREA_HREF[a.id]) }));
+  return <Shelf title="Areas" foldKey="home.areas" inRow={beside ? AREAS.length : 3} items={items} />;
 }
 
 /** The collections with a page of their own (all of them since Stage 8); any other says it comes later. */
@@ -211,36 +202,28 @@ const COLLECTION_PAGE: Record<string, Href> = Object.fromEntries(
 );
 const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAGE[c.id] ?? later(c.name, 9);
 
-export function CollectionsCard({ wide, onOpen, title = 'Collections' }: { wide: boolean; onOpen: Open; title?: string }) {
-  const t = useTheme();
+const collectionPictures = (onOpen: Open): Picture[] =>
+  COLLECTIONS.map((c) => ({ picture: c.picture, name: c.name, testID: 'collection-tile', onPress: () => onOpen(collectionHref(c)) }));
+
+export function CollectionsShelf({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
+  return <Shelf title="Collections" foldKey="home.collections" inRow={wide ? 5 : 3} items={collectionPictures(onOpen)} />;
+}
+
+/** The Collections page: large pictures, three in a row. */
+export function CollectionsGallery({ onOpen }: { onOpen: Open }) {
+  const { width } = useWindowSize();
+  // The pictures are 256 px: larger than 128 on a PC or 85 on an iPhone they would be soft.
+  const size = width >= 1180 ? 128 : width >= 768 ? 108 : width >= 360 ? 84 : 76;
   return (
-    <Card title={title} foldKey="home.collections">
-      <View style={[styles.rowWrap, { rowGap: t.space.md }]}>
-        {COLLECTIONS.map((c) => (
-          <Pressable
-            key={c.id}
-            testID="collection-tile"
-            accessibilityRole="button"
-            accessibilityLabel={c.name}
-            onPress={() => onOpen(collectionHref(c))}
-            style={({ pressed }) => [styles.collection, { width: wide ? `${100 / COLLECTIONS.length}%` : '33.333%' }, shrink(pressed)]}
-          >
-            <Tile picture={c.picture} size={wide ? 64 : 56} />
-            <Text style={[styles.collectionName, { color: t.ink }]} numberOfLines={2}>
-              {c.name}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-    </Card>
+    <View style={{ marginTop: 12 }}>
+      <Pictures items={collectionPictures(onOpen)} inRow={width < TWO_IN_ROW ? 2 : 3} size={size} gap={width >= 768 ? 32 : 22} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   oneLine: { flexDirection: 'row', alignItems: 'center' },
-  center: { alignItems: 'center' },
   linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  collection: { alignItems: 'center', gap: 6, paddingHorizontal: 2 },
-  collectionName: { fontSize: 13, fontWeight: '500', textAlign: 'center' },
+  shelfHead: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 4, marginTop: 8 },
 });

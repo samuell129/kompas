@@ -522,7 +522,7 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
             />
           </>
         ) : (
-          <Text style={[t.type.body, { color: t.mute }]}>No workout running. Start one from a routine or the Work out card.</Text>
+          <Text style={[t.type.body, { color: t.onWall2 }]}>No workout running. Start one from a routine or the Work out card.</Text>
         )}
       </View>
     );

@@ -1,9 +1,17 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
+import { deviceStorage } from '../../src/ui/deviceStorage';
 import { addTask, fieldsOf, withRecords } from './fixtures';
 
-beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 12, 0) }));
-afterEach(() => jest.useRealTimers());
+// The List was chosen on this device (By area, the first view, has its own file).
+beforeEach(() => {
+  deviceStorage.set('kompas.flag.tasks.view.chosen', '1');
+  jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 12, 0) });
+});
+afterEach(() => {
+  deviceStorage.set('kompas.flag.tasks.view.chosen', null);
+  jest.useRealTimers();
+});
 
 const onOpen = jest.fn();
 

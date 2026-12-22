@@ -61,3 +61,14 @@ test('a folder that could not be deleted is tried again', async () => {
   expect(d.remove).toHaveBeenCalledTimes(2);
   warn.mockRestore();
 });
+
+test('while the delete can still be undone the folder stays', async () => {
+  const d = await deleted(false);
+  const gone = { localId: 'x' } as never;
+  await oweFolder(d.pc, gone, `files/tasks/${d.id}`, Date.now() + 60_000);
+  await d.settle();
+  expect(d.remove).not.toHaveBeenCalled();
+  await oweFolder(d.pc, gone, `files/tasks/${d.id}`, Date.now() - 1);
+  await d.settle();
+  expect(d.remove).toHaveBeenCalledTimes(1);
+});

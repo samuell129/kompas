@@ -13,6 +13,7 @@ import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { PAGE_MAX } from '../ui/pageWidth';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
+import { useWindowSize } from '../ui/useWindowSize';
 import {
   budgetTotal,
   categoryLabel,
@@ -21,7 +22,6 @@ import {
   goalIn,
   goalMonth,
   kc,
-  lastMonths,
   monthName,
   monthOf,
   monthsToGoal,
@@ -52,22 +52,19 @@ import {
 } from './moneyModel';
 import { BudgetSheet, ChildSheet, PaymentSheet, PlannedSheet, PlannedTick, payOrTell, RuleSheet, TradeSheet } from './moneyForms';
 import { CsvImportSheet } from './moneySheets';
-import { Kpi } from './MoneyScreen';
+import { SpendingRing, TwelveMonths } from './charts';
 import {
   CategoryPicker,
-  CategoryPill,
-  FlowBars,
-  GREEN,
+  Kpi,
   Initial,
   LegendRow,
   MoneyPills,
   MONEY_PAGES,
   Progress,
-  RED,
-  Ring,
   Signed,
   TableRow,
   Ticker,
+  TxRight,
   type MoneyPage,
 } from './moneyUi';
 import { offerUndo, saveOrTell } from '../ui/notice';
@@ -96,8 +93,12 @@ export function MoneyPageScreen({ page, onOpen }: { page: MoneyPage; onOpen: (hr
   );
 }
 
+/** Under this the lists and tables of a Money page take two lines a row. */
+const PHONE_MAX = 600;
+
 function TransactionsPage({ money, today }: { money: Money; today: string }) {
   const t = useTheme();
+  const phone = useWindowSize().width < PHONE_MAX;
   const thisMonth = monthOf(today);
   const latest = money.txs[0] ? monthOf(money.txs[0].date) : thisMonth;
   const [month, setMonth] = useState(latest > thisMonth ? latest : thisMonth);
@@ -169,27 +170,15 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
         <Span s={4}>
           <Card title={q ? 'Spending found' : `Spending in ${monthName(month)}`}>
             {spending.length ? (
-              <View style={{ alignItems: 'center', gap: 10 }}>
-                <Ring
-                  size={150}
-                  slices={spending.map((s) => ({ value: s.spent, color: colorOf(s.category) }))}
-                  center={short(spent)}
-                  sub="spent"
-                />
-                <View style={{ alignSelf: 'stretch' }}>
-                  {spending.map((s) => {
-                    const limit = money.budget.find((l) => l.category === s.category)?.monthly;
-                    return (
-                      <LegendRow
-                        key={s.category}
-                        color={colorOf(s.category)}
-                        label={categoryLabel(s.category)}
-                        right={`${kc(s.spent)}, ${Math.round((s.spent / spent) * 100)} %${limit ? ` of ${short(limit)}` : ''}`}
-                      />
-                    );
-                  })}
-                </View>
-              </View>
+              <SpendingRing
+                stacked
+                all
+                spending={spending}
+                right={(s) => {
+                  const limit = money.budget.find((l) => l.category === s.category)?.monthly;
+                  return `${kc(s.spent)}, ${Math.round((s.spent / spent) * 100)} %${limit ? ` of ${short(limit)}` : ''}`;
+                }}
+              />
             ) : (
               <Empty text="Nothing spent." />
             )}
@@ -205,17 +194,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
                   line={[dm(x.date), x.payee && x.note ? x.note : ''].filter(Boolean).join(', ')}
                   left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
                   right={
-                    <View style={styles.txRight}>
-                      <CategoryPill category={x.category} onPress={() => setPicking(x)} />
-                      <Text
-                        style={[
-                          t.type.small,
-                          { color: x.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' },
-                        ]}
-                      >
-                        {`${x.amount > 0 ? '+' : ''}${kc(x.amount, 2)}`}
-                      </Text>
-                    </View>
+                    <TxRight tx={x} stacked={phone} onPick={() => setPicking(x)} />
                   }
                 />
               ))
@@ -237,11 +216,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
         <Span s={6}>
           <Card title="12 months">
             {months.length ? (
-              <>
-                <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
-                <LegendRow color={GREEN} label="Income" />
-                <LegendRow color={RED} label="Expenses" />
-              </>
+              <TwelveMonths txs={money.txs} month={month} />
             ) : (
               <Empty text="No payments yet." />
             )}
@@ -358,7 +333,7 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
           ))}
         </Card>
       )}
-      <Text style={[t.type.small, { color: t.mute }]}>Spending is counted from the payments’ categories.</Text>
+      <Text style={[t.type.small, { color: t.onWall2 }]}>Spending is counted from the payments’ categories.</Text>
       {edit && <BudgetSheet money={money} line={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
     </>
   );
@@ -417,6 +392,7 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
 
 function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }) {
   const t = useTheme();
+  const phone = useWindowSize().width < PHONE_MAX;
   const crypto = kind === 'crypto';
   const trades = crypto ? money.crypto : money.stocks;
   const pos = positions(trades);
@@ -439,10 +415,10 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
           variant="secondary"
           onPress={() => void prices.refresh()}
         />
-        <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
+        <Text style={[t.type.small, { color: t.onWall2 }]}>{pricesAge(prices.at)}</Text>
       </View>
       {missing.length > 0 && (
-        <Text style={[t.type.small, { color: t.mute }]}>
+        <Text style={[t.type.small, { color: t.onWall2 }]}>
           {`No price for ${missing.join(', ')}: counted at what you paid. ${crypto ? 'Use the coin’s CoinGecko id (bitcoin, ethereum).' : 'Use the symbol as Yahoo Finance writes it (VWCE.DE, CEZ.PR).'}`}
         </Text>
       )}
@@ -461,9 +437,23 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
         />
       </View>
       <Card title="Holdings" testID="holdings">
-        <TableRow head cells={['Name', 'Amount', 'Price', 'Value', 'Gain']} />
+        {!phone && <TableRow head cells={['Name', 'Amount', 'Price', 'Value', 'Gain']} />}
         {vs.length ? (
-          vs.map((v, i) => (
+          vs.map((v, i) => phone ? (
+            // Five columns do not fit a phone: the same facts on two lines, as on the Money page.
+            <GodRow
+              key={v.symbol}
+              title={v.name}
+              line={`${v.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 8 })} × ${v.quote ? `${v.quote.price.toLocaleString('cs-CZ', { maximumFractionDigits: 2 })} ${v.quote.currency}` : 'no price yet'}`}
+              left={<Ticker text={ticker(v.symbol, crypto)} color={(crypto ? ['#F7931A', '#627EEA', '#14F195'] : ['#0A84FF', '#1d4ed8', '#3a3a3c'])[i % 3]} />}
+              right={
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(v.value)}</Text>
+                  {v.quote ? <Signed text={`${kc(v.gain)}, ${pct(v.gainPct)}`} n={v.gain} /> : null}
+                </View>
+              }
+            />
+          ) : (
             <TableRow
               key={v.symbol}
               cells={[
@@ -494,11 +484,20 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
         )}
       </Card>
       <Card title="Trades" testID="trades">
-        <TableRow head cells={['Date', 'Buy / sell', 'Amount', 'Total']} />
+        {!phone && <TableRow head cells={['Date', 'Buy / sell', 'Amount', 'Total']} />}
         {[...trades]
           .sort(tradeOrder)
           .reverse()
-          .map((x) => (
+          .map((x) => phone ? (
+            <GodRow
+              key={x.id}
+              title={`${x.side === 'buy' ? 'Buy' : 'Sell'} ${ticker(x.symbol, crypto)}`}
+              label={`Change trade ${x.symbol} ${x.date}`}
+              line={`${x.date ? `${dm(x.date)} ${x.date.slice(0, 4)}` : 'held before'}, ${x.qty.toLocaleString('cs-CZ', { maximumFractionDigits: 8 })}${crypto ? '' : ' pieces'}`}
+              right={<Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(x.total)}</Text>}
+              onPress={() => setEdit(x)}
+            />
+          ) : (
             <TableRow
               key={x.id}
               label={`Change trade ${x.symbol} ${x.date}`}
@@ -602,7 +601,7 @@ function RulesPage({ money }: { money: Money }) {
   };
   return (
     <>
-      <Text style={[t.type.body, { color: t.mute }]}>
+      <Text style={[t.type.body, { color: t.onWall2 }]}>
         A payment gets the category of the first rule whose word is in its payee or message; income is always Income, anything else Other.
         {money.customRules ? '' : ' These are the starting rules; changing one saves your own list.'}
       </Text>
@@ -649,7 +648,6 @@ const styles = StyleSheet.create({
   monthNav: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  txRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   nameCell: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   childHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },

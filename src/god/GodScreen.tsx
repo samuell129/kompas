@@ -48,6 +48,7 @@ import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
+import { underWhite } from '../ui/readable';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -206,7 +207,7 @@ function ReadingCard({ today }: { today: string }) {
             onPress={() => tick(d.key, d.done)}
             style={({ pressed }) => [
               styles.dayPill,
-              { backgroundColor: d.done ? color : t.glass2, borderColor: d.key === today ? color : t.edge },
+              { backgroundColor: d.done ? underWhite(color) : t.glass2, borderColor: d.key === today ? color : t.edge },
               d.key > today && { opacity: 0.45 },
               shrink(pressed),
             ]}

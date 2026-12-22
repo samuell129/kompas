@@ -17,7 +17,7 @@ export function ShortcutsSheet() {
   return (
     <Modal transparent animationType="none" visible onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard floating style={[styles.sheet, { gap: t.space.md }]}>
+        <GlassCard style={[styles.sheet, { gap: t.space.md }]}>
           <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             Keyboard shortcuts
           </Text>

@@ -3,7 +3,8 @@
 // pages with their own big title need no pill there. Alt+← and the mouse's back button still go back.
 import { router, useRootNavigationState, type Href } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { useTheme } from './appearance';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackPill } from './BackPill';
@@ -52,7 +53,7 @@ export function PcFrame({
   navigation: Nav;
   children: ReactNode;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const t = useTheme();
   const hidden = useSidebarHidden();
   const extra = useWebAppInsets();

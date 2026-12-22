@@ -6,6 +6,7 @@ import { Card } from '../../src/ui/Card';
 import { TextField } from '../../src/ui/controls';
 import { Dropdown } from '../../src/ui/Dropdown';
 import { PhoneBar, Sidebar } from '../../src/ui/GlassTabBar';
+import { SHRINK_MS } from '../../src/ui/motion';
 import { useReturnFocus } from '../../src/ui/useReturnFocus';
 
 jest.mock('@react-native/assets-registry/registry', () => ({ getAssetByID: () => undefined }), { virtual: true });
@@ -29,6 +30,8 @@ afterEach(async () => {
   host.remove();
 });
 const byLabel = (l: string) => document.querySelector<HTMLElement>(`[aria-label="${l}"]`);
+/** A closed list goes back into its button first (SHRINK_MS). */
+const shrunk = () => act(async () => void (await new Promise((r) => setTimeout(r, SHRINK_MS + 30))));
 const press = (el: HTMLElement) => act(async () => el.click());
 const key = (k: string, at: Element = document.activeElement ?? document.body) =>
   act(async () => {
@@ -76,8 +79,9 @@ test('Escape closes an open list, gives the focus back to its button and goes no
   expect(byLabel('High')).not.toBeNull();
   byLabel('Low')!.focus();
   await key('Escape');
-  expect(byLabel('High')).toBeNull();
   expect(document.activeElement).toBe(button);
+  await shrunk();
+  expect(byLabel('High')).toBeNull();
   expect(outside).not.toHaveBeenCalled(); // a dialog behind stays open
   await key('Escape');
   expect(outside).toHaveBeenCalledTimes(2); // closed: the key is the page's again
@@ -91,6 +95,7 @@ test('a press outside closes the list; choosing gives the focus back to its butt
   const button = byLabel('Any priority ▾')!;
   await press(button);
   await act(async () => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+  await shrunk();
   expect(byLabel('High')).toBeNull();
   await press(button);
   await press(byLabel('Low')!);

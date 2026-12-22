@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { GlassTabBar } from '../../src/ui/GlassTabBar';
+import { GlassTabBar, SIDEBAR_WIDTH } from '../../src/ui/GlassTabBar';
 
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
@@ -59,4 +59,19 @@ test('narrow bar floats in front of the page, which scrolls on behind it (owner,
     right: 0,
     bottom: 0,
   });
+});
+
+test('the PC strip is 92 px wide: every label under its icon on one line, Settings at the bottom', async () => {
+  await render(<GlassTabBar {...props()} wide />);
+  const css = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+  expect(css('sidebar')).toMatchObject({ width: SIDEBAR_WIDTH, padding: 14, paddingRight: 14 });
+  expect(SIDEBAR_WIDTH - 2 * 14).toBe(92);
+  const styleOf = (name: string) => {
+    const s = screen.getByRole('link', { name }).props.style;
+    return StyleSheet.flatten(typeof s === 'function' ? s({}) : s);
+  };
+  expect(styleOf('Home').flexDirection ?? 'column').toBe('column');
+  expect(styleOf('Settings').marginTop).toBe('auto');
+  expect(styleOf('Notes').marginTop).toBeUndefined();
+  expect(screen.getByText('Collections').props.numberOfLines).toBe(1);
 });

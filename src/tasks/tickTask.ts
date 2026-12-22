@@ -1,7 +1,10 @@
 // The tick circle of a task in a list, a card or a board: done offers Undo, since the row leaves at once.
 // Every change of a task's status goes through setTaskStatus, so a repeating one always makes its next.
 import { dayKey, parseKey } from '../days/dates';
-import type { RecordService } from '../records/records';
+import type { RecordFields, RecordService } from '../records/records';
+import { DELETE_UNDO_MS, removeWithUndo } from '../records/removeWithUndo';
+import { forgetFiles } from '../files/owedFolders';
+import type { Store } from '../store/types';
 import { offerUndo, saveOrTell } from '../ui/notice';
 import type { Task, TaskStatus } from './task';
 
@@ -36,3 +39,36 @@ export function setStatus(
 
 export const tickTask = (records: RecordService, task: Pick<Task, 'id' | 'title' | 'status'>, now: Date): void =>
   void setStatus(records, task, task.status === 'done' ? 'open' : 'done', now, { undo: true });
+
+/** "Only this one" of a repeating task: it goes to its next date, and Undo gives it back as it was. */
+export const skipOnce = (records: RecordService, id: string, fields: RecordFields, now: Date): Promise<boolean> =>
+  saveOrTell(
+    'Task not moved',
+    async () => {
+      const next = await records.skipTask(id, dayKey(now));
+      if (!next) return;
+      const back = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(checked-|status$|due$|planned$|event)/.test(k)));
+      offerUndo(
+        `Left out. Next one: ${nextLabel(next, now)}`,
+        () =>
+          void saveOrTell(
+            'Task not moved',
+            () => records.update(id, (f) => ({ ...f, due: undefined, planned: undefined, ...back })),
+            { key: id },
+          ),
+      );
+    },
+    { key: id },
+  );
+
+/** Deletes a task from a list, with Undo. Its attached files go only once Undo has gone. */
+export const removeTask = (records: RecordService, store: Store, id: string): Promise<boolean> =>
+  removeWithUndo(
+    'task',
+    async () => {
+      const gone = await records.remove(id);
+      await forgetFiles(store, 'tasks', id, gone, Date.now() + 2 * DELETE_UNDO_MS);
+      return gone;
+    },
+    records.restore,
+  );

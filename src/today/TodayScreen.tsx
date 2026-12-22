@@ -2,7 +2,8 @@
 // days/<date>.md as you tick and type. Opening a day writes nothing; the file appears with the
 // first tick or typed letter. Phone: one column; PC: two columns with the journal across both.
 import { PageHeader } from '../ui/PageHeader';
-import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { activeHabits, dayStarted } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';
@@ -10,7 +11,7 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
-import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { SIDEBAR_MIN_WIDTH, THREE_COLUMNS } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
 import { OnThisDayCard } from './OnThisDayCard';
@@ -46,7 +47,7 @@ export function TodayScreen({
   onNav?: (href: '/' | '/journal') => void;
 }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const todayKey = dayKey(useNow(60_000));
   const { habits, vitamins, journalQuestions } = useSharedSettings();
   const fields = useDayFields(dateKey);
@@ -74,11 +75,11 @@ export function TodayScreen({
     <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} fill={wide} />
   ) : null;
   const journal = byId('journal') ? (
-    <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} columns={width >= 1100 ? 3 : wide ? 2 : 1} />
+    <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} columns={width >= THREE_COLUMNS ? 3 : wide ? 2 : 1} />
   ) : null;
   // The habit cards three to a row on a wide window, each row as tall as its tallest card.
   const habitCards = [workout, ...others, vitaminsCard].filter(Boolean);
-  const perRow = width >= 1100 ? 3 : 2;
+  const perRow = width >= THREE_COLUMNS ? 3 : 2;
 
   return (
     <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">

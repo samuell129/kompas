@@ -2,13 +2,13 @@
 // narrow ones (only the five phone tabs; see PHONE_TABS). Each tab page draws its own title (TabScreen), so the tabs show no header.
 // Ctrl/⌘+\ hides the sidebar (Apple: let people hide it); a small button then brings it back.
 import { Tabs } from 'expo-router';
-import { useWindowDimensions } from 'react-native';
+import { useWindowSize } from '@/src/ui/useWindowSize';
 import { GlassTabBar, SIDEBAR_MIN_WIDTH, ShowSidebar } from '@/src/ui/GlassTabBar';
 import { SIDEBAR_TABS } from '@/src/ui/sidebarRules';
 import { useSidebarHidden } from '@/src/ui/useGlobalShortcuts';
 
 export default function TabLayout() {
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const hidden = useSidebarHidden();
   return (

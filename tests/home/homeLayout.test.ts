@@ -1,31 +1,45 @@
-import { DEFAULT_HOME_LAYOUT, homeBlocks, readHomeLayout } from '../../src/home/homeLayout';
+import { DEFAULT_HOME_LAYOUT, homeColumns, readHomeLayout, sameSide, type HomeCardId, type HomeLayout } from '../../src/home/homeLayout';
 import { moveCard, toggleHidden } from '../../src/ui/cardLayout';
 import { readSettings } from '../../src/settings/sharedSettings';
 
 describe('home layout', () => {
-  test('the default is today’s Home: calendar, habits, ongoing, areas, collections, none hidden', () => {
-    expect(DEFAULT_HOME_LAYOUT).toEqual({ order: ['calendar', 'habits', 'ongoing', 'areas', 'collections'], hidden: [] });
+  test('the default: today first, calendar last, none hidden', () => {
+    expect(DEFAULT_HOME_LAYOUT).toEqual({ order: ['today', 'habits', 'ongoing', 'areas', 'collections', 'calendar'], hidden: [] });
     expect(readSettings(null).homeLayout).toEqual(DEFAULT_HOME_LAYOUT);
   });
 
   test('reading a saved layout drops unknown cards and adds missing ones at the end', () => {
-    expect(readHomeLayout({ order: ['ongoing', 'weather', 'calendar'], hidden: ['areas', 'weather'] })).toEqual({
-      order: ['ongoing', 'calendar', 'habits', 'areas', 'collections'],
+    expect(readHomeLayout({ order: ['today', 'ongoing', 'weather', 'calendar'], hidden: ['areas', 'weather'] })).toEqual({
+      order: ['today', 'ongoing', 'calendar', 'habits', 'areas', 'collections'],
       hidden: ['areas'],
     });
     expect(readHomeLayout('nonsense')).toEqual(DEFAULT_HOME_LAYOUT);
   });
 
+  test('an order saved before the Today card came gets it first; one that names it keeps its place', () => {
+    const old = { order: ['calendar', 'habits', 'ongoing', 'areas', 'collections'], hidden: ['areas'] };
+    expect(readHomeLayout(old)).toEqual({ order: ['today', ...old.order], hidden: ['areas'] });
+    expect(readHomeLayout({ order: [], hidden: [] }).order[0]).toBe('today');
+    const moved = { order: ['calendar', 'habits', 'today', 'ongoing', 'areas', 'collections'], hidden: [] };
+    expect(readHomeLayout(moved)).toEqual(moved);
+  });
+
   test('moving a card swaps it with its neighbour; at either end nothing moves', () => {
-    expect(moveCard(DEFAULT_HOME_LAYOUT, 'habits', -1).order).toEqual(['habits', 'calendar', 'ongoing', 'areas', 'collections']);
-    expect(moveCard(DEFAULT_HOME_LAYOUT, 'habits', 1).order).toEqual(['calendar', 'ongoing', 'habits', 'areas', 'collections']);
-    expect(moveCard(DEFAULT_HOME_LAYOUT, 'calendar', -1)).toBe(DEFAULT_HOME_LAYOUT);
-    expect(moveCard(DEFAULT_HOME_LAYOUT, 'collections', 1)).toBe(DEFAULT_HOME_LAYOUT);
+    expect(moveCard(DEFAULT_HOME_LAYOUT, 'habits', -1).order.slice(0, 2)).toEqual(['habits', 'today']);
+    expect(moveCard(DEFAULT_HOME_LAYOUT, 'today', -1)).toBe(DEFAULT_HOME_LAYOUT);
+    expect(moveCard(DEFAULT_HOME_LAYOUT, 'calendar', 1)).toBe(DEFAULT_HOME_LAYOUT);
   });
 
   test('moving passes over hidden cards, so every press moves the card on screen', () => {
     const layout = toggleHidden(DEFAULT_HOME_LAYOUT, 'habits');
-    expect(moveCard(layout, 'ongoing', -1).order).toEqual(['ongoing', 'habits', 'calendar', 'areas', 'collections']);
+    expect(moveCard(layout, 'ongoing', -1).order).toEqual(['ongoing', 'habits', 'today', 'areas', 'collections', 'calendar']);
+  });
+
+  test('on two columns a card moves among those of its own side', () => {
+    const other = (id: HomeCardId) => (x: HomeCardId) => !sameSide(id, x);
+    expect(moveCard(DEFAULT_HOME_LAYOUT, 'ongoing', -1, other('ongoing'))).toBe(DEFAULT_HOME_LAYOUT);
+    const mixed: HomeLayout = { order: ['today', 'calendar', 'ongoing', 'habits', 'areas', 'collections'], hidden: [] };
+    expect(moveCard(mixed, 'habits', -1, other('habits')).order).toEqual(['habits', 'calendar', 'ongoing', 'today', 'areas', 'collections']);
   });
 
   test('hiding and showing', () => {
@@ -34,54 +48,33 @@ describe('home layout', () => {
     expect(toggleHidden(hidden, 'areas').hidden).toEqual([]);
   });
 
-  const none = new Set<never>();
+  const at = { columns: 2 as 1 | 2, pair: true, shrunk: new Set<HomeCardId>(), editing: false };
 
-  test('three columns: today’s Home — calendar | habits | ongoing over areas, then collections', () => {
-    expect(homeBlocks(DEFAULT_HOME_LAYOUT, 3, none, false)).toEqual([
-      { kind: 'grid', columns: [['calendar'], ['habits'], ['ongoing', 'areas']] },
-      { kind: 'wide', id: 'collections' },
+  test('PC: today and habits on the left; pictures and the calendar on the right, Ongoing beside Areas', () => {
+    expect(homeColumns(DEFAULT_HOME_LAYOUT, at)).toEqual([
+      [['today'], ['habits']],
+      [['ongoing', 'areas'], ['collections'], ['calendar']],
     ]);
   });
 
-  test('two columns: rows of two; one column: one each', () => {
-    expect(homeBlocks(DEFAULT_HOME_LAYOUT, 2, none, false)[0]).toEqual({
-      kind: 'rows',
-      rows: [
-        ['calendar', 'habits'],
-        ['ongoing', 'areas'],
-      ],
-    });
-    expect(homeBlocks(DEFAULT_HOME_LAYOUT, 1, none, false)[0]).toEqual({
-      kind: 'rows',
-      rows: [['calendar'], ['habits'], ['ongoing'], ['areas']],
-    });
+  test('phone: one column in the saved order, each card in a row of its own', () => {
+    const order: HomeCardId[] = ['calendar', 'today', 'ongoing', 'areas', 'habits', 'collections'];
+    expect(homeColumns({ order, hidden: [] }, { ...at, columns: 1, pair: false })).toEqual([order.map((id) => [id])]);
   });
 
-  test('hidden cards are gone; while editing they show as thin rows in their place after the grid', () => {
-    const layout = toggleHidden(DEFAULT_HOME_LAYOUT, 'habits');
-    expect(homeBlocks(layout, 3, none, false)[0]).toEqual({ kind: 'grid', columns: [['calendar'], ['ongoing'], ['areas']] });
-    expect(homeBlocks(layout, 3, none, true)).toEqual([
-      { kind: 'grid', columns: [['calendar'], ['ongoing'], ['areas']] },
-      { kind: 'hidden', id: 'habits' },
-      { kind: 'wide', id: 'collections' },
+  test('Ongoing and Areas stand beside each other only when one follows the other and both have something', () => {
+    const apart: HomeLayout = { order: ['ongoing', 'collections', 'areas'], hidden: [] };
+    expect(homeColumns(apart, at)).toEqual([[['ongoing'], ['collections'], ['areas']]]);
+    expect(homeColumns(DEFAULT_HOME_LAYOUT, { ...at, shrunk: new Set(['ongoing']) })[1].slice(0, 2)).toEqual([['ongoing'], ['areas']]);
+  });
+
+  test('hidden cards are gone, and an empty side with them; while editing they keep their place', () => {
+    const layout: HomeLayout = { order: DEFAULT_HOME_LAYOUT.order, hidden: ['today', 'habits', 'areas'] };
+    expect(homeColumns(layout, at)).toEqual([[['ongoing'], ['collections'], ['calendar']]]);
+    expect(homeColumns(layout, { ...at, editing: true })).toEqual([
+      [['today'], ['habits']],
+      [['ongoing'], ['areas'], ['collections'], ['calendar']],
     ]);
-  });
-
-  test('an empty card leaves the grid as a one-line row, and the next card takes its place', () => {
-    expect(homeBlocks(DEFAULT_HOME_LAYOUT, 3, new Set(['ongoing'] as const), false)).toEqual([
-      { kind: 'grid', columns: [['calendar'], ['habits'], ['areas']] },
-      { kind: 'line', id: 'ongoing' },
-      { kind: 'wide', id: 'collections' },
-    ]);
-  });
-
-  test('collections moved first comes first; the grid follows it', () => {
-    const layout = { order: ['collections', 'calendar', 'habits', 'ongoing', 'areas'] as const, hidden: [] };
-    expect(homeBlocks({ order: [...layout.order], hidden: [] }, 3, none, false)[0]).toEqual({ kind: 'wide', id: 'collections' });
-  });
-
-  test('everything hidden leaves no empty grid', () => {
-    const all = { order: DEFAULT_HOME_LAYOUT.order, hidden: [...DEFAULT_HOME_LAYOUT.order] };
-    expect(homeBlocks(all, 3, none, false)).toEqual([]);
+    expect(homeColumns({ order: DEFAULT_HOME_LAYOUT.order, hidden: [...DEFAULT_HOME_LAYOUT.order] }, at)).toEqual([]);
   });
 });

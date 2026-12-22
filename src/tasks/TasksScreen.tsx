@@ -1,15 +1,17 @@
-// Tasks (spec 8.5): the page header with its facts line (phase 2), filters, the tasks grouped by when they
-// are due (List), and the Quick tasks and To buy lists at the bottom.
+// Tasks (spec 8.5): the page header with its facts line (phase 2), filters, the tasks by area, by when they
+// are due (List) or by status (Board), and the Quick tasks and To buy lists at the bottom.
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { Segmented, TextField } from '../ui/controls';
 import { Dropdown } from '../ui/Dropdown';
 import { CheckCircle, FilterChip } from '../ui/FilterChip';
+import { FilterStrip } from '../ui/FilterStrip';
 import { ConflictBanner } from '../ui/ConflictBanner';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { GlassCard } from '../ui/glass';
@@ -18,12 +20,18 @@ import { usePersistentFlag } from '../ui/usePersistentFlag';
 import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/useTheme';
 import { Board } from './Board';
+import { ByArea } from './ByArea';
 import { statusForColumn } from './drag';
 import { ListCard } from './ListCard';
 import { useNewTask } from './NewTask';
 import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
-import { setStatus } from './tickTask';
+import { DeleteRepeating } from './DeleteRepeating';
+import { nextDate } from './repeating';
+import { removeTask, setStatus } from './tickTask';
+import { SwipeRow } from '../ui/SwipeRow';
+import { useNotesStore } from '../notes/NotesContext';
+import { dayKey } from '../days/dates';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, type Column, type ListGroup, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
@@ -35,6 +43,16 @@ const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'later', title: 'Later' },
   { key: 'nodate', title: 'No date' },
 ];
+
+/** A List card. Not in the style sheet: there the card's own padding, set inline, would win on the web. */
+const GROUP = { paddingHorizontal: 14, paddingTop: 0, paddingBottom: 4 };
+
+/** From here two areas stand side by side. */
+const TWO_AREAS = 1000;
+
+/** White reads on both, in light and dark. */
+const SWIPE_DONE = '#13773a';
+const SWIPE_DELETE = '#c80014';
 
 const PRIORITIES = [
   { value: 'any', label: 'Any priority' },
@@ -74,7 +92,7 @@ function GroupHead({ title, count, color, chevron }: { title: string; count: num
 
 export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: string) => void; initialArea?: string }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const now = useNow(60_000);
   const tasks = useTasks();
@@ -87,14 +105,20 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const [onlyRepeating, setOnlyRepeating] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const records = useRecords();
+  const store = useNotesStore();
+  /** A repeating task swiped to the left: only this one, or all? */
+  const [asking, setAsking] = useState<string | null>(null);
   const newTask = useNewTask();
-  // Board or List, remembered on this device; until chosen: Board on wide windows, List on the phone.
+  // The view, remembered on this device; By area until one is chosen. Before By area there were only the first two
+  // flags, so a Board or List chosen then stays.
   const [chosen, setChosen] = usePersistentFlag('tasks.view.chosen');
   const [boardFlag, setBoardFlag] = usePersistentFlag('tasks.view.board');
-  const board = chosen ? boardFlag : wide;
-  const setView = (v: 'board' | 'list') => {
+  const [areaFlag, setAreaFlag] = usePersistentFlag('tasks.view.area');
+  const view = !chosen || areaFlag ? 'area' : boardFlag ? 'board' : 'list';
+  const setView = (v: 'area' | 'board' | 'list') => {
     setChosen(true);
     setBoardFlag(v === 'board');
+    setAreaFlag(v === 'area');
   };
 
   const counts = taskCounts(tasks, now, new Set(projectEntries.map((e) => String(e.fields.id))));
@@ -120,16 +144,95 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   // A new task takes the filtered area and project (not "All but Work", which is no area).
   const addNew = () => newTask({ area: area === NOT_WORK ? undefined : area, project }, onOpenTask);
 
-  const row = (task: Task) => (
+  type Place = { byArea?: boolean; alone?: boolean; first?: boolean };
+  const listRow = (task: Task, { byArea, alone, first }: Place) => (
     <TaskListRow
       key={task.id}
       task={task}
       now={now}
-      wide={width >= 900}
+      noArea={byArea}
+      noLine={first}
+      side={byArea && wide}
+      wide={width >= 1240 && (!byArea || !!alone)} // below that its fixed columns leave the title no room
       projectName={task.project ? projects.get(task.project) : undefined}
       onOpen={onOpenTask}
     />
   );
+  // The phone: right is Done (or open again), left is Delete. On the board a pull moves between columns.
+  const row = (task: Task, place: Place = {}) => {
+    if (wide) return listRow(task, place);
+    const done = task.status === 'done';
+    const repeats = !done && !!nextDate({ ...task }, dayKey(now));
+    return (
+      <SwipeRow
+        key={task.id}
+        right={{
+          label: done ? 'Not done' : 'Done',
+          icon: done ? ['arrow.uturn.backward', 'undo'] : ['checkmark', 'check'],
+          color: SWIPE_DONE,
+          run: () => setStatus(records, task, done ? 'open' : 'done', now, { undo: true }),
+        }}
+        left={{
+          label: 'Delete',
+          icon: ['trash', 'delete'],
+          color: SWIPE_DELETE,
+          asks: repeats,
+          run: async () => {
+            if (!repeats) return removeTask(records, store, task.id);
+            setAsking(task.id);
+            return false;
+          },
+        }}
+      >
+        {listRow(task, place)}
+      </SwipeRow>
+    );
+  };
+
+  const filters = (
+    <>
+      <FilterChip label="All areas" selected={!area} onPress={() => setArea(undefined)} />
+      {FILTER_AREAS.map((a) => (
+        <FilterChip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
+      ))}
+      {activeProjects.length > 0 && (
+        <Dropdown
+          label={project ? (projects.get(project) ?? 'Project') : 'All projects'}
+          active={!!project}
+          value={project ?? ''}
+          onChange={(v) => setProject(v || undefined)}
+          items={[
+            { value: '', label: 'All projects' },
+            ...activeProjects.map((e) => {
+              const name = String(e.fields.name ?? '');
+              return {
+                value: String(e.fields.id),
+                label: name,
+                a11y: `Show only ${name}`,
+                // Personal or Work picture; an empty slot keeps names lined up when a project has neither.
+                icon: (
+                  <View style={{ width: 20 }}>
+                    <AreaPicture area={String(e.fields.area ?? '').toLowerCase() || undefined} size={20} />
+                  </View>
+                ),
+              };
+            }),
+          ]}
+        />
+      )}
+      <Dropdown
+        label={PRIORITIES.find((x) => x.value === priority)?.label ?? 'Any priority'}
+        active={priority !== 'any'}
+        role="radio"
+        width={170}
+        value={priority}
+        onChange={setPriority}
+        items={PRIORITIES.map((x) => ({ value: x.value, label: x.label }))}
+      />
+      {anyRepeating && <FilterChip label="↻ Repeating" selected={onlyRepeating} onPress={() => setOnlyRepeating(!onlyRepeating)} />}
+    </>
+  );
+  const search = <TextField accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />;
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -150,63 +253,32 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           size="small"
           accessibilityLabel="View"
           options={[
-            { value: 'board', label: 'Board' },
+            { value: 'area', label: 'By area' },
             { value: 'list', label: 'List' },
+            { value: 'board', label: 'Board' },
           ]}
-          value={board ? 'board' : 'list'}
+          value={view}
           onChange={setView}
         />
       </PageHeader>
 
       <ConflictBanner />
 
-      {/* One row of filters (owner's mockup 2026-12-14): areas, a project list, priority, and search. */}
-      <View style={[styles.filters, { zIndex: 20 }]}>
-        <FilterChip label="All areas" selected={!area} onPress={() => setArea(undefined)} />
-        {FILTER_AREAS.map((a) => (
-          <FilterChip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
-        ))}
-        {activeProjects.length > 0 && (
-          <Dropdown
-            label={project ? (projects.get(project) ?? 'Project') : 'All projects'}
-            active={!!project}
-            value={project ?? ''}
-            onChange={(v) => setProject(v || undefined)}
-            items={[
-              { value: '', label: 'All projects' },
-              ...activeProjects.map((e) => {
-                const name = String(e.fields.name ?? '');
-                return {
-                  value: String(e.fields.id),
-                  label: name,
-                  a11y: `Show only ${name}`,
-                  // Personal or Work picture; an empty slot keeps names lined up when a project has neither.
-                  icon: (
-                    <View style={{ width: 20 }}>
-                      <AreaPicture area={String(e.fields.area ?? '').toLowerCase() || undefined} size={20} />
-                    </View>
-                  ),
-                };
-              }),
-            ]}
-          />
-        )}
-        <Dropdown
-          label={PRIORITIES.find((x) => x.value === priority)?.label ?? 'Any priority'}
-          active={priority !== 'any'}
-          role="radio"
-          width={170}
-          value={priority}
-          onChange={setPriority}
-          items={PRIORITIES.map((x) => ({ value: x.value, label: x.label }))}
-        />
-        {anyRepeating && <FilterChip label="↻ Repeating" selected={onlyRepeating} onPress={() => setOnlyRepeating(!onlyRepeating)} />}
-        <View style={styles.search}>
-          <TextField accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
+      {/* One row of filters (owner's mockup 2026-12-14): areas, a project list, priority, and search. On the phone
+          the row swipes and the search has its own line. */}
+      {wide ? (
+        <View style={[styles.filters, { zIndex: 20 }]}>
+          {filters}
+          <View style={styles.search}>{search}</View>
         </View>
-      </View>
+      ) : (
+        <>
+          <FilterStrip chosen={area}>{filters}</FilterStrip>
+          {search}
+        </>
+      )}
 
-      {board ? (
+      {view === 'board' ? (
         <Board
           tasks={shown}
           byId={byId}
@@ -223,21 +295,23 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           {open.length === 0 && counts.open > 0 && (
             <Text style={[t.type.body, { color: t.onWall2 }]}>No open tasks match these filters</Text>
           )}
-          {GROUPS.map((g) => {
-            const items = open.filter((x) => listGroup(x, now) === g.key);
-            if (!items.length) return null;
-            return (
-              <View key={g.key} testID={`group-${g.key}`}>
-                <GlassCard style={styles.group}>
-                  <GroupHead title={g.title} count={items.length} color={g.color ?? t.mute} />
-                  <LongList items={items} row={row} what={g.title} />
-                </GlassCard>
-              </View>
-            );
-          })}
+          {view === 'area' && <ByArea tasks={open} two={width >= TWO_AREAS} row={(task, place) => row(task, { byArea: true, ...place })} />}
+          {view === 'list' &&
+            GROUPS.map((g) => {
+              const items = open.filter((x) => listGroup(x, now) === g.key);
+              if (!items.length) return null;
+              return (
+                <View key={g.key} testID={`group-${g.key}`}>
+                  <GlassCard style={GROUP}>
+                    <GroupHead title={g.title} count={items.length} color={g.color ?? t.mute} />
+                    <LongList items={items} row={(x) => row(x)} what={g.title} />
+                  </GlassCard>
+                </View>
+              );
+            })}
 
           {done.length > 0 && (
-            <GlassCard style={styles.group}>
+            <GlassCard style={GROUP}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Done in the last two weeks (${done.length})`}
@@ -246,7 +320,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
               >
                 <GroupHead title="Done in the last two weeks" count={done.length} color={t.mute} chevron={showDone ? '▾' : '▸'} />
               </Pressable>
-              {showDone && <LongList items={done} row={row} what="Done" />}
+              {showDone && <LongList items={done} row={(x) => row(x)} what="Done" />}
             </GlassCard>
           )}
         </>
@@ -260,6 +334,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           <ListCard listId="to-buy" />
         </View>
       </View>
+      {asking && <DeleteRepeating id={asking} now={now} onClose={() => setAsking(null)} />}
     </PageScroll>
   );
 }
@@ -273,7 +348,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  group: { paddingHorizontal: 14, paddingTop: 0, paddingBottom: 4 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50 },
   count: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

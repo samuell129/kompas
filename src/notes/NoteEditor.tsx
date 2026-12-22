@@ -1,18 +1,21 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { InputAccessoryView, Linking, Platform, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { InputAccessoryView, Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { NO_OUTLINE, Segmented } from '../ui/controls';
 import { extractTitle, parseNote } from '../model/note';
+import { OnCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { usePageActions } from '../ui/pageActions';
 import { useNoteRecord, useNotesService } from './useNotes';
 import { useInPrivate, useNotesStore } from './NotesContext';
 import { removeWithUndo } from '../records/removeWithUndo';
 import { LinkedFrom } from './LinkedFrom';
+import { NoteAside, SIDE_MIN } from './NoteAside';
 import { linkChoices, LinkPicker } from './LinkPicker';
 import { useNoteIndex, type IndexedNote } from './noteIndex';
 import { insertLink, linkQuery, retitleLinks } from './noteLinks';
@@ -112,18 +115,20 @@ export function NoteEditor({
   }
   // key: remount (fresh local state) when a different note is selected
   return (
-    <Editor
-      key={localId}
-      localId={localId}
-      initialBody={parseNote(rec.content).body}
-      content={rec.content}
-      record={rec}
-      onRecreated={onRecreated}
-      onDeleted={onDeleted}
-      toolbarInHeader={toolbarInHeader}
-      page={page}
-      onOpenNote={onOpenNote ?? ((id) => router.push(`/note/${id}` as Href))}
-    />
+    <OnCard>
+      <Editor
+        key={localId}
+        localId={localId}
+        initialBody={parseNote(rec.content).body}
+        content={rec.content}
+        record={rec}
+        onRecreated={onRecreated}
+        onDeleted={onDeleted}
+        toolbarInHeader={toolbarInHeader}
+        page={page}
+        onOpenNote={onOpenNote ?? ((id) => router.push(`/note/${id}` as Href))}
+      />
+    </OnCard>
   );
 }
 
@@ -617,7 +622,12 @@ function Editor({
 
   // --- The phone's format bar (pick A, 22 Dec): above the keyboard while the text is typed in; its panel
   // (Aa, colours, insert) takes the keyboard's place, so the text loses the focus but keeps its selection.
-  const phoneLike = isPhoneLike(useWindowDimensions().width);
+  const windowWidth = useWindowSize().width;
+  const phoneLike = isPhoneLike(windowWidth);
+  // The column stands beside the text where the editor itself is wide enough (Notes shows it beside a list).
+  // Until it is measured: a page of its own has the window's width, the one in Notes less.
+  const [measured, setMeasured] = useState<number | null>(null);
+  const side = !page && (measured ?? windowWidth - (toolbarInHeader ? 100 : 480)) >= SIDE_MIN;
   const homeBar = useWebAppInsets().bottom;
   const [typing, setTyping] = useState(false);
   const [panel, setPanel] = useState<BarPanel | null>(null);
@@ -730,7 +740,11 @@ function Editor({
   );
 
   return (
-    <View testID="note-editor" style={[styles.flex, { backgroundColor: t.solid ? t.solidCard : t.paper, paddingBottom: room }]}>
+    <View
+      testID="note-editor"
+      onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
+      style={[styles.flex, { backgroundColor: t.paper, paddingBottom: room }]}
+    >
       {/* The web has no header strip (a floating back pill instead): the toolbar keeps its own row there. */}
       {toolbarInHeader && Platform.OS !== 'web' ? (
         <Stack.Screen options={{ headerRight: () => toolbar }} />
@@ -752,100 +766,103 @@ function Editor({
           <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
-      <View testID="note-head" style={tight && styles.away}>
-        {page ? (
-          <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
+      {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
+      {/* The text keeps its place in the tree when the window is resized, so nothing typed or selected is lost. */}
+      <View style={[styles.flex, side && styles.sideBySide]}>
+        <View testID="note-head" style={tight && styles.away}>
+          {page ? (
+            <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
+          ) : (
+            <NoteAside content={content} body={body} index={index} side={side}>
+              <SectionPicker localId={localId} content={content} />
+              <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
+            </NoteAside>
+          )}
+        </View>
+        {showRich ? (
+          <View style={styles.flex}>
+            <Suspense fallback={null}>
+              <RichEditor
+                ref={richRef}
+                dom={{ style: { flex: 1 } }}
+                value={retitleLinks(body, (id) => byId.get(id)?.title ?? null)}
+                docKey={docKey}
+                editable={!viewOnly}
+                textSize={page?.textSize}
+                dark={t.dark}
+                palette={{ ink: t.ink, mute: t.mute, link: t.link, line: t.line, glass: t.glass2, accent: t.fill, code: t.glass2 }}
+                onChange={onChange}
+                onMenu={setRichMenu}
+                onOpenLink={onLink}
+                onLinkQuery={setRichQuery}
+                onFocusChange={onTyping}
+                onState={phoneLike ? setRichState : undefined}
+                hold={panel !== null}
+                onLinkKey={(key) =>
+                  onKeyPress({ nativeEvent: { key: { up: 'ArrowUp', down: 'ArrowDown', enter: 'Enter', escape: 'Escape' }[key] } })
+                }
+              />
+            </Suspense>
+            {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
+            {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+            {richMenu && (
+              <FormatMenu
+                at={{ x: richMenu.x, y: richMenu.y }}
+                lineStyle={richMenu.lineStyle}
+                colors={richMenu.colors}
+                onPick={(cmd) => setTimeout(() => richRef.current?.exec(JSON.stringify(cmd)), 0)}
+                onClose={() => setRichMenu(null)}
+              />
+            )}
+          </View>
         ) : (
-          <>
-            <SectionPicker localId={localId} content={content} />
-            <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
-          </>
+          <View style={styles.flex}>
+            <TextInput
+              multiline
+              value={body}
+              onChangeText={onChange}
+              ref={inputRef}
+              selection={selection}
+              onFocus={() => onTyping(true)}
+              onBlur={() => setTyping(false)}
+              onSelectionChange={(e) => {
+                selRef.current = e.nativeEvent.selection;
+                setMdSel(e.nativeEvent.selection);
+                setCursor(e.nativeEvent.selection.end);
+              }}
+              inputAccessoryViewID={Platform.OS === 'ios' ? FORMAT_BAR_ID : undefined}
+              onKeyPress={onKeyPress as never}
+              placeholder="Write in Markdown…"
+              placeholderTextColor={t.mute}
+              textAlignVertical="top"
+              style={[styles.input, { color: t.ink }, !!page?.textSize && { fontSize: page.textSize, lineHeight: page.textSize * 1.5 }]}
+            />
+            {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
+            {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+            {menu && (
+              <FormatMenu
+                at={menu.at}
+                lineStyle={lineStyleAt(body, menu.sel.start)}
+                colors={colorsAt(body, menu.sel)}
+                onPick={(cmd) => {
+                  // After the menu has closed: while it is open it keeps the focus, and the text field
+                  // would ignore the selection the command sets.
+                  const sel = menu.sel;
+                  setTimeout(() => runFormat(cmd, sel), 0);
+                }}
+                onClose={() => setMenu(null)}
+              />
+            )}
+            {Platform.OS === 'ios' ? (
+              <InputAccessoryView nativeID={FORMAT_BAR_ID}>
+                <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
+              </InputAccessoryView>
+            ) : (
+              Platform.OS !== 'web' && <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
+            )}
+          </View>
         )}
       </View>
-      {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
-      {showRich ? (
-        <View style={styles.flex}>
-          <Suspense fallback={null}>
-            <RichEditor
-              ref={richRef}
-              dom={{ style: { flex: 1 } }}
-              value={retitleLinks(body, (id) => byId.get(id)?.title ?? null)}
-              docKey={docKey}
-              editable={!viewOnly}
-              textSize={page?.textSize}
-              dark={t.dark}
-              palette={{ ink: t.ink, mute: t.mute, link: t.link, line: t.line, glass: t.glass2, accent: t.fill, code: t.glass2 }}
-              onChange={onChange}
-              onMenu={setRichMenu}
-              onOpenLink={onLink}
-              onLinkQuery={setRichQuery}
-              onFocusChange={onTyping}
-              onState={phoneLike ? setRichState : undefined}
-              hold={panel !== null}
-              onLinkKey={(key) =>
-                onKeyPress({ nativeEvent: { key: { up: 'ArrowUp', down: 'ArrowDown', enter: 'Enter', escape: 'Escape' }[key] } })
-              }
-            />
-          </Suspense>
-          {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
-          {richMenu && (
-            <FormatMenu
-              at={{ x: richMenu.x, y: richMenu.y }}
-              lineStyle={richMenu.lineStyle}
-              colors={richMenu.colors}
-              onPick={(cmd) => setTimeout(() => richRef.current?.exec(JSON.stringify(cmd)), 0)}
-              onClose={() => setRichMenu(null)}
-            />
-          )}
-        </View>
-      ) : (
-        <View style={styles.flex}>
-          <TextInput
-            multiline
-            value={body}
-            onChangeText={onChange}
-            ref={inputRef}
-            selection={selection}
-            onFocus={() => onTyping(true)}
-            onBlur={() => setTyping(false)}
-            onSelectionChange={(e) => {
-              selRef.current = e.nativeEvent.selection;
-              setMdSel(e.nativeEvent.selection);
-              setCursor(e.nativeEvent.selection.end);
-            }}
-            inputAccessoryViewID={Platform.OS === 'ios' ? FORMAT_BAR_ID : undefined}
-            onKeyPress={onKeyPress as never}
-            placeholder="Write in Markdown…"
-            placeholderTextColor={t.mute}
-            textAlignVertical="top"
-            style={[styles.input, { color: t.ink }, !!page?.textSize && { fontSize: page.textSize, lineHeight: page.textSize * 1.5 }]}
-          />
-          {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
-          {menu && (
-            <FormatMenu
-              at={menu.at}
-              lineStyle={lineStyleAt(body, menu.sel.start)}
-              colors={colorsAt(body, menu.sel)}
-              onPick={(cmd) => {
-                // After the menu has closed: while it is open it keeps the focus, and the text field
-                // would ignore the selection the command sets.
-                const sel = menu.sel;
-                setTimeout(() => runFormat(cmd, sel), 0);
-              }}
-              onClose={() => setMenu(null)}
-            />
-          )}
-          {Platform.OS === 'ios' ? (
-            <InputAccessoryView nativeID={FORMAT_BAR_ID}>
-              <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
-            </InputAccessoryView>
-          ) : (
-            Platform.OS !== 'web' && <FormatRow lineStyle={lineStyleAt(body, cursor ?? body.length)} onPick={(cmd) => runFormat(cmd)} />
-          )}
-        </View>
-      )}
       {isNote && !viewOnly && !body.trim() && !picking && <TemplateChips onPick={startWith} />}
       {barOn && (
         <FormatBar
@@ -870,6 +887,7 @@ function Editor({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   away: { display: 'none' },
+  sideBySide: { flexDirection: 'row' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

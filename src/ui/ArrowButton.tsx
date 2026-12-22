@@ -2,6 +2,7 @@
 // (a typed "‹" rides on the font's baseline and lands low and off to one side).
 import { StyleSheet } from 'react-native';
 import { Pressable } from './Pressable';
+import { useControlFill } from './glass';
 import { hoverStyle } from './controls';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './useTheme';
@@ -21,6 +22,7 @@ export function ArrowButton({
   size?: number;
 }) {
   const t = useTheme();
+  const fill = useControlFill();
   const icon = Math.round(size * 0.46);
   return (
     <Pressable
@@ -32,7 +34,7 @@ export function ArrowButton({
       hitSlop={8} // 28 px + 8 each side = the 44 pt touch target
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.round,
-        { width: size, height: size, borderRadius: size / 2, backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
+        { width: size, height: size, borderRadius: size / 2, backgroundColor: fill, borderColor: t.edge },
         hovered && !disabled && hoverStyle(t.dark),
         disabled && { opacity: 0.35 },
         shrink(pressed),

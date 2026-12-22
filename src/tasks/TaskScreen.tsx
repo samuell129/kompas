@@ -29,7 +29,7 @@ import { useEventsActions } from '../calendar/EventsProvider';
 import { firstDate, parseRepeat } from '../days/repeat';
 import { MakeEvent } from './MakeEvent';
 import { followDate, RepeatField } from './RepeatField';
-import { nextLabel, setStatus } from './tickTask';
+import { nextLabel, setStatus, skipOnce } from './tickTask';
 import { nextDate } from './repeating';
 import { FilesSection } from '../files/FilesSection';
 import { forgetFiles } from '../files/owedFolders';
@@ -40,7 +40,7 @@ import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warning
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
 import { PageScroll } from '../ui/PageScroll';
-import { offerUndo, saveOrTell } from '../ui/notice';
+import { saveOrTell } from '../ui/notice';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -136,28 +136,10 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
     const after = 'due' in dates ? (dates.due ?? task.planned) : (task.due ?? dates.planned);
     void writer.change((f) => ({ ...f, ...dates, repeat: task.repeat ? followDate(task.repeat, date, after) : f.repeat }));
   };
-  // "Only this one": the task goes to its next date, and Undo gives it back as it was.
   const skip = async () => {
     setAsking(false);
     await writer.flush();
-    await saveOrTell(
-      'Task not moved',
-      async () => {
-        const next = await records.skipTask(task.id, today);
-        if (!next) return;
-        const back = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(checked-|status$|due$|planned$|event)/.test(k)));
-        offerUndo(
-          `Left out. Next one: ${nextLabel(next, now)}`,
-          () =>
-            void saveOrTell(
-              'Task not moved',
-              () => records.update(task.id, (f) => ({ ...f, due: undefined, planned: undefined, ...back })),
-              { key: task.id },
-            ),
-        );
-      },
-      { key: task.id },
-    );
+    await skipOnce(records, task.id, fields, now);
   };
   const nextOne = !done && task.repeat ? nextDate(fields, today) : undefined;
   // Each checklist item is its own pair of fields, changed by its key, so two devices (or two quick
@@ -223,7 +205,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
         <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={changeStatus} />
         <View style={{ gap: 6 }}>
-          <Text style={[t.type.small, { color: t.mute }]}>Priority</Text>
+          <Text style={[t.type.small, { color: t.onWall2 }]}>Priority</Text>
           <Segmented
             size="small"
             accessibilityLabel="Priority"
@@ -242,11 +224,11 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
                 onPress={() => focus.start(task.id, task.title)}
               />
             ) : null}
-            {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.mute }]}>Focused {task.focusMinutes} min</Text> : null}
+            {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.onWall2 }]}>Focused {task.focusMinutes} min</Text> : null}
           </View>
         ) : null}
         <View style={{ gap: 6 }}>
-          <Text style={[t.type.small, { color: t.mute }]}>Area</Text>
+          <Text style={[t.type.small, { color: t.onWall2 }]}>Area</Text>
           <View style={styles.chips}>
             {AREAS.map((a) => (
               <Chip
@@ -456,7 +438,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
         <FilesSection owner="tasks" id={task.id} fields={fields} client={files} onChange={(fn) => records.update(task.id, fn)} />
 
-        {task.source && <Text style={[t.type.small, { color: t.mute }]}>{`From ${task.source}`}</Text>}
+        {task.source && <Text style={[t.type.small, { color: t.onWall2 }]}>{`From ${task.source}`}</Text>}
         {asking && nextOne ? (
           <Card title="This task repeats">
             <View style={{ gap: 8 }}>

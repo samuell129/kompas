@@ -25,10 +25,8 @@ export interface Wallpaper {
   onWall2: string;
   /** custom photos only: where the image is (file or data URI) */
   uri?: string;
-  /** custom photos only: a wash over the photo so titles stay readable on any picture */
+  /** custom photos only: a wash over the photo so titles stay readable on any picture (contrast.test.ts) */
   scrim?: string;
-  /** card fill for busy wallpapers: more solid than the default so grey text, links and red keep 4.5:1 */
-  glass?: string;
 }
 
 export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
@@ -40,7 +38,6 @@ export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
     color: '#f0eeea',
     onWall: '#10223d',
     onWall2: '#2c4563',
-    glass: 'rgba(255,255,255,0.92)',
   },
   {
     id: 'studio',
@@ -68,7 +65,6 @@ export const WALLPAPERS: readonly (Wallpaper & { id: BuiltInWallId })[] = [
     color: '#18191b',
     onWall: '#ffffff',
     onWall2: '#d5deec',
-    glass: 'rgba(18,24,38,0.84)',
   },
   {
     id: 'graphite',
@@ -107,7 +103,7 @@ function customWall(scheme: Scheme, uri: string): Wallpaper {
     color: dark ? '#18191b' : '#f0eeea',
     onWall: dark ? '#ffffff' : '#1d1d1f',
     onWall2: dark ? '#e3e7ee' : '#3a3a3e',
-    scrim: dark ? 'rgba(0,0,0,0.38)' : 'rgba(240,238,234,0.42)',
+    scrim: dark ? 'rgba(0,0,0,0.7)' : 'rgba(240,238,234,0.8)',
   };
 }
 
@@ -133,18 +129,21 @@ export function resolveScheme(mode: ThemeMode, system: Scheme | null | undefined
 const COLORS = {
   light: {
     wallColor: '#f0eeea',
-    glass: 'rgba(255,255,255,0.62)',
-    glass2: 'rgba(255,255,255,0.5)',
+    // A3 Gallery (22 Dec): cards are solid (solidCard); only the floating bars are glass.
+    glass: 'rgba(255,255,255,0.8)',
+    glass2: 'rgba(60,60,67,0.1)', // a control, tile or hovered row on a card, a menu or a bar
+    control: '#ffffff', // a control straight on the wallpaper
     edge: 'rgba(255,255,255,0.7)',
-    paper: 'rgba(250,250,252,0.96)',
+    paper: '#ffffff',
     solidCard: '#ffffff',
     ink: '#1d1d1f',
-    mute: '#6e6e73',
+    mute: '#5f6066',
     fill: '#0066cc',
-    link: '#0066cc',
-    danger: '#d70015',
-    field: 'rgba(255,255,255,0.55)',
-    line: 'rgba(0,0,0,0.08)',
+    link: '#0060c0',
+    danger: '#c80014',
+    onWallLink: '#004a99', // a link and a warning straight on the wallpaper
+    onWallDanger: '#980010',
+    line: 'rgba(0,0,0,0.12)',
     // Roles that had colour literals in screens (Hallmark polish, 18 Dec).
     onFill: '#ffffff', // text and icons on the blue fill or a selected chip
     onInk: '#ffffff', // text on a circle filled with ink (today in a month grid)
@@ -159,7 +158,7 @@ const COLORS = {
     // Phase 6: text on cards meets 4.5:1 on the worst wallpaper (tests/ui/contrast.test.ts); icons 3:1.
     gain: '#13773a', // money up, "Left", income amounts
     loss: '#c00012', // money down, "Over", overdue
-    rating: '#c77700', // rating stars
+    rating: '#b86e00', // rating stars
     toast: '#1d1d1f',
     onToast: '#f5f5f7',
     toastLink: '#2997ff',
@@ -170,19 +169,20 @@ const COLORS = {
   },
   dark: {
     wallColor: '#18191b',
-    glass: 'rgba(18,24,38,0.5)',
-    glass2: 'rgba(255,255,255,0.07)',
+    glass: 'rgba(28,31,38,0.8)',
+    glass2: 'rgba(255,255,255,0.08)',
+    control: '#2b2e36',
     edge: 'rgba(255,255,255,0.14)',
-    paper: 'rgba(28,28,30,0.96)',
-    solidCard: '#1c1c1e',
+    paper: '#1b1d22',
+    solidCard: '#1b1d22',
     ink: '#f5f5f7',
     mute: '#a9afbb',
     fill: '#0071e3',
-    // 4.5:1 on the lightest dark card (#383b45, measured 22 Dec); #2997ff and #ff6961 were 3.7 and 4.0.
     link: '#55adff',
     danger: '#ff857e',
-    field: 'rgba(255,255,255,0.08)',
-    line: 'rgba(255,255,255,0.09)',
+    onWallLink: '#8cc8ff',
+    onWallDanger: '#ffaea8',
+    line: 'rgba(255,255,255,0.12)',
     onFill: '#ffffff',
     onInk: '#000000',
     onLight: '#1d1d1f',
@@ -253,8 +253,7 @@ export function buildTheme({
   const wall: Wallpaper =
     solid && chosen.image ? { ...chosen, image: false, color: plain.color, uri: undefined, scrim: undefined } : chosen;
   const titles = solid ? { onWall: plain.onWall, onWall2: plain.onWall2 } : { onWall: wall.onWall, onWall2: wall.onWall2 };
-  // Opacity per wallpaper from the contrast check (docs/superpowers/2026-12-07-glass-ui-check.md).
-  const glass = solid ? c.solidCard : (wall.glass ?? c.glass);
+  const glass = solid ? c.solidCard : c.glass;
 
   return {
     dark,

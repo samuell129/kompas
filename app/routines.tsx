@@ -15,7 +15,7 @@ export default function RoutinesRoute() {
       edges={['left', 'right']}
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
-      <Stack.Screen options={{ title: 'Routines' }} />
+      <Stack.Screen options={{ title: 'Routines', headerTitle: '' }} />
       <RoutinesScreen onOpen={(id) => router.push(`/routine/${id}` as Href)} />
     </SafeAreaView>
   );

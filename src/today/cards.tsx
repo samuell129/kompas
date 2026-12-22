@@ -170,12 +170,30 @@ const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
 ];
 
 /** Where an open task shows in the agenda of `dateKey`, or null. Overdue shows only on today's page. */
-function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
+export function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
   if (task.status === 'done' || task.eventId) return null; // a task made into an event shows as the event
   if (task.due && dateOf(task.due) === dateKey) return 'due';
   if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
   if (dateKey === dayKey(now) && listGroup(task, now) === 'overdue') return 'overdue';
   return null;
+}
+
+/** An all-day event as a tinted strip. */
+export function AllDayEvent({ item, onOpen }: { item: DayItem; onOpen: (item: DayItem) => void }) {
+  const t = useTheme();
+  const c = item.color ?? t.fill;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => onOpen(item)}
+      style={[styles.allDay, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
+    >
+      <Text numberOfLines={1} style={{ color: t.ink, fontWeight: '700', flex: 1 }}>
+        {item.title}
+      </Text>
+      <Text style={[t.type.small, { color: t.mute }]}>All day</Text>
+    </Pressable>
+  );
 }
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -221,22 +239,9 @@ export function AgendaCard({
       {count === 0 && eventCount === 0 && <Text style={[t.type.body, { color: t.mute }]}>Nothing planned</Text>}
       {allDay.length > 0 && (
         <View testID="agenda-all-day" style={{ gap: 4 }}>
-          {allDay.map((i) => {
-            const c = i.color ?? t.fill;
-            return (
-              <Pressable
-                key={`${i.calendarId}/${i.id}`}
-                accessibilityRole="button"
-                onPress={() => openItem(i)}
-                style={[styles.allDay, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
-              >
-                <Text numberOfLines={1} style={{ color: t.ink, fontWeight: '700', flex: 1 }}>
-                  {i.title}
-                </Text>
-                <Text style={[t.type.small, { color: t.mute }]}>All day</Text>
-              </Pressable>
-            );
-          })}
+          {allDay.map((i) => (
+            <AllDayEvent key={`${i.calendarId}/${i.id}`} item={i} onOpen={openItem} />
+          ))}
         </View>
       )}
       {(timed.length > 0 || isToday) && (

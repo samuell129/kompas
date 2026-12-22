@@ -17,11 +17,12 @@ export function readCardLayout<Id extends string>(all: readonly Id[], v: unknown
 }
 
 /** The card swapped with its nearest shown neighbour (by -1: earlier, 1: later), passing over hidden
- *  cards so every press moves it on screen; the same layout when there is none. */
-export function moveCard<Id extends string>(layout: CardLayout<Id>, id: Id, by: -1 | 1): CardLayout<Id> {
+ *  cards (and those `beside` says are in another column) so every press moves it on screen; the same layout
+ *  when there is none. */
+export function moveCard<Id extends string>(layout: CardLayout<Id>, id: Id, by: -1 | 1, beside: (other: Id) => boolean = () => false): CardLayout<Id> {
   const i = layout.order.indexOf(id);
   let j = i + by;
-  while (j >= 0 && j < layout.order.length && layout.hidden.includes(layout.order[j])) j += by;
+  while (j >= 0 && j < layout.order.length && (layout.hidden.includes(layout.order[j]) || beside(layout.order[j]))) j += by;
   if (i < 0 || j < 0 || j >= layout.order.length) return layout;
   const order = [...layout.order];
   [order[i], order[j]] = [order[j], order[i]];

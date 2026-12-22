@@ -4,7 +4,8 @@
 // only a native app can take it away.
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { BodyPortal } from '../ui/BodyPortal';
 import { useTheme } from '../ui/useTheme';
@@ -84,7 +85,7 @@ export function FormatBar({
   onHeight?: (h: number) => void;
 }) {
   const t = useTheme();
-  const small = useWindowDimensions().width < 360; // the four headings must fit in one row
+  const small = useWindowSize().width < 360; // the four headings must fit in one row
   const sheet = t.dark ? '#2c2c2e' : '#f2f2f7';
   const cell = t.dark ? '#3a3a3c' : '#ffffff';
   const inList = state.lineStyle === 'bullet' || state.lineStyle === 'number' || state.lineStyle === 'task';

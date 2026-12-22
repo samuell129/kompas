@@ -116,7 +116,7 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard floating style={[styles.sheet, grow]}>
+        <GlassCard style={[styles.sheet, grow]}>
           <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               New task

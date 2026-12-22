@@ -164,7 +164,7 @@ export function PeriodEvents({ period: p, onOpen }: { period: Period; onOpen: (h
                   <Text numberOfLines={1} style={{ color: t.ink, fontSize: 14, flex: 1 }}>
                     {e.title}
                   </Text>
-                  <Text style={{ color: t.mute, fontSize: 12 }}>{time}</Text>
+                  <Text style={{ color: t.ink, fontSize: 12 }}>{time}</Text>
                 </Pressable>
               );
             })}
@@ -208,9 +208,9 @@ export function Overview({
   ];
   return (
     <Section title="Overview" fill>
-      <View testID="review-overview" style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
+      <View testID="review-overview" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 }}>
         <PercentRing percent={percent} size={110} />
-        <View style={{ gap: 6, flex: 1 }}>
+        <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, flexBasis: 100 }}>
           {kv.map(([label, value]) => {
             const c = label === 'Overdue' ? t.danger : undefined;
             return (

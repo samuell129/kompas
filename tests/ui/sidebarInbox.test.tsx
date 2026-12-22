@@ -13,6 +13,19 @@ const items = ['index', 'inbox', 'notes'].map((name) => ({
   onPress: () => undefined,
 }));
 
+test('more than 99 waiting shows 99+, and the full number to a screen reader', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  for (let i = 0; i < 120; i++) await service.createIdea(`Idea ${i}`);
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <Sidebar items={items} />
+    </NotesProvider>,
+  );
+  expect(await screen.findByRole('link', { name: 'Inbox, 120 to go through' })).toBeTruthy();
+  expect(screen.getByText('99+')).toBeTruthy();
+});
+
 test('Inbox in the sidebar carries its count; nothing when empty or without notes', async () => {
   const store = createMemoryStore();
   const service = createNotesService(store, 'pc');

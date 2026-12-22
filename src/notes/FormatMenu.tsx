@@ -3,7 +3,8 @@
 // Same look as the ⋮ page menu. Commands write Markdown marks (src/notes/mdFormat.ts).
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { pageZoom, useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { useTheme } from '../ui/useTheme';
 import { COLORS, setColor, type ColorKind, type ColorName } from './noteColors';
@@ -119,7 +120,7 @@ function menuLeft(x: number, width: number): number {
 }
 
 export function FormatMenu({
-  at,
+  at: pointer,
   lineStyle,
   colors = { text: null, highlight: null },
   onPick,
@@ -133,7 +134,8 @@ export function FormatMenu({
   onClose: () => void;
 }) {
   const t = useTheme();
-  const win = useWindowDimensions();
+  const win = useWindowSize();
+  const at = { x: pointer.x / pageZoom(), y: pointer.y / pageZoom() };
   const [sub, setSub] = useState<{ which: Sub; y: number } | null>(null);
 
   useEffect(() => {

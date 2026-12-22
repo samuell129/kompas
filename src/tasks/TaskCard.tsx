@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   dot: { width: 6, height: 6, borderRadius: 3 },
   title: { fontSize: 15, fontWeight: '500', lineHeight: 20 },
   struck: { textDecorationLine: 'line-through' },
-  bottom: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 18 },
+  bottom: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4, minHeight: 18 },
   when: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   track: { width: 34, height: 3, borderRadius: 2, overflow: 'hidden' },
   listRow: {
@@ -196,12 +196,21 @@ export function TaskListRow({
   now,
   onOpen,
   wide,
+  side,
+  noArea,
+  noLine,
 }: {
   task: Task;
   projectName?: string;
   now: Date;
   onOpen: (id: string) => void;
   wide: boolean;
+  /** Not wide, but with room for the date at the end of the row (By area on the PC). */
+  side?: boolean;
+  /** The area is already the heading above. */
+  noArea?: boolean;
+  /** The first row of a card without a heading: no line above it. */
+  noLine?: boolean;
 }) {
   const t = useTheme();
   const records = useRecords();
@@ -272,7 +281,7 @@ export function TaskListRow({
   );
 
   return (
-    <View style={[styles.listRow, { borderTopColor: t.line }]}>
+    <View style={[styles.listRow, { borderTopColor: noLine ? 'transparent' : t.line }]}>
       <Pressable
         accessibilityRole="checkbox"
         accessibilityLabel={task.title}
@@ -296,16 +305,16 @@ export function TaskListRow({
           {task.title}
         </Text>
         {wide && <Repeats task={task} />}
-        {!wide && (projectName || when || task.repeat || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
+        {!wide && (projectName || (when && !side) || task.repeat || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
           <View style={styles.line2}>
-            {projectName ? <ProjectPill text={projectName} /> : null}
-            {pillItems}
-            {when ? (
+            {when && !side ? (
               <View style={styles.when}>
                 <OverdueIcon color={overdue ? t.danger : t.mute} size={12} />
                 <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 12 }}>{whenLabel(when, now)}</Text>
               </View>
             ) : null}
+            {projectName ? <ProjectPill text={projectName} /> : null}
+            {pillItems}
             <Repeats task={task} />
             {task.checklist.length > 0 ? <Text style={{ color: t.mute, fontSize: 12 }}>{`${ticked}/${task.checklist.length}`}</Text> : null}
           </View>
@@ -319,8 +328,9 @@ export function TaskListRow({
           {date}
         </>
       )}
+      {side && !wide && date}
       {play}
-      {areaPill}
+      {!noArea && areaPill}
     </View>
   );
 }

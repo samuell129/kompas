@@ -3,7 +3,8 @@
 // newest payments and the money notes. Each card's › opens its own page. Kompas starts empty.
 import type { Href } from 'expo-router';
 import { Fragment, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { Hub } from '../collections/collectionsUi';
@@ -26,7 +27,6 @@ import {
   flowOf,
   goalIn,
   kc,
-  lastMonths,
   leftToSpend,
   monthName,
   monthOf,
@@ -42,16 +42,15 @@ import {
   valued,
   type Tx,
 } from './moneyModel';
+import { Cashflow, SpendingRing } from './charts';
 import { CsvImportSheet } from './moneySheets';
 import {
   AccountIcon,
   CategoryPicker,
-  CategoryPill,
-  FlowBars,
+  TxRight,
   Initial,
   LegendRow,
   Progress,
-  Ring,
   Signed,
   Ticker,
   moneyHref,
@@ -91,7 +90,6 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const money = useMoney();
   const today = dayKey(useNow(60_000));
   const month = monthOf(today);
-  const [flowView, setFlowView] = useState<'month' | 'year'>('month');
   const [budgetView, setBudgetView] = useState<'month' | 'year'>('month');
   const [importing, setImporting] = useState(false);
   const [trade, setTrade] = useState<'stocks' | 'crypto' | null>(null);
@@ -99,7 +97,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const [editing, setEditing] = useState(false);
   const [account, setAccount] = useState<{ sheet: 'add' } | { sheet: 'balance' | 'change'; of: BankAccount } | null>(null);
   const [allAccounts, setAllAccounts] = useState(false);
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const { moneyLayout } = useSharedSettings();
   const settings = useSettings();
   const change = (fn: (l: MoneyLayout) => MoneyLayout) =>
@@ -129,19 +127,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
   const monthTxs = money.txs.filter((x) => monthOf(x.date) === month);
   const yearTxs = money.txs.filter((x) => x.date.startsWith(month.slice(0, 4)));
-  const flow =
-    flowView === 'month'
-      ? flowOf(month, money.txs)
-      : lastMonths(month)
-          .map((m) => flowOf(m, money.txs))
-          .reduce((a, f) => ({ month, income: a.income + f.income, expenses: a.expenses + f.expenses, saved: a.saved + f.saved }), {
-            month,
-            income: 0,
-            expenses: 0,
-            saved: 0,
-          });
   const spending = spendingByCategory(monthTxs);
-  const spent = spending.reduce((s, x) => s + x.spent, 0);
   const left = leftToSpend(money.budget, money.txs, money.planned, today);
   const bills = openPlanned(money.planned);
   const budgetSpent = spendingByCategory(budgetView === 'month' ? monthTxs : yearTxs);
@@ -254,24 +240,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}
       >
         {money.txs.length ? (
-          <>
-            <Segmented
-              size="small"
-              accessibilityLabel="Cashflow period"
-              options={[
-                { value: 'month', label: 'This month' },
-                { value: 'year', label: '12 months' },
-              ]}
-              value={flowView}
-              onChange={setFlowView}
-            />
-            <View style={[styles.kpis, { marginTop: 8 }]}>
-              <Kpi n={kc(flow.income)} label="Income" />
-              <Kpi n={kc(flow.expenses)} label="Expenses" />
-              <Kpi n={`${flow.saved > 0 ? '+' : ''}${kc(flow.saved)}`} label="Saved" color={flow.saved >= 0 ? t.gain : t.loss} />
-            </View>
-            <FlowBars flows={lastMonths(month).map((m) => flowOf(m, money.txs))} />
-          </>
+          <Cashflow txs={money.txs} month={month} />
         ) : (
           <Empty text="No payments yet: import a bank statement." />
         )}
@@ -316,21 +285,21 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           money.kids.map((a, i) => {
             const m = monthsToGoal(a);
             return (
-              <GodRow
-                key={a.id}
-                title={a.child}
-                line={`${a.account || 'Savings'}${a.monthly ? `, ${kc(a.monthly)} a month` : ''}`}
-                left={<Initial text={a.child} color={['#30D158', '#0A84FF', '#FF375F', '#FF9F0A'][i % 4]} />}
-                right={
-                  <View style={{ alignItems: 'flex-end', maxWidth: 150 }}>
-                    <Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(a.balance)}</Text>
-                    {!!a.goal && (
-                      <Text style={[t.type.small, { color: t.mute }]}>{`${Math.round((a.balance / a.goal) * 100)} %, ${goalIn(m)}`}</Text>
-                    )}
-                  </View>
-                }
-                onPress={() => onOpen(moneyHref('children'))}
-              />
+              <View key={a.id}>
+                <GodRow
+                  title={a.child}
+                  line={`${a.account || 'Savings'}${a.monthly ? `, ${kc(a.monthly)} a month` : ''}`}
+                  left={<Initial text={a.child} color={['#30D158', '#0A84FF', '#FF375F', '#FF9F0A'][i % 4]} />}
+                  right={<Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{kc(a.balance)}</Text>}
+                  onPress={() => onOpen(moneyHref('children'))}
+                />
+                {/* Under the row, as wide as the card: beside the name it left the account no room. */}
+                {!!a.goal && (
+                  <Text style={[t.type.small, { color: t.mute, paddingLeft: 38, paddingBottom: 8, marginTop: -6 }]}>
+                    {`${Math.round((a.balance / a.goal) * 100)} %, ${goalIn(m)}`}
+                  </Text>
+                )}
+              </View>
             );
           })
         ) : (
@@ -389,19 +358,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         right={<Open page="rules" label="Rules" onOpen={onOpen} text="Rules" />}
       >
         {spending.length ? (
-          <View style={styles.spending}>
-            <Ring slices={spending.map((s) => ({ value: s.spent, color: colorOf(s.category) }))} center={short(spent)} sub="spent" />
-            <View style={{ flex: 1, minWidth: 120 }}>
-              {spending.slice(0, 6).map((s) => (
-                <LegendRow
-                  key={s.category}
-                  color={colorOf(s.category)}
-                  label={categoryLabel(s.category)}
-                  right={`${Math.round((s.spent / spent) * 100)} %`}
-                />
-              ))}
-            </View>
-          </View>
+          <SpendingRing spending={spending} />
         ) : (
           <Empty text={`Nothing spent in ${monthName(month)} yet.`} />
         )}
@@ -463,14 +420,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               line={`${Number(x.date.slice(8))} ${monthName(x.date.slice(0, 7)).slice(0, 3)}`}
               left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
               right={
-                <View style={styles.txRight}>
-                  <CategoryPill category={x.category} onPress={() => setPicking(x)} />
-                  <Text
-                    style={[t.type.small, { color: x.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}
-                  >
-                    {`${x.amount > 0 ? '+' : ''}${kc(x.amount, 2)}`}
-                  </Text>
-                </View>
+                <TxRight tx={x} stacked onPick={() => setPicking(x)} />
               }
               onPress={() => onOpen(moneyHref('transactions'))}
             />
@@ -515,7 +465,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       ]}
     >
       {(stocks.length > 0 || coins.length > 0) && (prices.status === 'no-helper' || prices.status === 'error') ? (
-        <Text accessibilityRole="alert" style={[t.type.small, { color: t.mute }]}>
+        <Text accessibilityRole="alert" style={[t.type.small, { color: t.onWall2 }]}>
           {prices.status === 'error'
             ? 'Prices could not be updated (offline, or the helper has no prices yet). The last prices stay.'
             : 'Prices need the helper; it is not set up on this device.'}
@@ -572,26 +522,11 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   );
 }
 
-export function Kpi({ n, label, color }: { n: string; label: string; color?: string }) {
-  const t = useTheme();
-  return (
-    <View style={[styles.kpi, { backgroundColor: t.glass2 }]} accessible accessibilityLabel={`${label} ${n}`}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: color ?? t.ink, fontSize: 19, fontWeight: '700' }}>
-        {n}
-      </Text>
-      <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   tile: { flexGrow: 1 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28, minWidth: 24, justifyContent: 'flex-end' },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  kpi: { flexBasis: 140, flexGrow: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
   row: { flexDirection: 'row', marginTop: 8 },
   budgetRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
-  spending: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
-  txRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

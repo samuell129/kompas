@@ -1,14 +1,16 @@
 // A toast at the bottom with an Undo button. After `ms` (5 s) it ends by itself and calls onDone;
 // Undo calls onUndo instead. Either way it calls exactly one of them, once.
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { useFocus } from '../focus/FocusProvider';
-import { TOAST_ABOVE_PILL } from '../focus/FocusPill';
+import { useAbovePill } from '../focus/FocusPill';
 import { clearUndo } from './notice';
 import { registerUndo } from './shortcuts';
 import { FADE_OUT_MS, useRise } from './motion';
+import { usePhoneLift } from './phoneRoom';
 
 export function UndoToast({
   message,
@@ -26,6 +28,8 @@ export function UndoToast({
 }) {
   const t = useTheme();
   const width = useToastWidth();
+  const above = useAbovePill();
+  const lift = usePhoneLift();
   // A running focus timer's pill floats where the toast would be: move the toast above it, so Undo stays reachable.
   const pill = !!useFocus()?.state;
   const settled = useRef(false);
@@ -67,7 +71,7 @@ export function UndoToast({
   }, [shared]);
 
   return (
-    <View testID="undo-toast" pointerEvents="box-none" style={[toastStyles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
+    <View testID="undo-toast" pointerEvents="box-none" style={[toastStyles.wrap, { bottom: (pill ? above : TOAST_BOTTOM) + lift }]}>
       <View accessibilityRole="alert" style={[toastStyles.toast, width, move, { backgroundColor: t.toast }]}>
         <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={1}>
           {message}
@@ -83,10 +87,10 @@ export function UndoToast({
 export const TOAST_BOTTOM = 110;
 
 /** At most 480, and never wider than the phone: a long name shortens, Undo stays in reach. */
-export const useToastWidth = () => ({ maxWidth: Math.min(480, useWindowDimensions().width - 32) });
+export const useToastWidth = () => ({ maxWidth: Math.min(480, useWindowSize().width - 32) });
 
 export const toastStyles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: TOAST_BOTTOM, alignItems: 'center', paddingHorizontal: 16 },
+  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', paddingHorizontal: 16 },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',

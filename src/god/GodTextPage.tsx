@@ -3,7 +3,8 @@
 // details (press to change them), and the text size and Mark read (reflections) beside Rich text | Markdown.
 import { useState } from 'react';
 import type { Href } from 'expo-router';
-import { ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
@@ -35,7 +36,7 @@ export function GodTextPage({
   onOpen: (href: Href) => void;
 }) {
   const Extra = EXTRAS[entry.folder];
-  const { height } = useWindowDimensions();
+  const { height } = useWindowSize();
   const t = useTheme();
   const { fields } = entry;
   const writer = useRecordWriter(String(fields.id));

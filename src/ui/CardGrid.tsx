@@ -2,7 +2,8 @@
 // the PC. The window decides, with the daily note's breakpoint (owner, 2026-12-14): under 861 px every
 // card takes the whole row. Until the grid has measured itself (and in tests) every card does too.
 import { Children, createContext, useContext, useState, type ReactNode } from 'react';
-import { Platform, View, useWindowDimensions, type DimensionValue } from 'react-native';
+import { Platform, View, type DimensionValue } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { SIDEBAR_MIN_WIDTH } from './GlassTabBar';
 
 export type SpanSize = 4 | 5 | 6 | 7 | 8 | 12;
@@ -41,7 +42,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
 /** One card's place in the grid; `s` is its width in twelfths on a wide screen. */
 export function Span({ s = 12, children }: { s?: SpanSize; children: ReactNode }) {
   const width = useContext(GridWidth);
-  const windowWidth = useWindowDimensions().width;
+  const windowWidth = useWindowSize().width;
   return <View style={{ width: spanWidth(s, width, windowWidth), flexDirection: 'column' }}>{children}</View>;
 }
 

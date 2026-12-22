@@ -1,11 +1,11 @@
 // The plugin's hub tiles: the row of quick tiles (Today, This week, This month, This quarter; a label,
-// a value, "Open") and the card of part tiles (an icon, the part's name, one line about it).
+// a value, "Open") and the parts (a picture, the part's name, one line about it).
 import type { Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Image } from 'expo-image';
-import { homePicture } from '../settings/sharedSettings';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { Pictures, TWO_IN_ROW } from '../ui/Pictures';
 import { PageHeader, type Fact, type PageAction } from '../ui/PageHeader';
 import { partColumns, quickColumns, rowsOf } from './tileGrid';
 import { shrink } from '../ui/press';
@@ -14,11 +14,11 @@ import { shrink } from '../ui/press';
 const PHONE_MAX = 600;
 
 export type Quick = { label: string; value: string; href: string };
-export type Part = { label: string; picture: string; sub: string; href: string; warn?: boolean };
+export type Part = { label: string; picture: string; sub: string; href: string };
 
 export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const phone = useWindowDimensions().width < PHONE_MAX;
+  const phone = useWindowSize().width < PHONE_MAX;
   return (
     <View style={{ gap: t.space.sm }}>
       {rowsOf(tiles, quickColumns(phone)).map((row, r) => (
@@ -51,46 +51,19 @@ export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: H
   );
 }
 
-/** The parts of an area, each its own glass card (Hallmark B, 18 Dec: no card around them), in full rows. */
-export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Href) => void }) {
-  const t = useTheme();
-  const phone = useWindowDimensions().width < PHONE_MAX;
+/** The parts of an area as pictures with a line under them, in full rows (A3 Gallery, step 6). */
+export function PartPictures({ parts, onOpen }: { parts: Part[]; onOpen: (href: Href) => void }) {
+  const { width } = useWindowSize();
+  const inRow = width < TWO_IN_ROW ? 2 : partColumns(parts.length, width < PHONE_MAX);
+  const size = width >= 1180 ? 84 : width >= PHONE_MAX ? 72 : width >= 360 ? 68 : 56;
   return (
-    <View style={{ gap: t.space.sm }}>
-      {rowsOf(parts, partColumns(parts.length, phone)).map((row, r) => (
-        <View key={r} style={[styles.row, { gap: t.space.sm }]}>
-          {row.map((p, i) =>
-            p ? (
-              <Pressable
-                key={p.label}
-                accessibilityRole="button"
-                accessibilityLabel={p.label}
-                accessibilityHint={p.sub}
-                onPress={() => onOpen(p.href as Href)}
-                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-                  styles.cell,
-                  shrink(pressed),
-                  hovered && { transform: [{ translateY: -1 }] },
-                ]}
-              >
-                <GlassCard testID="part-tile" style={styles.part}>
-                  <Image accessibilityLabel="" source={homePicture(p.picture)} style={styles.picture} contentFit="cover" />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
-                      {p.label}
-                    </Text>
-                    <Text style={[t.type.small, { color: p.warn ? t.danger : t.mute }]} numberOfLines={2}>
-                      {p.sub}
-                    </Text>
-                  </View>
-                </GlassCard>
-              </Pressable>
-            ) : (
-              <View key={`gap${i}`} style={styles.cell} />
-            ),
-          )}
-        </View>
-      ))}
+    <View style={{ marginVertical: 8 }}>
+      <Pictures
+        items={parts.map((p) => ({ picture: p.picture, name: p.label, line: p.sub, testID: 'part-tile', onPress: () => onOpen(p.href as Href) }))}
+        inRow={inRow}
+        size={size}
+        gap={18}
+      />
     </View>
   );
 }
@@ -117,8 +90,9 @@ export function AreaHeader({
 /** A number over its label in a light box (the Journal card's stats). */
 export function StatBox({ value, label, a11y }: { value: string; label: string; a11y?: string }) {
   const t = useTheme();
+  const phone = useWindowSize().width < PHONE_MAX; // two in a row: four broke "month" in the middle
   return (
-    <View style={[styles.statBox, { backgroundColor: t.glass2, borderColor: t.edge }]}>
+    <View style={[styles.statBox, phone && { flexGrow: 1, flexShrink: 0, flexBasis: '40%' }, { backgroundColor: t.glass2, borderColor: t.edge }]}>
       <Stat value={value} label={label} a11y={a11y} />
     </View>
   );
@@ -138,9 +112,6 @@ export function Stat({ value, label, a11y }: { value: string; label: string; a11
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { flex: 1, minWidth: 0 },
-  // One size for every tile, room for a second line under the name (owner, 20 Dec: they differed).
-  part: { flex: 1, minHeight: 86, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-  picture: { width: 40, height: 40, borderRadius: 10 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   statBox: { flex: 1, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, padding: 12, minHeight: 72, justifyContent: 'center' },
 });

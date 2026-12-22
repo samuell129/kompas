@@ -2,7 +2,8 @@
 // tags and an optional group. Search (also #tag), group tiles that filter, and all notes newest first.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
@@ -16,7 +17,7 @@ import { shrink } from '../ui/press';
 
 export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const phone = useWindowDimensions().width < 600; // a card alone in its row is as wide as the row
+  const phone = useWindowSize().width < 600; // a card alone in its row is as wide as the row
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.interesting, toInteresting);
   const [query, setQuery] = useState('');
@@ -60,7 +61,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                       style={({ pressed }) => [
                         styles.group,
                         phone && { maxWidth: '100%' },
-                        { backgroundColor: on ? t.fill : t.glass, borderColor: t.line },
+                        { backgroundColor: on ? t.fill : t.glass2, borderColor: t.line },
                         shrink(pressed),
                       ]}
                     >
@@ -87,7 +88,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                   style={({ pressed }) => [
                     styles.note,
                     phone && { maxWidth: '100%' },
-                    { backgroundColor: t.glass, borderColor: t.line },
+                    { backgroundColor: t.glass2, borderColor: t.line },
                     shrink(pressed),
                   ]}
                 >

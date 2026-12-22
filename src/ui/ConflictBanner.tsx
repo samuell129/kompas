@@ -17,7 +17,7 @@ export function ConflictBanner() {
       style={({ pressed }) => [
         styles.banner,
         {
-          backgroundColor: t.solid ? t.solidCard : t.glass,
+          backgroundColor: t.solidCard,
           borderColor: t.danger,
           borderRadius: t.radii.inner,
         },

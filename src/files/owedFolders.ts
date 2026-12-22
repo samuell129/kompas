@@ -10,6 +10,8 @@ import { filesFolder, filesOf } from './attachments';
 interface Owed {
   localId: string;
   folder: string;
+  /** Not before this time (ms): until then the delete can be undone, and the task needs its files again. */
+  after?: number;
 }
 
 const read = async (store: Store): Promise<Owed[]> => {
@@ -26,12 +28,12 @@ const change = (store: Store, fn: (list: Owed[]) => Owed[]) =>
     await store.setMeta('owedFolders', next.length ? JSON.stringify(next) : null);
   });
 
-export const oweFolder = (store: Store, gone: FileRecord, folder: string): Promise<void> =>
-  change(store, (list) => [...list.filter((x) => x.folder !== folder), { localId: gone.localId, folder }]);
+export const oweFolder = (store: Store, gone: FileRecord, folder: string, after?: number): Promise<void> =>
+  change(store, (list) => [...list.filter((x) => x.folder !== folder), { localId: gone.localId, folder, after }]);
 
 /** After a task or project was deleted, with the file it was: its files folder is to go too. */
-export async function forgetFiles(store: Store, owner: 'tasks' | 'projects', id: string, gone: FileRecord): Promise<void> {
-  if (filesOf(splitFrontmatter(gone.content)?.fields ?? {}).length) await oweFolder(store, gone, filesFolder(owner, id));
+export async function forgetFiles(store: Store, owner: 'tasks' | 'projects', id: string, gone: FileRecord, after?: number): Promise<void> {
+  if (filesOf(splitFrontmatter(gone.content)?.fields ?? {}).length) await oweFolder(store, gone, filesFolder(owner, id), after);
 }
 
 /** Deletes the folders whose task or project is gone for good. Call after a sync that went well. */
@@ -40,6 +42,7 @@ export async function settleFolders(store: Store, client: { remove(path: string)
   if (!owed.length) return;
   const all = await store.getAll();
   for (const o of owed) {
+    if (o.after && Date.now() < o.after) continue;
     const id = o.folder.slice(o.folder.lastIndexOf('/') + 1);
     const back = all.some((r) => !r.deleted && (r.localId === o.localId || splitFrontmatter(r.content)?.fields.id === id));
     if (!back && all.some((r) => r.localId === o.localId)) continue; // OneDrive still has it

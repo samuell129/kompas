@@ -7,13 +7,11 @@ import { activeHabits, habitKey, isDone } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from './appearance';
-import { withAlpha } from './controls';
 import { rowPress } from './press';
 import { usePop } from './motion';
 
 /**
- * `icons` shows each habit's emoji; `divided` draws a hairline between rows (the Habits page);
- * `home` is the Home card's look: a soft halo round each tick, bold names and a colour dot at the end.
+ * `icons` shows each habit's emoji; `divided` draws a hairline between rows (the Habits page).
  */
 /** The tick inside a done habit's circle: plain black (owner, 2026-12-14). */
 export const HABIT_CHECK = '#000000';
@@ -22,12 +20,10 @@ export function HabitRows({
   dateKey,
   icons = true,
   divided = false,
-  home = false,
 }: {
   dateKey: string;
   icons?: boolean;
   divided?: boolean;
-  home?: boolean;
 }) {
   const t = useTheme();
   const { habits } = useSharedSettings();
@@ -48,22 +44,15 @@ export function HabitRows({
             style={({ pressed }) => [
               styles.row,
               { gap: t.space.md },
-              (divided || home) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
+              divided && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
               rowPress(pressed),
             ]}
           >
-            {home ? (
-              <View style={[styles.halo, { backgroundColor: withAlpha(h.color, checked ? 0.3 : 0.14) }]}>
-                <TickCircle color={h.color} checked={checked} check={HABIT_CHECK} />
-              </View>
-            ) : (
-              <TickCircle color={h.color} checked={checked} check={HABIT_CHECK} />
-            )}
+            <TickCircle color={h.color} checked={checked} check={HABIT_CHECK} />
             {icons && <Text style={styles.icon}>{h.icon}</Text>}
             <Text style={[t.type.body, { color: t.ink, flex: 1 }]} numberOfLines={1}>
               {h.name}
             </Text>
-            {home && <View style={[styles.dot, { backgroundColor: h.color }]} />}
           </Pressable>
         );
       })}
@@ -108,6 +97,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   tick: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 18, width: 24, textAlign: 'center' },
-  halo: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginLeft: -5 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
 });

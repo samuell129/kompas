@@ -21,6 +21,7 @@ import { useTheme } from '../ui/useTheme';
 import { WORKOUT_HABIT, type Metric } from './fitnessStats';
 import { routineDetails } from './RoutinesScreen';
 import type { Routine } from './routine';
+import { TrendLine } from './TrendLine';
 import { saveOrTell } from '../ui/notice';
 import { rowPress } from '../ui/press';
 
@@ -83,7 +84,7 @@ export function WorkoutsCard({
                 accessibilityLabel={`Work out on ${longDay(d)}`}
                 onPress={() => toggle(d)}
                 hitSlop={4}
-                style={{ alignItems: 'center', gap: 4, minWidth: 36 }}
+                style={{ alignItems: 'center', gap: 4, flex: 1, minWidth: 0, maxWidth: 48, paddingHorizontal: 1 }}
               >
                 <Text style={[t.type.small, { color: d === today ? t.ink : t.mute, fontWeight: d === today ? '700' : '400' }]}>
                   {weekday2(d)}
@@ -136,7 +137,10 @@ const METRICS: Record<Metric, { title: string; unit: string; digits: number }> =
 const fmt = (v: number, digits: number) =>
   digits ? String(Math.round(v * 10 ** digits) / 10 ** digits).replace('.', ',') : String(Math.round(v)); // no grouping: a comma would read back as a decimal
 
-/** Latest, 7-day average, change from the week before, 14 bars (gaps where a day has no value), and a Today field. */
+/**
+ * Latest, 7-day average, change from the week before, the last 14 days, and a Today field. Weight and sleep are a
+ * line you slide over to read a day; steps are bars, each day being a total of its own.
+ */
 export function MetricCard({
   field,
   summary,
@@ -153,6 +157,7 @@ export function MetricCard({
   const m = METRICS[field];
   const [text, setText] = useState(todayValue === null ? '' : fmt(todayValue, m.digits));
   const [seen, setSeen] = useState(todayValue);
+  const [picked, setPicked] = useState(-1);
   if (todayValue !== seen) {
     setSeen(todayValue);
     setText(todayValue === null ? '' : fmt(todayValue, m.digits));
@@ -181,6 +186,10 @@ export function MetricCard({
   const height = (v: number) => (hi === lo ? 60 : 20 + (80 * (v - lo)) / (hi - lo));
   const show = (v: number | null) => (v === null ? '–' : fmt(v, m.digits));
   const change = summary.change;
+  const dayOf = (i: number) => addDays(today, i - (summary.bars.length - 1));
+  const touched = picked >= 0 ? (summary.bars[picked] ?? null) : null; // null too when the day has just been cleared
+  const latest = touched ?? summary.latest;
+  const when = touched === null ? 'latest' : dayOf(picked) === today ? 'today' : short(dayOf(picked));
   return (
     <Card title={m.title} foldKey={`health.${field}`} style={{ flex: 1 }}>
       <View style={{ gap: t.space.md }}>
@@ -191,9 +200,9 @@ export function MetricCard({
         {summary.latest !== null && (
           <View style={[styles.wrap, { gap: t.space.sm }]}>
             <StatBox
-              value={show(summary.latest)}
-              label={`latest, ${m.unit}`}
-              a11y={`${m.title}, latest: ${show(summary.latest)} ${m.unit}`}
+              value={show(latest)}
+              label={`${when}, ${m.unit}`}
+              a11y={`${m.title}, ${when}: ${show(latest)} ${m.unit}`}
             />
             <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
             <StatBox
@@ -203,7 +212,21 @@ export function MetricCard({
             />
           </View>
         )}
-        {summary.latest !== null && (
+        {summary.latest !== null && !present.length && (
+          <Text style={[t.type.small, { color: t.mute }]}>No entries in the last 14 days.</Text>
+        )}
+        {present.length > 0 && field !== 'steps' && (
+          <TrendLine
+            label={`${m.title}, last 14 days`}
+            values={summary.bars}
+            picked={touched === null ? -1 : picked}
+            onPick={setPicked}
+            valueText={`${when}: ${show(latest)} ${m.unit}`}
+            show={show}
+            first={parseKey(dayOf(0)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+          />
+        )}
+        {present.length > 0 && field === 'steps' && (
           <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
             {summary.bars.map((b, i) => (
               <View key={i} style={styles.barSlot}>
@@ -348,7 +371,7 @@ const styles = StyleSheet.create({
   nums: { fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, overflow: 'hidden' },
   fillBar: { height: 6, borderRadius: 3 },
-  ring: { width: 32, height: 32, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
+  ring: { width: '100%', maxWidth: 32, aspectRatio: 1, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   tick: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
   more: { fontWeight: '600', marginTop: 8 },

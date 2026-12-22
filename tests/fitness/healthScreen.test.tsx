@@ -132,3 +132,23 @@ test('Health & Fitness has a Home button under its title', async () => {
   await open();
   expect(screen.getByRole('button', { name: 'Home' })).toBeTruthy();
 });
+
+test('Weight: a line with its scale, read day by day; a day without an entry is a dotted gap', async () => {
+  await withRecords(
+    async (_r, store) => {
+      const days = createDayService(store);
+      for (const [d, weight] of Object.entries({ '2026-12-09': 84, '2026-12-10': 83.4, '2026-12-13': 82.9, '2026-12-14': 82.6 }))
+        await days.update(d, () => ({ weight }));
+    },
+    <EventsProvider client={client()}>
+      <HealthScreen onOpen={() => undefined} />
+    </EventsProvider>,
+  );
+  const line = await screen.findByLabelText('Weight, last 14 days');
+  await fireEvent(line.children[0] as never, 'layout', { nativeEvent: { layout: { width: 300, height: 112 } } });
+  expect(within(line).getAllByTestId('trend-run')).toHaveLength(2);
+  expect(within(line).getAllByTestId('trend-gap')).toHaveLength(1);
+  expect(within(line).getByText('1 Dec')).toBeTruthy();
+  expect(within(line).getByText('83')).toBeTruthy();
+  expect(screen.getByLabelText('Weight, latest: 82,6 kg')).toBeTruthy();
+});

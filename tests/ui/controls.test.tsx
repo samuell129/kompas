@@ -2,21 +2,48 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { AccessibilityInfo, PixelRatio, StyleSheet, Text } from 'react-native';
 import { Button, Chip, ListRow, PressScale, Segmented, TextField, withAlpha } from '../../src/ui/controls';
 import { GlassCard, Paper, Surface } from '../../src/ui/glass';
+import { buildTheme } from '../../src/ui/theme';
 
 afterEach(() => jest.restoreAllMocks());
 
+const bgOf = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor as string;
+/** The background a pressable shows: PressScale puts it on the view inside. */
+const deepBg = (id: string): string | undefined => {
+  const found = JSON.stringify(screen.getByTestId(id).toJSON()).match(/"backgroundColor":"([^"]+)"/);
+  return found?.[1];
+};
+
 describe('GlassCard', () => {
-  test('a content card has the glass tint but no blur', async () => {
+  test('a content card is solid, without blur', async () => {
     await render(
-      <GlassCard>
+      <GlassCard testID="card">
         <Text>inside</Text>
       </GlassCard>,
     );
     expect(screen.getByText('inside')).toBeTruthy();
     expect(screen.queryByTestId('glass-blur')).toBeNull();
+    expect(bgOf('card')).toMatch(/^#/);
   });
 
-  test('a floating card (bars, sheets) blurs', async () => {
+  test('a control has the page colour on the wallpaper and a fill on a card', async () => {
+    await render(
+      <>
+        <Button testID="on-page" label="One" variant="secondary" onPress={() => undefined} />
+        <GlassCard>
+          <Button testID="on-card" label="Two" variant="secondary" onPress={() => undefined} />
+        </GlassCard>
+        <GlassCard floating>
+          <Button testID="on-bar" label="Three" variant="secondary" onPress={() => undefined} />
+        </GlassCard>
+      </>,
+    );
+    const t = buildTheme({ scheme: 'light' });
+    expect(deepBg('on-page')).toBe(t.control);
+    expect(deepBg('on-card')).toBe(t.glass2);
+    expect(deepBg('on-bar')).toBe(t.glass2);
+  });
+
+  test('a floating card (bars) blurs', async () => {
     await render(<GlassCard floating />);
     expect(screen.queryByTestId('glass-blur')).toBeTruthy();
   });
@@ -30,7 +57,7 @@ describe('GlassCard', () => {
     );
     await waitFor(() => expect(screen.queryByTestId('glass-blur')).toBeNull());
     const bg = StyleSheet.flatten(screen.getByTestId('card').props.style).backgroundColor;
-    expect(bg === '#ffffff' || bg === '#1c1c1e').toBe(true);
+    expect(bg === '#ffffff' || bg === '#1b1d22').toBe(true);
   });
 
   test('goes solid with Increase Contrast', async () => {
@@ -74,7 +101,7 @@ describe('Button', () => {
       </>,
     );
     expect(StyleSheet.flatten(screen.getByText('Go').props.style).color).toBe('#ffffff');
-    expect(['#d70015', '#ff6961']).toContain(StyleSheet.flatten(screen.getByText('Delete').props.style).color);
+    expect(['#c80014', '#ff857e']).toContain(StyleSheet.flatten(screen.getByText('Delete').props.style).color);
   });
 });
 

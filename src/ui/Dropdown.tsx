@@ -3,10 +3,19 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
+import { OnCard, useControlFill } from './glass';
 import { PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
 import { rowPress } from './press';
+import { useGrowFrom } from './motion';
+import { useStripRoom } from './FilterStrip';
 import { useCloseOnLeave } from './useCloseOnLeave';
+import { pageZoom, useWindowSize } from './useWindowSize';
+
+/** Room kept between an open list and the window's edge. */
+const EDGE = 16;
+/** One row of the list. */
+const ITEM = 34;
 
 export interface DropdownItem<V extends string> {
   value: V;
@@ -39,9 +48,19 @@ export function Dropdown<V extends string>({
   search?: string;
 }) {
   const t = useTheme();
+  const fill = useControlFill();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const grow = useGrowFrom(open && !search);
   const box = useRef<ComponentRef<typeof View>>(null);
+  const win = useWindowSize();
+  const [left, setLeft] = useState(0);
+  // A pill near the right edge: its list moves left as far as it takes to stay in the window.
+  const toggle = () => {
+    const x = (box.current as unknown as Partial<HTMLElement> | null)?.getBoundingClientRect?.().left;
+    if (x !== undefined) setLeft(Math.min(0, win.width - EDGE - width - x / pageZoom()));
+    setOpen(!open);
+  };
   // The list took the focus with it: the keyboard goes on from the pill.
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -51,18 +70,19 @@ export function Dropdown<V extends string>({
     }
   };
   useCloseOnLeave(open, box, close);
+  useStripRoom((open || grow.there) && !search ? items.length * ITEM + 32 : 0);
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? items.filter((it) => it.label.toLocaleLowerCase().includes(q)) : items;
   return (
-    <View ref={box} style={{ zIndex: open ? 50 : 1 }}>
+    <View ref={box} style={{ zIndex: open || grow.leaving ? 50 : 1 }}>
       <PressScale
         accessibilityRole="button"
         accessibilityLabel={`${label} ▾`}
         accessibilityState={{ selected: active, expanded: open }}
-        onPress={() => setOpen(!open)}
+        onPress={toggle}
         style={[
           styles.pill,
-          { backgroundColor: active ? t.fill : t.solid ? t.solidCard : t.glass2, borderColor: active ? 'transparent' : t.line },
+          { backgroundColor: active ? t.fill : fill, borderColor: active ? 'transparent' : t.line },
         ]}
       >
         <Text numberOfLines={1} style={[styles.pillText, { color: active ? t.onFill : t.ink }]}>
@@ -70,22 +90,29 @@ export function Dropdown<V extends string>({
         </Text>
         <Text style={{ color: active ? t.onFill : t.ink, fontSize: 11 }}>▼</Text>
       </PressScale>
-      {open && (
+      {(open || grow.there) && (
         <View
+          testID="dropdown-list"
+          aria-hidden={grow.leaving || undefined}
+          pointerEvents={grow.leaving ? 'none' : 'auto'}
           style={[
             search ? styles.inline : styles.list,
-            { width: search ? undefined : width, backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow },
+            search ? null : { width, left },
+            { backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow },
+            !search && grow.from(`${40 - left}px`, '-20px'),
           ]}
         >
           {search && (
-            <TextField
-              accessibilityLabel={search}
-              placeholder={search}
-              value={query}
-              onChangeText={setQuery}
-              autoCapitalize="none"
-              style={{ marginHorizontal: 6, marginBottom: 4 }}
-            />
+            <OnCard>
+              <TextField
+                accessibilityLabel={search}
+                placeholder={search}
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                style={{ marginHorizontal: 6, marginBottom: 4 }}
+              />
+            </OnCard>
           )}
           <ScrollView style={search ? { maxHeight: 280 } : undefined} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
             {search && !shown.length && <Text style={{ color: t.mute, padding: 10 }}>No routine matches.</Text>}
@@ -137,7 +164,6 @@ const styles = StyleSheet.create({
   list: {
     position: 'absolute',
     top: 36,
-    left: 0,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     paddingVertical: 4,
@@ -147,5 +173,5 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   inline: { marginTop: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 6, minWidth: 240 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 34, paddingHorizontal: 12, marginHorizontal: 4, borderRadius: 6 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ITEM, paddingHorizontal: 12, marginHorizontal: 4, borderRadius: 6 },
 });

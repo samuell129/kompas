@@ -22,7 +22,7 @@ import { useTheme } from '../ui/useTheme';
 import { AreaGoals } from './AreaGoals';
 import { areaCounts, upcomingEvents } from './areaStats';
 import { AreaEvents, AreaProjects, byListGroup, TaskGroups } from './hubParts';
-import { AreaHeader, PartTiles, QuickTiles, type Part, type Quick } from './hubTiles';
+import { AreaHeader, PartPictures, QuickTiles, type Part, type Quick } from './hubTiles';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { FoldersCard } from '../personal/FoldersCard';
 import { PageScroll } from '../ui/PageScroll';
@@ -109,7 +109,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
       <QuickTiles tiles={quick} onOpen={onOpen} />
 
-      <PartTiles parts={parts} onOpen={onOpen} />
+      <PartPictures parts={parts} onOpen={onOpen} />
 
       <FoldersCard area="work" onOpen={onOpen} />
 

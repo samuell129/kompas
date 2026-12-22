@@ -4,7 +4,8 @@
 // their own below the fields (a song's Stage view, a setlist's songs, a lesson's plan, a KD's teams).
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import type { IndexEntry } from '../data/fileIndex';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
@@ -148,7 +149,7 @@ const toList = (v: string) =>
 function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema: Schema } & Nav) {
   const t = useTheme();
   // On a phone the star stands alone, so the title keeps its room.
-  const wide = useWindowDimensions().width >= SIDEBAR_MIN_WIDTH;
+  const wide = useWindowSize().width >= SIDEBAR_MIN_WIDTH;
   const id = String(entry.fields.id);
   const writer = useRecordWriter(id);
   const records = useRecords();

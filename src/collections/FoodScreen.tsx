@@ -3,7 +3,8 @@
 // opens one from the category being looked at.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -34,7 +35,7 @@ function pick<T>(list: T[]): T {
 
 export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const phone = useWindowDimensions().width < 600; // a card alone in its row is as wide as the row
+  const phone = useWindowSize().width < 600; // a card alone in its row is as wide as the row
   const records = useRecords();
   const recipes = useCollection(COLLECTION_FOLDERS.recipes, toRecipe);
   const tips = useCollection(COLLECTION_FOLDERS.tips, toTip);
@@ -100,7 +101,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   style={({ pressed }) => [
                     styles.recipe,
                     phone && { maxWidth: '100%' },
-                    { backgroundColor: t.glass, borderColor: t.line },
+                    { backgroundColor: t.glass2, borderColor: t.line },
                     shrink(pressed),
                   ]}
                 >

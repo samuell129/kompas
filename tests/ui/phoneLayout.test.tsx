@@ -52,10 +52,12 @@ test('PC: the habit cards still fill their column', async () => {
   expect(styleOf('habits-week').flex).toBe(1);
 });
 
-test('the seven week rings fit the phone and keep their size on the PC', () => {
+test('the seven week rings fit the phone and a small PC window, and are 92 px on a wide one', () => {
   expect(weekRingSize(375) * 7).toBeLessThanOrEqual(375 - 64);
   expect(weekRingSize(320)).toBeGreaterThanOrEqual(28);
-  expect(weekRingSize(1200)).toBe(92);
+  // Two thirds of what the strip and the page's edges leave, less the card's padding.
+  for (const w of [861, 960, 1200]) expect(weekRingSize(w) * 7).toBeLessThanOrEqual(((w - 220) * 2) / 3 - 36);
+  expect(weekRingSize(1440)).toBe(92);
 });
 
 test('the daily note and the week and month notes: header buttons wrap inside the screen width', async () => {

@@ -126,7 +126,7 @@ export function SectionTiles({ tiles, onOpen }: { tiles: SectionTile[]; onOpen: 
           onPress={() => onOpen(x.href as Href)}
           style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
             tileStyles.tile,
-            { backgroundColor: hovered ? t.glass : t.glass2, borderColor: t.edge, borderRadius: 14 },
+            { backgroundColor: hovered ? t.line : t.glass2, borderColor: t.edge, borderRadius: 14 },
             shrink(pressed),
           ]}
         >
@@ -149,6 +149,7 @@ const tileStyles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
   tile: {
     flexGrow: 1,
+    flexShrink: 1, // narrower than its basis with large text
     flexBasis: 220,
     flexDirection: 'row',
     alignItems: 'center',
@@ -221,7 +222,7 @@ export function NewSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="new-sheet" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
+        <GlassCard testID="new-sheet" style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>

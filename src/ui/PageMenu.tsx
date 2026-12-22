@@ -14,6 +14,7 @@ import { usePageGroup, type PageAction } from './pageActions';
 import { setStretched, useStretched } from './pageWidth';
 import { emitShortcut } from './shortcuts';
 import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
+import { useGrowFrom } from './motion';
 import { rowPress } from './press';
 
 /** Room the page leaves on its right for the ⋮ button (36 wide, 16 from the edge) so it covers no page button. */
@@ -37,6 +38,7 @@ if (web && typeof document !== 'undefined' && !document.getElementById('kompas-p
 export function PageMenu() {
   const t = useTheme();
   const [open, setOpen] = useState(false);
+  const grow = useGrowFrom(open);
   const [choosing, setChoosing] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const stretched = useStretched();
@@ -153,11 +155,20 @@ export function PageMenu() {
       >
         <SymbolView name={icon('more_vert', 'ellipsis')} tintColor={t.onWall} size={20} />
       </Pressable>
-      {open && (
+      {grow.there && (
         <>
           {/* A click anywhere else closes the menu. */}
-          <Pressable accessibilityLabel="Close page options" onPress={close} style={styles.scrim} />
-          <View accessibilityRole="menu" style={[styles.list, { backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow }]}>
+          {open && <Pressable accessibilityLabel="Close page options" onPress={close} style={styles.scrim} />}
+          <View
+            accessibilityRole="menu"
+            aria-hidden={grow.leaving || undefined}
+            pointerEvents={grow.leaving ? 'none' : 'auto'}
+            style={[
+              styles.list,
+              { backgroundColor: t.menu, borderColor: t.line, shadowColor: t.shadow },
+              grow.from(`calc(100% - ${MENU_BUTTON / 2}px)`, '-20px'),
+            ]}
+          >
             {group && group.actions.length > 0 && (
               <View testID="page-group">
                 <Text style={[styles.groupHead, { color: t.mute }]}>{group.title}</Text>

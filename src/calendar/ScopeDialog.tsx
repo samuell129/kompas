@@ -25,7 +25,7 @@ export function ScopeDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <GlassCard floating style={[styles.card, grow, { gap: t.space.sm }]}>
+        <GlassCard style={[styles.card, grow, { gap: t.space.sm }]}>
           <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             {action === 'change' ? 'Change a repeating event' : 'Delete a repeating event'}
           </Text>

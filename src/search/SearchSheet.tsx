@@ -3,7 +3,8 @@
 // opens, Esc closes. Mounted once in the root layout; it listens on the shortcut bus.
 import type { Href } from 'expo-router';
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -49,7 +50,7 @@ export function SearchSheet({ onOpen }: { onOpen: (href: Href) => void }) {
 function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () => void }) {
   const t = useTheme();
   const insets = useContext(SafeAreaInsetsContext) ?? { top: 0, bottom: 0 };
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const phone = width < PHONE_MAX;
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(0);
@@ -99,7 +100,7 @@ function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () 
   const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((n, g) => n + g.hits.length, 0));
   const body = (
     <>
-      <View style={[styles.fieldRow, { borderColor: t.fill, backgroundColor: t.solid ? t.solidCard : t.field }]}>
+      <View style={[styles.fieldRow, { borderColor: t.fill, backgroundColor: t.glass2 }]}>
         <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' } as never} size={18} tintColor={t.mute} />
         <TextInput
           ref={input}
@@ -200,7 +201,7 @@ function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () 
       ) : (
         <Pressable accessibilityRole="none" onPress={onClose} style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
           <Pressable accessibilityRole="none" onPress={() => undefined} style={styles.boxWrap}>
-            <GlassCard floating style={styles.box}>
+            <GlassCard style={styles.box}>
               {body}
             </GlassCard>
           </Pressable>

@@ -1,16 +1,15 @@
 // Parts shared by the Money pages (Stage 8, drafts stage8-money-hub.png and stage8-money-details.png):
-// the spending ring, the cashflow bars, progress bars, category dots and the category picker, the
+// a figure in its box, progress bars, category dots and the category picker, the
 // month switcher and the pills that move between the Money pages.
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ACCOUNT_TYPES, type AccountType } from './accounts';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Button, Chip } from '../ui/controls';
-import { GlassCard } from '../ui/glass';
+import { GlassCard, useControlFill } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { CATEGORIES, categoryLabel, colorOf, monthInitial, type Flow } from './moneyModel';
+import { CATEGORIES, categoryLabel, colorOf, kc } from './moneyModel';
 import { rowPress, shrink } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
@@ -32,85 +31,19 @@ export const MONEY_PAGES = [
 export type MoneyPage = (typeof MONEY_PAGES)[number]['value'];
 export const isMoneyPage = (p: unknown): p is MoneyPage => MONEY_PAGES.some((x) => x.value === p);
 
-/** A ring of slices (spending by category) with a number in the middle. */
-export function Ring({
-  slices,
-  size = 120,
-  center,
-  sub,
-}: {
-  slices: { value: number; color: string }[];
-  size?: number;
-  center: string;
-  sub?: string;
-}) {
+export function Kpi({ n, label, color, dot }: { n: string; label: string; color?: string; /** The colour its bars have in the chart below. */ dot?: string }) {
   const t = useTheme();
-  const stroke = size * 0.15;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const total = slices.reduce((s, x) => s + x.value, 0);
-  let at = 0;
+  const fill = useControlFill();
   return (
-    <View style={{ width: size, height: size }} accessible accessibilityLabel={`${center} ${sub ?? ''}`.trim()}>
-      <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.line} strokeWidth={stroke} fill="none" opacity={0.35} />
-        {total > 0 &&
-          slices.map((s, i) => {
-            const len = (s.value / total) * c;
-            const dash = `${Math.max(0, len - 1)} ${c}`;
-            const offset = -at;
-            at += len;
-            return (
-              <Circle
-                key={i}
-                cx={size / 2}
-                cy={size / 2}
-                r={r}
-                stroke={s.color}
-                strokeWidth={stroke}
-                fill="none"
-                strokeDasharray={dash}
-                strokeDashoffset={offset}
-                transform={`rotate(-90 ${size / 2} ${size / 2})`}
-              />
-            );
-          })}
-      </Svg>
-      <View style={[StyleSheet.absoluteFill, styles.center]}>
-        <Text style={{ color: t.ink, fontWeight: '700', fontSize: size / 8 }}>{center}</Text>
-        {!!sub && <Text style={{ color: t.mute, fontSize: Math.max(10, size / 13) }}>{sub}</Text>}
+    <View style={[styles.kpi, { backgroundColor: fill }]} accessible accessibilityLabel={`${label} ${n}`}>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: color ?? t.ink, fontSize: 19, fontWeight: '700' }}>
+        {n}
+      </Text>
+      <View style={styles.kpiLabel}>
+        {!!dot && <Dot color={dot} />}
+        <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
       </View>
     </View>
-  );
-}
-
-/** Income (green) and expenses (red) for each month, with the month's initial under them. */
-export function FlowBars({ flows, height = 130 }: { flows: Flow[]; height?: number }) {
-  const t = useTheme();
-  const max = Math.max(1, ...flows.flatMap((f) => [f.income, f.expenses]));
-  const w = 24;
-  const width = flows.length * w;
-  const h = height - 16;
-  return (
-    <Svg
-      width="100%"
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      preserveAspectRatio="none"
-      accessibilityLabel="Income and expenses per month"
-    >
-      {flows.map((f, i) => {
-        const hi = (f.income / max) * h;
-        const he = (f.expenses / max) * h;
-        return [
-          <Rect key={`i${i}`} x={i * w + 3} y={h - hi} width={8} height={hi} fill={GREEN} rx={1.5} />,
-          <Rect key={`e${i}`} x={i * w + 12} y={h - he} width={8} height={he} fill={RED} rx={1.5} />,
-          <SvgText key={`l${i}`} x={i * w + 12} y={height - 3} fontSize={8} fill={t.mute} textAnchor="middle">
-            {monthInitial(f.month)}
-          </SvgText>,
-        ];
-      })}
-    </Svg>
   );
 }
 
@@ -166,10 +99,10 @@ export function LegendRow({ color, label, right }: { color: string; label: strin
   return (
     <View style={styles.legend}>
       <Dot color={color} />
-      <Text numberOfLines={1} style={[t.type.small, { color: t.ink, flex: 1 }]}>
+      <Text numberOfLines={1} style={[t.type.small, { color: t.ink, flexGrow: 1, maxWidth: '85%' }]}>
         {label}
       </Text>
-      {!!right && <Text style={[t.type.small, { color: t.mute }]}>{right}</Text>}
+      {!!right && <Text style={[t.type.small, { color: t.mute, marginLeft: 'auto' }]}>{right}</Text>}
     </View>
   );
 }
@@ -212,7 +145,7 @@ export function CategoryPicker({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="category-picker" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
+        <GlassCard testID="category-picker" style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text {...SECTION_HEADING} numberOfLines={2} style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>
@@ -251,6 +184,19 @@ export function MoneyPills({ page, onOpen }: { page: MoneyPage; onOpen: (href: H
         />
       ))}
     </ScrollView>
+  );
+}
+
+/** The right side of a payment: its category and the amount; `stacked` puts the amount above, so the name keeps its room. */
+export function TxRight({ tx, stacked, onPick }: { tx: { category: string; amount: number }; stacked: boolean; onPick: () => void }) {
+  const t = useTheme();
+  return (
+    <View style={stacked ? { flexDirection: 'column-reverse', alignItems: 'flex-end', gap: 3 } : { flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <CategoryPill category={tx.category} onPress={onPick} />
+      <Text style={[t.type.small, { color: tx.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}>
+        {`${tx.amount > 0 ? '+' : ''}${kc(tx.amount, 2)}`}
+      </Text>
+    </View>
   );
 }
 
@@ -294,7 +240,10 @@ const styles = StyleSheet.create({
   initialText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
   ticker: { minWidth: 42, height: 24, paddingHorizontal: 6, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   tickerText: { color: '#ffffff', fontWeight: '800', fontSize: 11 },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3 },
+  // A long name keeps its line; the numbers then go under it.
+  kpi: { flexBasis: 140, flexGrow: 1, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+  kpiLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, paddingVertical: 3 },
   catPill: {
     flexDirection: 'row',
     alignItems: 'center',

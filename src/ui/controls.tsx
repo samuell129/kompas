@@ -14,11 +14,13 @@ import {
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
-  useWindowDimensions,
 } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { Pressable } from './Pressable';
+import { useControlFill } from './glass';
 import { useReducedMotion, useTheme } from './appearance';
 import { rowPress } from './press';
+import { useGlide } from './useGlide';
 
 /** Adds the press feedback to any pressable. */
 /** PC: what the pointer over a control looks like (Apple: pointer feedback on everything interactive). */
@@ -88,7 +90,8 @@ export function Button({
   accessibilityLabel?: string;
 }) {
   const t = useTheme();
-  const bg = variant === 'primary' ? t.fill : t.solid ? t.solidCard : t.glass2;
+  const fill = useControlFill();
+  const bg = variant === 'primary' ? t.fill : fill;
   const color = variant === 'primary' ? '#ffffff' : variant === 'danger' ? t.danger : t.ink;
   return (
     <PressScale
@@ -127,6 +130,7 @@ export function Chip({
   accessibilityLabel?: string;
 }) {
   const t = useTheme();
+  const fill = useControlFill();
   return (
     <PressScale
       accessibilityRole="button"
@@ -137,7 +141,7 @@ export function Chip({
         styles.chip,
         {
           borderRadius: t.radii.pill,
-          backgroundColor: selected ? t.fill : t.solid ? t.solidCard : t.glass2,
+          backgroundColor: selected ? t.fill : fill,
           borderColor: selected ? 'transparent' : t.line,
         },
       ]}
@@ -166,8 +170,13 @@ export function Segmented<T extends string>({
   size?: 'regular' | 'small';
 }) {
   const t = useTheme();
+  const fill = useControlFill();
   const stacked = PixelRatio.getFontScale() > 1.35;
-  const narrow = useWindowDimensions().width < 360; // four options fit the smallest phones
+  const narrow = useWindowSize().width < 360; // four options fit the smallest phones
+  const { glide, gliding } = useGlide(
+    options.findIndex((o) => o.value === value),
+    { borderRadius: stacked ? t.radii.field : t.radii.pill, backgroundColor: t.fill },
+  );
   return (
     <View
       accessibilityRole="radiogroup"
@@ -177,11 +186,12 @@ export function Segmented<T extends string>({
         stacked && styles.segmentStacked,
         {
           borderRadius: stacked ? t.radii.inner : t.radii.pill,
-          backgroundColor: t.solid ? t.solidCard : t.glass2,
+          backgroundColor: fill,
           borderColor: t.line,
         },
       ]}
     >
+      {glide}
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -196,10 +206,10 @@ export function Segmented<T extends string>({
               narrow && styles.segItemNarrow,
               size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
-              on && { backgroundColor: t.fill },
+              on && !gliding && { backgroundColor: t.fill },
             ]}
           >
-            <Text numberOfLines={1} style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}>
+            <Text numberOfLines={1} style={[styles.segText, styles.segEase, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -222,6 +232,7 @@ export function TextField({
   ...rest
 }: TextInputProps & { containerStyle?: StyleProp<ViewStyle>; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const t = useTheme();
+  const fill = useControlFill();
   const [focused, setFocused] = useState(false);
   return (
     <View style={containerStyle}>
@@ -242,7 +253,7 @@ export function TextField({
           {
             color: t.ink,
             borderRadius: t.radii.field,
-            backgroundColor: t.solid ? t.solidCard : t.field,
+            backgroundColor: fill,
             borderColor: focused ? t.fill : t.line,
           },
           // Inside the field's edge: a page or dialog that scrolls would cut off a frame around it.
@@ -278,7 +289,7 @@ export function ListRow({
       style={[
         styles.row,
         !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line },
-        selected && { backgroundColor: t.solid ? t.line : t.glass2, borderRadius: t.radii.inner },
+        selected && { backgroundColor: t.glass2, borderRadius: t.radii.inner },
       ]}
     >
       <View style={styles.rowText}>
@@ -340,6 +351,7 @@ const styles = StyleSheet.create({
   segItemSmall: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 30 },
   segTextSmall: { fontSize: 13 },
   segText: { fontSize: 15, fontWeight: '600' },
+  segEase: (Platform.OS === 'web' ? { transitionProperty: 'color', transitionDuration: '160ms' } : {}) as object,
   field: {
     fontSize: 16,
     paddingHorizontal: 12,

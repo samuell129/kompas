@@ -127,7 +127,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   if (!draft) {
     return (
       <View style={styles.content}>
-        <Text style={{ color: t.mute }}>
+        <Text style={{ color: t.onWall2 }}>
           {status === 'loading' ? 'Loading…' : 'This event is not on this device — open it from the calendar.'}
         </Text>
       </View>
@@ -219,7 +219,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
 
   return (
     <PageScroll title={draft.title} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
-      {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
+      {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
       <GlassCard style={{ gap: t.space.sm }}>
         {field('Title', draft.title, 'title')}
         <View style={styles.row}>

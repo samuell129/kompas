@@ -1,13 +1,13 @@
 import { partColumns, quickColumns, rowsOf } from '../../src/areas/tileGrid';
 
-test('part tiles always fill their rows: six go 3 × 2, four go 4 × 1 on a computer', () => {
-  expect(partColumns(6, false)).toBe(3);
+test('part pictures always fill their rows: one row on a computer, 3 or 2 to a row on the phone', () => {
+  expect(partColumns(6, false)).toBe(6);
   expect(partColumns(4, false)).toBe(4);
-  expect(partColumns(5, false)).toBe(3);
+  expect(partColumns(6, true)).toBe(3);
+  expect(partColumns(4, true)).toBe(2);
 });
 
-test('on the phone part tiles and the period tiles go two to a row', () => {
-  expect(partColumns(6, true)).toBe(2);
+test('the period tiles go two to a row on the phone', () => {
   expect(quickColumns(true)).toBe(2);
   expect(quickColumns(false)).toBe(4);
 });

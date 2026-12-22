@@ -59,6 +59,7 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
+        picture="GOALS.webp"
         title="Goals"
         facts={facts(
           [
@@ -106,9 +107,17 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
             <Card title={String(year)}>
               <View testID="goals-summary" style={[styles.row, { gap: t.space.lg }]}>
                 <ProgressRing percent={average} size={96} stroke={10} />
-                <Stat value={String(active)} label="active" />
-                <Stat value={String(done)} label="achieved" />
-                <Stat value={String(overdue)} label="overdue" />
+                <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: t.space.sm }}>
+                  {[
+                    [active, 'active'],
+                    [done, 'achieved'],
+                    [overdue, 'overdue'],
+                  ].map(([n, label]) => (
+                    <View key={label} style={{ flexGrow: 1, flexBasis: 64 }}>
+                      <Stat value={String(n)} label={String(label)} />
+                    </View>
+                  ))}
+                </View>
               </View>
             </Card>
           </Span>

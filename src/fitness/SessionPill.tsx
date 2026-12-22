@@ -1,8 +1,10 @@
 // The running workout, floating over every other screen (spec 8.12): its name and clock; tap opens
 // the timer. Sits just above the focus pill's place so both can show at once.
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { PILL_BOTTOM } from '../focus/FocusPill';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { usePhoneLift } from '../ui/phoneRoom';
 import { useTheme } from '../ui/useTheme';
 import { sessionClock } from './SessionScreen';
 import { useSession } from './SessionProvider';
@@ -11,13 +13,14 @@ import { shrink } from '../ui/press';
 export function SessionPill({ onOpen, hidden }: { onOpen: () => void; hidden?: boolean }) {
   const t = useTheme();
   const api = useSession();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
+  const lift = usePhoneLift();
   const s = api?.session;
   if (!s || hidden) return null;
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const { text } = sessionClock(s, api!.now);
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: (wide ? 20 : PILL_BOTTOM) + 56 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, { bottom: (wide ? 20 : PILL_BOTTOM + lift) + 56 }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open workout ${s.name}`}

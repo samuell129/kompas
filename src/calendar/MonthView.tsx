@@ -6,7 +6,10 @@
 // shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
 // (owner, 18 Dec).
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { NARROW_TABLE } from '../ui/narrowTable';
+import { pageZoom, useWindowSize } from '../ui/useWindowSize';
+import { THREE_COLUMNS } from '../ui/GlassTabBar';
 import { Pressable } from '../ui/Pressable';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { opticalCentre } from '../ui/opticalCentre';
@@ -118,11 +121,15 @@ export function MonthView({
   const box = useRef<ComponentRef<typeof View>>(null);
   const [top, setTop] = useState(0);
   const [fitted, setFitted] = useState<number | null>(null);
-  const { height: windowH } = useWindowDimensions();
+  const { height: windowH, width: windowW } = useWindowSize();
+  // Beside the day panel in a small window a day is some 55 px wide: the title goes before the time, and
+  // a task is added from the panel.
+  const tight = windowW < THREE_COLUMNS;
   const cellH = wide ? (fitted ?? monthCellHeight(windowH, top, rows.length)) : CELL_H;
   // Measure where the grid ends and let the rows take what is left of the window.
   const measure = () =>
-    box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+    box.current?.measureInWindow?.((_x: number, rawY: number, _w: number, rawH: number) => {
+      const [y, h] = [rawY / pageZoom(), rawH / pageZoom()];
       setTop(Math.round(y));
       if (!wide || !h) return;
       const next = fitCellHeight(cellH, y + h, windowH, rows.length);
@@ -147,9 +154,9 @@ export function MonthView({
           accessibilityRole="button"
           accessibilityLabel={`${i.title}${i.time ? `, ${i.time}` : ''}`}
           onPress={() => onOpen(i)}
-          style={[styles.line, styles.lineRow, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
+          style={[styles.line, styles.lineRow, tight && { marginHorizontal: -4, paddingHorizontal: 3 }, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
         >
-          {i.time ? <Text style={[styles.lineTime, { color: t.ink }]}>{i.time}</Text> : null}
+          {i.time && !tight ? <Text style={[styles.lineTime, { color: t.ink }]}>{i.time}</Text> : null}
           <Text numberOfLines={1} style={[styles.lineText, { color: t.ink, flex: 1 }]}>
             {i.title}
           </Text>
@@ -165,10 +172,10 @@ export function MonthView({
         accessibilityRole="button"
         accessibilityLabel={`${i.title}, task${done ? ', done' : overdue ? ', overdue' : ''}`}
         onPress={() => onOpen(i)}
-        style={[styles.line, styles.taskLine, overdue && { backgroundColor: tintFill(t.danger, t.dark) }]}
+        style={[styles.line, styles.taskLine, tight && { marginHorizontal: -4, paddingHorizontal: 1, gap: 2 }, overdue && { backgroundColor: tintFill(t.danger, t.dark) }]}
       >
         <TaskMark state={state} color={overdue ? t.danger : t.mute} />
-        {i.time ? <Text style={[styles.lineTime, { color: done ? t.mute : t.ink }]}>{i.time}</Text> : null}
+        {i.time && !tight ? <Text style={[styles.lineTime, { color: done ? t.mute : t.ink }]}>{i.time}</Text> : null}
         <Text
           numberOfLines={1}
           style={[
@@ -187,8 +194,8 @@ export function MonthView({
     <View ref={box} onLayout={() => measure()}>
       <View style={[styles.row, { paddingBottom: 4 }]}>
         {HEAD.map((h) => (
-          <Text key={h} style={[styles.head, { color: t.mute }]}>
-            {h}
+          <Text key={h} numberOfLines={1} style={[styles.head, { color: t.mute, paddingHorizontal: wide ? 10 : 2 }]}>
+            {windowW < NARROW_TABLE ? h.slice(0, 2) : h}
           </Text>
         ))}
       </View>
@@ -209,6 +216,8 @@ export function MonthView({
                 <Pressable
                   key={day}
                   testID={`day-${day}`}
+                  // On the PC a day holds buttons of its own, and a button may not hold buttons.
+                  role={wide ? 'group' : 'button'}
                   accessibilityLabel={dayLabel(day, { today, holiday, count: items.length })}
                   accessibilityState={{ selected: day === selected }}
                   onPress={() => onPressDay(day)}
@@ -240,7 +249,7 @@ export function MonthView({
                       </Text>
                     </View>
                     <View style={{ flex: 1 }} />
-                    {wide && (
+                    {wide && !tight && (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`Add task on ${dayLabel(day, { today: '', count: 0 })}`}
@@ -333,7 +342,7 @@ export function MonthView({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  head: { flex: 1, fontSize: 12, fontWeight: '600', paddingHorizontal: 10, paddingBottom: 2 },
+  head: { flex: 1, minWidth: 0, fontSize: 12, fontWeight: '600', paddingBottom: 2 },
   days: { position: 'relative', borderTopWidth: StyleSheet.hairlineWidth },
   cell: { flex: 1, overflow: 'hidden' },
   // A fixed circle with the line as tall as it; today's number gets the optical nudge (ui/opticalCentre).

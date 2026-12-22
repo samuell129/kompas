@@ -3,7 +3,8 @@
 // region's page: only its places, the map zoomed to them.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -29,7 +30,7 @@ import { shrink } from '../ui/press';
 
 export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const phone = useWindowDimensions().width < 600; // one region per row, as wide as the card
+  const phone = useWindowSize().width < 600; // one region per row, as wide as the card
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.places, toPlace);
   const here = region ? all.filter((p) => p.region === region.toUpperCase()) : all;
@@ -92,7 +93,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
                     style={({ pressed }) => [
                       styles.region,
                       phone && { maxWidth: '100%' },
-                      { backgroundColor: t.glass, borderColor: t.line },
+                      { backgroundColor: t.glass2, borderColor: t.line },
                       shrink(pressed),
                     ]}
                   >

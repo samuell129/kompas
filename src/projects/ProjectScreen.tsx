@@ -382,14 +382,14 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
           </View>
         );
       })}
-      <View style={styles.item}>
+      <View style={[styles.item, { flexWrap: 'wrap' }]}>
         <TextField
           accessibilityLabel="Milestone name"
           placeholder="New milestone"
           value={name}
           onChangeText={setName}
           onSubmitEditing={add}
-          containerStyle={{ flex: 1 }}
+          containerStyle={{ flexGrow: 1, flexShrink: 1, flexBasis: 90, minWidth: 0 }}
         />
         <TextField
           accessibilityLabel="Milestone date"
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 20, fontWeight: '700' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   dates: { flexDirection: 'row', flexWrap: 'wrap' },
-  date: { flexGrow: 1, flexBasis: 240, gap: 4 },
+  date: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sums: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 4 },
 });

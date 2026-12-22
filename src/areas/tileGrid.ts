@@ -1,8 +1,8 @@
 // How the area pages lay out their tiles so no tile sits alone on a row (Hallmark, owner's pick 18 Dec:
-// part tiles as their own cards, period tiles 2 × 2 on the phone).
+// period tiles 2 × 2 on the phone).
 
-/** Columns for N part tiles: two on the phone; on a computer 3 or 4, whichever fills every row. */
-export const partColumns = (n: number, phone: boolean) => (phone ? 2 : n % 3 !== 0 && n % 4 === 0 ? 4 : 3);
+/** Columns for N part pictures: all in one row on a computer; on the phone 3 or 2, whichever fills every row. */
+export const partColumns = (n: number, phone: boolean) => (!phone ? n : n % 3 !== 0 && n % 2 === 0 ? 2 : 3);
 
 /** Columns for the Today / This week / This month / This quarter tiles. */
 export const quickColumns = (phone: boolean) => (phone ? 2 : 4);

@@ -30,7 +30,7 @@ export function EditFrame({
       accessibilityLabel={label}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.icon, { backgroundColor: t.glass2, borderColor: t.edge }, shrink(pressed)]}
+      style={({ pressed }) => [styles.icon, { backgroundColor: t.control, borderColor: t.edge }, shrink(pressed)]}
     >
       <SymbolView name={{ ios, android: web, web } as never} tintColor={t.link} size={16} />
     </Pressable>
@@ -44,7 +44,7 @@ export function EditFrame({
         )}
         <View style={{ flex: 1 }} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={6} onPress={onHide}>
-          <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>Hide</Text>
+          <Text style={[t.type.body, { color: t.onWallLink, fontWeight: '600' }]}>Hide</Text>
         </Pressable>
       </View>
       {children}
@@ -56,10 +56,10 @@ export function HiddenCard({ name, onShow }: { name: string; onShow: () => void 
   const t = useTheme();
   return (
     <View style={[styles.frame, styles.hidden, { borderColor: t.edge, gap: t.space.sm }]}>
-      <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{name}</Text>
-      <Text style={[t.type.body, { color: t.mute, flex: 1 }]}>hidden</Text>
+      <Text style={[t.type.body, { color: t.onWall, fontWeight: '600' }]}>{name}</Text>
+      <Text style={[t.type.body, { color: t.onWall2, flex: 1 }]}>hidden</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Show ${name}`} hitSlop={6} onPress={onShow}>
-        <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>Show</Text>
+        <Text style={[t.type.body, { color: t.onWallLink, fontWeight: '600' }]}>Show</Text>
       </Pressable>
     </View>
   );

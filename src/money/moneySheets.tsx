@@ -87,7 +87,7 @@ export function FormSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="money-sheet" floating style={[styles.sheet, grow]}>
+        <GlassCard testID="money-sheet" style={[styles.sheet, grow]}>
           <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               {title}
@@ -219,7 +219,7 @@ export function CsvImportSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="csv-import" floating style={[styles.sheet, grow, { maxWidth: 620 }]}>
+        <GlassCard testID="csv-import" style={[styles.sheet, grow, { maxWidth: 620 }]}>
           <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
               Import bank CSV

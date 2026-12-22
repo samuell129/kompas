@@ -7,6 +7,7 @@ import { Animated, PanResponder, Platform, ScrollView, StyleSheet, Text, View } 
 import { Pressable } from '../ui/Pressable';
 import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/useTheme';
+import { pageZoom } from '../ui/useWindowSize';
 import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
 import { TaskCard } from './TaskCard';
 import { boardColumn, doneRecently, type Column, type Task } from './task';
@@ -131,7 +132,8 @@ function Card({
         drag.granted = true;
       },
       onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
+      // The pointer moves in window pixels, the card in the page's own (Text size zooms the page).
+      onPanResponderMove: (_e, g) => pan.setValue({ x: g.dx / pageZoom(), y: g.dy / pageZoom() }),
       onPanResponderRelease: (_e, g) => drag.end(g.moveX, g.moveY),
       onPanResponderTerminate: () => drag.end(),
     }),
@@ -218,22 +220,21 @@ export function Board(props: Props) {
             {
               gap: t.space.sm,
               borderRadius: t.radii.card,
-              backgroundColor: t.solid ? t.solidCard : t.glass,
+              backgroundColor: t.solidCard,
               borderColor: t.solid ? t.line : t.edge,
             },
           ]}
         >
           <View style={styles.colHead}>
             <View style={[styles.colDot, { backgroundColor: COLUMN_COLORS[c.key] ?? t.mute }]} />
-            <Text {...SECTION_HEADING} style={[styles.colTitle, { color: t.ink }]}>
+            <Text {...SECTION_HEADING} numberOfLines={1} style={[styles.colTitle, { color: t.ink }]}>
               {c.title}
             </Text>
             <View style={[styles.count, { backgroundColor: t.glass2 }]}>
               <Text style={{ color: t.mute, fontSize: 12 }}>{items.length}</Text>
             </View>
-            <View style={{ flex: 1 }} />
             {c.key === 'todo' && props.onNew && (
-              <Pressable accessibilityRole="button" accessibilityLabel="New task" hitSlop={8} onPress={props.onNew}>
+              <Pressable accessibilityRole="button" accessibilityLabel="New task" hitSlop={8} onPress={props.onNew} style={{ marginLeft: 'auto' }}>
                 <Text style={{ color: t.mute, fontSize: 20, lineHeight: 22 }}>+</Text>
               </Pressable>
             )}
@@ -261,9 +262,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start' },
   // The Quick tasks card's glass, drawn without its clipping so a dragged card shows outside the column.
   column: { minHeight: 120, padding: 10, borderWidth: StyleSheet.hairlineWidth },
-  colHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingVertical: 4 },
+  colHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2, paddingVertical: 4 },
   colDot: { width: 8, height: 8, borderRadius: 4 },
-  colTitle: { fontSize: 16, fontWeight: '700' },
+  colTitle: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
   count: { minWidth: 22, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   columnWide: { flex: 1, minWidth: 0 },
   columnNarrow: { width: 290 },

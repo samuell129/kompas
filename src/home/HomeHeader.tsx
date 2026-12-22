@@ -43,7 +43,7 @@ function RoundButton({
       hitSlop={4}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.round,
-        { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
+        { backgroundColor: t.control, borderColor: t.edge },
         hovered && { backgroundColor: t.fill + '33' },
         shrink(pressed),
       ]}
@@ -142,7 +142,7 @@ export function HomeHeader({
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text style={[styles.kicker, { color: t.onWall2 }]}>
             {`${date}, `}
-            <Text style={{ color: t.link }}>{`Week ${isoWeek(now)}`}</Text>
+            <Text style={{ color: t.onWallLink }}>{`Week ${isoWeek(now)}`}</Text>
           </Text>
           <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
             {title}

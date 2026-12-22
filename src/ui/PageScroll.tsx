@@ -4,11 +4,13 @@
 // A page scrolls in <PageScroll>; the frame around it (PcFrame, TabScreen) draws the bar with usePageBar.
 // Pages that do not scroll as a whole (a note, Notes' two columns) keep the back button on a row of its own.
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useReducedMotion, useTheme } from './appearance';
 import { PAGE_MAX } from './pageWidth';
 import { Wallpaper } from './Wallpaper';
+import { usePhoneLift } from './phoneRoom';
 import { useWebAppInsets } from './webAppInsets';
 
 const ROW = 44; // the back button's height
@@ -36,6 +38,7 @@ export function useBarName(name: string | undefined) {
 }
 
 const topPadding = (s: ViewStyle | null | undefined) => Number(s?.paddingTop ?? s?.paddingVertical ?? s?.padding ?? 0);
+const footPadding = (s: ViewStyle | null | undefined) => Number(s?.paddingBottom ?? s?.paddingVertical ?? s?.padding ?? 0);
 
 /** The ScrollView of a whole page. `title`: the name of the thing shown, for a page without a PageHeader. */
 export function PageScroll({
@@ -47,12 +50,15 @@ export function PageScroll({
   ...rest
 }: ComponentProps<typeof ScrollView> & { title?: string }) {
   const slot = useContext(PageBarSlot);
+  const lift = usePhoneLift();
+  // The "+" above the bar: the page's last row scrolls clear of it too.
+  const foot = lift > 0 && { paddingBottom: footPadding(StyleSheet.flatten(contentContainerStyle)) + lift };
   const attach = slot?.attach;
   useLayoutEffect(() => attach?.(), [attach]);
   useBarName(title);
   if (!slot)
     return (
-      <ScrollView {...rest} style={style} contentContainerStyle={contentContainerStyle} onScroll={onScroll}>
+      <ScrollView {...rest} style={style} contentContainerStyle={[contentContainerStyle, foot]} onScroll={onScroll}>
         {children}
       </ScrollView>
     );
@@ -63,6 +69,7 @@ export function PageScroll({
       style={[style, { scrollPaddingTop: slot.inset } as object]}
       contentContainerStyle={[
         contentContainerStyle,
+        foot,
         { paddingTop: slot.inset + Math.max(16, topPadding(StyleSheet.flatten(contentContainerStyle))) },
       ]}
       scrollEventThrottle={16}
@@ -121,7 +128,7 @@ const blur = { backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' 
 
 function TopBar({ rowTop, pill, title, under, gone }: { rowTop: number; pill: ReactNode; title: string; under: boolean; gone: boolean }) {
   const t = useTheme();
-  const { height } = useWindowDimensions();
+  const { height } = useWindowSize();
   const ease = { transitionProperty: 'opacity', transitionDuration: useReducedMotion() ? '0ms' : '200ms' } as object;
   const fade = [styles.fade, { height: rowTop + ROW + (t.solid ? 4 : FADE) }, !t.solid && masked, ease];
   return (

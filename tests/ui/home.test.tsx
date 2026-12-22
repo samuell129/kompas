@@ -116,7 +116,7 @@ describe('home', () => {
     await setup();
     expect(screen.queryByRole('button', { name: 'Hide Habits' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
-    for (const name of ['Calendar', 'Habits', 'Ongoing', 'Areas', 'Collections']) {
+    for (const name of ['Today', 'Calendar', 'Habits', 'Ongoing', 'Areas', 'Collections']) {
       expect(screen.getByRole('button', { name: `Hide ${name}` })).toBeTruthy();
       expect(screen.getByRole('button', { name: `Move ${name} earlier` })).toBeTruthy();
       expect(screen.getByRole('button', { name: `Move ${name} later` })).toBeTruthy();
@@ -129,7 +129,7 @@ describe('home', () => {
     const { store } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Move Habits earlier' }));
-    await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['habits', 'calendar']));
+    await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['habits', 'today']));
   });
 
   test('a hidden card leaves Home; while editing it waits as a row with Show', async () => {

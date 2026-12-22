@@ -3,7 +3,8 @@
 // list on the left and one pane on the right; phones show the list as grouped rows, and a row opens
 // its pane with an "‹ All settings" button back, as the system Settings app does.
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { deviceStorage } from '../ui/deviceStorage';
 import { GlassCard } from '../ui/glass';
@@ -102,7 +103,7 @@ function PaneList({
 
 export function SettingsPanes({ panes }: { panes: Pane[] }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const remembered = deviceStorage.get(KEY);
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);

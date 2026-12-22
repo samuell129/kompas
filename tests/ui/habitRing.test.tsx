@@ -64,14 +64,3 @@ test('a folded card hides its children and stays folded after a remount', async 
   await fireEvent.press(screen.getByRole('button', { name: 'Unfold Habits' }));
   expect(screen.getByText('inside')).toBeTruthy();
 });
-
-test("Home's habit names are regular weight, not bold (owner, 18 Dec)", async () => {
-  const store = createMemoryStore();
-  await render(
-    <NotesProvider value={{ store, service: createNotesService(store, 'pc') }}>
-      <HabitRows dateKey={KEY} home />
-    </NotesProvider>,
-  );
-  const weight = StyleSheet.flatten(screen.getByText('Bible').props.style).fontWeight;
-  expect(weight === undefined || weight === '400' || weight === 'normal').toBe(true);
-});

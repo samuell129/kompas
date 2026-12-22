@@ -3,7 +3,8 @@
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
@@ -17,6 +18,7 @@ import { ConflictBanner } from '../ui/ConflictBanner';
 import { Button, Chip, TextField, withAlpha } from '../ui/controls';
 import { FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
+import { THREE_COLUMNS } from '../ui/GlassTabBar';
 import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
@@ -46,14 +48,14 @@ type Nav = { onOpenProject: (id: string) => void; onOpenTask: (id: string) => vo
 export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) {
   const t = useTheme();
   const now = useNow(60_000);
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const projects = useProjects();
   const tasks = useTasks();
   const [area, setArea] = useAreaParam(initialArea);
   const [status, setStatus] = useState<StatusFilter>('active');
   const [adding, setAdding] = useState(false);
   // Cards side by side on wide windows (owner's mockup: three across).
-  const columns = width >= 1200 ? 3 : width >= 760 ? 2 : 1;
+  const columns = width >= THREE_COLUMNS ? 3 : width >= 760 ? 2 : 1;
 
   // Header: open projects (active or on hold) and their open tasks.
   const live = new Set(projects.filter((p) => p.status !== 'done').map((p) => p.id));
@@ -70,6 +72,7 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
+        picture="PROJECTS.webp"
         title="Projects"
         facts={facts(
           [

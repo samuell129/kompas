@@ -1,7 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { useMemo, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '@/src/ui/useWindowSize';
 import { PHONE_BAR_ROOM, SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
+import { usePhoneLift } from '@/src/ui/phoneRoom';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HEALTH_SECTIONS } from '@/src/fitness/healthCards';
 import { NoteEditor } from '@/src/notes/NoteEditor';
@@ -11,6 +13,7 @@ import { noteTitle, timeAgo } from '@/src/ui/format';
 import { useTheme } from '@/src/ui/useTheme';
 import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
+import { FilterStrip } from '@/src/ui/FilterStrip';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
 import { Chip, ListRow, PressScale, TextField } from '@/src/ui/controls';
@@ -27,7 +30,8 @@ export default function NotesScreen() {
   const collection = typeof params.collection === 'string' && params.collection ? params.collection : undefined;
   const section = typeof params.section === 'string' && params.section ? params.section : undefined;
   const sectionName = HEALTH_SECTIONS.find((s) => s.id === section)?.label ?? section;
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
+  const lift = usePhoneLift();
   const wide = width >= 768;
   const [filter, setFilter] = useState('');
   const refresh = useRefresh();
@@ -68,13 +72,13 @@ export default function NotesScreen() {
           placeholder="Filter titles or #tags…"
           accessibilityLabel="Filter titles or #tags"
           containerStyle={styles.filter}
-          style={{ backgroundColor: t.solid ? t.solidCard : t.glass2 }}
+          style={{ backgroundColor: t.control }}
         />
         <PressScale
           accessibilityRole="button"
           accessibilityLabel="Inbox"
           onPress={() => router.navigate('/inbox')}
-          style={[styles.inbox, { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.line }]}
+          style={[styles.inbox, { backgroundColor: t.control, borderColor: t.line }]}
         >
           <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.onWall} size={18} />
           <Text style={[t.type.body, { color: t.onWall, fontWeight: '600' }]}>Inbox</Text>
@@ -94,14 +98,14 @@ export default function NotesScreen() {
           <Text
             accessibilityRole="button"
             onPress={() => router.setParams({ collection: '', section: '' })}
-            style={[t.type.body, { color: t.link }]}
+            style={[t.type.body, { color: t.onWallLink }]}
           >
             All notes
           </Text>
         </View>
       )}
       {(allTags.length > 0 || anyBookmarked) && (
-        <View testID="tag-filters" style={styles.tags}>
+        <TagFilters strip={!wide} chosen={picked.join()}>
           {anyBookmarked && (
             <Chip
               label="★ Bookmarked"
@@ -119,7 +123,7 @@ export default function NotesScreen() {
               onPress={() => togglePick(tag)}
             />
           ))}
-        </View>
+        </TagFilters>
       )}
       <ConflictBanner />
       <GlassCard style={styles.card}>
@@ -152,11 +156,11 @@ export default function NotesScreen() {
   );
 
   return (
-    <TabScreen title="Notes" back>
-      <View style={[styles.screen, width < SIDEBAR_MIN_WIDTH && { paddingBottom: PHONE_BAR_ROOM - 24 }]}>
+    <TabScreen title="Notes" picture="JOURNAL.webp" back>
+      <View style={[styles.screen, width < SIDEBAR_MIN_WIDTH && { paddingBottom: PHONE_BAR_ROOM - 24 + lift }]}>
         {list}
         {wide && (
-          <View style={[styles.editor, { backgroundColor: t.solid ? t.solidCard : t.paper, borderColor: t.line }]}>
+          <View style={[styles.editor, { backgroundColor: t.paper, borderColor: t.line }]}>
             {selected ? (
               <NoteEditor localId={selected} onLocalIdChange={setSelected} onDeleted={() => setSelected(null)} onOpenNote={setSelected} />
             ) : (
@@ -168,6 +172,15 @@ export default function NotesScreen() {
         )}
       </View>
     </TabScreen>
+  );
+}
+
+/** On the phone one row that swipes: many tags on several lines left no room for the notes. */
+function TagFilters({ strip, chosen, children }: { strip: boolean; chosen: string; children: ReactNode }) {
+  return (
+    <View testID="tag-filters" style={!strip && styles.tags}>
+      {strip ? <FilterStrip chosen={chosen}>{children}</FilterStrip> : children}
+    </View>
   );
 }
 

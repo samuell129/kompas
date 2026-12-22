@@ -1,10 +1,11 @@
 // The glass card of the Home mockup: a title row (with an optional right-hand part) over its content.
 // With foldKey, a round chevron folds it on narrow windows (any width with foldAnyWidth); the choice is remembered on this device.
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { Pressable } from './Pressable';
 import { SymbolView } from 'expo-symbols';
-import { GlassCard } from './glass';
+import { GlassCard, useControlFill } from './glass';
 import { useTheme } from './appearance';
 import { usePersistentFlag } from './usePersistentFlag';
 import { shrink } from './press';
@@ -25,22 +26,44 @@ interface Props {
 
 const NARROW = 768;
 
-export function Card({ title, right, foldKey, children, style, testID, foldAnyWidth, foldedRight }: Props) {
-  const t = useTheme();
-  const { width } = useWindowDimensions();
+/** Whether a card is folded, remembered on this device; only narrow windows fold unless `anyWidth`. */
+export function useFold(foldKey?: string, anyWidth?: boolean) {
+  const { width } = useWindowSize();
   const [folded, setFolded] = usePersistentFlag(`fold.${foldKey ?? ''}`);
-  const foldable = !!foldKey && (foldAnyWidth || width < NARROW);
+  const foldable = !!foldKey && (anyWidth || width < NARROW);
   const hidden = foldable && folded;
+  return { foldable, hidden, toggle: () => setFolded(!hidden) };
+}
+
+export function FoldButton({ title, hidden, onPress }: { title: string; hidden: boolean; onPress: () => void }) {
+  const t = useTheme();
+  const fill = useControlFill();
   const chevron = hidden
     ? { ios: 'chevron.down', android: 'expand_more', web: 'expand_more' }
     : { ios: 'chevron.up', android: 'expand_less', web: 'expand_less' };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${hidden ? 'Unfold' : 'Fold'} ${title}`}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.chevron, { backgroundColor: fill, borderColor: t.edge }, shrink(pressed)]}
+    >
+      <SymbolView name={chevron as never} tintColor={t.mute} size={14} />
+    </Pressable>
+  );
+}
+
+export function Card({ title, right, foldKey, children, style, testID, foldAnyWidth, foldedRight }: Props) {
+  const t = useTheme();
+  const { foldable, hidden, toggle } = useFold(foldKey, foldAnyWidth);
 
   return (
     <GlassCard style={style} testID={testID}>
       <View style={[styles.head, { gap: t.space.sm }, !hidden && { marginBottom: t.space.md }]}>
         {foldAnyWidth ? (
-          // The title folds too (a bigger target than the chevron).
-          <Pressable accessible={false} onPress={() => setFolded(!hidden)} style={{ flex: 1 }}>
+          // The title folds too (a bigger target than the chevron, which is the one for the keyboard).
+          <Pressable accessible={false} tabIndex={-1} onPress={toggle} style={{ flex: 1 }}>
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
               {title}
             </Text>
@@ -51,17 +74,7 @@ export function Card({ title, right, foldKey, children, style, testID, foldAnyWi
           </Text>
         )}
         {hidden && foldedRight !== undefined ? foldedRight : right}
-        {foldable && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${hidden ? 'Unfold' : 'Fold'} ${title}`}
-            onPress={() => setFolded(!hidden)}
-            hitSlop={8}
-            style={({ pressed }) => [styles.chevron, { backgroundColor: t.glass2, borderColor: t.edge }, shrink(pressed)]}
-          >
-            <SymbolView name={chevron as never} tintColor={t.mute} size={14} />
-          </Pressable>
-        )}
+        {foldable && <FoldButton title={title} hidden={hidden} onPress={toggle} />}
       </View>
       {!hidden && children}
     </GlassCard>

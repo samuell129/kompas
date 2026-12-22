@@ -3,6 +3,7 @@
 import type { Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
+import { useWindowSize } from '../ui/useWindowSize';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { longDay } from '../calendar/DayPanel';
@@ -182,6 +183,7 @@ export function AreaProjects({
   fill?: boolean;
 }) {
   const t = useTheme();
+  const phone = useWindowSize().width < 600; // a phone: the date goes under the name
   return (
     <Card
       title="Projects"
@@ -214,10 +216,12 @@ export function AreaProjects({
                 rowPress(pressed),
               ]}
             >
-              <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-                {p.name}
-              </Text>
-              {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${shortDay(p.due)}`}</Text> : null}
+              <View style={phone ? { flex: 1, minWidth: 0, paddingVertical: 6 } : { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
+                <Text numberOfLines={1} style={[t.type.body, { color: t.ink }, !phone && { flex: 1 }]}>
+                  {p.name}
+                </Text>
+                {p.due ? <Text style={[t.type.small, { color: t.mute }]}>{`Due ${shortDay(p.due)}`}</Text> : null}
+              </View>
               <View accessible accessibilityLabel={`${pr.percent} % done`} style={[styles.track, { backgroundColor: t.line }]}>
                 <View style={{ width: `${pr.percent}%`, height: '100%', backgroundColor: color, borderRadius: 3 }} />
               </View>

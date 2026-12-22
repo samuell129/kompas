@@ -4,7 +4,8 @@
 // The ⋮ page menu keeps its own corner (PcFrame/TabScreen leave a gutter for it).
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
 import { Button } from './controls';
@@ -41,6 +42,12 @@ export function facts(parts: [count: number, label: string | [string, string], w
 /** Below this width the page is the phone's: the main action goes full width under the title. */
 const PHONE_MAX = 600;
 
+/** The page's picture beside its title. */
+export function TitlePicture({ picture }: { picture: string }) {
+  const phone = useWindowSize().width < PHONE_MAX;
+  return <Image accessibilityLabel="" source={homePicture(picture)} style={phone ? styles.picPhone : styles.pic} contentFit="cover" />;
+}
+
 export function PageHeader({
   title,
   picture,
@@ -63,7 +70,7 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const phone = width < PHONE_MAX;
   useBarName(title);
   const parts = typeof line === 'string' ? [{ text: line }] : (line ?? []);
@@ -89,9 +96,7 @@ export function PageHeader({
       <View testID="page-top" style={[styles.top, { gap: t.space.md }]}>
         <TitleRow>
           <View style={[styles.title, { gap: t.space.md }]}>
-            {picture && (
-              <Image accessibilityLabel="" source={homePicture(picture)} style={phone ? styles.picPhone : styles.pic} contentFit="cover" />
-            )}
+            {picture && <TitlePicture picture={picture} />}
             <View style={{ flexShrink: 1 }}>
               <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
                 {title}
@@ -101,7 +106,7 @@ export function PageHeader({
                   {parts.map((p, i) => (
                     <Text key={i}>
                       {i > 0 ? ', ' : ''}
-                      <Text style={p.warn ? { color: t.danger } : undefined}>{p.text}</Text>
+                      <Text style={p.warn ? { color: t.onWallDanger } : undefined}>{p.text}</Text>
                     </Text>
                   ))}
                 </Text>
@@ -130,6 +135,6 @@ const styles = StyleSheet.create({
   pic: { width: 60, height: 60, borderRadius: 15 },
   picPhone: { width: 48, height: 48, borderRadius: 12 },
   facts: { fontSize: 15, fontWeight: '600' },
-  actions: { flexDirection: 'row', alignItems: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   second: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

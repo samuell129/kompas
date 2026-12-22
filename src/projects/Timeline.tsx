@@ -135,7 +135,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
             <Svg width={width} height={height}>
               {days.map((d, i) =>
                 d.getDay() === 0 || d.getDay() === 6 ? (
-                  <Rect key={`c${i}`} x={i * DAY_W} y={HEAD_H} width={DAY_W} height={height - HEAD_H} fill={t.line} />
+                  <Rect key={`c${i}`} x={i * DAY_W} y={HEAD_H} width={DAY_W} height={height - HEAD_H} fill={t.glass2} />
                 ) : null,
               )}
               {days.map((d, i) => (

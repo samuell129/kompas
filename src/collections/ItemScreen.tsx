@@ -2,7 +2,8 @@
 // card with the cover beside its controls, then the sections its layout lists. Choices save at once;
 // typed text saves after a short pause and when the page closes.
 import type { Href } from 'expo-router';
-import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
@@ -48,7 +49,8 @@ const toLines = (s: string) =>
 function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout } & Nav) {
   const t = useTheme();
   const foodCats = useFoodCategories();
-  const wide = useWindowDimensions().width >= 600;
+  const { width } = useWindowSize();
+  const wide = width >= 600;
   const id = String(entry.fields.id ?? entry.localId);
   const f = entry.fields;
   const records = useRecords();
@@ -318,7 +320,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
           {...boxes.guard('name')}
           style={styles.name}
         />
-        <View style={[styles.head, { gap: t.space.md }, !wide && layout.cover && layout.cover.ratio >= 1 && { flexDirection: 'column' }]}>
+        <View style={[styles.head, { gap: t.space.md }, !wide && layout.cover && (layout.cover.ratio >= 1 || width < 300) && { flexDirection: 'column' }]}>
           {coverSide}
           <View style={{ flex: 1, minWidth: 0, gap: t.space.md, width: '100%' }}>{controls}</View>
         </View>
@@ -448,8 +450,8 @@ function Chapters({
   };
   return (
     <GlassCard style={{ gap: t.space.sm }}>
-      <View style={styles.titleRow}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
+      <View style={[styles.titleRow, { flexWrap: 'wrap' }]}>
+        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flexGrow: 1 }]}>
           Chapters
         </Text>
         <Button

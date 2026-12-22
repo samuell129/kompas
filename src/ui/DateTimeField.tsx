@@ -3,7 +3,7 @@
 // not exist or a time that is not a time is shown but not saved. On the web a calendar button
 // opens the browser's own date picker.
 import { createElement, useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { isRealDate } from '../days/dates';
 import { TextField } from './controls';
 import { usePageHide } from './usePageHide';
@@ -17,7 +17,17 @@ function split(value?: string): [string, string] {
   return [value.slice(0, 10), value.length > 10 ? value.slice(11, 16) : ''];
 }
 
-function WebDatePicker({ value, label, onPick }: { value: string; label: string; onPick: (date: string) => void }) {
+function WebDatePicker({
+  value,
+  label,
+  onPick,
+  onFocused,
+}: {
+  value: string;
+  label: string;
+  onPick: (date: string) => void;
+  onFocused: (on: boolean) => void;
+}) {
   const [el, setEl] = useState<HTMLInputElement | null>(null);
   useEffect(() => {
     if (!el) return;
@@ -29,6 +39,8 @@ function WebDatePicker({ value, label, onPick }: { value: string; label: string;
     ref: setEl,
     type: 'date',
     'aria-label': label,
+    onFocus: () => onFocused(true),
+    onBlur: () => onFocused(false),
     defaultValue: value,
     style: {
       position: 'absolute',
@@ -57,6 +69,7 @@ export function DateTimeField({
   const [date, setDate] = useState(split(value)[0]);
   const [time, setTime] = useState(split(value)[1]);
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
   // Follow a value saved elsewhere (another device) — React's pattern for derived state.
   const [seen, setSeen] = useState(value);
   if (value !== seen) {
@@ -110,18 +123,20 @@ export function DateTimeField({
           containerStyle={{ width: 90 }}
         />
         {Platform.OS === 'web' && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Pick ${label} date`} style={[styles.cal, { borderColor: t.line }]}>
+          // The invisible date input on top is the control; it can't show its own focus, so the circle does.
+          <View style={[styles.cal, { borderColor: picking ? t.fill : t.line }, picking && { borderWidth: 2 }]}>
             <SymbolView name={{ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' } as never} tintColor={t.ink} size={18} />
             <WebDatePicker
               key={date}
               value={isRealDate(date) ? date : ''}
               label={`Pick ${label} date`}
+              onFocused={setPicking}
               onPick={(d) => {
                 setDate(d);
                 commit(d, time);
               }}
             />
-          </Pressable>
+          </View>
         )}
       </View>
       {error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}

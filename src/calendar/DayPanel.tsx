@@ -10,7 +10,7 @@ import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { TaskRow } from '../tasks/TaskRow';
 import { withAlpha } from '../ui/controls';
-import { GlassCard } from '../ui/glass';
+import { GlassCard, useControlFill } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { useTheme } from '../ui/useTheme';
 import { holidayOn } from './holidays';
@@ -42,6 +42,7 @@ function Pin({ color }: { color: string }) {
 
 export function SmallButton({ label, accessibilityLabel, onPress }: { label: string; accessibilityLabel?: string; onPress: () => void }) {
   const t = useTheme();
+  const fill = useControlFill();
   return (
     <Pressable
       accessibilityRole="button"
@@ -50,7 +51,7 @@ export function SmallButton({ label, accessibilityLabel, onPress }: { label: str
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.small,
         {
-          backgroundColor: hovered ? t.glass2 : t.solid ? t.solidCard : t.tile,
+          backgroundColor: hovered ? t.line : fill,
           borderColor: t.line,
         },
         shrink(pressed),

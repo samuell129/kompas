@@ -98,7 +98,7 @@ describe('accessibility fallbacks', () => {
     const t = buildTheme({ scheme: 'dark', wallDark: 'night', reduceTransparency: true });
     expect(t.wall.image).toBe(false);
     expect(t.wall.color).toBe('#18191b');
-    expect(t.glass).toBe('#1c1c1e');
+    expect(t.glass).toBe('#1b1d22');
     expect(t.onWall).toBe('#f5f5f7');
   });
 
@@ -112,19 +112,18 @@ describe('accessibility fallbacks', () => {
     expect(dark.line).toBe('#636366');
   });
 
-  test('without either setting the glass stays see-through', () => {
-    const t = buildTheme({ scheme: 'light' });
-    expect(t.glass).toBe('rgba(255,255,255,0.62)');
-    expect(t.wall.image).toBe(true);
-    expect(t.mute).toBe('#6e6e73');
-  });
-
-  test('busy wallpapers get more solid cards so small text keeps 4.5:1', () => {
-    expect(buildTheme({ scheme: 'light', wallLight: 'dawn' }).glass).toBe('rgba(255,255,255,0.92)');
-    expect(buildTheme({ scheme: 'dark', wallDark: 'night' }).glass).toBe('rgba(18,24,38,0.84)');
-    expect(buildTheme({ scheme: 'dark', wallDark: 'graphite' }).glass).toBe('rgba(18,24,38,0.5)');
-    // Reduce Transparency still wins.
-    expect(buildTheme({ scheme: 'light', wallLight: 'dawn', reduceTransparency: true }).glass).toBe('#ffffff');
+  test('without either setting only the floating bars are see-through; cards are solid on every wallpaper', () => {
+    for (const wallLight of ['dawn', 'studio', 'plain-light']) {
+      const t = buildTheme({ scheme: 'light', wallLight });
+      expect(t.glass).toMatch(/^rgba\(/);
+      expect(t.solidCard).toBe('#ffffff');
+    }
+    for (const wallDark of ['night', 'graphite', 'plain-dark']) {
+      const t = buildTheme({ scheme: 'dark', wallDark });
+      expect(t.glass).toMatch(/^rgba\(/);
+      expect(t.solidCard).toBe('#1b1d22');
+    }
+    expect(buildTheme({ scheme: 'light' }).wall.image).toBe(true);
   });
 });
 

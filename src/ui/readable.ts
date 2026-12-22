@@ -3,8 +3,8 @@
 
 type RGB = [number, number, number];
 
-/** The least helpful card behind text, measured on the real wallpapers: light never darker, dark never lighter. */
-export const WORST_CARD = { light: '#f3f3f3', dark: '#383b45' } as const;
+/** The least helpful background behind text: a control's fill (glass2) on a solid card. */
+export const WORST_CARD = { light: '#ececec', dark: '#2d2f34' } as const;
 const TEXT = 4.5;
 
 const HEX = /^#[0-9a-f]{6}$/i;

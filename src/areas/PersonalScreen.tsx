@@ -22,7 +22,9 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { areaCounts, dayStreak, streakText, upcomingEvents } from './areaStats';
 import { AreaGoals } from './AreaGoals';
-import { AreaHeader, PartTiles, QuickTiles, Stat, type Part, type Quick } from './hubTiles';
+import { AreaHeader, PartPictures, QuickTiles, Stat, type Part, type Quick } from './hubTiles';
+import { NARROW_TABLE } from '../ui/narrowTable';
+import { useWindowSize } from '../ui/useWindowSize';
 import { EmptyCircle } from '../reviews/WeekBody';
 import { useNewTask } from '../tasks/NewTask';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
@@ -38,6 +40,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const ring = useWindowSize().width < NARROW_TABLE ? 24 : 32;
   const now = useNow(60_000);
   const today = dayKey(now);
   const year = now.getFullYear();
@@ -116,7 +119,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
       <QuickTiles tiles={quick} onOpen={onOpen} />
 
-      <PartTiles parts={parts} onOpen={onOpen} />
+      <PartPictures parts={parts} onOpen={onOpen} />
 
       <FoldersCard onOpen={onOpen} />
 
@@ -148,9 +151,9 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                         {parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}
                       </Text>
                       {score.percent === null ? (
-                        <EmptyCircle size={32} />
+                        <EmptyCircle size={ring} />
                       ) : (
-                        <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={32} stroke={4} />
+                        <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={ring} stroke={4} />
                       )}
                       <Text style={[t.type.small, { color: t.mute }]}>{score.percent === null ? ' ' : String(score.done)}</Text>
                     </View>

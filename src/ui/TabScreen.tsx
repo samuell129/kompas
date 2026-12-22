@@ -1,7 +1,8 @@
 // A tab's page: its own wallpaper, the safe area, and the large title on the wallpaper
 // (34/700, −3 %, in the wallpaper's title colour), with an optional line above it (Inbox's date).
 import { useCallback, useState, type ReactNode } from 'react';
-import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useWindowSize } from './useWindowSize';
 import { useRouter } from 'expo-router';
 import { SIDEBAR_MIN_WIDTH } from './GlassTabBar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import { useTheme } from './appearance';
 import { BackPill } from './BackPill';
 import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
+import { TitlePicture } from './PageHeader';
 import { PillSlot } from './TitleRow';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PAGE_MAX } from './pageWidth';
@@ -17,12 +19,15 @@ import { PageBarProvider, usePageBar } from './PageScroll';
 /** `header` replaces the title block (Home draws its own greeting, clock and buttons); null: the page draws its own. `title` then names the page in the top bar. */
 export function TabScreen({
   title,
+  picture,
   kicker,
   header,
   back,
   children,
 }: {
   title?: string;
+  /** A home picture beside the title. */
+  picture?: string;
   kicker?: string;
   header?: ReactNode;
   /** On the phone, a "‹ Home" button above the title (for screens not in the phone's tab bar). */
@@ -30,7 +35,7 @@ export function TabScreen({
   children: ReactNode;
 }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const extra = useWebAppInsets();
   const showBack = !!back && width < SIDEBAR_MIN_WIDTH;
   // A custom header can place the pill beside its title (TitleRow); then it needs no row above.
@@ -46,9 +51,12 @@ export function TabScreen({
     ) : (
       <>
         {kicker ? <Text style={[styles.kicker, { color: t.onWall2 }]}>{kicker}</Text> : null}
-        <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
-          {title}
-        </Text>
+        <View style={picture ? styles.titled : undefined}>
+          {picture ? <TitlePicture picture={picture} /> : null}
+          <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+            {title}
+          </Text>
+        </View>
       </>
     );
   const top = usePageBar({
@@ -100,5 +108,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   lead: { gap: 2, paddingBottom: 8 },
+  titled: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   kicker: { fontSize: 15, fontWeight: '600' },
 });

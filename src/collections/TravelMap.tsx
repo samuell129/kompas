@@ -18,7 +18,7 @@ const CITIES: [string, number, number][] = [
 const MAP_FONT = Platform.OS === 'web' ? 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif' : 'System';
 
 /** How a town's name is written at a zoom of `scale`. */
-export const townLabel = (scale: number) => ({ fontSize: 11 / scale, fontFamily: MAP_FONT, fontWeight: '500' as const, fill: '#6e7178' });
+export const townLabel = (scale: number) => ({ fontSize: 11 / scale, fontFamily: MAP_FONT, fontWeight: '500' as const, fill: '#4a4d54' });
 
 const W = 560;
 const H = 330;
@@ -142,7 +142,7 @@ export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: bo
           LABELS.filter(
             (l) => l.size > (v.w > W * 2 ? 4 : 0.3) && l.at[0] > v.x && l.at[0] < v.x + v.w && l.at[1] > v.y && l.at[1] < v.y + v.h,
           ).map((l) => (
-            <SvgText key={l.id} x={l.at[0]} y={l.at[1]} textAnchor="middle" {...townLabel(scale)} fontWeight="600" fill="#9aa39a">
+            <SvgText key={l.id} x={l.at[0]} y={l.at[1]} textAnchor="middle" {...townLabel(scale)} fontWeight="600" fill="#5a635a">
               {l.name}
             </SvgText>
           ))}
@@ -150,6 +150,10 @@ export function TravelMap({ places, zoom, onOpen }: { places: Place[]; zoom?: bo
           const [x, y] = project(a, b);
           return [
             <Circle key={`${n}c`} cx={x} cy={y} r={2.5 / scale} fill="#8a8c91" />,
+            // A light edge behind the name, so a border line running through it does not hide it.
+            <SvgText key={`${n}h`} aria-hidden x={x + 4 / scale} y={y - 3 / scale} {...townLabel(scale)} fill="#f3f7f0" stroke="#f3f7f0" strokeWidth={4 / scale} strokeLinejoin="round">
+              {n}
+            </SvgText>,
             <SvgText key={`${n}t`} x={x + 4 / scale} y={y - 3 / scale} {...townLabel(scale)}>
               {n}
             </SvgText>,

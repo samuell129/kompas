@@ -97,11 +97,11 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <Card title="Setlists" right={<Count n={setlists.length} />} style={{ flex: 1 }}>
             <View testID="setlists">
               {ordered.map((s) => (
-                <View key={s.id} style={s === next ? { backgroundColor: t.glass, borderRadius: 10, paddingHorizontal: 8 } : undefined}>
+                <View key={s.id} style={s === next ? { backgroundColor: t.glass2, borderRadius: 10, paddingHorizontal: 8 } : undefined}>
                   <GodRow
                     title={s.name}
                     line={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(', ')}
-                    right={<Tag text={s === next ? 'next' : shortDate(s.date) || 'no date'} color={s === next ? t.link : undefined} />}
+                    right={<Tag text={s === next ? 'next' : shortDate(s.date) || 'no date'} color={s === next ? t.link : undefined} bg={s === next ? t.solidCard : undefined} />}
                     onPress={() => onOpen(itemHref(s.id))}
                   />
                 </View>

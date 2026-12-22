@@ -8,6 +8,7 @@ import { useSettings } from '../notes/NotesContext';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useSyncStatus } from '../sync/syncStatus';
 import { Button, TextField } from '../ui/controls';
+import { OnCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { lockPrivate, useOpenPrivate } from './privateSession';
 import {
@@ -264,10 +265,12 @@ export function PrivateBanner() {
   return (
     <View
       testID="private-banner"
-      style={[styles.row, styles.banner, { gap: 10, borderColor: t.line, backgroundColor: t.solid ? t.solidCard : t.glass2 }]}
+      style={[styles.row, styles.banner, { gap: 10, borderColor: t.line, backgroundColor: t.solidCard }]}
     >
       <Text style={[t.type.body, { color: t.ink, flex: 1 }]}>Private unlocked. Locks after 5 min without use.</Text>
-      <Button label="Lock now" variant="secondary" onPress={lockPrivate} />
+      <OnCard>
+        <Button label="Lock now" variant="secondary" onPress={lockPrivate} />
+      </OnCard>
     </View>
   );
 }

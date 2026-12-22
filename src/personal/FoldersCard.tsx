@@ -4,7 +4,8 @@
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Modal, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, StyleSheet, Switch, Text, View } from 'react-native';
+import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import { useSettings } from '../notes/NotesContext';
@@ -15,6 +16,7 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
 import { Button, PressScale, TextField } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
+import { OnCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { FOLDER_COLORS, FOLDER_LIST, addFolder, type FolderArea, type PersonalFolder } from './folders';
 import { useGrowIn } from '../ui/motion';
@@ -44,7 +46,7 @@ export function useFolderCounts(): Record<string, number> {
 
 export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href) => void; area?: FolderArea }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useWindowSize();
   const key = FOLDER_LIST[area];
   const folders = useSharedSettings()[key];
   const settings = useSettings();
@@ -113,7 +115,7 @@ function FolderTile({
         accessibilityRole="link"
         accessibilityLabel={`${folder.name}${folder.private ? ', private' : ''}, ${sub}`}
         onPress={onPress}
-        style={[styles.tile, { borderColor: t.line, backgroundColor: t.solid ? t.solidCard : t.glass2 }]}
+        style={[styles.tile, { borderColor: t.line, backgroundColor: t.glass2 }]}
       >
         <View style={[styles.badge, { backgroundColor: folder.color }]}>
           <SymbolView name={icon as never} size={18} tintColor="#ffffff" />
@@ -218,32 +220,34 @@ function NewFolderSheet({
             styles.sheet,
             grow,
             bottom ? styles.sheetBottom : styles.sheetCenter,
-            { backgroundColor: t.solid ? t.solidCard : t.paper },
+            { backgroundColor: t.paper },
           ]}
         >
-          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-            New folder
-          </Text>
-          <TextField
-            value={name}
-            onChangeText={setName}
-            onSubmitEditing={add}
-            autoFocus
-            placeholder="Name"
-            accessibilityLabel="Folder name"
-          />
-          <ColorRow value={color} onChange={setColor} />
-          <View style={[styles.row, { gap: 10 }]}>
-            <View style={{ flex: 1 }}>
-              <Text style={[t.type.body, { color: t.ink }]}>Private</Text>
-              <Text style={[t.type.small, { color: t.mute }]}>Its notes are encrypted and open with your Private password.</Text>
+          <OnCard>
+            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+              New folder
+            </Text>
+            <TextField
+              value={name}
+              onChangeText={setName}
+              onSubmitEditing={add}
+              autoFocus
+              placeholder="Name"
+              accessibilityLabel="Folder name"
+            />
+            <ColorRow value={color} onChange={setColor} />
+            <View style={[styles.row, { gap: 10 }]}>
+              <View style={{ flex: 1 }}>
+                <Text style={[t.type.body, { color: t.ink }]}>Private</Text>
+                <Text style={[t.type.small, { color: t.mute }]}>Its notes are encrypted and open with your Private password.</Text>
+              </View>
+              <Switch accessibilityLabel="Private" value={isPrivate} onValueChange={setPrivate} />
             </View>
-            <Switch accessibilityLabel="Private" value={isPrivate} onValueChange={setPrivate} />
-          </View>
-          <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
-            <Button label="Cancel" variant="secondary" onPress={onCancel} />
-            <Button label="Create" onPress={add} disabled={!name.trim()} />
-          </View>
+            <View style={[styles.row, { justifyContent: 'flex-end', gap: 8 }]}>
+              <Button label="Cancel" variant="secondary" onPress={onCancel} />
+              <Button label="Create" onPress={add} disabled={!name.trim()} />
+            </View>
+          </OnCard>
         </Pressable>
       </Pressable>
     </Modal>

@@ -1,0 +1,145 @@
+# Design
+
+Status: final direction, A3 Gallery, picked by the owner on 22 December 2026 (`docs/mockups/round-3/a3-gallery.html`).
+All of it is built; the steps are in `docs/superpowers/plans/2026-12-22-a3-gallery.md`.
+
+The values live in `src/ui/theme.ts`. When this file and the code differ, the code is right: fix this file.
+
+## Look
+
+Your picture on the wall, solid cards hung on it.
+
+- Solid: cards, lists, notes, the calendar, figures, pop-up sheets, menus.
+- Glass: only what floats while the page moves under it: the PC's menu strip, the phone's bar, the back button.
+- Straight on the wallpaper: page titles, their second line, filters and the page's buttons.
+- No glass on content and none on other glass. No heading above a heading, no coloured bar on one side of a new box.
+
+## Colour
+
+| Role | Token | Light | Dark |
+|---|---|---|---|
+| Card, sheet, note | `solidCard`, `paper` | `#ffffff` | `#1b1d22` |
+| Text | `ink` | `#1d1d1f` | `#f5f5f7` |
+| Second text on a card | `mute` | `#5f6066` | `#a9afbb` |
+| Line | `line` | black, .12 | white, .12 |
+| Control, tile, hovered row on a card | `glass2` | `#3c3c43`, .10 | white, .08 |
+| Control on the wallpaper | `control` | `#ffffff` | `#2b2e36` |
+| Link | `link` | `#0060c0` | `#55adff` |
+| Overdue, delete | `danger` | `#c80014` | `#ff857e` |
+| Second text on the wallpaper | `onWall2` | per wallpaper | per wallpaper |
+| Link on the wallpaper | `onWallLink` | `#004a99` | `#8cc8ff` |
+| Warning on the wallpaper | `onWallDanger` | `#980010` | `#ffaea8` |
+| Floating glass | `glass` | white, .80, blur | `#1c1f26`, .80, blur |
+
+- On a card use `mute`, `link`, `danger`. On the wallpaper use the `onWall…` colours. Mixing them is the usual fault.
+- Buttons, chips and fields ask where they are (`useControlFill`). `GlassCard`, `Surface` and `Paper` tell them. A view
+  that paints its own card colour wraps its content in `OnCard`.
+- Your own photo gets a veil over it, .80 in light and .70 in dark, so titles read on any picture.
+- Reduce transparency or Increase contrast: no picture, no blur, everything solid.
+
+## Contrast
+
+Text at least 4.5:1, icons 3:1. `tests/ui/contrast.test.ts` holds the colours to it: on a control's fill on a card, and
+on an all-black or all-white photo.
+
+## Shape
+
+Cards 22 px, radii and spacing from `theme.ts`. Touch targets at least 44 by 44 px on the phone.
+
+## Menu strip (PC, from 861 px)
+
+92 px wide, 14 px from the window's edges, radius 28. Logo on top, then icon (22 px) over label (13/16, 600), Settings at
+the bottom. The open page: a grey pill and the accent colour, as on the phone's bar. The Inbox count: a red badge.
+In a low window the items go from 64 to 46 px high, then the strip scrolls. Ctrl+\ hides it.
+
+Pages show three columns from `THREE_COLUMNS` (1060 px). They read the window from `useWindowSize` (never
+`useWindowDimensions`): Text size zooms the page, so at 150 % a 1440 px window has room for 960. Positions measured
+in the window are divided by `pageZoom()`.
+
+In a narrow place a name keeps its line and the facts go under it (payments, trades, projects, savings goals); a word
+never breaks in the middle.
+
+## Phone bar and "+"
+
+The bar with the five tabs and, 8 px beside it, the round "+": both 62 px high. The "+" is solid blue with a white icon.
+It opens one sheet: Task, Event or Note. On Personal and Work a new task already has that area. It hides while the
+keyboard is open; pages without the bar (a note, a task) have no "+".
+
+Below 360 px (or with large text) the "+" sits above the bar. Whatever floats at the bottom adds `usePhoneLift()`, and
+`PageScroll` leaves that much more room at the foot.
+
+A dialog opened from a sheet opens after the sheet has gone, otherwise its field loses the cursor (`NewButton`).
+
+## Home
+
+- Phone and up to 1060 px: one column in the saved order. From 1060 px two columns (5 to 7): Today and Habits on the
+  left; Ongoing, Areas, Collections and the calendar on the right. A card stays on its side; its arrows move it there.
+- **Today** first: all-day events, the timeline with "now", overdue tasks, then today's. At most six tasks, the rest wait
+  in Tasks. Nothing planned: one line.
+- **Pictures** (`Shelf`): 68 px with a name and a count, on the wallpaper without a card, so `onWall…` colours. Ongoing
+  and Areas stand side by side when they follow each other and there is room.
+- **Habits**: one table. A dot in the habit's colour is done, a ring is not done, nothing is "not added yet". The last
+  column is today's tick; the whole row ticks it. Earlier weeks only show.
+
+## Pictures on pages
+
+- `Pictures` (`src/ui/Pictures.tsx`): a picture on the wallpaper, its name and one line under it, no card. Used by Home's
+  shelves, Collections (three in a row) and the parts of Personal and Work (one row on the PC, full rows on the phone).
+- The files are 256 px, so a picture is drawn at 128 px at most on the PC, 85 px on the phone.
+- Personal, Work, Projects, Goals, Notes and every collection have their picture beside the title. Notes borrows Journal's.
+
+## Note
+
+- `NoteAside` (`src/notes/NoteAside.tsx`): where the note is kept (a folder, a Health section or a collection), checkboxes
+  done, when it was edited, how many notes link to it, then the section picker and the tags. `noteFacts.ts` works it out.
+- A column of 220 px left of the text from 720 px of the editor's own width; under that a row above the text, picture 44 px,
+  hidden while typing on the phone like the tags before it.
+- A picture is 120 px in the column; a folder has no picture, so it shows its colour and icon at 72 px. A note kept nowhere
+  special shows only the facts. The picture opens the place.
+
+## Tasks
+
+- Three views: By area (the first one on a device where none was chosen), List by date, Board. A chosen view stays.
+- By area: the picture and name on the wallpaper, a card of tasks by date under it. Two side by side from 1000 px, a third
+  group under the shorter one. An area without open tasks is not drawn; tasks without an area come last.
+- The date is at the row's end on the PC and first under the title on the phone.
+- The phone's filters are one row that swipes (`FilterStrip`); the search has its own line. A pill with a list inside it
+  must be a `Dropdown`, which asks the row for room, or its list is cut off.
+- `GlassCard` sets its padding inline: another padding must be inline too, a style sheet loses on the web.
+
+## Charts
+
+Our own, drawn with `react-native-svg` and plain views; no chart library.
+
+- A chart with places along it (months, days) sits in `ChartSlide`: a finger, the mouse or the arrow keys pick a place,
+  and the numbers already on the card change to it. No floating bubble. Up and down stays the page's scrolling.
+- The rest fades (bars .4, slices .28). The picked place also gets a sign that is not a colour: a dashed line, a bold
+  letter, a grey row.
+- Colour never stands alone: income is always the left bar, and every slice has a name with its share.
+- A line for what goes up and down (weight, sleep), with a scale; bars for daily totals (steps). A day without an entry
+  is a dotted line.
+
+## Movement
+
+Plain CSS, no animation library (`motion.ts`, `press.ts`). With Reduce motion only fades stay.
+
+- **Highlight** (`useGlide`): in a switch and in the phone bar it travels to the tapped option, 280 ms. It never moves
+  when a page opens. The bars of Home and of Personal or Work share a name (`phone-bar`), so it travels between them too.
+- **Menus** (`useGrowFrom`): dropdowns, the page menu and the "+" sheet come out of their button and go back into it in
+  140 ms. A choice in the "+" sheet closes it at once: the iPhone opens the keyboard only right after a tap.
+- **Swipe** (`SwipeRow`): a task in the List on the phone, right is Done, left is Delete, both with Undo. It counts past
+  36 % of the row or on a flick. A repeating task asks first. Only a finger, not on the board, not within 24 px of the
+  left edge (the iPhone's own back swipe). A swipe is always a shortcut for something that also has a button.
+
+## Narrow windows and the keyboard
+
+- 150 % text on a 390 px phone is a window of 260 px: every page must fit there. Rows wrap or shrink; nothing may stand
+  past its card.
+- Under 350 px (`NARROW_TABLE`) a seven-day table puts the name and the count on a line above the days, and a card's
+  figure goes under its title. Under 360 px the focus timer has two lines.
+- Tags over a list on the phone are one row that swipes (`FilterStrip`), so the list keeps its room.
+- One control is one Tab stop, with a visible ring. The year's 365 squares are not Tab stops; the month's days are.
+
+## Still to check
+
+On the owner's iPhone in Safari: blur, safe areas, the "+" button and swiping the filters.

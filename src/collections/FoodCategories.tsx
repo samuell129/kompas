@@ -32,7 +32,7 @@ export function FoodCategoriesSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="food-categories" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
+        <GlassCard testID="food-categories" style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
             Recipe categories
           </Text>
@@ -49,7 +49,8 @@ export function FoodCategoriesSheet({ onClose }: { onClose: () => void }) {
               value={name}
               onChangeText={setName}
               onSubmitEditing={add}
-              style={{ flex: 1 }}
+              containerStyle={{ flex: 1, minWidth: 0 }}
+              style={{ width: '100%' }}
             />
             <Button label="Add" variant="secondary" onPress={add} disabled={!name.trim()} />
           </View>

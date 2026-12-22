@@ -90,7 +90,8 @@ test('the stack holding a screen is found however deep the router nests it', () 
 });
 
 test('pages that draw no title get one beside the pill; detail pages and titled pages do not', () => {
-  expect(frameTitle('routines')).toBe('Routines');
+  expect(frameTitle('routines')).toBeNull(); // PageHeader draws it, with its picture
+  expect(frameTitle('conflicts')).toBe('Conflicts');
   expect(frameTitle('goals')).toBeNull(); // PageHeader draws it (it stood there twice)
   expect(frameTitle('journal')).toBe('Journal');
   expect(frameTitle('health')).toBeNull();
