@@ -36,6 +36,8 @@ type Props = {
   value: string;
   docKey: number;
   editable: boolean;
+  /** Shown as a page to read: this text size in px, no inner padding. */
+  reading?: number;
   dark: boolean;
   palette: RichPalette;
   onChange: (markdown: string) => void;
@@ -271,7 +273,7 @@ export default function RichEditor({ ref, ...props }: Props) {
 
   return (
     <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
-      <style>{css(props.palette, props.dark)}</style>
+      <style>{css(props.palette, props.dark) + (props.reading ? readingCss(props.reading) : '')}</style>
       {askLink && (
         <div className="kr-ask">
           <input
@@ -298,6 +300,17 @@ export default function RichEditor({ ref, ...props }: Props) {
     </div>
   );
 }
+
+const readingCss = (px: number): string => `
+.kr{font-size:${px}px;line-height:1.62}
+.kr .ProseMirror{padding:0;min-height:0}
+.kr p,.kr ul,.kr ol,.kr blockquote{margin-bottom:.85em}
+.kr h1{font-size:1.4em;margin:1.1em 0 .4em}
+.kr h2{font-size:1.2em;margin:1.1em 0 .4em}
+.kr h3,.kr h4,.kr h5,.kr h6{font-size:1.05em;margin:1em 0 .3em}
+.kr .ProseMirror>:first-child{margin-top:0}
+.kr blockquote>:last-child{margin-bottom:0}
+`;
 
 function css(p: RichPalette, dark: boolean): string {
   // Saved colours are the shades readable on dark; light mode shows the deeper shade (as Preview did).

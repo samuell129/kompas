@@ -160,6 +160,7 @@ test('a record screen edits its fields and body, and Delete removes it', async (
     },
     <Item />,
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Sermon' }));
   await fireEvent.changeText(screen.getByLabelText('Key verse'), 'Efezským 2:8');
   await fireEvent.changeText(screen.getByLabelText('Text'), 'Nový text');

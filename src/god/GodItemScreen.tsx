@@ -6,7 +6,6 @@ import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
-import { dayKey } from '../days/dates';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
 import { confirmDelete } from '../ui/confirm';
@@ -18,6 +17,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
+import { ReadingBar, ReflectionReader } from './ReflectionReader';
 import './sborParts';
 import './worshipParts';
 
@@ -128,12 +128,23 @@ export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
   const schema = entry && SCHEMAS[entry.folder];
   if (!entry || !schema) return <MissingRecord what="page" onBack={nav.onBack} />;
+  if (entry.folder === GOD_FOLDERS.reflections) return <ReflectionPage key={id} entry={entry} schema={schema} {...nav} />;
   return <ItemForm key={id} entry={entry} schema={schema} {...nav} />;
+}
+
+/** Opens for reading; an empty one opens in the form. The form is made anew each time, from the newest text. */
+function ReflectionPage({ entry, ...rest }: { entry: IndexEntry; schema: Schema } & Nav) {
+  const [editing, setEditing] = useState(!entry.body.trim());
+  return editing ? (
+    <ItemForm entry={entry} {...rest} onDone={() => setEditing(false)} />
+  ) : (
+    <ReflectionReader entry={entry} onEdit={() => setEditing(true)} />
+  );
 }
 
 const asText = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
-function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema: Schema } & Nav) {
+function ItemForm({ entry, schema, onBack, onOpen, onDone }: { entry: IndexEntry; schema: Schema; onDone?: () => void } & Nav) {
   const t = useTheme();
   // On a phone the star stands alone, so the title keeps its room.
   const wide = useWindowDimensions().width >= SIDEBAR_MIN_WIDTH;
@@ -144,8 +155,8 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
     Object.fromEntries([['name', asText(entry.fields.name)], ...schema.fields.map((f) => [f.key, asText(entry.fields[f.key])])]),
   );
   const [body, setBody] = useState(entry.body);
+  const [bodyHeight, setBodyHeight] = useState(0);
   const Extra = EXTRAS[entry.folder];
-  const readOn = typeof entry.fields.readOn === 'string' ? entry.fields.readOn : '';
 
   const typed = (f: FieldSpec | { key: string; kind?: undefined }, v: string) => {
     setText((x) => ({ ...x, [f.key]: v }));
@@ -186,7 +197,7 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
       </View>
     );
 
-  return (
+  const form = (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <GlassCard style={{ gap: t.space.md }}>
         <View testID="name-row" style={styles.nameRow}>
@@ -219,15 +230,6 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
               </View>
             ))
           : schema.fields.map((f) => field(f))}
-        {entry.folder === GOD_FOLDERS.reflections && (
-          <View style={styles.chips}>
-            <Button
-              label={readOn ? `Read on ${readOn}` : 'Mark read'}
-              variant={readOn ? 'secondary' : 'primary'}
-              onPress={() => void writer.change((x) => ({ ...x, readOn: readOn ? undefined : dayKey(new Date()) }))}
-            />
-          </View>
-        )}
       </GlassCard>
 
       {Extra && <Extra entry={entry} onOpen={onOpen} />}
@@ -243,7 +245,9 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
             setBody(v);
             writer.typeBody(v);
           }}
-          style={styles.body}
+          // The box grows with its text, so the page scrolls and not the box.
+          onContentSizeChange={(e) => setBodyHeight(e.nativeEvent.contentSize.height + 2)}
+          style={[styles.body, { minHeight: Math.max(240, bodyHeight) }]}
         />
       </GlassCard>
 
@@ -252,14 +256,26 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
       </View>
     </ScrollView>
   );
+  if (!onDone) return form;
+  return (
+    <View style={styles.flex}>
+      {form}
+      <ReadingBar>
+        <View style={styles.flex}>
+          <Button label="Done" onPress={() => void writer.flush().then(onDone)} />
+        </View>
+      </ReadingBar>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   name: { fontSize: 24, fontWeight: '700' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   nameField: { flex: 1, minWidth: 0 },
   fieldRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  body: { minHeight: 240, textAlignVertical: 'top', fontSize: 16, lineHeight: 24 },
+  body: { textAlignVertical: 'top', fontSize: 16, lineHeight: 24 },
 });
