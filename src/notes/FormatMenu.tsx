@@ -90,6 +90,25 @@ const INSERT: Row[] = [
   { label: 'Today’s date', glyph: ['calendar_today', 'calendar'], cmd: { block: 'date' } },
 ];
 type Sub = 'format' | 'color' | 'paragraph' | 'insert';
+/** Each submenu's name, width and height (a little generous), to place it before it is drawn. */
+const SUBS: Record<Sub, { label: string; w: number; h: number }> = {
+  format: { label: 'Format', w: SUB_W, h: 232 },
+  color: { label: 'Color', w: COLOR_W, h: 400 },
+  paragraph: { label: 'Paragraph', w: SUB_W, h: 306 },
+  insert: { label: 'Insert', w: SUB_W, h: 188 },
+};
+const TUCK = 6; // a submenu starts this far under the menu's edge
+const EDGE = 8;
+const BACK_H = 40;
+
+/** Where the menu opens: at the pointer, moved aside where the widest submenu would fit on neither side. */
+function menuLeft(x: number, width: number): number {
+  const left = Math.max(EDGE, Math.min(x, width - W - EDGE));
+  const lastWithRoomRight = width - W - COLOR_W + TUCK - EDGE;
+  const firstWithRoomLeft = COLOR_W - TUCK + EDGE;
+  if (left <= lastWithRoomRight || left >= firstWithRoomLeft) return left;
+  return left - lastWithRoomRight <= firstWithRoomLeft - left ? lastWithRoomRight : firstWithRoomLeft;
+}
 
 export function FormatMenu({
   at,
@@ -116,11 +135,22 @@ export function FormatMenu({
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  // Kept inside the window; a submenu opens on the left when there is no room on the right.
-  const left = Math.max(8, Math.min(at.x, win.width - W - 8));
-  const top = Math.max(8, Math.min(at.y, win.height - 372));
-  const subLeft = left + W + SUB_W + 8 <= win.width ? left + W - 6 : left - SUB_W + 6;
-  const colorLeft = left + W + COLOR_W + 8 <= win.width ? left + W - 6 : Math.max(8, left - COLOR_W + 6);
+  // Too narrow for two menus side by side: a submenu takes the menu's place, with a way back.
+  const narrow = win.width < W + COLOR_W - TUCK + 2 * EDGE;
+  const left = narrow ? Math.max(EDGE, Math.min(at.x, win.width - W - EDGE)) : menuLeft(at.x, win.width);
+  const top = Math.max(EDGE, Math.min(at.y, win.height - 372));
+  const subBox = (which: Sub, y: number) => {
+    const { w, h } = SUBS[which];
+    const width = Math.min(w, win.width - 2 * EDGE);
+    if (narrow)
+      return { width, left: Math.min(left, win.width - width - EDGE), top: Math.max(EDGE, Math.min(top, win.height - h - BACK_H - EDGE)) };
+    const right = left + W - TUCK;
+    return {
+      width,
+      left: right + w + EDGE <= win.width ? right : left - w + TUCK,
+      top: Math.max(EDGE, Math.min(top + y - 5, win.height - h - EDGE)),
+    };
+  };
 
   const pick = (cmd: FormatCmd) => {
     onClose();
@@ -156,7 +186,7 @@ export function FormatMenu({
     return (
       <View
         key={label}
-        onPointerEnter={Platform.OS === 'web' ? open : undefined}
+        onPointerEnter={Platform.OS === 'web' && !narrow ? open : undefined}
         onLayout={(e) => {
           const y = e.nativeEvent.layout.y;
           setRowY((m) => (m[which] === y ? m : { ...m, [which]: y }));
@@ -182,58 +212,60 @@ export function FormatMenu({
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close formatting menu" onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View accessibilityRole="menu" style={[box, styles.abs, { left, top, width: W }]}>
-        {plain({ label: 'Cut', glyph: ['content_cut', 'scissors'], cmd: 'cut', keys: 'Ctrl+X' })}
-        {plain({ label: 'Copy', glyph: ['content_copy', 'doc.on.doc'], cmd: 'copy', keys: 'Ctrl+C' })}
-        {plain({ label: 'Paste', glyph: ['content_paste', 'doc.on.clipboard'], cmd: 'paste', keys: 'Ctrl+V' })}
-        {rule('r1')}
-        {opener('format', 'Format', ['format_bold', 'bold'])}
-        {opener('color', 'Color', ['palette', 'paintpalette'])}
-        {opener('paragraph', 'Paragraph', ['format_paragraph', 'paragraphsign'])}
-        {opener('insert', 'Insert', ['add', 'plus'])}
-        {rule('r2')}
-        {plain({ label: 'Link to a note…', glyph: ['link', 'link'], cmd: 'noteLink', keys: '[[' })}
-        {plain({ label: 'Web link…', glyph: ['open_in_new', 'arrow.up.right.square'], cmd: 'webLink', keys: 'Ctrl+K' })}
-        {rule('r3')}
-        {plain({ label: 'Select all', glyph: ['select_all', 'selection.pin.in.out'], cmd: 'selectAll', keys: 'Ctrl+A' })}
-      </View>
-      {sub?.which === 'color' && (
-        <View
-          accessibilityRole="menu"
-          style={[
-            box,
-            styles.abs,
-            styles.colorCols,
-            { left: colorLeft, top: Math.max(8, Math.min(top + sub.y - 5, win.height - 400)), width: COLOR_W },
-          ]}
-        >
-          {(['text', 'highlight'] as const).map((kind) => (
-            <View key={kind} style={styles.colorCol}>
-              <Text style={[styles.colorHead, { color: t.mute }]}>{kind === 'text' ? 'Text' : 'Highlight'}</Text>
-              {[null, ...COLORS].map((c) =>
-                row({
-                  label: c ? c.name : kind === 'text' ? 'Default' : 'None',
-                  a11y: c
-                    ? `${kind === 'text' ? 'Text color' : 'Highlight'} ${c.name}`
-                    : kind === 'text'
-                      ? 'Default text color'
-                      : 'No highlight',
-                  checked: (c?.name ?? null) === colors[kind],
-                  cmd: { color: c?.name ?? null, kind },
-                  swatch:
-                    kind === 'text' ? (
-                      <Text style={[styles.swatchA, { color: c ? (t.dark ? c.text : c.textLight) : t.ink, borderColor: t.line }]}>A</Text>
-                    ) : (
-                      <View style={[styles.swatch, { backgroundColor: c ? c.highlight : 'transparent', borderColor: t.line }]} />
-                    ),
-                }),
-              )}
-            </View>
-          ))}
+      {!(narrow && sub) && (
+        <View testID="format-menu" accessibilityRole="menu" style={[box, styles.abs, { left, top, width: W }]}>
+          {plain({ label: 'Cut', glyph: ['content_cut', 'scissors'], cmd: 'cut', keys: 'Ctrl+X' })}
+          {plain({ label: 'Copy', glyph: ['content_copy', 'doc.on.doc'], cmd: 'copy', keys: 'Ctrl+C' })}
+          {plain({ label: 'Paste', glyph: ['content_paste', 'doc.on.clipboard'], cmd: 'paste', keys: 'Ctrl+V' })}
+          {rule('r1')}
+          {opener('format', 'Format', ['format_bold', 'bold'])}
+          {opener('color', 'Color', ['palette', 'paintpalette'])}
+          {opener('paragraph', 'Paragraph', ['format_paragraph', 'paragraphsign'])}
+          {opener('insert', 'Insert', ['add', 'plus'])}
+          {rule('r2')}
+          {plain({ label: 'Link to a note…', glyph: ['link', 'link'], cmd: 'noteLink', keys: '[[' })}
+          {plain({ label: 'Web link…', glyph: ['open_in_new', 'arrow.up.right.square'], cmd: 'webLink', keys: 'Ctrl+K' })}
+          {rule('r3')}
+          {plain({ label: 'Select all', glyph: ['select_all', 'selection.pin.in.out'], cmd: 'selectAll', keys: 'Ctrl+A' })}
         </View>
       )}
-      {sub && sub.which !== 'color' && (
-        <View accessibilityRole="menu" style={[box, styles.abs, { left: subLeft, top: top + sub.y - 5, width: SUB_W }]}>
+      {sub && (
+        <View testID="format-submenu" accessibilityRole="menu" style={[box, styles.abs, subBox(sub.which, sub.y)]}>
+          {narrow && (
+            <>
+              {row({ label: SUBS[sub.which].label, a11y: 'Back', glyph: ['chevron_left', 'chevron.left'], onPress: () => setSub(null) })}
+              {rule('back')}
+            </>
+          )}
+          {sub.which === 'color' && (
+            <View style={styles.colorCols}>
+              {(['text', 'highlight'] as const).map((kind) => (
+                <View key={kind} style={styles.colorCol}>
+                  <Text style={[styles.colorHead, { color: t.mute }]}>{kind === 'text' ? 'Text' : 'Highlight'}</Text>
+                  {[null, ...COLORS].map((c) =>
+                    row({
+                      label: c ? c.name : kind === 'text' ? 'Default' : 'None',
+                      a11y: c
+                        ? `${kind === 'text' ? 'Text color' : 'Highlight'} ${c.name}`
+                        : kind === 'text'
+                          ? 'Default text color'
+                          : 'No highlight',
+                      checked: (c?.name ?? null) === colors[kind],
+                      cmd: { color: c?.name ?? null, kind },
+                      swatch:
+                        kind === 'text' ? (
+                          <Text style={[styles.swatchA, { color: c ? (t.dark ? c.text : c.textLight) : t.ink, borderColor: t.line }]}>
+                            A
+                          </Text>
+                        ) : (
+                          <View style={[styles.swatch, { backgroundColor: c ? c.highlight : 'transparent', borderColor: t.line }]} />
+                        ),
+                    }),
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
           {sub.which === 'format' && (
             <>
               {FORMAT.map(row)}
