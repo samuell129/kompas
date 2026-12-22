@@ -17,7 +17,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
-import { ReflectionPage } from './ReflectionPage';
+import { GodTextPage } from './GodTextPage';
 import './sborParts';
 import './worshipParts';
 
@@ -122,13 +122,16 @@ export const SCHEMAS: Record<string, Schema> = {
   },
 };
 
+/** Kinds that are mostly text open in the notes' editor instead of a form. */
+const TEXT_PAGES: string[] = [GOD_FOLDERS.reflections, GOD_FOLDERS.verses, GOD_FOLDERS.studies];
+
 type Nav = { onBack: () => void; onOpen: (href: Href) => void };
 
 export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
   const schema = entry && SCHEMAS[entry.folder];
   if (!entry || !schema) return <MissingRecord what="page" onBack={nav.onBack} />;
-  if (entry.folder === GOD_FOLDERS.reflections) return <ReflectionPage key={id} entry={entry} onBack={nav.onBack} />;
+  if (TEXT_PAGES.includes(entry.folder)) return <GodTextPage key={id} entry={entry} schema={schema} onBack={nav.onBack} />;
   return <ItemForm key={id} entry={entry} schema={schema} {...nav} />;
 }
 

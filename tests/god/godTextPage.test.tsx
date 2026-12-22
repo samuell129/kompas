@@ -1,4 +1,4 @@
-// A reflection is edited in the notes' own editor (owner, 22 Dec, draft B): Rich text and Markdown, the
+// Reflections, saved verses and study passages are edited in the notes' own editor (owner, 22 Dec, draft B): Rich text and Markdown, the
 // shared page width (so Stretch works), with its title, kind, key verse and Mark read around the text.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
@@ -77,6 +77,37 @@ test('Aa changes the text size', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Text size' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
   expect(screen.getByText(`${READING_SIZES[2]} px`)).toBeTruthy();
+});
+
+test('a saved verse has the same page: theme and date behind one line, no Mark read', async () => {
+  const { store, id } = await open(
+    'god/verses',
+    'verse',
+    { name: 'Mark 9:35', ref: 'Mark 9:35', date: '2026-12-02' },
+    '> Whoever wants to be first',
+  );
+  expect((await screen.findByTestId('rich-editor')).props.editable).toBe(true);
+  expect(screen.getByLabelText('Name').props.value).toBe('Mark 9:35');
+  expect(screen.queryByRole('button', { name: 'Mark read' })).toBeNull();
+  // The reference is already the title: the line does not repeat it.
+  await fireEvent.press(screen.getByRole('button', { name: '2 Dec' }));
+  await fireEvent.changeText(screen.getByLabelText('Theme'), 'humility');
+  await wait(600);
+  expect(await fieldsOf(store, id)).toMatchObject({ ref: 'Mark 9:35', date: '2026-12-02', theme: 'humility' });
+  expect(screen.getByRole('button', { name: '2 Dec, humility' })).toBeTruthy();
+});
+
+test('a study passage without a reference says what can be added', async () => {
+  const { store, id } = await open('god/studies', 'study', {}, '');
+  await fireEvent.press(await screen.findByRole('button', { name: 'Add reference' }));
+  await fireEvent.changeText(screen.getByLabelText('Reference'), 'Jeremiah 29:10-14');
+  await fireEvent.changeText(screen.getByTestId('rich-editor'), 'God plans peace.');
+  await wait(6000);
+  expect((await fieldsOf(store, id)).ref).toBe('Jeremiah 29:10-14');
+  const file = await fileOf(store, id);
+  expect(file?.content).toContain('God plans peace.');
+  expect(file?.path).toBe('god/studies/greatness.md');
+  expect(screen.getByRole('button', { name: 'Delete study passage' })).toBeTruthy();
 });
 
 test('other kinds still open as a form, and their text box grows with the text', async () => {

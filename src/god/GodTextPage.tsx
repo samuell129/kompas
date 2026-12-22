@@ -1,0 +1,157 @@
+// A reflection, a saved verse or a study passage (owner, 22 Dec, docs/mockups/reflection-page.png, B): one
+// page to read and to write, in the notes' own editor. Around the text: its title, one line with its
+// details (press to change them), and the text size and Mark read (reflections) beside Rich text | Markdown.
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { IndexEntry } from '../data/fileIndex';
+import { dayKey } from '../days/dates';
+import { NoteEditor } from '../notes/NoteEditor';
+import { useRecordWriter } from '../records/useRecordWriter';
+import { Button, Chip, TextField } from '../ui/controls';
+import { PAGE_MAX } from '../ui/pageWidth';
+import { useTheme } from '../ui/useTheme';
+import type { FieldSpec, Schema } from './GodItemScreen';
+import { GOD_FOLDERS, shortDate } from './godModel';
+import { READING_SIZES, stepReadingSize, useReadingSize } from './readingSize';
+
+const LAST = READING_SIZES.length - 1;
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; schema: Schema; onBack: () => void }) {
+  const t = useTheme();
+  const { fields } = entry;
+  const writer = useRecordWriter(String(fields.id));
+  const size = useReadingSize();
+  const [name, setName] = useState(text(fields.name));
+  const [typed, setTyped] = useState<Record<string, string>>(() =>
+    Object.fromEntries(schema.fields.map((f) => [f.key, text(fields[f.key])])),
+  );
+  const [open, setOpen] = useState(false);
+  const [sizing, setSizing] = useState(false);
+  const reflection = entry.folder === GOD_FOLDERS.reflections;
+  const readOn = text(fields.readOn);
+  // An unset kind counts as the first one, as in the list of reflections.
+  const chosen = (f: FieldSpec) => f.options!.find((o) => o.value === fields[f.key]) ?? f.options![0];
+
+  const shown = schema.fields
+    .map((f) => {
+      const v = typed[f.key].trim();
+      if (f.kind === 'choice') return chosen(f).label;
+      if (f.kind === 'date') return shortDate(v) || v;
+      return v === name.trim() ? '' : v; // a saved verse is titled with its reference
+    })
+    .filter(Boolean);
+  const about = shown.join(', ') || `Add ${schema.fields.map((f) => f.label.toLowerCase()).join(', ')}`;
+
+  const tools = (
+    <View style={styles.row}>
+      <Chip label="Aa" accessibilityLabel="Text size" selected={sizing} onPress={() => setSizing((x) => !x)} />
+      {reflection && (
+        <Chip
+          label={readOn ? `Read ${shortDate(readOn)}` : 'Mark read'}
+          accessibilityLabel={readOn ? `Read ${shortDate(readOn)}` : 'Mark read'}
+          selected={!!readOn}
+          onPress={() => void writer.change((x) => ({ ...x, readOn: x.readOn ? undefined : dayKey(new Date()) }))}
+        />
+      )}
+    </View>
+  );
+
+  const head = ({ viewOnly, onDelete }: { viewOnly: boolean; onDelete: () => void }) => (
+    <View style={styles.head}>
+      {sizing && (
+        <View style={styles.row}>
+          <Button
+            variant="secondary"
+            label="A−"
+            accessibilityLabel="Smaller text"
+            disabled={size === READING_SIZES[0]}
+            onPress={() => stepReadingSize(-1)}
+          />
+          <Text style={[t.type.small, { color: t.mute }]}>{`${size} px`}</Text>
+          <Button
+            variant="secondary"
+            label="A+"
+            accessibilityLabel="Larger text"
+            disabled={size === READING_SIZES[LAST]}
+            onPress={() => stepReadingSize(1)}
+          />
+        </View>
+      )}
+      <TextInput
+        accessibilityLabel={schema.nameLabel}
+        placeholder={schema.nameLabel}
+        placeholderTextColor={t.mute}
+        editable={!viewOnly}
+        value={name}
+        onChangeText={(v) => {
+          setName(v);
+          if (v.trim()) writer.type('name', v.trim());
+        }}
+        style={[styles.title, { color: t.ink }]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={about}
+        accessibilityState={{ expanded: open, disabled: viewOnly }}
+        disabled={viewOnly}
+        onPress={() => setOpen((x) => !x)}
+        style={({ pressed }) => [styles.about, pressed && { opacity: 0.6 }]}
+      >
+        <Text style={[styles.aboutText, { color: t.mute }]}>{viewOnly ? about : `${about} ${open ? '▴' : '▾'}`}</Text>
+      </Pressable>
+      {open && !viewOnly && (
+        <View style={styles.details}>
+          {schema.fields.map((f) =>
+            f.kind === 'choice' ? (
+              <View key={f.key} style={styles.row}>
+                {f.options!.map((o) => (
+                  <Chip
+                    key={o.value}
+                    label={o.label}
+                    accessibilityLabel={o.label}
+                    selected={chosen(f).value === o.value}
+                    onPress={() => void writer.change((x) => ({ ...x, [f.key]: o.value }))}
+                  />
+                ))}
+              </View>
+            ) : (
+              <View key={f.key} style={{ gap: 4 }}>
+                <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+                <TextField
+                  accessibilityLabel={f.label}
+                  placeholder={f.placeholder}
+                  value={typed[f.key]}
+                  onChangeText={(v) => {
+                    setTyped((x) => ({ ...x, [f.key]: v }));
+                    writer.type(f.key, v.trim());
+                  }}
+                />
+              </View>
+            ),
+          )}
+          <View style={styles.row}>
+            <Button variant="danger" label={`Delete ${schema.what}`} onPress={onDelete} />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+
+  return (
+    <View testID="note-page" style={styles.page}>
+      <NoteEditor localId={entry.localId} onDeleted={onBack} page={{ what: schema.what, head, tools, textSize: size }} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  head: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
+  title: { fontSize: 26, fontWeight: '700', padding: 0, minHeight: 36 },
+  about: { minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' },
+  aboutText: { fontSize: 15, fontWeight: '600' },
+  details: { gap: 10, paddingVertical: 8 },
+});
