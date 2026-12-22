@@ -5,7 +5,9 @@ Microsoft sign-in. The web sign-in ends after 24 hours (Microsoft's limit for we
 signs in with a code, like the phone app, and lasts about 90 days, renewed each time Kompas syncs.
 The sign-in is saved encrypted for your Windows user.
 
-Every web deploy reaches the PC app on its next start: there is nothing to reinstall.
+Every web deploy reaches the PC app on its next start: there is nothing to reinstall. The browser part inside
+(Electron) is the exception: it doesn't update itself. About once a month run
+`npm install electron@latest`, raise `version` in `package.json`, run `npm run dist` and install the result.
 
 - `npm install` once, in this folder.
 - `npm start`: run it.

@@ -28,8 +28,25 @@ function setup(env: Env, ...routes: Route[]) {
       }),
       env,
     );
-  const get = (path: string) => handler(new Request(BASE + path), env);
-  return { f, post, get };
+  const visit = (path: string) => handler(new Request(BASE + path), env);
+  const confirm = (html: string) => {
+    const field = (n: string) => new RegExp(`name="${n}" value="([^"]*)"`).exec(html)?.[1] ?? '';
+    return handler(
+      new Request(`${BASE}/oauth/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ state: field('state'), code: field('code') }).toString(),
+      }),
+      env,
+    );
+  };
+  /** Back from Google, then "Connect" on the page that asks; a page that doesn't ask is returned as it is. */
+  const get = async (path: string) => {
+    const res = await visit(path);
+    const html = await res.clone().text();
+    return html.includes('action="/oauth/confirm"') ? confirm(html) : res;
+  };
+  return { f, post, get, visit, confirm };
 }
 
 const tokenReply =
@@ -99,9 +116,12 @@ test('callback stores the approval for the member, never shows it, and works onc
 
 test('callback for a member removed meanwhile revokes the new approval, stores nothing, and says expired', async () => {
   const env = newEnv();
-  const { f, get, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`), (u) => (u === REVOKE_URL ? { body: {} } : undefined));
+  const { f, visit, confirm, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`), (u) =>
+    u === REVOKE_URL ? { body: {} } : undefined,
+  );
+  const asked = await (await visit(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`)).text();
   await store(env).removeMember('d2');
-  const res = await get(`/oauth/callback?code=CODE&state=${url.searchParams.get('state')}`);
+  const res = await confirm(asked);
   expect(res.status).toBe(400);
   expect(await res.text()).toContain('<h1>This link has expired</h1>');
   expect(await store(env).googleToken('d2')).toBeNull();
@@ -260,4 +280,49 @@ test('the old one-time owner pages are gone', async () => {
   const { get } = setup(newEnv());
   expect((await get('/oauth/start')).status).toBe(404);
   expect((await get('/oauth/other')).status).toBe(404);
+});
+
+describe('before anything is connected, a page says whose Kompas it is', () => {
+  test('it names the member who started, asks Google nothing yet, and can not be framed', async () => {
+    const env = newEnv();
+    const { f, visit, confirm, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`));
+    await store(env).addMember('d2', 'Eva <b>', 1);
+    const res = await visit(`/oauth/callback?code=${encodeURIComponent('4/a"b')}&state=${url.searchParams.get('state')}`);
+    const html = await res.text();
+    expect(html).toContain('Eva &lt;b&gt;');
+    expect(html).toContain('close this page');
+    expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+    expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
+    expect(html).toContain('value="4/a&quot;b"');
+    expect(tokenCalls(f)).toHaveLength(0);
+    expect(await store(env).googleToken('d2')).toBeNull();
+    expect((await confirm(html.replace('&quot;', ''))).status).toBe(200);
+    expect(await store(env).googleToken('d2')).toBe('R2');
+    expect((await confirm(html)).status).toBe(400); // once only
+  });
+
+  test('the owner is named as the owner', async () => {
+    const env = newEnv();
+    const { visit, post } = setup(env);
+    const { url } = (await (await post('/google/connect', 'd1')).json()) as { url: string };
+    const html = await (await visit(`/oauth/callback?code=C&state=${new URL(url).searchParams.get('state')}`)).text();
+    expect(html).toContain('the owner of this helper');
+  });
+
+  test('a member removed before the page is told the link has expired', async () => {
+    const env = newEnv();
+    const { f, visit, url } = await started(env, tokenReply(`${EVENTS} ${LIST}`));
+    await store(env).removeMember('d2');
+    const res = await visit(`/oauth/callback?code=C&state=${url.searchParams.get('state')}`);
+    expect(res.status).toBe(400);
+    expect(tokenCalls(f)).toHaveLength(0);
+  });
+
+  test('confirming with a state that was never asked is refused', async () => {
+    const env = newEnv();
+    const { confirm, url, f } = await started(env, tokenReply(`${EVENTS} ${LIST}`));
+    const res = await confirm(`name="state" value="${url.searchParams.get('state')}" name="code" value="C"`);
+    expect(res.status).toBe(400); // the first state is not the page's own
+    expect(tokenCalls(f)).toHaveLength(0);
+  });
 });

@@ -27,17 +27,24 @@ export function lockVault(): void {
   tell();
 }
 
-/** Use of the app (a key, a tap): pushes the auto-lock back. */
+const expired = () => Date.now() - lastUse >= AUTO_LOCK_MS;
+const pageHidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+
+/** Use of the app (a key, a tap): pushes the auto-lock back. After the PC slept, the first one locks:
+ *  the timer below did not run meanwhile. */
 export function touchVault(): void {
+  if (key !== null && expired()) return lockVault();
   lastUse = Date.now();
 }
 
+/** Does nothing while the page is hidden (unlocking takes a moment, and the page may be left meanwhile). */
 export function unlockVault(k: CryptoKey): void {
+  if (pageHidden()) return lockVault();
   key = k;
   lastUse = Date.now();
   if (timer) clearInterval(timer);
   timer = setInterval(() => {
-    if (Date.now() - lastUse >= AUTO_LOCK_MS) lockVault();
+    if (expired()) lockVault();
   }, 15_000);
   tell();
 }

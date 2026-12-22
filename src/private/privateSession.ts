@@ -27,8 +27,10 @@ onVaultChange(() => {
 export async function openPrivate(real: Store, key: CryptoKey, deviceTag: string): Promise<void> {
   if (mirror) return;
   const m = await openPrivateMirror(real, key, deviceTag);
-  mirror = m;
+  if (mirror) return m.close(); // opened twice at once: the first one stays
   unlockVault(key);
+  if (!vaultKey()) return m.close(); // the page was hidden meanwhile: Private stays locked
+  mirror = m;
   tell();
 }
 

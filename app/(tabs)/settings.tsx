@@ -11,6 +11,7 @@ import { useTheme } from '@/src/ui/useTheme';
 import { AppearanceSettings } from '@/src/ui/AppearanceSettings';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard, Surface } from '@/src/ui/glass';
+import { confirmAction } from '@/src/ui/confirm';
 import { Button } from '@/src/ui/controls';
 import { NameCard } from '@/src/settings/NameCard';
 import { TagsEditor } from '@/src/settings/TagsEditor';
@@ -90,11 +91,22 @@ export default function SettingsScreen() {
     }
   };
 
-  const signOut = async () => {
-    await getAuth().signOut();
-    setSignedIn(false);
-    syncNow().catch(() => undefined); // status shows 'signed-out' right away
-  };
+  const signOut = () =>
+    confirmAction(
+      'Sign out?',
+      'Syncing stops. Your notes stay on this device, and anyone who opens Kompas here can read them (private folders stay locked). ' +
+        'On a device that isn’t yours, also clear this site’s data in the browser.',
+      'Sign out',
+      () => {
+        void getAuth()
+          .signOut()
+          .then(() => {
+            setSignedIn(false);
+            return syncNow(); // status shows 'signed-out' right away
+          })
+          .catch(() => undefined);
+      },
+    );
 
   const copy = async () => {
     if (!code) return;

@@ -14,7 +14,15 @@ const page = (body: string, status = 200) =>
   new Response(
     `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Kompas helper</title></head>` +
       `<body style="font-family: system-ui; max-width: 40rem; margin: 2rem auto; line-height: 1.5">${body}</body></html>`,
-    { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+    {
+      status,
+      headers: {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', // the address holds Google's one-time code
+        'X-Frame-Options': 'DENY',
+      },
+    },
   );
 
 const EXPIRED = '<h1>This link has expired</h1><p>Start again from Kompas Settings.</p>';
@@ -29,6 +37,20 @@ const REFUSED =
   '<p>Check the Google client id and secret in the setup guide, then start again from Kompas Settings.</p>';
 const UNREACHABLE = '<h1>Google could not be reached</h1><p>Start again from Kompas Settings.</p>';
 
+const ENTITY: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITY[c]);
+
+/**
+ * Asked before the approval is used. The link to Google can be passed on: without this page, a member could
+ * send theirs to someone else and so get that person's calendar into their own Kompas.
+ */
+const ask = (who: string, state: string, code: string) =>
+  `<h1>Connect your Google Calendar?</h1><p>It will show in the Kompas of <b>${escape(who)}</b>.</p>` +
+  `<form method="post" action="/oauth/confirm"><input type="hidden" name="state" value="${escape(state)}">` +
+  `<input type="hidden" name="code" value="${escape(code)}">` +
+  `<button style="font: inherit; padding: 12px 20px">Connect</button></form>` +
+  `<p>If that isn't you, or someone sent you this link, close this page.</p>`;
+
 /** Tells Google to drop a refresh token. Best effort: a refusal or a network error is ignored. */
 export async function revokeGoogle(fetchFn: typeof fetch, refresh: string): Promise<void> {
   try {
@@ -42,23 +64,34 @@ export async function revokeGoogle(fetchFn: typeof fetch, refresh: string): Prom
   }
 }
 
-/** Answers /oauth/* before any Kompas token check: only /oauth/callback exists. Null for any other path. */
+/** Answers /oauth/* before any Kompas token check: /oauth/callback (from Google) and /oauth/confirm (its page). Null for any other path. */
 export async function oauthRoute(req: Request, env: Env, fetchFn: typeof fetch): Promise<Response | null> {
   const url = new URL(req.url);
   if (!url.pathname.startsWith('/oauth/')) return null;
-  if (url.pathname !== '/oauth/callback' || req.method !== 'GET') return new Response('Not found', { status: 404 });
+  const callback = url.pathname === '/oauth/callback' && req.method === 'GET';
+  if (!callback && !(url.pathname === '/oauth/confirm' && req.method === 'POST')) return new Response('Not found', { status: 404 });
 
   const { OWNER_DRIVE_ID, KOMPAS, TOKEN_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env;
   if (!OWNER_DRIVE_ID || !KOMPAS || !TOKEN_KEY || !GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return page(NOT_SET_UP, 400);
   const store = createStore(KOMPAS, TOKEN_KEY);
 
-  const state = url.searchParams.get('state');
-  const code = url.searchParams.get('code');
-  const started = state ? await store.takeConnect(state) : null;
+  const given = callback ? url.searchParams : new URLSearchParams(await req.text());
+  const state = given.get('state');
+  const code = given.get('code');
+  // The page's state is a new one, kept under its own name: the first can't be used to skip the page.
+  const started = state ? await store.takeConnect(callback ? state : `ok-${state}`) : null;
   if (!started) return page(EXPIRED, 400);
   const { drive, origin } = started;
   // The person cancelled at Google (?error=access_denied) or Google sent no code.
-  if (url.searchParams.has('error') || !code) return page(NO_SCOPE, 400);
+  if (given.has('error') || !code) return page(NO_SCOPE, 400);
+  if (callback) {
+    const owner = drive === normalizeDrive(OWNER_DRIVE_ID);
+    const member = owner ? null : await store.member(drive);
+    if (!owner && !member) return page(EXPIRED, 400);
+    const next = randomState();
+    await store.putConnect(`ok-${next}`, drive, origin ?? undefined);
+    return page(ask(owner ? 'the owner of this helper' : member!.name, next, code));
+  }
 
   let res: Response;
   try {

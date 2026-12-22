@@ -3,6 +3,7 @@
 // and rewrite the references in the exported JS. Runs before workbox generates sw.js.
 const fs = require('fs');
 const path = require('path');
+const { withPolicy } = require('./csp');
 
 const dist = path.join(__dirname, '..', 'dist');
 const from = path.join(dist, 'assets', 'node_modules');
@@ -43,5 +44,8 @@ for (const f of ['index.html', '404.html', 'manifest.json']) {
   for (const [icon, h] of Object.entries(tag)) {
     s = s.split(`/kompas/${icon}"`).join(`/kompas/${icon}?v=${h}"`);
   }
-  fs.writeFileSync(p, s);
+  fs.writeFileSync(p, f.endsWith('.html') ? withPolicy(s) : s);
 }
+
+// Deploys only add files (gh-pages --add): empty ones take the place of the maps published before.
+for (const f of ['sw.js.map', 'workbox-d8ed3718.js.map']) fs.writeFileSync(path.join(dist, f), '{"version":3,"sources":[],"mappings":""}');

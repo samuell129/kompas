@@ -238,3 +238,39 @@ test('a Work folder’s page says so and has a Work button', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Work' }));
   expect(toArea).toHaveBeenCalledWith('work');
 });
+
+test('Make private says where the old readable copies go, and shows it again after', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  const { store } = await withRecords(
+    async (r, st) => {
+      await seed(r, st);
+      const g1 = (await st.get('g1'))!;
+      await st.put({ ...g1, driveItemId: 'D1' });
+    },
+    <FolderPage id="growth" onOpen={() => undefined} onGone={() => undefined} />,
+  );
+  await fireEvent.press(await screen.findByLabelText('Options for Growth'));
+  await fireEvent.press(screen.getByText('Make private…'));
+  expect(alert.mock.calls[0][1]).toMatch(/OneDrive’s recycle bin/);
+  await act(async () => void alert.mock.calls[0][2]![1].onPress!());
+  await fireEvent.changeText(await screen.findByLabelText(/^Password \(at least/), 'correct horse battery');
+  await fireEvent.changeText(screen.getByLabelText('Password again'), 'correct horse battery');
+  await fireEvent.press(screen.getByText('Set password'));
+  await fireEvent.press(await screen.findByLabelText('I saved the recovery key', {}, { timeout: 20_000 }));
+  await fireEvent.press(screen.getByText('Continue'));
+  expect(await screen.findByText(/still in OneDrive’s recycle bin/, {}, { timeout: 20_000 })).toBeTruthy();
+  expect(await allText(store)).not.toContain('Deep Work');
+});
+
+test('a readable note that came back into a private folder is shown, and one tap encrypts it', async () => {
+  const { store } = await withRecords(seed, <FolderPage id="thoughts" onOpen={() => undefined} onGone={() => undefined} />);
+  await screen.findByText('Night walk');
+  // Private in the settings only, as after another device's change came back later than Make private.
+  await act(async () => {
+    await createSettingsService(store).update((now) => ({
+      personalFolders: now.personalFolders.map((f) => (f.id === 'thoughts' ? { ...f, private: true } : f)),
+    }));
+  });
+  expect(await screen.findByText(/1 note here is not encrypted/)).toBeTruthy();
+  expect(screen.getByText('Encrypt it')).toBeTruthy();
+});

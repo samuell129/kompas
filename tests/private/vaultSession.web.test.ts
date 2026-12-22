@@ -8,3 +8,13 @@ test('a hidden page locks Private', () => {
   document.dispatchEvent(new Event('visibilitychange'));
   expect(vaultKey()).toBeNull();
 });
+
+test('Private does not open while the page is hidden', () => {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+  unlockVault({} as CryptoKey);
+  expect(vaultKey()).toBeNull();
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' });
+  unlockVault({} as CryptoKey);
+  expect(vaultKey()).not.toBeNull();
+  lockVault();
+});

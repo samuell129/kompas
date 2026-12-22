@@ -188,6 +188,9 @@ export function PrivateGate({ onOpened, rounds = PASSWORD_ROUNDS }: { onOpened?:
     return (
       <View style={{ gap: t.space.sm }}>
         <Text style={[t.type.section, { color: t.ink }]}>Set a new password</Text>
+        <Text style={[t.type.body, { color: t.mute }]}>
+          The old password stops working in Kompas. It still opens an old copy of your files, if someone who knows it has one.
+        </Text>
         {field(`New password (at least ${MIN_PASSWORD} characters)`, text, setText, saveNew)}
         {field('New password again', again, setAgain, saveNew)}
         {!!error && <Text style={[t.type.small, { color: t.danger }]}>{error}</Text>}

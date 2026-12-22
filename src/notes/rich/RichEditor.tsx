@@ -18,6 +18,7 @@ import { COLORS, type ColorName } from '../noteColors';
 import { addWebLink, colorsOfRich, lineStyleOfRich, marksOfRich, runRich, webAddress } from './commands';
 import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
 import { richSchema as s } from './schema';
+import { createImageView } from './remoteImage';
 import { opensOnClick } from './linkClick';
 
 export interface RichRef extends DOMImperativeFactory {
@@ -266,6 +267,7 @@ export default function RichEditor({ ref, ...props }: Props) {
     const v = new EditorView(host.current, {
       state: makeState(live.current.value),
       editable: () => live.current.editable,
+      nodeViews: { image: createImageView() },
       dispatchTransaction(tr: Transaction) {
         const next = v.state.apply(tr);
         v.updateState(next);

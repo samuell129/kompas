@@ -1,23 +1,14 @@
 // Kompas for the PC: a window onto the live web app (so every web deploy reaches it, with no new
 // install), plus its own Microsoft sign-in that lasts months (auth.js). The sign-in is kept on disk,
 // encrypted for this Windows user (safeStorage). Set KOMPAS_URL to try a local dev server instead.
-const { app, BrowserWindow, ipcMain, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { createAuth } = require('./auth');
+const { createRules } = require('./rules');
 
 const START_URL = process.env.KOMPAS_URL || 'https://samuell129.github.io/kompas/';
-const start = new URL(START_URL);
-
-/** A page of Kompas itself (same site and under /kompas/), as opposed to a link out. */
-function isKompas(url) {
-  try {
-    const u = new URL(url);
-    return u.origin === start.origin && u.pathname.startsWith(start.pathname);
-  } catch {
-    return false;
-  }
-}
+const { isKompas, open, permits } = createRules(START_URL);
 
 // ----- the saved sign-in -----
 const signInFile = () => path.join(app.getPath('userData'), 'sign-in.bin');
@@ -80,6 +71,33 @@ function readState() {
   }
 }
 
+// ----- rules for every window, also those Kompas opens itself -----
+// Links out of Kompas open in the default browser; Kompas pages and opened files stay in the app.
+app.on('web-contents-created', (_e, contents) => {
+  contents.setWindowOpenHandler(({ url }) => {
+    const where = open(url);
+    if (where === 'inside') return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true } };
+    if (where === 'browser') void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  contents.on('will-navigate', (e, url) => {
+    const where = open(url);
+    if (where === 'inside') return;
+    e.preventDefault();
+    if (where === 'browser') void shell.openExternal(url);
+  });
+  contents.on('will-attach-webview', (e) => e.preventDefault());
+});
+
+function setPermissions() {
+  session.defaultSession.setPermissionRequestHandler((contents, permission, done, details) =>
+    done(permits(permission, details.requestingUrl ?? contents?.getURL() ?? '')),
+  );
+  session.defaultSession.setPermissionCheckHandler((contents, permission, origin, details) =>
+    permits(permission, details.requestingUrl ?? contents?.getURL() ?? origin),
+  );
+}
+
 let win = null;
 function openWindow() {
   const state = readState();
@@ -108,18 +126,6 @@ function openWindow() {
   };
   win.on('close', save);
 
-  // Links out of Kompas open in the default browser; Kompas pages and opened files stay in the app.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isKompas(url) || url.startsWith('blob:')) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true } };
-    if (/^(https?|mailto):/.test(url)) void shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (e, url) => {
-    if (isKompas(url)) return;
-    e.preventDefault();
-    if (/^(https?|mailto):/.test(url)) void shell.openExternal(url);
-  });
-
   // No network on the very first start (before the web app is kept for offline use): say so.
   win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
     if (isMain && code !== -3 && isKompas(url)) void win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: START_URL } });
@@ -136,6 +142,9 @@ if (!app.requestSingleInstanceLock()) {
     if (win.isMinimized()) win.restore();
     win.focus();
   });
-  app.whenReady().then(openWindow);
+  app.whenReady().then(() => {
+    setPermissions();
+    openWindow();
+  });
   app.on('window-all-closed', () => app.quit());
 }

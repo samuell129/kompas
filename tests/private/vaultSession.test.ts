@@ -31,3 +31,10 @@ test('locks itself after 5 minutes without use; use pushes it back', () => {
   jest.advanceTimersByTime(90_000);
   expect(vaultKey()).toBeNull();
 });
+
+test('a key pressed right after the PC slept locks instead of counting as use', () => {
+  unlockVault(KEY);
+  jest.setSystemTime(Date.now() + AUTO_LOCK_MS + 1000); // the timer did not run while it slept
+  touchVault();
+  expect(vaultKey()).toBeNull();
+});

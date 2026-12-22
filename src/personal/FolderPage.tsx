@@ -5,7 +5,7 @@
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
@@ -90,8 +90,12 @@ export function FolderPage({
   const [editingTags, setEditingTags] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busy, setBusy] = useState(false);
+  const [binned, setBinned] = useState(false);
 
   const isPrivate = folder?.private === true;
+  const readable = useMemo(() => plainAll.filter((r) => parseNote(r.content).extra.folder === id), [plainAll, id]);
+  // Changed on another device just before the folder became private: such a note comes back readable.
+  const strays = isPrivate ? readable.length : 0;
   const open = mirror !== null;
   const source: FileRecord[] = isPrivate ? privateAll : plainAll;
   const notes = useMemo(
@@ -129,7 +133,9 @@ export function FolderPage({
     setBusy(true);
     try {
       if (what === 'private') {
+        const inOneDrive = readable.some((r) => r.driveItemId !== null);
         await makeFolderPrivate(store, service, key!, id);
+        setBinned(inOneDrive);
         await saveList((l) => setFolderPrivate(l, id, true));
       } else if (what === 'plain') {
         await folderNotesToPlain(store, service, key!, id, true);
@@ -153,7 +159,7 @@ export function FolderPage({
     if (what === 'private')
       confirmAction(
         `Make "${folder.name}" private?`,
-        `Its ${n} get encrypted with your Private password. They leave search, tags and links from other notes.`,
+        `Its ${n} get encrypted with your Private password. They leave search, tags and links from other notes. The readable copies go to OneDrive’s recycle bin: empty it there to be rid of them.`,
         'Make private',
         () => void run('private'),
       );
@@ -290,6 +296,31 @@ export function FolderPage({
         />
       )}
       {busy && <Text style={[t.type.body, { color: t.onWall2 }]}>Working…</Text>}
+
+      {strays > 0 && !busy && (
+        <GlassCard style={{ gap: 10 }}>
+          <Text accessibilityRole="alert" style={[t.type.body, { color: t.ink }]}>
+            {`${plural(strays)} here ${strays === 1 ? 'is' : 'are'} not encrypted: changed on another device while the folder became private.`}
+          </Text>
+          <Button
+            label={strays === 1 ? 'Encrypt it' : 'Encrypt them'}
+            onPress={() => void run('private')}
+            style={{ alignSelf: 'flex-start' }}
+          />
+        </GlassCard>
+      )}
+      {binned && (
+        <GlassCard style={{ gap: 10 }}>
+          <Text accessibilityRole="alert" style={[t.type.body, { color: t.ink }]}>
+            Encrypted. The old readable copies are still in OneDrive’s recycle bin, for about 30 days. To be rid of them now, open OneDrive
+            once this device has synced, choose Recycle bin, and empty it.
+          </Text>
+          <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+            <Button label="Open OneDrive" onPress={() => void Linking.openURL('https://onedrive.live.com/')} />
+            <Button label="Done" variant="secondary" onPress={() => setBinned(false)} />
+          </View>
+        </GlassCard>
+      )}
 
       {pending && !open && (
         <GlassCard style={{ gap: 12 }}>
