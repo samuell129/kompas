@@ -3,8 +3,9 @@
 import type { Store } from '../store/types';
 import type { FileRecord } from './types';
 import { withStoreLock } from '../store/lock';
-import { newUlid, parseNote, serializeNote, splitFrontmatter } from './note';
+import { parseNote, serializeNote, splitFrontmatter } from './note';
 import { writeTyped, type TypedEdit } from './typedSave';
+import { newFile } from './newFile';
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -97,16 +98,5 @@ async function change(
     await store.put({ ...r, content, dirty: true });
     return;
   }
-  await store.put({
-    localId: newUlid(),
-    driveItemId: null,
-    path,
-    content,
-    baseContent: null,
-    remoteETag: null,
-    remoteCTag: null,
-    dirty: true,
-    pendingRename: null,
-    deleted: false,
-  });
+  await store.put(newFile(path, content));
 }

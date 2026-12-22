@@ -7,9 +7,6 @@ import type { Task } from '../tasks/task';
 
 export const WORKOUT_HABIT = 'workout';
 
-/** Spec 8.11: event titles with these words count as training (editable in Settings). */
-export const TRAINING_WORDS = ['gym', 'workout', 'běh', 'plavání', 'jóga'];
-
 const done = (byKey: Map<string, DayFields>, day: string) => isDone(byKey.get(day) ?? null, WORKOUT_HABIT);
 
 function countBetween(byKey: Map<string, DayFields>, from: string, to: string): number {

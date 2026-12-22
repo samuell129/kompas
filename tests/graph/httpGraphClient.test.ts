@@ -472,3 +472,29 @@ describe('httpGraphClient', () => {
     });
   });
 });
+
+describe('when OneDrive is busy', () => {
+  const busy = (seconds: string | null) => ({ ...res(429), headers: { get: () => seconds } }) as unknown as Response;
+  const waits: number[] = [];
+  const client = () =>
+    createHttpGraphClient(
+      async () => 't',
+      async (ms) => void waits.push(ms),
+    );
+  beforeEach(() => void (waits.length = 0));
+
+  it('waits as long as it asks, then tries once more', async () => {
+    fetchMock.mockResolvedValueOnce(busy('7')).mockResolvedValueOnce(res(200, item()));
+    expect((await client().getItem('i1')).path).toBe('notes/a.md');
+    expect(waits).toEqual([7000]);
+  });
+
+  it('gives up when it is still busy, or asks for more than a minute', async () => {
+    fetchMock.mockResolvedValue(busy(null));
+    await expect(client().getItem('i1')).rejects.toThrow('429');
+    expect(waits).toEqual([5000]);
+    fetchMock.mockResolvedValue(busy('300'));
+    await expect(client().getItem('i1')).rejects.toThrow('429');
+    expect(waits).toEqual([5000]);
+  });
+});

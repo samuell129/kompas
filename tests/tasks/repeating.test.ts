@@ -1,6 +1,8 @@
 import { createMemoryStore } from '../../src/store';
 import { createRecordService } from '../../src/records/records';
-import { splitFrontmatter } from '../../src/model/note';
+import { createFakeGraph } from '../../src/graph/fakeGraph';
+import { parseNote, splitFrontmatter } from '../../src/model/note';
+import { runSync } from '../../src/sync/syncEngine';
 
 const TODAY = '2026-12-22';
 const setUp = (now = new Date(2026, 11, 22, 9)) => {
@@ -126,4 +128,38 @@ test('the series goes on through many weeks', async () => {
   expect((await live()).find((x) => x.f.status === 'open')!.f.due).toBe('2027-04-30');
   const ids = (await live()).map((x) => x.f.id);
   expect(new Set(ids).size).toBe(4);
+});
+
+test('ticked offline on two devices on different days, there is still one next task', async () => {
+  const graph = createFakeGraph();
+  const [a, b] = [createMemoryStore(), createMemoryStore()];
+  const id = await createRecordService(a).create('tasks', 'task', 'Water', {
+    title: 'Water',
+    status: 'open',
+    due: '2026-12-21',
+    repeat: '1 week 1',
+  });
+  const sync = async () => {
+    for (const store of [a, b, a, b]) await runSync({ store, graph, deviceTag: 'd' });
+  };
+  await sync();
+  await createRecordService(a).setTaskStatus(id, 'done', '2026-12-21');
+  await createRecordService(b).setTaskStatus(id, 'done', '2026-12-22');
+  await sync();
+  for (const store of [a, b]) {
+    const open = (await store.getAll()).map((r) => parseNote(r.content)).filter((p) => p.extra.status === 'open');
+    expect(open.map((p) => p.extra.due)).toEqual(['2026-12-28']);
+  }
+});
+
+test('boxes ticked in the description are empty in the next one, and stay ticked in the done one', async () => {
+  const store = createMemoryStore();
+  const records = createRecordService(store);
+  const fields = { title: 'Shop', status: 'open', due: '2026-12-21', repeat: '1 week 1' };
+  const id = await records.create('tasks', 'task', 'Shop', fields, '- [x] milk\n  - [X] oat\n- [ ] eggs');
+  await records.setTaskStatus(id, 'done', '2026-12-21');
+  const body = async (status: string) =>
+    (await store.getAll()).map((r) => parseNote(r.content)).find((p) => p.extra.status === status)?.body;
+  expect(await body('open')).toBe('- [ ] milk\n  - [ ] oat\n- [ ] eggs');
+  expect(await body('done')).toBe('- [x] milk\n  - [X] oat\n- [ ] eggs');
 });

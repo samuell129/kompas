@@ -15,25 +15,11 @@ import type { Store } from '../store/types';
 import { makeConflictCopy } from '../sync/decide';
 import { PRIVATE_DIR, decryptText, encryptText, makePrivateFile, readPrivateFile } from './vaultCrypto';
 import { saveOrTell } from '../ui/notice';
+import { newFile } from '../model/newFile';
 
 export type PrivateMirror = Awaited<ReturnType<typeof openPrivateMirror>>;
 
 const isPrivate = (r: FileRecord) => r.path.startsWith(`${PRIVATE_DIR}/`);
-
-function blank(localId: string, path: string): FileRecord {
-  return {
-    localId,
-    driveItemId: null,
-    path,
-    content: '',
-    baseContent: null,
-    remoteETag: null,
-    remoteCTag: null,
-    dirty: false,
-    pendingRename: null,
-    deleted: false,
-  };
-}
 
 /** The path of the note that a conflict copy was made from, or null for any other file. */
 const copiedFrom = (path: string): string | null => {
@@ -87,7 +73,12 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
         const before = seenCopy.get(r.localId);
         seenReal.set(r.localId, r.content);
         seenCopy.set(r.localId, text);
-        if (old?.content !== text) await copy.put({ ...(old ?? blank(r.localId, `notes/${r.localId}.md`)), content: text, deleted: false });
+        if (old?.content !== text)
+          await copy.put({
+            ...(old ?? { ...newFile(`notes/${r.localId}.md`, text, r.localId), dirty: false }),
+            content: text,
+            deleted: false,
+          });
         return old && !old.deleted && before !== undefined && old.content !== before && old.content !== text ? old.content : null;
       });
       if (unsent !== null) await keepSecond(r.path, await encrypted(unsent));
@@ -116,7 +107,7 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
       const taken = new Set((await real.getAll()).map((r) => r.path.toLowerCase()));
       let free = `${base}.md`;
       for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${base}-${n}.md`;
-      await real.put({ ...blank(id, free), content: w.content, dirty: true });
+      await real.put(newFile(free, w.content, id));
       waiting.delete(id);
     });
 
@@ -134,9 +125,7 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
       }
       const path = r?.path ?? `${PRIVATE_DIR}/${id}.md`;
       // A deleted one whose text is back (Undo) is the same file again, not a second one.
-      await real.put(
-        r ? { ...r, content: w.content, dirty: true, deleted: false } : { ...blank(id, path), content: w.content, dirty: true },
-      );
+      await real.put(r ? { ...r, content: w.content, dirty: true, deleted: false } : newFile(path, w.content, id));
       paths.set(id, path);
       seenReal.set(id, w.content);
       const newer = waiting.get(id);

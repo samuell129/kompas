@@ -9,12 +9,13 @@ import type { Store } from '../store/types';
 import type { FileRecord } from '../model/types';
 import { findByPath } from '../model/fixedFile';
 import { withStoreLock } from '../store/lock';
-import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/note';
+import { newUlid, parseNote, serializeNote, splitFrontmatter, untick } from '../model/note';
 import { slugify, uniqueName } from '../model/naming';
 import { restoreFile } from '../model/restoreFile';
 import { writeTyped, type TypedEdit } from '../model/typedSave';
 import { withStatus, type TaskStatus } from '../tasks/task';
 import { nextDate, nextFields, nextId, skipped } from '../tasks/repeating';
+import { newFile } from '../model/newFile';
 
 export type RecordFields = Record<string, unknown>;
 export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder | MoneyFolder;
@@ -51,26 +52,17 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
     await store.put({ ...r, content: serializeNote(p), dirty: true });
   }
 
-  /** The next one of a repeating task, as its own file. Its dates come from the day, not the clock: see nextId. */
-  async function addNext(from: ReturnType<typeof parseNote>, date: string, today: string): Promise<void> {
+  /** The next one of a repeating task, as its own file, with nothing of today in it: see nextId. */
+  async function addNext(from: ReturnType<typeof parseNote>, date: string): Promise<void> {
     const files = (await store.getAll()).filter((r) => !r.deleted);
     const id = nextId(String(from.id), date);
     if (files.some((r) => splitFrontmatter(r.content)?.fields.id === id)) return;
-    const iso = `${today}T00:00:00.000Z`;
+    const iso = `${(from.created ?? date).slice(0, 10)}T00:00:00.000Z`; // midnight: no real save has this time
     const extra = clean({ ...nextFields(from.extra, date), repeatOf: from.id });
     const path = uniqueName('tasks', slugify(String(extra.title ?? 'task')), new Set(files.map((r) => r.path)));
-    await store.put({
-      localId: newUlid(),
-      driveItemId: null,
-      path,
-      content: serializeNote({ ...from, id, created: iso, updated: iso, extra, hadFrontmatter: true }),
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: true,
-      pendingRename: null,
-      deleted: false,
-    });
+    await store.put(
+      newFile(path, serializeNote({ ...from, id, created: iso, updated: iso, extra, body: untick(from.body), hadFrontmatter: true })),
+    );
   }
 
   /** Takes back the next one, if nobody wrote in it yet. True when there is none left. */
@@ -101,7 +93,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
         const wasDone = before.extra.status === 'done';
         const next = status === 'done' && !wasDone ? nextDate(before.extra, today) : undefined;
         // The next one first: a save that fails half way is tried again and finds it there.
-        if (next) await addNext(before, next, today);
+        if (next) await addNext(before, next);
         const moved = wasDone && status !== 'done' && !!before.extra.repeat && !(await dropNext(id));
         await rewrite(id, (p) => {
           const after = clean(change(withStatus({ ...p.extra }, status, today)));
@@ -143,18 +135,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
           body,
           hadFrontmatter: true,
         });
-        await store.put({
-          localId: newUlid(),
-          driveItemId: null,
-          path,
-          content,
-          baseContent: null,
-          remoteETag: null,
-          remoteCTag: null,
-          dirty: true,
-          pendingRename: null,
-          deleted: false,
-        });
+        await store.put(newFile(path, content));
         return id;
       }),
 
@@ -182,18 +163,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
           body: '',
           hadFrontmatter: true,
         });
-        await store.put({
-          localId: newUlid(),
-          driveItemId: null,
-          path: `${folder}/${slugify(name)}.md`,
-          content,
-          baseContent: null,
-          remoteETag: null,
-          remoteCTag: null,
-          dirty: true,
-          pendingRename: null,
-          deleted: false,
-        });
+        await store.put(newFile(`${folder}/${slugify(name)}.md`, content));
         return id;
       }),
 

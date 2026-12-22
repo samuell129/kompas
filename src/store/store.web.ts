@@ -45,14 +45,14 @@ export function createWebStore(dbName = 'kompas'): Store {
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(`kompas:${dbName}`) : null;
   if (channel) {
     channel.onmessage = async (e: MessageEvent) => {
-      const id = (e.data as { id?: string } | null)?.id;
+      const { id, soon } = (e.data ?? {}) as { id?: string; soon?: boolean };
       try {
         if (id) cache.changed(id, ((await withDb((db) => db.get('files', id))) as FileRecord | undefined) ?? null);
         else cache.forget();
       } catch {
         cache.forget();
       }
-      ev.emit();
+      ev.emit(soon);
     };
     (channel as unknown as { unref?: () => void }).unref?.(); // never keeps a Node test process alive
   }
@@ -62,11 +62,11 @@ export function createWebStore(dbName = 'kompas'): Store {
       if (document.visibilityState === 'visible') cache.forget();
     });
   }
-  const changed = (id: string, r: FileRecord | null) => {
+  const changed = (id: string, r: FileRecord | null, soon?: boolean) => {
     cache.changed(id, r);
-    ev.emit();
+    ev.emit(soon);
     try {
-      channel?.postMessage({ id });
+      channel?.postMessage({ id, soon });
     } catch {
       /* closed channel: other tabs refresh on their next own write/sync */
     }
@@ -79,10 +79,10 @@ export function createWebStore(dbName = 'kompas'): Store {
     async getByDriveId(id) {
       return ((await withDb((db) => db.getFromIndex('files', 'driveItemId', id))) as FileRecord | undefined) ?? null;
     },
-    async put(r) {
+    async put(r, soon) {
       const written = { ...r };
       await withDb((db) => db.put('files', written));
-      changed(r.localId, written);
+      changed(r.localId, written, soon);
     },
     async remove(id) {
       await withDb((db) => db.delete('files', id));

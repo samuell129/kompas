@@ -17,9 +17,9 @@ export function createMemoryStore(): Store {
       for (const r of files.values()) if (r.driveItemId === id) return { ...r };
       return null;
     },
-    async put(r) {
+    async put(r, soon) {
       files.set(r.localId, { ...r });
-      ev.emit();
+      ev.emit(soon);
     },
     async remove(id) {
       files.delete(id);

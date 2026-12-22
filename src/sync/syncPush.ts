@@ -8,6 +8,7 @@ import { parseNote } from '../model/note';
 import { mergeNote } from './merge';
 import { applyRemote } from './syncPull';
 import { type Ctx, adoptFixed, fileNameOf, freePath, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
+import { NOT_SYNCED } from '../model/newFile';
 
 // Network calls happen outside the lock; each "re-read -> check -> write" runs in withStoreLock.
 
@@ -90,11 +91,7 @@ async function pushDelete(ctx: Ctx, rec: FileRecord) {
     else
       await store.put({
         ...cur,
-        driveItemId: null,
-        remoteETag: null,
-        remoteCTag: null,
-        baseContent: null,
-        pendingRename: null,
+        ...NOT_SYNCED,
         dirty: true,
       });
   });

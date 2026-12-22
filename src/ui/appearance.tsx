@@ -327,5 +327,3 @@ export function useTheme(): Theme {
 export function useAppearance(): AppearanceState {
   return useContext(AppearanceContext) ?? DEFAULTS;
 }
-
-export const useReducedTransparency = () => useSystemFlag('reduceTransparency');

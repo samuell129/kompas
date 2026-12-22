@@ -3,10 +3,11 @@
 // one, the four starters below stand in; then they are written as files too (`templatesOwn` in the settings).
 import type { IndexEntry } from '../data/fileIndex';
 import { slugify, uniqueName } from '../model/naming';
-import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
+import { extractTitle, parseNote, serializeNote, untick } from '../model/note';
 import type { FileRecord } from '../model/types';
 import type { Store } from '../store/types';
 import { withStoreLock } from '../store/lock';
+import { newFile } from '../model/newFile';
 
 export const TEMPLATES_FOLDER = 'templates';
 
@@ -92,18 +93,8 @@ export function createTemplates(store: Store, now: () => Date = () => new Date()
   const all = async () => (await store.getAll()).filter((r) => !r.deleted);
   const mine = async () => (await all()).filter((r) => r.path.toLowerCase().startsWith(`${TEMPLATES_FOLDER}/`));
 
-  const file = (path: string, body: string, tags: string[], order: number, iso: string, id: string | null = null): FileRecord => ({
-    localId: newUlid(),
-    driveItemId: null,
-    path,
-    content: serializeNote({ id, type: 'template', created: iso, updated: iso, tags, extra: { order }, body, hadFrontmatter: true }),
-    baseContent: null,
-    remoteETag: null,
-    remoteCTag: null,
-    dirty: true,
-    pendingRename: null,
-    deleted: false,
-  });
+  const file = (path: string, body: string, tags: string[], order: number, iso: string, id: string | null = null): FileRecord =>
+    newFile(path, serializeNote({ id, type: 'template', created: iso, updated: iso, tags, extra: { order }, body, hadFrontmatter: true }));
 
   // Only onto an empty folder: a starter the owner deleted never comes back.
   async function startUnlocked(): Promise<void> {
@@ -133,7 +124,7 @@ export function createTemplates(store: Store, now: () => Date = () => new Date()
       locked(async () => {
         if (!own) await startUnlocked();
         const name = templateName(body);
-        const text = titled(body, name).replace(/^(\s*[-*+] )\[[xX]\]/gm, '$1[ ]');
+        const text = untick(titled(body, name));
         const iso = now().toISOString();
         const have = await mine();
         const same = have.find((r) => templateName(parseNote(r.content).body).toLowerCase() === name.toLowerCase());

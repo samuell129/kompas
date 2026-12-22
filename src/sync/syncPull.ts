@@ -2,10 +2,10 @@ import type { FileRecord } from '../model/types';
 import { NotFound, ResyncRequired } from '../graph/GraphClient';
 import type { RemoteItem } from '../graph/GraphClient';
 import { withStoreLock } from '../store/lock';
-import { newUlid } from '../model/note';
 import { decidePull, type PullAction } from './decide';
 import { isFixedPath } from '../model/paths';
 import { type Ctx, adoptFixed, changedSince, goneItem, noteError, resolveConflict, takeRemote } from './syncUtil';
+import { NOT_SYNCED, newFile } from '../model/newFile';
 
 export async function pull(ctx: Ctx) {
   const { store, graph } = ctx;
@@ -20,9 +20,31 @@ export async function pull(ctx: Ctx) {
     res = await graph.delta(null);
   }
   // A failing delta item aborts the pull: skipping it and saving the link would lose that change.
-  for (const item of res.items) await applyRemote(ctx, item);
+  await applyAll(ctx, res.items);
   if (link === null) await reconcileFullScan(ctx, res.items);
   await store.setMeta('deltaLink', res.deltaLink); // only after the pull (per-record errors aside)
+}
+
+const AHEAD = 5; // downloads at once
+const MANY = 20; // from here on the app is told about new files together, not one by one
+
+/** Applies the items in their order; the texts they need are fetched a few at a time, ahead of their turn. */
+async function applyAll(ctx: Ctx, items: RemoteItem[]) {
+  const { store, graph } = ctx;
+  const early = async (item: RemoteItem) => {
+    const { kind } = decidePull(await store.getByDriveId(item.id), item);
+    return NEEDS_TEXT.has(kind) ? graph.download(item.id) : undefined;
+  };
+  const texts: Promise<string | undefined>[] = [];
+  for (let i = 0; i < items.length; i++) {
+    while (texts.length < Math.min(i + AHEAD, items.length)) {
+      const text = early(items[texts.length]);
+      text.catch(() => undefined); // it is thrown when its turn comes; an earlier failure may stop us first
+      texts.push(text);
+    }
+    await applyRemote(ctx, items[i], await texts[i], items.length > MANY);
+    delete texts[i]; // not kept: a big drive would hold every text in memory
+  }
 }
 
 /** A full listing has no deletions: check every known id that it did not list. */
@@ -49,17 +71,17 @@ async function reconcileFullScan(ctx: Ctx, items: RemoteItem[]) {
 const NEEDS_TEXT = new Set<PullAction['kind']>(['create', 'download', 'conflict', 'restoreLocal']);
 
 /** Applies one remote item. Network outside the lock; re-read + decide + write inside it. */
-export async function applyRemote(ctx: Ctx, item: RemoteItem) {
+export async function applyRemote(ctx: Ctx, item: RemoteItem, early?: string, soon = false) {
   const { store, graph } = ctx;
   for (let attempt = 0; attempt < 3; attempt++) {
     const local = await store.getByDriveId(item.id);
     const kind = decidePull(local, item).kind;
     if (kind === 'noop') return;
-    const text = NEEDS_TEXT.has(kind) ? await graph.download(item.id) : '';
+    const text = NEEDS_TEXT.has(kind) ? ((attempt === 0 ? early : undefined) ?? (await graph.download(item.id))) : '';
     const done = await withStoreLock(store, async () => {
       const cur = local ? await store.get(local.localId) : await store.getByDriveId(item.id);
       if (changedSince(local, cur)) return false; // edited meanwhile: decide again
-      await writePull(ctx, kind, cur, item, text);
+      await writePull(ctx, kind, cur, item, text, soon);
       return true;
     });
     if (done) return;
@@ -68,7 +90,7 @@ export async function applyRemote(ctx: Ctx, item: RemoteItem) {
 }
 
 // Runs inside the store lock: store calls only, no Graph calls, no nested lock.
-async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | null, item: RemoteItem, text: string) {
+async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | null, item: RemoteItem, text: string, soon: boolean) {
   const { store } = ctx;
   if (!cur) {
     // create. A local never-uploaded record with the same path and text is our own upload whose
@@ -85,19 +107,8 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
       await adoptFixed(ctx, samePath[0], item, text);
       return;
     }
-    const base: FileRecord = twin ?? {
-      localId: newUlid(),
-      driveItemId: null,
-      path: item.path,
-      content: text,
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: false,
-      pendingRename: null,
-      deleted: false,
-    };
-    await store.put({ ...takeRemote(base, item, text), path: base.path, driveItemId: item.id });
+    const base: FileRecord = twin ?? { ...newFile(item.path, text), dirty: false };
+    await store.put({ ...takeRemote(base, item, text), path: base.path, driveItemId: item.id }, soon);
     return;
   }
   switch (kind) {
@@ -121,11 +132,7 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
     case 'reuploadAsNew': // edit beats remote delete
       await store.put({
         ...cur,
-        driveItemId: null,
-        remoteETag: null,
-        remoteCTag: null,
-        baseContent: null,
-        pendingRename: null,
+        ...NOT_SYNCED,
         dirty: true,
       });
       return;

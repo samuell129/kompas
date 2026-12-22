@@ -48,7 +48,7 @@ export async function createNativeStore(dbName = 'kompas.db'): Promise<Store> {
       const r = await db.getFirstAsync<Row>('SELECT * FROM files WHERE driveItemId = ?', id);
       return r ? fromRow(r) : null;
     },
-    async put(rec) {
+    async put(rec, soon) {
       const r = { ...rec };
       await db.runAsync(
         `INSERT OR REPLACE INTO files
@@ -66,7 +66,7 @@ export async function createNativeStore(dbName = 'kompas.db'): Promise<Store> {
         r.deleted ? 1 : 0,
       );
       cache.changed(r.localId, r);
-      ev.emit();
+      ev.emit(soon);
     },
     async remove(id) {
       await db.runAsync('DELETE FROM files WHERE localId = ?', id);

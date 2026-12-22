@@ -58,10 +58,6 @@ export function minutesToAdd(s: Running, now: number): number {
   return Math.floor((ran(s, now) - s.addedMs) / MIN);
 }
 
-export function withAdded(s: Running, minutes: number): Running {
-  return { ...s, addedMs: s.addedMs + minutes * MIN };
-}
-
 /** "mm:ss", rounding up so it shows 25:00 at the start and 00:00 only at the end. */
 export function clock(ms: number): string {
   const total = Math.ceil(ms / 1000);

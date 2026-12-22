@@ -34,7 +34,30 @@ function encodePath(path: string): string {
   return path.split('/').map(encodeURIComponent).join('/');
 }
 
-export function createHttpGraphClient(getTokenRaw: (force?: boolean) => Promise<string>): GraphClient {
+const LONGEST_WAIT_S = 60; // asked to wait longer: give up, the next sync tries again
+
+export function createHttpGraphClient(
+  getTokenRaw: (force?: boolean) => Promise<string>,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): GraphClient {
+  /** fetch; when OneDrive is busy (429, 503) it waits as long as it is told to and asks once more. */
+  async function patientFetch(url: string, init?: RequestInit): Promise<Response> {
+    const ask = async () => {
+      try {
+        return await fetch(url, init);
+      } catch (e) {
+        if (e instanceof TypeError) throw new Offline(e.message);
+        throw e;
+      }
+    };
+    const res = await ask();
+    if (res.status !== 429 && res.status !== 503) return res;
+    const seconds = Number(res.headers?.get('Retry-After')) || 5;
+    if (seconds > LONGEST_WAIT_S) return res;
+    await sleep(seconds * 1000);
+    return ask();
+  }
+
   // A token refresh that fails for lack of network is Offline too (status 'offline', not 'error').
   async function getToken(force?: boolean): Promise<string> {
     try {
@@ -51,16 +74,7 @@ export function createHttpGraphClient(getTokenRaw: (force?: boolean) => Promise<
   ): Promise<Response> {
     let token = await getToken();
     for (let attempt = 0; ; attempt++) {
-      let res: Response;
-      try {
-        res = await fetch(url, {
-          ...init,
-          headers: { ...init.headers, Authorization: `Bearer ${token}` },
-        });
-      } catch (e) {
-        if (e instanceof TypeError) throw new Offline(e.message);
-        throw e;
-      }
+      const res = await patientFetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
       if (res.status === 401) {
         if (attempt === 0) {
           token = await getToken(true);
@@ -261,13 +275,7 @@ export function createHttpGraphClient(getTokenRaw: (force?: boolean) => Promise<
       const url: string | undefined = meta?.['@microsoft.graph.downloadUrl'];
       // The item exists, so this is not a deletion: a plain error, retried on the next sync.
       if (!url) throw new Error(`Item ${id} has no download URL`);
-      let res: Response;
-      try {
-        res = await fetch(url);
-      } catch (e) {
-        if (e instanceof TypeError) throw new Offline(e.message);
-        throw e;
-      }
+      const res = await patientFetch(url);
       if (res.status === 404) throw new NotFound(`Download failed: 404`);
       if (!res.ok) {
         const text = await res.text().catch(() => '');

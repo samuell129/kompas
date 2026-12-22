@@ -10,7 +10,7 @@ import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Button, Chip } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { CATEGORIES, categoryLabel, colorOf, monthInitial, monthLabel, shiftMonth, type Flow } from './moneyModel';
+import { CATEGORIES, categoryLabel, colorOf, monthInitial, type Flow } from './moneyModel';
 import { rowPress, shrink } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
@@ -236,33 +236,6 @@ export function CategoryPicker({
 }
 
 /** ‹ December 2026 ›. */
-export function MonthNav({ month, onChange, max }: { month: string; onChange: (m: string) => void; max?: string }) {
-  const t = useTheme();
-  const next = shiftMonth(month, 1);
-  return (
-    <View style={styles.monthNav}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Previous month"
-        onPress={() => onChange(shiftMonth(month, -1))}
-        style={styles.arrow}
-      >
-        <Text style={{ color: t.link, fontSize: 20 }}>‹</Text>
-      </Pressable>
-      <Text style={[t.type.body, { color: t.ink, fontWeight: '600', minWidth: 130, textAlign: 'center' }]}>{monthLabel(month)}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Next month"
-        disabled={!!max && next > max}
-        onPress={() => onChange(next)}
-        style={[styles.arrow, !!max && next > max && { opacity: 0.3 }]}
-      >
-        <Text style={{ color: t.link, fontSize: 20 }}>›</Text>
-      </Pressable>
-    </View>
-  );
-}
-
 /** The row of pills on top of every Money page. */
 export function MoneyPills({ page, onOpen }: { page: MoneyPage; onOpen: (href: Href) => void }) {
   return (
@@ -336,7 +309,5 @@ const styles = StyleSheet.create({
   sheet: { width: '100%', maxWidth: 460, padding: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   pills: { flexDirection: 'row', gap: 6 },
-  monthNav: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  arrow: { minWidth: 36, minHeight: 36, alignItems: 'center', justifyContent: 'center' },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -9,6 +9,7 @@ import { newUlid } from '../model/note';
 import { withStoreLock } from '../store/lock';
 import { isWallPath } from '../model/paths';
 import { MAX_WALL_CHARS, TOO_BIG } from './wallSize';
+import { newFile } from '../model/newFile';
 
 export const WALLS_FOLDER = 'walls';
 export { MAX_WALL_CHARS };
@@ -51,18 +52,7 @@ export function listWalls(records: FileRecord[]): WallPhoto[] {
 export async function addWall(store: Store, dataUri: string, now: () => Date = () => new Date()): Promise<string> {
   if (dataUri.length > MAX_WALL_CHARS) throw new Error(TOO_BIG);
   const id = newUlid();
-  await store.put({
-    localId: newUlid(),
-    driveItemId: null,
-    path: `${WALLS_FOLDER}/${id}.md`,
-    content: wallFile(id, dataUri, now()),
-    baseContent: null,
-    remoteETag: null,
-    remoteCTag: null,
-    dirty: true,
-    pendingRename: null,
-    deleted: false,
-  });
+  await store.put(newFile(`${WALLS_FOLDER}/${id}.md`, wallFile(id, dataUri, now())));
   return id;
 }
 

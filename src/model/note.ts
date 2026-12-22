@@ -121,3 +121,6 @@ export function extractTitle(body: string): string {
   }
   return '';
 }
+
+/** The text with every ticked box empty again. */
+export const untick = (body: string): string => body.replace(/^(\s*[-*+] )\[[xX]\]/gm, '$1[ ]');

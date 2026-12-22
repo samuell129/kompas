@@ -7,6 +7,7 @@ import type { FileRecord } from '../model/types';
 import type { NotesService } from '../notes/NotesContext';
 import type { Store } from '../store/types';
 import { PRIVATE_DIR, decryptText, encryptText, makePrivateFile, readPrivateFile } from './vaultCrypto';
+import { newFile } from '../model/newFile';
 
 const live = async (store: Store) => (await store.getAll()).filter((r) => !r.deleted);
 
@@ -28,18 +29,7 @@ export async function makeFolderPrivate(store: Store, service: NotesService, key
     const r = await store.get(seen.localId); // as the database has it now (a sync may have written it)
     if (!r || r.deleted) continue;
     const localId = newUlid();
-    await store.put({
-      localId,
-      driveItemId: null,
-      path: `${PRIVATE_DIR}/${localId}.md`,
-      content: makePrivateFile(folder, await encryptText(key, r.content)),
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: true,
-      pendingRename: null,
-      deleted: false,
-    });
+    await store.put(newFile(`${PRIVATE_DIR}/${localId}.md`, makePrivateFile(folder, await encryptText(key, r.content)), localId));
     await service.deleteFile(r.localId);
   }
   return notes.length;

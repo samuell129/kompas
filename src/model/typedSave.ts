@@ -6,8 +6,9 @@ import type { Store } from '../store/types';
 import { makeConflictCopy } from '../sync/decide';
 import { CONFLICT_FIELDS, TEXT_FIELD } from './conflictFields';
 import { uniqueName } from './naming';
-import { newUlid, parseNote, serializeNote } from './note';
+import { parseNote, serializeNote } from './note';
 import type { FileRecord } from './types';
+import { newFile } from './newFile';
 
 /** `null` = the text below the header. */
 export type TypedField = string | null;
@@ -97,18 +98,7 @@ export async function writeTyped(store: Store, r: FileRecord, edits: TypedEdit[]
     const copy = makeConflictCopy(serializeNote(c), r.path, deviceTag, at, p.id);
     const slash = copy.path.lastIndexOf('/');
     const taken = new Set((await store.getAll()).filter((x) => !x.deleted).map((x) => x.path));
-    made = {
-      localId: newUlid(),
-      driveItemId: null,
-      path: uniqueName(copy.path.slice(0, slash), copy.path.slice(slash + 1).replace(/\.md$/i, ''), taken),
-      content: copy.content,
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: true,
-      pendingRename: null,
-      deleted: false,
-    };
+    made = newFile(uniqueName(copy.path.slice(0, slash), copy.path.slice(slash + 1).replace(/\.md$/i, ''), taken), copy.content);
     await store.put(made);
     e.saved(made.localId);
   }

@@ -9,6 +9,7 @@ import { clashedFields, CONFLICT_FIELDS, TEXT_FIELD } from '../model/conflictFie
 import { keepVaults } from '../model/keepVaults';
 import { cleanTag, cleanTags } from './noteTags';
 import { restoreFile } from '../model/restoreFile';
+import { newFile } from '../model/newFile';
 
 export type SaveResult =
   | { kind: 'saved' }
@@ -41,18 +42,7 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   }
 
   async function create(path: string, content: string): Promise<FileRecord> {
-    const rec: FileRecord = {
-      localId: newUlid(),
-      driveItemId: null,
-      path,
-      content,
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: true,
-      pendingRename: null,
-      deleted: false,
-    };
+    const rec: FileRecord = newFile(path, content);
     await store.put(rec);
     return rec;
   }

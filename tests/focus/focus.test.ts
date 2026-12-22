@@ -1,4 +1,4 @@
-import { FOCUS_MS, minutesToAdd, pause, remaining, resume, shift, start, withAdded } from '../../src/focus/focus';
+import { FOCUS_MS, minutesToAdd, pause, remaining, resume, shift, start } from '../../src/focus/focus';
 
 const MIN = 60_000;
 const t0 = 1_000_000;
@@ -32,7 +32,7 @@ test('minutesToAdd counts whole minutes once: 12.5 min run → 12, then 0 again'
   let s = start('a', 'Write', t0);
   const at = t0 + 12.5 * MIN;
   expect(minutesToAdd(s, at)).toBe(12);
-  s = withAdded(s, 12);
+  s = { ...s, addedMs: 12 * MIN };
   expect(minutesToAdd(s, at)).toBe(0);
 });
 

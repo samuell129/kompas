@@ -3,6 +3,7 @@ import type { Store } from '../store/types';
 import { newUlid } from './note';
 import { uniqueName } from './naming';
 import type { FileRecord } from './types';
+import { NOT_SYNCED } from './newFile';
 
 /** Call inside the store's lock. */
 export async function restoreFile(store: Store, gone: FileRecord): Promise<void> {
@@ -25,11 +26,7 @@ export async function restoreFile(store: Store, gone: FileRecord): Promise<void>
     ...gone,
     localId: cur ? newUlid() : gone.localId,
     path: clash ? uniqueName(gone.path.slice(0, cut), gone.path.slice(cut + 1).replace(/\.md$/i, ''), taken) : gone.path,
-    driveItemId: null,
-    baseContent: null,
-    remoteETag: null,
-    remoteCTag: null,
-    pendingRename: null,
+    ...NOT_SYNCED,
     dirty: true,
     deleted: false,
   });

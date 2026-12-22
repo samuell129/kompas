@@ -27,14 +27,6 @@ export function insertLink(text: string, start: number, cursor: number, title: s
   return { text: text.slice(0, start) + link + text.slice(cursor), cursor: start + link.length };
 }
 
-/** For preview: each link under its note's current name; a link to a deleted note is struck through. */
-export function resolveLinks(body: string, titleOf: (id: string) => string | null): string {
-  return body.replace(LINK, (_m, old: string, id: string) => {
-    const now = titleOf(id);
-    return now === null ? `~~${old}~~` : linkText(now, id);
-  });
-}
-
 /** For the rich editor: each link under its note's current name; a link to a deleted note stays as written. */
 export function retitleLinks(body: string, titleOf: (id: string) => string | null): string {
   return body.replace(LINK, (m, _old: string, id: string) => {

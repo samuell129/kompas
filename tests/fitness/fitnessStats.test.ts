@@ -6,7 +6,6 @@ import {
   routineUse,
   workoutStats,
   workoutTasks,
-  TRAINING_WORDS,
 } from '../../src/fitness/fitnessStats';
 import type { Task } from '../../src/tasks/task';
 
@@ -87,9 +86,9 @@ test('recentWorkouts: ticked days or done workout tasks, newest first, with rout
 });
 
 test('isTraining matches the words in titles, any case', () => {
-  expect(TRAINING_WORDS).toEqual(['gym', 'workout', 'běh', 'plavání', 'jóga']);
-  expect(isTraining('Plavání s dětmi', TRAINING_WORDS)).toBe(true);
-  expect(isTraining('GYM', TRAINING_WORDS)).toBe(true);
-  expect(isTraining('Porada', TRAINING_WORDS)).toBe(false);
+  const words = ['gym', 'workout', 'plavání'];
+  expect(isTraining('Plavání s dětmi', words)).toBe(true);
+  expect(isTraining('GYM', words)).toBe(true);
+  expect(isTraining('Porada', words)).toBe(false);
   expect(isTraining('Porada', [])).toBe(false);
 });

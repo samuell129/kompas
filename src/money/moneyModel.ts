@@ -20,7 +20,6 @@ export const DATA_FILES = {
   rules: { name: 'rules', list: 'rules' },
 } as const;
 export type DataKind = keyof typeof DATA_FILES;
-export const isDataKind = (k: unknown): k is DataKind => typeof k === 'string' && k in DATA_FILES;
 
 /** A short id for a row, so two devices editing one list merge row by row (src/sync/merge.ts). */
 export const rowId = () => Math.random().toString(36).slice(2, 10);

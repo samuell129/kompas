@@ -3,10 +3,11 @@ import type { Store } from '../store/types';
 import { Offline } from '../graph/GraphClient';
 import type { GraphClient, RemoteItem } from '../graph/GraphClient';
 import { Unauthorized } from '../auth/types';
-import { newUlid, parseNote } from '../model/note';
+import { parseNote } from '../model/note';
 import { isFixedPath } from '../model/paths';
 import { makeConflictCopy } from './decide';
 import { mergeNote } from './merge';
+import { newFile } from '../model/newFile';
 
 export const fileNameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
@@ -98,18 +99,7 @@ export async function resolveConflict(ctx: Ctx, cur: FileRecord, item: RemoteIte
     // The copy points at the record that keeps the remote text (its id, which differs when two
     // devices made the same fixed-path file on their own).
     const c = makeConflictCopy(clash?.mine ?? cur.content, path, ctx.deviceTag, ctx.now(), parseNote(remoteText).id, clash?.fields);
-    const copy: FileRecord = {
-      localId: newUlid(),
-      driveItemId: null,
-      path: (await freePath(store, c.path, null)).path,
-      content: c.content,
-      baseContent: null,
-      remoteETag: null,
-      remoteCTag: null,
-      dirty: true,
-      pendingRename: null,
-      deleted: false,
-    };
+    const copy: FileRecord = newFile((await freePath(store, c.path, null)).path, c.content);
     await store.put(copy); // copy first: a crash in between duplicates text, never loses it
     ctx.conflicts++;
     ctx.queue.push(copy.localId);
