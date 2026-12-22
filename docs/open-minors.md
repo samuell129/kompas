@@ -37,8 +37,6 @@ iCal issues are all fixed.
 
 ## Tooling
 
-- `jest`, `@types/jest` and `jest-expo` are in `dependencies`, but should be in `devDependencies`
-  (`package.json`).
 - The jest config has no `transformIgnorePatterns`. Watch for this when tests import React Native
   modules (`package.json`).
 
