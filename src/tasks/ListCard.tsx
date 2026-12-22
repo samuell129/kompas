@@ -3,16 +3,15 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { useIndex } from '../data/useIndex';
-import { updateFixedFile } from '../model/fixedFile';
 import { useNotesStore } from '../notes/NotesContext';
 import { Card } from '../ui/Card';
 import { TextField } from '../ui/controls';
 import { TickCircle } from '../ui/HabitRows';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { useTheme } from '../ui/useTheme';
+import { changeList } from './changeList';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
-import { saveOrTell } from '../ui/notice';
 import { rowPress } from '../ui/press';
 
 export function ListCard({ listId }: { listId: ListId }) {
@@ -25,16 +24,7 @@ export function ListCard({ listId }: { listId: ListId }) {
   const items = all.filter((i) => !removals.removing(i.key)); // counted; a row waiting for Undo is not
   const [text, setText] = useState('');
 
-  const change = (fn: (f: RecordFields) => RecordFields) =>
-    saveOrTell(`${name} not saved`, () =>
-      updateFixedFile(
-        store,
-        listPath(listId),
-        'list',
-        (f) => fn({ ...f, name }),
-        () => new Date(),
-      ),
-    );
+  const change = (fn: (f: RecordFields) => RecordFields) => changeList(store, listId, fn);
 
   const add = () => {
     const value = text.trim();

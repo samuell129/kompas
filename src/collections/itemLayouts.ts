@@ -52,7 +52,15 @@ export type Control =
   | { kind: 'toggle'; key: string; label: string; on: string }
   | { kind: 'note'; text: (f: F, today: string) => string };
 export type Section =
-  | { kind: 'lines'; key: string; label: string; placeholder: string; numbered?: boolean; show?: (f: F) => boolean }
+  | {
+      kind: 'lines';
+      key: string;
+      label: string;
+      placeholder: string;
+      numbered?: boolean;
+      /** Offers its lines to the To buy list. */ buy?: boolean;
+      show?: (f: F) => boolean;
+    }
   | { kind: 'text'; key: string; label: string; placeholder: string }
   | { kind: 'body'; label: string; placeholder: (f: F) => string }
   | { kind: 'checklist'; key: string; label: string }
@@ -132,7 +140,7 @@ const recipe: Layout = {
     { ...coverField, label: 'Photo' },
   ],
   sections: [
-    { kind: 'lines', key: 'ingredients', label: 'Ingredients', placeholder: 'One ingredient per line, e.g. 500 g mouky' },
+    { kind: 'lines', key: 'ingredients', label: 'Ingredients', placeholder: 'One ingredient per line, e.g. 500 g mouky', buy: true },
     { kind: 'lines', key: 'steps', label: 'Steps', placeholder: 'One step per line; they are numbered for you', numbered: true },
     { kind: 'body', label: 'Notes', placeholder: () => 'Notes' },
   ],

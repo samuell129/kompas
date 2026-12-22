@@ -71,3 +71,27 @@ export function removeItem(fields: RecordFields, key: string, keys: ItemKeys = L
   delete next[`${keys.done}-${key}`];
   return next;
 }
+
+/** Adds several items in this order; `keys` are theirs, for Undo. */
+export function addMany(fields: RecordFields, texts: string[]): { fields: RecordFields; keys: string[] } {
+  const keys = texts.map(() => newUlid());
+  return { fields: texts.reduce((f, text, i) => addItem(f, text, keys[i]), fields), keys };
+}
+
+const sameItem = (text: string) => text.trim().toLocaleLowerCase('cs');
+
+/** What a recipe's ingredient lines offer to buy: no headings ("Dough:"), each once; `listed`: waiting on the list already. */
+export function toBuyFrom(lines: string[], list: RecordFields): { text: string; listed: boolean }[] {
+  const waiting = new Set(
+    listItems(list)
+      .filter((i) => !i.done)
+      .map((i) => sameItem(i.text)),
+  );
+  const seen = new Set<string>();
+  return lines.flatMap((line) => {
+    const text = line.trim();
+    if (!text || text.endsWith(':') || seen.has(sameItem(text))) return [];
+    seen.add(sameItem(text));
+    return [{ text, listed: waiting.has(sameItem(text)) }];
+  });
+}

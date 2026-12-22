@@ -21,6 +21,7 @@ import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, ty
 import { Cover, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
+import { ToBuyPicker } from './ToBuyPicker';
 import { PageScroll } from '../ui/PageScroll';
 import { SECTION_HEADING } from '../ui/heading';
 
@@ -236,6 +237,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
               {...boxes.guard(s.key)}
               style={styles.area}
             />
+            {s.buy && <ToBuyPicker lines={toLines(valueOf(s.key))} />}
           </GlassCard>
         );
       case 'text':
