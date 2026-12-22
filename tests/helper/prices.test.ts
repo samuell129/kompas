@@ -49,3 +49,11 @@ test('coins in Kč from one CoinGecko call; a coin it does not know is missing; 
   expect((await coinQuotes(['bitcoin'], web({}).get)).missing).toEqual(['bitcoin']);
   expect(await coinQuotes([], get)).toEqual({ quotes: {}, missing: [] });
 });
+
+test('the day’s change is counted from the previous close: the chart asked for is one day long', async () => {
+  // Yahoo's chartPreviousClose is the close before the chart's first day, so a longer chart gives a longer change.
+  const { get, asked } = web({ MSFT: chart(458.76, 'USD', 452.15), USDCZK: chart(21, 'CZK') });
+  const { quotes } = await stockQuotes(['MSFT'], get);
+  expect(asked.every((u) => u.includes('range=1d'))).toBe(true);
+  expect(quotes.MSFT.change).toBeCloseTo(1.46, 2);
+});

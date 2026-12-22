@@ -67,7 +67,7 @@ const CSV = [
 test('a bank CSV: preamble skipped, columns guessed, quotes, same line twice = two payments', () => {
   const rows = parseCsv(CSV);
   const cols = guessColumns(rows);
-  expect(cols).toEqual({ headerRow: 2, date: 0, amount: 1, payee: 3, note: 4 });
+  expect(cols).toEqual({ headerRow: 2, date: 0, amount: 1, payee: 3, note: 4, currency: -1 });
   const txs = rowsToTxs(rows, cols, DEFAULT_RULES);
   expect(txs.map((t) => [t.date, t.amount, t.payee, t.category])).toEqual([
     ['2026-12-16', -1284.5, 'Albert Hypermarket', 'Jídlo'],

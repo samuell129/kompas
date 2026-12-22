@@ -62,7 +62,12 @@ export function usePrices(stocks: string[], crypto: string[]) {
     const age = saved.at ? Date.now() - new Date(saved.at).getTime() : Infinity;
     const have = key.split('|').some((x) => x);
     // After this render: the request's own "loading" must not be set inside the effect.
-    if (have && age > FRESH) void Promise.resolve().then(refresh);
+    // A stock just added is asked at once; one the last answer had no price for waits its turn.
+    const known = (list: string, quotes: Record<string, Quote>) =>
+      list.split(',').every((x) => !x || x in quotes || saved.missing.includes(x));
+    const [s, c] = key.split('|');
+    const added = !known(s, saved.stocks) || !known(c, saved.crypto);
+    if (have && (added || age > FRESH)) void Promise.resolve().then(refresh);
     // asked when the symbols change, not on every new answer
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refresh]);

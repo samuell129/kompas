@@ -37,7 +37,7 @@ interface ChartMeta {
 const metaOf = (data: unknown): ChartMeta | undefined =>
   (data as { chart?: { result?: { meta?: ChartMeta }[] } })?.chart?.result?.[0]?.meta;
 
-const chartUrl = (symbol: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=1d`;
+const chartUrl = (symbol: string) => `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1d`;
 
 /** Kč for one unit of `currency` (CZK is 1); null when Yahoo has no rate. */
 async function rate(currency: string, get: GetJson, cache: Map<string, number | null>): Promise<number | null> {

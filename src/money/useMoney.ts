@@ -13,7 +13,6 @@ import {
   DEFAULT_RULES,
   MONEY_FOLDER,
   TX_FOLDER,
-  categorize,
   mergeTxs,
   monthOf,
   newestFirst,
@@ -23,7 +22,9 @@ import {
   toRules,
   toTrades,
   toTxs,
+  type CategoryChange,
   type DataKind,
+  type Rule,
   type Tx,
 } from './moneyModel';
 
@@ -61,16 +62,6 @@ export function useMoney() {
         .sort((a, b) => b.updated.localeCompare(a.updated)),
     };
   }, [entries, months, allNotes]);
-
-  /** Replaces one data file's list (rows keep their ids, so two devices merge row by row). */
-  const saveList = useCallback(
-    async (kind: DataKind, rows: object[]) => {
-      const { name, list } = DATA_FILES[kind];
-      const id = await records.ensure(MONEY_FOLDER, 'money', name, { kind });
-      await records.update(id, (f) => withValue({ ...f, kind }, list, rows.length ? rows : undefined));
-    },
-    [records],
-  );
 
   /** Changes one row of a data file's list. */
   const editRow = useCallback(
@@ -127,7 +118,7 @@ export function useMoney() {
     [records],
   );
 
-  /** A transaction's category, changed in its month's file. */
+  /** A transaction's category, picked by hand, changed in its month's file. */
   const setCategory = useCallback(
     async (tx: Tx, category: string) => {
       const month = months.find((m) => toTxs(m.fields.items).some((t) => t.id === tx.id));
@@ -135,7 +126,9 @@ export function useMoney() {
       if (!id) return;
       await records.update(id, (f) => ({
         ...f,
-        items: (Array.isArray(f.items) ? (f.items as RecordFields[]) : []).map((r) => (r.id === tx.id ? { ...r, category } : r)),
+        items: (Array.isArray(f.items) ? (f.items as RecordFields[]) : []).map((r) =>
+          r.id === tx.id ? { ...r, category, hand: true } : r,
+        ),
       }));
     },
     [months, records],
@@ -156,25 +149,43 @@ export function useMoney() {
     [months, records],
   );
 
-  /** Saves the rules and sorts every transaction again with them (Příjem stays Příjem). */
-  const saveRules = useCallback(
-    async (rows: { id: string; match: string; category: string }[], recategorize: boolean) => {
-      await saveList('rules', rows);
-      if (!recategorize) return;
-      const rules = rows.length ? rows : DEFAULT_RULES;
+  /** Adds a rule (`first`: before the others) or changes the one with its id. The starting rules are
+   *  written down with the first change. */
+  const putRule = useCallback(
+    (rule: Rule, first = false) =>
+      editRows('rules', (rows) => {
+        const now: object[] = rows.length ? rows : DEFAULT_RULES;
+        if (now.some((r) => (r as Rule).id === rule.id)) return now.map((r) => ((r as Rule).id === rule.id ? { ...r, ...rule } : r));
+        return first ? [rule, ...now] : [...now, rule];
+      }),
+    [editRows],
+  );
+  const removeRule = useCallback(
+    (id: string) =>
+      editRows('rules', (rows) => (rows.length ? rows : (DEFAULT_RULES as unknown as RecordFields[])).filter((r) => r.id !== id)),
+    [editRows],
+  );
+
+  /** Gives payments another category, each only if it still has the one it had before. */
+  const changeCategories = useCallback(
+    async (changes: Map<string, CategoryChange>) => {
       for (const m of months) {
+        if (!toTxs(m.fields.items).some((t) => changes.has(t.id))) continue;
         await records.update(String(m.fields.id), (f) => ({
           ...f,
-          items: toTxs(f.items).map((t) => ({ ...t, category: categorize(t.payee, t.note, t.amount, rules) })),
+          items: (Array.isArray(f.items) ? (f.items as RecordFields[]) : []).map((r) => {
+            const c = changes.get(String(r.id));
+            return c && (r.category || 'Ostatní') === c.from ? { ...r, category: c.to } : r;
+          }),
         }));
       }
     },
-    [months, records, saveList],
+    [months, records],
   );
 
   /** A new empty money note; returns its local id for the note editor. */
   const newNote = useCallback(async () => (await notesService.createNote({ collection: 'money' })).localId, [notesService]);
 
-  return { ...data, saveList, editRow, putRow, removeRow, importTxs, setCategory, setPayeeCategory, saveRules, newNote };
+  return { ...data, editRow, putRow, removeRow, importTxs, setCategory, setPayeeCategory, putRule, removeRule, changeCategories, newNote };
 }
 export type Money = ReturnType<typeof useMoney>;

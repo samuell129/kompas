@@ -166,8 +166,17 @@ export function createGoogleRoute() {
     return ev.recurringEventId ?? ev.id;
   }
 
+  // A PATCH merges with what Google has: turning a timed event all-day (or back) must clear the other kind.
+  const onlyKind = (t: GoogleEventInput['start']) =>
+    t && (t.date ? { date: t.date, dateTime: null, timeZone: null } : { ...t, date: null });
+  const patchBody = (e: GoogleEventInput) => ({
+    ...e,
+    ...(e.start ? { start: onlyKind(e.start) } : {}),
+    ...(e.end ? { end: onlyKind(e.end) } : {}),
+  });
+
   async function patch(ctx: Ctx, env: Env, cal: string, id: string, scope: string, input: GoogleEventInput): Promise<GoogleEvent> {
-    if (scope !== 'all') return call(ctx, env, eventPath(cal, id), { method: 'PATCH', body: input });
+    if (scope !== 'all') return call(ctx, env, eventPath(cal, id), { method: 'PATCH', body: patchBody(input) });
     const target = await seriesId(ctx, env, cal, id);
     let body = input;
     if (input.start && input.end) {
@@ -176,7 +185,7 @@ export function createGoogleRoute() {
       const span = daysBetween(dayOf(input.start), dayOf(input.end));
       body = { ...input, start: onDay(input.start, first), end: onDay(input.end, addDays(first, span)) };
     }
-    return call(ctx, env, eventPath(cal, target), { method: 'PATCH', body });
+    return call(ctx, env, eventPath(cal, target), { method: 'PATCH', body: patchBody(body) });
   }
 
   async function series(ctx: Ctx, env: Env, cal: string, id: string): Promise<{ title: string; count: number | null }> {

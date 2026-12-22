@@ -8,13 +8,26 @@ import { pragueTime, type CalEvent } from './event';
 // Enough for a daily event that started decades ago; ends a broken rule that never moves forward.
 const MAX_STEPS = 50_000;
 
-function parse(text: string): ICAL.Component | null {
+const read = (text: string): ICAL.Component | null => {
   try {
     const comp = new ICAL.Component(ICAL.parse(text));
     return comp.name === 'vcalendar' ? comp : null;
   } catch {
     return null;
   }
+};
+
+/** The calendar in a file. One line ical.js can't read makes it refuse the whole file: then the events are
+ *  tried one by one and those that don't read are left out. */
+function parse(text: string): ICAL.Component | null {
+  return (
+    read(text) ??
+    read(
+      text.replace(/^BEGIN:VEVENT\r?\n[\s\S]*?^END:VEVENT\r?\n?/gm, (event) =>
+        read(`BEGIN:VCALENDAR\r\n${event.trimEnd()}\r\nEND:VCALENDAR`) ? event : '',
+      ),
+    )
+  );
 }
 
 /** The calendar's own name (X-WR-CALNAME), or null. */
@@ -108,10 +121,17 @@ function eventsOf(text: string): [string, ICAL.Event][] | null {
   if (kept) return kept;
   const comp = parse(text);
   if (!comp) return null;
-  for (const tz of comp.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(tz);
   const masters = new Map<string, ICAL.Event>();
   const exceptions: ICAL.Event[] = [];
-  comp.getAllSubcomponents('vevent').forEach((v, index) => {
+  // One event that does not read is left out; the others stay.
+  const each = <T>(list: T[], fn: (x: T, i: number) => void) =>
+    list.forEach((x, i) => {
+      try {
+        fn(x, i);
+      } catch {}
+    });
+  each(comp.getAllSubcomponents('vtimezone'), (tz) => ICAL.TimezoneService.register(tz));
+  each(comp.getAllSubcomponents('vevent'), (v, index) => {
     // strictExceptions + no exceptions: ical.js would otherwise scan the whole file for every event and
     // attach any moved occurrence to any series (final review #1). They are paired by UID below.
     const e = new ICAL.Event(v, { strictExceptions: true, exceptions: [] });
@@ -119,11 +139,11 @@ function eventsOf(text: string): [string, ICAL.Event][] | null {
     else if (v.hasProperty('recurrence-id')) exceptions.push(e);
     else masters.set(e.uid, e);
   });
-  for (const x of exceptions) {
+  each(exceptions, (x) => {
     const master = masters.get(x.uid);
     if (master) master.relateException(x);
     else masters.set(`${x.uid}~${x.recurrenceId}`, x); // a moved occurrence without its series: shown on its own
-  }
+  });
   const list = [...masters];
   parsed.set(text, list);
   if (parsed.size > 8) parsed.delete(parsed.keys().next().value!);
@@ -145,8 +165,8 @@ export function icalEvents(text: string, calendarId: string, color: string, from
   const lo = Date.parse(`${from}T00:00:00Z`) - 2 * DAY_MS;
   const hi = Date.parse(`${to}T00:00:00Z`) + 2 * DAY_MS;
   const out: CalEvent[] = [];
-  try {
-    for (const [key, e] of masters) {
+  for (const [key, e] of masters) {
+    try {
       if (!e.startDate || cancelled(e)) continue;
       if (!e.isRecurring()) {
         const tz = tzidOf(e, 'dtstart');
@@ -175,9 +195,7 @@ export function icalEvents(text: string, calendarId: string, color: string, from
       }
       // Moved occurrences whose own slot is far from the range: toEvent keeps those moved into it.
       for (const x of Object.values(e.exceptions)) if (x.recurrenceId && far(momentOf(x.recurrenceId, tz))) occurrence(x.recurrenceId);
-    }
-  } catch {
-    return out; // a broken event ends the reading; what was read still shows
+    } catch {} // a broken event is left out; what was read of it still shows
   }
   return out.sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0));
 }

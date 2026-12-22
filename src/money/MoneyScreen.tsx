@@ -421,24 +421,31 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         }
       >
         {bills.length ? (
-          bills
-            .slice(0, 5)
-            .map((p) => (
-              <GodRow
-                key={p.id}
-                title={p.item}
-                line={[
-                  p.date ? `${Number(p.date.slice(8))} ${monthName(p.date.slice(0, 7)).slice(0, 3)}` : '',
-                  p.date && p.date < today ? 'overdue' : '',
-                  categoryLabel(p.category),
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-                left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: true }))} />}
-                right={<Text style={[t.type.small, { color: p.date && p.date < today ? t.loss : t.ink }]}>{kc(p.amount)}</Text>}
-                onPress={() => onOpen(moneyHref('planned'))}
-              />
-            ))
+          bills.slice(0, 5).map((p) => (
+            <GodRow
+              key={p.id}
+              title={p.item}
+              line={[
+                p.date ? `${Number(p.date.slice(8))} ${monthName(p.date.slice(0, 7)).slice(0, 3)}` : '',
+                p.date && p.date < today ? 'overdue' : '',
+                categoryLabel(p.category),
+              ]
+                .filter(Boolean)
+                .join(', ')}
+              left={
+                <PlannedTick
+                  item={p}
+                  onTick={() =>
+                    void saveOrTell('Planned expense not saved', () => money.editRow('planned', p.id, (r) => ({ ...r, paid: true })), {
+                      key: `money:${p.id}`,
+                    })
+                  }
+                />
+              }
+              right={<Text style={[t.type.small, { color: p.date && p.date < today ? t.loss : t.ink }]}>{kc(p.amount)}</Text>}
+              onPress={() => onOpen(moneyHref('planned'))}
+            />
+          ))
         ) : (
           <Empty text="No bills planned." />
         )}
@@ -505,7 +512,11 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         { label: 'Add account', onPress: () => setAccount({ sheet: 'add' }) },
         { label: prices.status === 'loading' ? 'Updating…' : 'Update prices', onPress: () => void prices.refresh() },
         { label: editing ? 'Done' : 'Rearrange', onPress: () => setEditing(!editing) },
-        { label: 'New note', onPress: () => void money.newNote().then((id) => onOpen(`/note/${id}` as Href)) },
+        {
+          label: 'New note',
+          onPress: () =>
+            void saveOrTell('Note not saved', async () => onOpen(`/note/${await money.newNote()}` as Href), { key: 'money:note' }),
+        },
       ]}
     >
       {(stocks.length > 0 || coins.length > 0) && (prices.status === 'no-helper' || prices.status === 'error') ? (
@@ -555,7 +566,8 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           title={`Category of ${picking.payee || picking.note || 'this payment'}`}
           value={picking.category}
           onPick={(c) => {
-            void money.setCategory(picking, c);
+            const tx = picking;
+            void saveOrTell('Category not saved', () => money.setCategory(tx, c), { key: `money:${tx.id}` });
             setPicking(null);
           }}
           onClose={() => setPicking(null)}

@@ -24,11 +24,46 @@ export const rowId = () => Math.random().toString(36).slice(2, 10);
 
 // ------------------------------------------------------------------ small readers
 export const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+/**
+ * A number as people write it: spaces, dots or commas between thousands, a comma or a dot before the
+ * decimals, "Kč" and ",-" allowed. NaN when it is not a number. One separator with three digits after it
+ * is unclear ("12.400"): `thousands` says which of them then stands between thousands.
+ */
+export function parseNumber(text: string, thousands: 'none' | 'dot' | 'both' = 'none'): number {
+  const t = text
+    .replace(/\s|k[čc]|czk/gi, '')
+    .replace(/[−–—]/g, '-')
+    .replace(/[.,]-+$/, '');
+  if (/^[-+]?\d+(\.\d+)?e[-+]?\d+$/i.test(t)) return Number(t);
+  if (!/^[-+]?[\d.,]*\d$/.test(t)) return NaN;
+  const dot = t.lastIndexOf('.');
+  const comma = t.lastIndexOf(',');
+  const last = Math.max(dot, comma);
+  if (last < 0) return Number(t);
+  const sep = t[last];
+  const groups = t.split(sep).length - 1;
+  let whole = t.slice(0, last);
+  if (dot >= 0 && comma >= 0) {
+    if (groups > 1) return NaN;
+    whole = whole.replace(sep === '.' ? /,/g : /\./g, '');
+  } else {
+    const grouped = new RegExp(`^[-+]?[1-9]\\d{0,2}(\\${sep}\\d{3})+$`).test(t);
+    if (grouped && (groups > 1 || thousands === 'both' || (thousands === 'dot' && sep === '.'))) return Number(t.split(sep).join(''));
+    if (groups > 1) return NaN;
+  }
+  return Number(`${whole}.${t.slice(last + 1)}`);
+}
+const finite = (n: number) => (Number.isFinite(n) ? n : 0);
+/** A number from a file, or typed pieces and coins ("1.234" is one and a bit). 0 when it is not one. */
 export const num = (v: unknown): number => {
-  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
-  const n = parseFloat(str(v).replace(/\s/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
+  if (typeof v === 'number') return finite(v);
+  const n = parseNumber(str(v));
+  return Number.isFinite(n) ? n : finite(parseFloat(str(v).replace(/\s/g, '').replace(',', '.')));
 };
+/** A typed amount in Kč: "12.400" is twelve thousand. 0 when it is not a number. */
+export const amount = (v: string | undefined): number => finite(parseNumber(v ?? '', 'dot'));
+/** A number as a field shows it, with the decimal comma, so typing it back gives the same number. */
+export const typed = (n: number): string => String(n).replace('.', ',');
 export const rowsOf = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) : [];
 export const dateOf = (v: unknown): string => {
@@ -118,16 +153,40 @@ export const toRules = (v: unknown): Rule[] =>
     .map((r) => ({ id: str(r.id) || rowId(), match: str(r.match), category: str(r.category) }))
     .filter((r) => r.match && r.category);
 
-/** Income is Příjem; otherwise the first rule with a word in "payee note" wins; else Ostatní. */
+// A word counts from its start: "mol" is not in "Smolík". A longer word may have an ending (nájem,
+// nájemné), a short one may not (mol, Molnár).
+const SHORT_WORD = 3;
+const wordTests = new Map<string, { whole: RegExp; start: RegExp }>();
+function testsOf(word: string) {
+  let t = wordTests.get(word);
+  if (!t) {
+    const w = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const whole = new RegExp(`(?<![\\p{L}\\d])${w}(?!${/\d$/.test(word) ? '[\\p{L}\\d]' : '\\p{L}'})`, 'u');
+    t = { whole, start: word.length > SHORT_WORD ? new RegExp(`(?<![\\p{L}\\d])${w}`, 'u') : whole };
+    wordTests.set(word, t);
+  }
+  return t;
+}
+
+/**
+ * Income is Příjem. Otherwise the first rule with a word in the payee wins, then one with a word in the
+ * message; a whole word goes before the start of one ("na internetu ALZA.CZ" is Alza). Else Ostatní.
+ */
 export function categorize(payee: string, note: string, amount: number, rules: Rule[]): string {
   if (amount > 0) return 'Příjem';
-  const text = `${payee} ${note}`.toLowerCase();
-  for (const r of rules) {
-    const words = r.match
+  const words = rules.map((r) =>
+    r.match
       .split(',')
-      .map((w) => w.replace(/^\s+/, '').toLowerCase())
-      .filter((w) => w.trim());
-    if (words.some((w) => text.includes(w))) return r.category;
+      .map((w) => w.trim().toLowerCase())
+      .filter(Boolean)
+      .map(testsOf),
+  );
+  for (const text of [payee.toLowerCase(), note.toLowerCase()]) {
+    if (!text) continue;
+    for (const how of ['whole', 'start'] as const) {
+      const i = words.findIndex((ws) => ws.some((w) => w[how].test(text)));
+      if (i >= 0) return rules[i].category;
+    }
   }
   return 'Ostatní';
 }
@@ -140,6 +199,8 @@ export interface Tx {
   payee: string;
   note: string;
   category: string;
+  /** The category was picked for this payment: Sort all payments again leaves it. */
+  hand?: true;
 }
 export const toTxs = (v: unknown): Tx[] =>
   rowsOf(v)
@@ -150,6 +211,7 @@ export const toTxs = (v: unknown): Tx[] =>
       payee: str(r.payee),
       note: str(r.note),
       category: str(r.category) || 'Ostatní',
+      ...(r.hand === true ? { hand: true as const } : {}),
     }))
     .filter((t) => t.id && t.amount !== 0);
 export const newestFirst = (a: Tx, b: Tx) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
@@ -160,6 +222,21 @@ export function mergeTxs(existing: Tx[], incoming: Tx[]): { items: Tx[]; added: 
   const ids = new Set(existing.map((t) => t.id));
   const fresh = incoming.filter((t) => !ids.has(t.id) && (ids.add(t.id), true));
   return { items: [...existing, ...fresh].sort(newestFirst), added: fresh.length };
+}
+
+export interface CategoryChange {
+  from: string;
+  to: string;
+}
+/** What the rules would change now: payment id → its category before and after. */
+export function sortChanges(txs: Tx[], rules: Rule[]): Map<string, CategoryChange> {
+  const out = new Map<string, CategoryChange>();
+  for (const t of txs) {
+    if (t.hand) continue;
+    const to = categorize(t.payee, t.note, t.amount, rules);
+    if (to !== t.category) out.set(t.id, { from: t.category, to });
+  }
+  return out;
 }
 
 /** 32-bit FNV-1a, as hex. */
@@ -186,10 +263,27 @@ export function decodeCsv(bytes: Uint8Array): string {
   return text.replace(/^﻿/, '');
 }
 
-/** Rows of cells; the delimiter (; tab ,) is the one that splits the first line into most cells. */
-export function parseCsv(text: string): string[][] {
-  const first = text.split(/\r?\n/).find((l) => l.trim()) ?? '';
-  const delim = [';', '\t', ','].reduce((best, d) => (first.split(d).length > first.split(best).length ? d : best), ';');
+const DELIMITERS = [';', '\t', ','];
+/** The delimiter that gives a heading with a date and an amount; else the one that splits the most. A
+ *  title line above the heading may hold any of them. */
+function delimiterOf(text: string): string {
+  const top = text
+    .split(/\r?\n/)
+    .filter((l) => l.trim())
+    .slice(0, 40)
+    .join('\n');
+  const cells = (d: string) => {
+    const rows = splitCsv(top, d);
+    const g = guessColumns(rows);
+    return { d, header: g.date >= 0 ? rows[g.headerRow].length : 0, all: rows.reduce((n, r) => n + r.length, 0) };
+  };
+  return DELIMITERS.map(cells).reduce((best, x) => (x.header > best.header || (x.header === best.header && x.all > best.all) ? x : best)).d;
+}
+
+/** Rows of cells; the delimiter is ; tab or , */
+export const parseCsv = (text: string): string[][] => splitCsv(text, delimiterOf(text));
+
+function splitCsv(text: string, delim: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let cell = '';
@@ -232,6 +326,7 @@ export interface ColumnGuess {
   amount: number;
   payee: number;
   note: number;
+  currency: number;
 }
 const DATE_COL = [/datum (zaúčtování|provedení|transakce)/i, /datum/i, /date|zaúčtov/i];
 const AMOUNT_COL = [/^částka$/i, /částka|castka/i, /amount|objem|suma/i];
@@ -241,6 +336,9 @@ const PAYEE_COL = [
   /protistrana|obchodník|merchant|counterparty name/i,
   /protistran|protiúčt|příjemce|plátce|counterparty/i,
 ];
+// The account's currency, never the one the shop charged in.
+const CURRENCY_NOT = /origin|původní|puvodni|orig\b/i;
+const CURRENCY_COL = [/^(měna|mena|currency)$/i, /(měna|mena|currency)/i];
 const NOTE_COL = [/zpráva|zprava/i, /poznámka|popis|message|účel|detail/i];
 
 /** The header row is the first where both a date and an amount column can be found (else row 0). */
@@ -249,18 +347,48 @@ export function guessColumns(rows: string[][]): ColumnGuess {
     const h = rows[r].map((x) => x.toLowerCase());
     const date = pick(h, DATE_COL);
     const amount = pick(h, AMOUNT_COL);
-    if (date >= 0 && amount >= 0) return { headerRow: r, date, amount, payee: pick(h, PAYEE_COL, PAYEE_NOT), note: pick(h, NOTE_COL) };
+    if (date >= 0 && amount >= 0)
+      return {
+        headerRow: r,
+        date,
+        amount,
+        payee: pick(h, PAYEE_COL, PAYEE_NOT),
+        note: pick(h, NOTE_COL),
+        currency: pick(h, CURRENCY_COL, CURRENCY_NOT),
+      };
   }
-  return { headerRow: 0, date: -1, amount: -1, payee: -1, note: -1 };
+  return { headerRow: 0, date: -1, amount: -1, payee: -1, note: -1, currency: -1 };
 }
 
 /** "−1 284,50 Kč" → -1284.5; "1,234.50" → 1234.5. NaN when it is not a number. */
 export function parseAmount(s: string): number {
-  let t = s.replace(/[\s ]|Kč|CZK/gi, '').replace(/[−–]/g, '-');
-  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, '').replace(',', '.');
-  else t = t.replace(/,/g, '');
-  const n = parseFloat(t);
-  return /^[-+]?\d/.test(t) && Number.isFinite(n) ? n : NaN;
+  const t = s.replace(/[\s\p{L}€$£]/gu, '');
+  const after = /^([\d.,]+)-$/.exec(t); // some banks write the minus behind
+  return parseNumber(after && !/[.,]$/.test(after[1]) ? `-${after[1]}` : t, 'both');
+}
+
+const SIGNS: Record<string, string> = { '€': 'EUR', $: 'USD', '£': 'GBP', KČ: 'CZK' };
+const currencyIn = (text: string): string => {
+  const m = /[€$£]|kč|(?<!\p{L})[a-z]{3}(?!\p{L})/iu.exec(text)?.[0].toUpperCase() ?? '';
+  return SIGNS[m] ?? m;
+};
+/** The currency of one row: its own column, else what stands in the amount or in the amount's heading. */
+function currencyOf(row: string[], cols: ColumnGuess, header: string[]): string {
+  if (cols.currency >= 0 && row[cols.currency]) return currencyIn(row[cols.currency]) || row[cols.currency].toUpperCase();
+  const inCell = currencyIn(row[cols.amount] ?? '');
+  if (inCell) return inCell;
+  const inHeader = /\b(CZK|EUR|USD|GBP|PLN|HUF|CHF)\b|[€$£]/i.exec(header[cols.amount] ?? '')?.[0] ?? '';
+  return currencyIn(inHeader) || 'CZK';
+}
+/** Payments not in Kč, counted by currency: Kompas adds up in Kč, so they are left out and told. */
+export function foreignPayments(rows: string[][], cols: ColumnGuess): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const row of rows.slice(cols.headerRow + 1)) {
+    if (!parseDate(row[cols.date] ?? '') || !parseAmount(row[cols.amount] ?? '')) continue;
+    const c = currencyOf(row, cols, rows[cols.headerRow]);
+    if (c !== 'CZK') out[c] = (out[c] ?? 0) + 1;
+  }
+  return out;
 }
 
 /** "16.12.2026", "16. 12. 2026" or "2026-12-16" → "2026-12-16"; "" otherwise. */
@@ -271,14 +399,15 @@ export function parseDate(s: string): string {
   return cz ? `${cz[3]}-${cz[2].padStart(2, '0')}-${cz[1].padStart(2, '0')}` : '';
 }
 
-/** The rows under the header as transactions; rows without a date or a non-zero amount are dropped. */
+/** The rows under the header as transactions; rows without a date or a non-zero amount, or
+ *  in another currency, are dropped. */
 export function rowsToTxs(rows: string[][], cols: ColumnGuess, rules: Rule[]): Tx[] {
   const seen = new Map<string, number>();
   const out: Tx[] = [];
   for (const row of rows.slice(cols.headerRow + 1)) {
     const date = parseDate(row[cols.date] ?? '');
     const amount = parseAmount(row[cols.amount] ?? '');
-    if (!date || !amount) continue;
+    if (!date || !amount || currencyOf(row, cols, rows[cols.headerRow]) !== 'CZK') continue;
     const payee = cols.payee >= 0 ? (row[cols.payee] ?? '') : '';
     const note = cols.note >= 0 ? (row[cols.note] ?? '') : '';
     const key = `${date}|${amount}|${payee}|${note}`;

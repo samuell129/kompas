@@ -136,3 +136,23 @@ describe('what a reading becomes', () => {
     });
   });
 });
+
+describe('words and prices are not days or times', () => {
+  test('a name or an ordinary word is not a month', () => {
+    for (const x of ['Zavolat Martin 10', 'koupit 10 nových šroubů', '5 decek', 'Marie 3', '10 srpenů', '3 octové'])
+      expect(read(x)).toEqual({ title: x, body: '', kind: 'idea' });
+    expect(read('party 3 March')).toMatchObject({ title: 'party', day: '2027-03-03' });
+    expect(read('sept 5 school')).toMatchObject({ title: 'school', day: '2027-09-05' });
+    expect(read('June 5')).toMatchObject({ day: '2027-06-05' });
+  });
+  test('a price with a dot is not a time', () => {
+    for (const x of ['zaplatit 1.50', 'káva 14.30 Kč', 'káva 12.90', 'lunch 14.30 eur', 'lunch €12.30', 'buy milk 2.15'])
+      expect(read(x)).toEqual({ title: x, body: '', kind: 'idea' });
+    expect(read('zaplatit 1.50 zítra')).toMatchObject({ kind: 'task', title: 'zaplatit 1.50', day: '2026-12-19' });
+    expect(read('zubař 14.30')).toMatchObject({ kind: 'event', start: '14:30' });
+    expect(read('zubař zítra 9.20')).toMatchObject({ kind: 'event', title: 'zubař', start: '09:20' });
+    expect(read('zubař v 9.20')).toMatchObject({ kind: 'event', title: 'zubař', start: '09:20' });
+    expect(read('zubař po 9.20')).toMatchObject({ kind: 'event', day: '2026-12-21', start: '09:20' });
+    expect(read('zubař 21.12. 9.20')).toMatchObject({ kind: 'event', day: '2026-12-21', start: '09:20' });
+  });
+});

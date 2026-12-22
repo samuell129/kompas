@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { dayKey } from '../days/dates';
 import { saveOrTell } from '../ui/notice';
 import type { AccountType, BankAccount } from './accounts';
-import { goalIn, kc, monthName, monthsToGoal, num, rowId, type Account } from './moneyModel';
+import { goalIn, kc, monthName, monthsToGoal, amount, rowId, typed, type Account } from './moneyModel';
 import { FormSheet, type FormField } from './moneySheets';
 import type { Money } from './useMoney';
 
@@ -18,7 +18,7 @@ const TYPES = [
   { value: 'loan', label: 'Loan' },
 ];
 const BALANCE = 'Balance today in Kč';
-const opt = (n: number) => (n ? String(n) : '');
+const opt = (n: number) => (n ? typed(n) : '');
 const save = (id: string, job: () => Promise<unknown>) => void saveOrTell('Account not saved', job, { key: `account:${id}` });
 
 function fieldsFor(type: string, types: typeof TYPES): FormField[] {
@@ -39,7 +39,7 @@ function fieldsFor(type: string, types: typeof TYPES): FormField[] {
 function noteFor(v: Values): string | null {
   if (v.type === 'loan') return 'A loan is taken off Total wealth.';
   if (v.type !== 'savings' && v.type !== CHILD) return null;
-  const [balance, monthly, goal] = [num(v.balance), num(v.monthly), num(v.goal)];
+  const [balance, monthly, goal] = [amount(v.balance), amount(v.monthly), amount(v.goal)];
   if (goal <= 0 || monthly <= 0) return null;
   const text = goalIn(monthsToGoal({ balance, monthly, goal }));
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
@@ -60,7 +60,7 @@ export function AccountSheet({ money, account, onClose }: { money: Money; accoun
               type: account.type,
               name: account.name,
               bank: account.bank,
-              balance: String(account.balance),
+              balance: typed(account.balance),
               monthly: opt(account.monthly),
               goal: opt(account.goal),
             }
@@ -68,13 +68,13 @@ export function AccountSheet({ money, account, onClose }: { money: Money; accoun
       }
       saveLabel={account ? 'Save' : 'Add'}
       onSave={(v) => {
-        const [monthly, goal] = [Math.abs(num(v.monthly)), Math.abs(num(v.goal))];
+        const [monthly, goal] = [Math.abs(amount(v.monthly)), Math.abs(amount(v.goal))];
         if (v.type === CHILD) {
-          const row: Account = { id, child: v.name, account: v.bank ?? '', balance: num(v.balance), monthly, goal };
+          const row: Account = { id, child: v.name, account: v.bank ?? '', balance: amount(v.balance), monthly, goal };
           save(id, () => money.putRow('kids', row));
         } else {
           const type = v.type as AccountType;
-          const balance = type === 'loan' ? Math.abs(num(v.balance)) : num(v.balance);
+          const balance = type === 'loan' ? Math.abs(amount(v.balance)) : amount(v.balance);
           const updated = account && account.balance === balance ? account.updated : dayKey(new Date());
           const row: BankAccount = { id, type, name: v.name, bank: v.bank ?? '', balance, monthly, goal, updated };
           save(id, () => money.putRow('accounts', row));
@@ -112,11 +112,11 @@ export function BalanceSheet({
     <FormSheet
       title={account.name}
       fields={[{ key: 'balance', label: loan ? 'Still owed today in Kč' : BALANCE, number: true, required: true }]}
-      initial={{ balance: String(account.balance) }}
+      initial={{ balance: typed(account.balance) }}
       note={() => `Was ${kc(account.balance, Number.isInteger(account.balance) ? 0 : 2)}${on}.`}
       more={{ label: 'Change account…', onPress: onChange }}
       onSave={(v) => {
-        const balance = loan ? Math.abs(num(v.balance)) : num(v.balance);
+        const balance = loan ? Math.abs(amount(v.balance)) : amount(v.balance);
         const updated = dayKey(new Date());
         save(account.id, () => money.editRow('accounts', account.id, (r) => ({ ...r, balance, updated })));
         onClose();

@@ -68,7 +68,10 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   const scale = Math.min(Math.max(useWindowDimensions().fontScale || 1, 1), 1.6);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [viewport, setViewport] = useState(0);
-  const { range, rows, milestones, arrows } = data;
+  const { range, rows, arrows } = data;
+  // In a clipped timeline a task from outside it stands at the edge, still a button; a milestone and the due line go.
+  const inRange = (day: string) => !data.clipped || (day >= range.from && day <= range.to);
+  const milestones = data.milestones.filter((m) => inRange(m.date));
 
   const DAY_W = Math.round(26 * scale);
   const label = t.type.small.fontSize;
@@ -80,7 +83,8 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
     rows.length || milestones.length ? Math.max(daysBetween(range.from, range.to) + 1, data.clipped ? 0 : Math.floor(viewport / DAY_W)) : 0;
   const width = count * DAY_W;
   const height = HEAD_H + LANE_H + rows.length * ROW_H + 6;
-  const x = (day: string) => daysBetween(range.from, day) * DAY_W;
+  const inside = (day: string) => (inRange(day) ? day : day < range.from ? range.from : range.to);
+  const x = (day: string) => daysBetween(range.from, inside(day)) * DAY_W;
   const today = dayKey(now);
   const todayIn = today >= range.from && today <= range.to;
 
@@ -100,7 +104,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   const index = new Map(rows.map((r, i) => [r.taskId, i]));
   const titleOf = new Map(rows.map((r) => [r.taskId, r.title]));
   const months = new Set(monthLabelColumns(days));
-  const dueX = data.dueDay ? x(data.dueDay) + DAY_W : null;
+  const dueX = data.dueDay && inRange(data.dueDay) ? x(data.dueDay) + DAY_W : null;
   const todayX = x(today) + DAY_W / 2;
   const opensAt = viewport > 0 ? firstScroll(todayX, viewport, width) : 0;
   // Close together, their names stand on the outer sides of the two lines instead of over each other.
@@ -112,7 +116,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
       {data.clipped && (
         <Text
           style={[t.type.small, { color: t.danger }]}
-        >{`Some dates are far away (a typo in the year?); the timeline stops at ${range.to}`}</Text>
+        >{`The dates are too far apart to draw them all (a typo in a year?). This shows ${range.from} to ${range.to}; tasks outside it stand at its edge.`}</Text>
       )}
       <ScrollView
         testID="timeline-scroll"
@@ -247,7 +251,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
           {/* Bars: each a button over its whole row, the title inside or beside it. */}
           {rows.map((r, i) => {
             const barX = x(r.from) + 2;
-            const barW = (daysBetween(r.from, r.to) + 1) * DAY_W - 4;
+            const barW = (daysBetween(inside(r.from), inside(r.to)) + 1) * DAY_W - 4;
             const side = labelSide(barX, barW, r.title, label, width);
             const tw = textWidth(r.title, label);
             // A title before its bar starts where the timeline opens, so its end is cut and not its start.

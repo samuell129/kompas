@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import {
+  amount,
   CATEGORIES,
   categoryLabel,
   EXPENSE_CATEGORIES,
@@ -12,6 +13,7 @@ import {
   held,
   num,
   rowId,
+  typed,
   type Account,
   type BudgetLine,
   type Planned,
@@ -20,11 +22,19 @@ import {
   type Tx,
 } from './moneyModel';
 import { FormField, FormSheet } from './moneySheets';
+import { saveOrTell } from '../ui/notice';
 import { useTheme } from '../ui/useTheme';
 import type { Money } from './useMoney';
 
 const opts = (list: readonly string[]) => list.map((c) => ({ value: c, label: categoryLabel(c) }));
-const str = (n: number | undefined) => (n ? String(n) : '');
+const str = (n: number | undefined) => (n ? typed(n) : '');
+type ListKind = 'stocks' | 'crypto' | 'planned' | 'budget' | 'kids';
+
+/** Saves or deletes one row; a failure is told with Try again, as everywhere else. */
+const put = (money: Money, kind: ListKind, what: string, row: { id: string }) =>
+  void saveOrTell(`${what} not saved`, () => money.putRow(kind, row), { key: `money:${row.id}` });
+const remove = (money: Money, kind: ListKind, what: string, id: string) =>
+  void saveOrTell(`${what} not deleted`, () => money.removeRow(kind, id), { key: `money:${id}` });
 
 /** Buy or sell one stock (Yahoo symbol) or coin (CoinGecko id). A date left empty = an opening balance. */
 export function TradeSheet({
@@ -57,7 +67,7 @@ export function TradeSheet({
       required: true,
     },
     { key: 'name', label: 'Name (optional)', placeholder: crypto ? 'Bitcoin' : 'Vanguard FTSE All-World' },
-    { key: 'qty', label: crypto ? 'Amount of coins' : 'Pieces', number: true, required: true },
+    { key: 'qty', label: crypto ? 'Amount of coins' : 'Pieces', number: true, exact: true, required: true },
     { key: 'total', label: 'Total in Kč, fees included', number: true, required: true },
     { key: 'date', label: 'Date (empty for what you already held)', placeholder: '2026-12-17', date: true },
   ];
@@ -71,7 +81,7 @@ export function TradeSheet({
     symbol: crypto ? v.symbol.toLowerCase() : v.symbol.toUpperCase(),
     name: v.name,
     qty: Math.abs(num(v.qty)),
-    total: Math.abs(num(v.total)),
+    total: Math.abs(amount(v.total)),
     note: trade?.note ?? '',
   });
   const others = list.filter((x) => x.id !== trade?.id);
@@ -95,17 +105,23 @@ export function TradeSheet({
         return null;
       }}
       onSave={(v) => {
-        void money.saveList(kind, [...others, toRow(v, trade?.id ?? rowId())]);
+        put(money, kind, 'Trade', toRow(v, trade?.id ?? rowId()));
         onClose();
       }}
-      onDelete={trade ? () => void money.saveList(kind, others).then(onClose) : undefined}
+      onDelete={
+        trade
+          ? () => {
+              remove(money, kind, 'Trade', trade.id);
+              onClose();
+            }
+          : undefined
+      }
       onClose={onClose}
     />
   );
 }
 
 export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Planned; onClose: () => void }) {
-  const others = money.planned.filter((p) => p.id !== item?.id);
   return (
     <FormSheet
       title={item ? 'Change planned expense' : 'Add planned expense'}
@@ -121,15 +137,22 @@ export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Pl
         const row: Planned = {
           id: item?.id ?? rowId(),
           item: v.item,
-          amount: Math.abs(num(v.amount)),
+          amount: Math.abs(amount(v.amount)),
           date: v.date,
           category: v.category,
           paid: item?.paid ?? false,
         };
-        void money.saveList('planned', [...others, row]);
+        put(money, 'planned', 'Planned expense', row);
         onClose();
       }}
-      onDelete={item ? () => void money.saveList('planned', others).then(onClose) : undefined}
+      onDelete={
+        item
+          ? () => {
+              remove(money, 'planned', 'Planned expense', item.id);
+              onClose();
+            }
+          : undefined
+      }
       onClose={onClose}
     />
   );
@@ -153,24 +176,30 @@ export function BudgetSheet({ money, line, onClose }: { money: Money; line?: Bud
       }
       saveLabel={line ? 'Save' : 'Add'}
       onSave={(v) => {
-        const monthly = Math.abs(num(v.monthly));
+        const monthly = Math.abs(amount(v.monthly));
         const row: BudgetLine = {
           id: line?.id ?? rowId(),
           category: v.category,
           monthly,
-          yearly: v.yearly ? Math.abs(num(v.yearly)) : 12 * monthly,
+          yearly: v.yearly ? Math.abs(amount(v.yearly)) : 12 * monthly,
         };
-        void money.saveList('budget', [...others, row]);
+        put(money, 'budget', 'Budget line', row);
         onClose();
       }}
-      onDelete={line ? () => void money.saveList('budget', others).then(onClose) : undefined}
+      onDelete={
+        line
+          ? () => {
+              remove(money, 'budget', 'Budget line', line.id);
+              onClose();
+            }
+          : undefined
+      }
       onClose={onClose}
     />
   );
 }
 
 export function ChildSheet({ money, account, onClose }: { money: Money; account?: Account; onClose: () => void }) {
-  const others = money.kids.filter((a) => a.id !== account?.id);
   return (
     <FormSheet
       title={account ? `${account.child}’s savings` : 'Add savings account'}
@@ -186,7 +215,7 @@ export function ChildSheet({ money, account, onClose }: { money: Money; account?
           ? {
               child: account.child,
               account: account.account,
-              balance: String(account.balance),
+              balance: typed(account.balance),
               monthly: str(account.monthly),
               goal: str(account.goal),
             }
@@ -198,14 +227,21 @@ export function ChildSheet({ money, account, onClose }: { money: Money; account?
           id: account?.id ?? rowId(),
           child: v.child,
           account: v.account,
-          balance: num(v.balance),
-          monthly: num(v.monthly),
-          goal: num(v.goal),
+          balance: amount(v.balance),
+          monthly: amount(v.monthly),
+          goal: amount(v.goal),
         };
-        void money.saveList('kids', [...others, row]);
+        put(money, 'kids', 'Savings account', row);
         onClose();
       }}
-      onDelete={account ? () => void money.saveList('kids', others).then(onClose) : undefined}
+      onDelete={
+        account
+          ? () => {
+              remove(money, 'kids', 'Savings account', account.id);
+              onClose();
+            }
+          : undefined
+      }
       onClose={onClose}
     />
   );
@@ -213,8 +249,6 @@ export function ChildSheet({ money, account, onClose }: { money: Money; account?
 
 /** A rule: words (comma-separated) found in a payee or message give the category. */
 export function RuleSheet({ money, rule, onClose }: { money: Money; rule?: Rule; onClose: () => void }) {
-  const base = money.customRules ? money.rules : money.rules.map((r) => ({ ...r }));
-  const others = base.filter((r) => r.id !== rule?.id);
   return (
     <FormSheet
       title={rule ? 'Change rule' : 'Add rule'}
@@ -226,13 +260,17 @@ export function RuleSheet({ money, rule, onClose }: { money: Money; rule?: Rule;
       saveLabel={rule ? 'Save' : 'Add'}
       onSave={(v) => {
         const row: Rule = { id: rule?.id ?? rowId(), match: v.match.toLowerCase(), category: v.category };
-        const at = rule ? base.findIndex((r) => r.id === rule.id) : base.length;
-        const next = [...others];
-        next.splice(Math.max(0, at), 0, row);
-        void money.saveRules(next, false);
+        void saveOrTell('Rule not saved', () => money.putRule(row), { key: `money:${row.id}` });
         onClose();
       }}
-      onDelete={rule ? () => void money.saveRules(others, false).then(onClose) : undefined}
+      onDelete={
+        rule
+          ? () => {
+              void saveOrTell('Rule not deleted', () => money.removeRule(rule.id), { key: `money:${rule.id}` });
+              onClose();
+            }
+          : undefined
+      }
       onClose={onClose}
     />
   );
@@ -251,18 +289,19 @@ export function PaymentSheet({ money, onClose }: { money: Money; onClose: () => 
       ]}
       initial={{ date: dayKey(new Date()) }}
       saveLabel="Add"
-      check={(v) => (num(v.amount) === 0 ? 'The amount cannot be 0.' : null)}
+      check={(v) => (amount(v.amount) === 0 ? 'The amount cannot be 0.' : null)}
       onSave={(v) => {
-        const amount = num(v.amount);
+        const paid = amount(v.amount);
         const tx: Tx = {
-          id: fnv(`hand|${v.date}|${amount}|${v.payee}|${Date.now()}`),
+          id: fnv(`hand|${v.date}|${paid}|${v.payee}|${Date.now()}`),
           date: v.date,
-          amount,
+          amount: paid,
           payee: v.payee,
           note: '',
-          category: v.category || categorize(v.payee, '', amount, money.rules),
+          category: v.category || categorize(v.payee, '', paid, money.rules),
+          ...(v.category ? { hand: true as const } : {}),
         };
-        void money.importTxs([tx]);
+        void saveOrTell('Payment not saved', () => money.importTxs([tx]), { key: `money:${tx.id}` });
         onClose();
       }}
       onClose={onClose}

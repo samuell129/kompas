@@ -83,7 +83,12 @@ const SHORT_WEEKDAYS: Record<string, number> = {
   so: 6,
   sat: 6,
 };
-const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// Whole names and their usual short forms only: "Martin 10" and "10 nových" are not dates.
+const MONTHS = [
+  'jan(?:uary)?', 'feb(?:ruary)?', 'mar(?:ch)?', 'apr(?:il)?', 'may', 'june?', 'july?', 'aug(?:ust)?',
+  'sep(?:t(?:ember)?)?', 'oct(?:ober)?', 'nov(?:ember)?', 'dec(?:ember)?',
+]; // prettier-ignore
+const monthOf = (word: string) => MONTHS.findIndex((m) => new RegExp(`^${m}$`).test(word)) + 1;
 // Small words before a day or time that go with it: "v pátek", "ve 3", "at 3pm", "on monday".
 const LEAD_WORDS = new Set(['v', 've', 'at', 'on', 'od', 'from']);
 
@@ -148,15 +153,32 @@ export function readCapture(text: string, now: Date): CaptureReading {
   each(new RegExp(`${B}(\\d{1,2})\\.\\s?(\\d{1,2})\\.(\\d{4})?(?![\\p{L}\\d.])`), (m) =>
     setDay(nextYearIfPast(Number(m[2]), Number(m[1]), m[3])),
   );
-  const month = `(${MONTHS.join('|')})[a-z]*`;
-  each(new RegExp(`${B}(\\d{1,2})\\.?\\s${month}${E}`), (m) => setDay(nextYearIfPast(MONTHS.indexOf(m[2]) + 1, Number(m[1]))));
-  each(new RegExp(`${B}${month}\\s(\\d{1,2})${E}`), (m) => setDay(nextYearIfPast(MONTHS.indexOf(m[1]) + 1, Number(m[2]))));
+  const month = `(${MONTHS.join('|')})`;
+  each(new RegExp(`${B}(\\d{1,2})\\.?\\s${month}${E}`), (m) => setDay(nextYearIfPast(monthOf(m[2]), Number(m[1]))));
+  each(new RegExp(`${B}${month}\\s(\\d{1,2})${E}`), (m) => setDay(nextYearIfPast(monthOf(m[1]), Number(m[2]))));
+
+  // A number with a currency beside it is a price.
+  const isPrice = (m: RegExpExecArray) =>
+    /^\s?(?:kc|czk|eur|usd|gbp|korun\w*|[€$£]|,-)(?![a-z])/.test(f.slice(m.index + m[0].length)) || /[€$£]\s?$/.test(f.slice(0, m.index));
+  // "9.20" may be a price too: a time at the start of the line, or right after a day or a small word ("v 9.20").
+  const afterDay = (at: number) => {
+    const before = f.slice(0, at).trimEnd();
+    const word = /[a-z]+$/.exec(before)?.[0] ?? '';
+    return (
+      !before ||
+      LEAD_WORDS.has(word) ||
+      word in RELATIVE ||
+      word in WEEKDAYS ||
+      word in SHORT_WEEKDAYS ||
+      taken.some((s) => s.to === before.length)
+    );
+  };
 
   // Times: a range, then one time.
   each(new RegExp(`${B}${T}\\s?[-–]\\s?${T}${E}`), (m) => {
     const a = hhmm(m[1], m[2]);
     const b = hhmm(m[3], m[4]);
-    if (!a || !b || start) return false;
+    if (!a || !b || start || isPrice(m)) return false;
     start = a;
     end = b;
   });
@@ -165,7 +187,9 @@ export function readCapture(text: string, now: Date): CaptureReading {
     start = t;
   };
   each(new RegExp(`${B}(\\d{1,2}):(\\d{2})${E}`), (m) => setStart(hhmm(m[1], m[2])));
-  each(new RegExp(`${B}(\\d{1,2})\\.(\\d{2})(?![\\p{L}\\d.])`), (m) => setStart(hhmm(m[1], m[2])));
+  each(new RegExp(`${B}(\\d{1,2})\\.(\\d{2})(?![\\p{L}\\d.])`), (m) =>
+    isPrice(m) || (m[1].length === 1 && !afterDay(m.index)) ? false : setStart(hhmm(m[1], m[2])),
+  );
   each(new RegExp(`${B}(\\d{1,2})(?::(\\d{2}))?\\s?(am|pm)${E}`), (m) => setStart(hhmm(m[1], m[2], m[3])));
   each(new RegExp(`${B}(\\d{1,2})h${E}`), (m) => setStart(hhmm(m[1], undefined)));
   each(new RegExp(`${B}(?:v|ve|at)\\s(\\d{1,2})(?![\\p{L}\\d:.])`), (m) => setStart(hhmm(m[1], undefined)));

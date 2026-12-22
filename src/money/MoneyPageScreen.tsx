@@ -30,7 +30,9 @@ import {
   positions,
   projection,
   short,
+  sortChanges,
   spendingByCategory,
+  type CategoryChange,
   ticker,
   topPayees,
   totals,
@@ -64,6 +66,7 @@ import {
   Ticker,
   type MoneyPage,
 } from './moneyUi';
+import { offerUndo, saveOrTell } from '../ui/notice';
 import { useMoney, type Money } from './useMoney';
 import { pricesAge, usePrices } from './usePrices';
 import { PageScroll } from '../ui/PageScroll';
@@ -95,7 +98,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
   const latest = money.txs[0] ? monthOf(money.txs[0].date) : thisMonth;
   const [month, setMonth] = useState(latest > thisMonth ? latest : thisMonth);
   const [query, setQuery] = useState('');
-  const [cat, setCat] = useState('all');
+  const [chosen, setCat] = useState('all');
   const [picking, setPicking] = useState<Tx | null>(null);
   const [rule, setRule] = useState(false);
   const [adding, setAdding] = useState<'csv' | 'payment' | null>(null);
@@ -103,6 +106,9 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
   const q = query.trim().toLowerCase();
   // A search looks through every month; otherwise the month shown.
   const inMonth = money.txs.filter((x) => q || monthOf(x.date) === month);
+  const cats = [...new Set(inMonth.map((x) => x.category))].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
+  // A month without the chosen category has no chip to let go of it: everything shows.
+  const cat = cats.includes(chosen) ? chosen : 'all';
   const shown = inMonth.filter(
     (x) =>
       (cat === 'all' || x.category === cat) &&
@@ -111,7 +117,6 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
   const flow = flowOf(month, money.txs);
   const spending = spendingByCategory(shown);
   const spent = spending.reduce((s, x) => s + x.spent, 0);
-  const cats = [...new Set(inMonth.map((x) => x.category))].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
   const months = [...new Set(money.txs.map((x) => monthOf(x.date)))].sort();
 
   return (
@@ -259,10 +264,13 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
             const tx = picking;
             if (rule && tx.payee && c !== 'Příjem') {
               // A rule for the payee goes first, and every earlier payment to them changes too.
-              void money
-                .saveRules([{ id: `r${Date.now().toString(36)}`, match: tx.payee.toLowerCase(), category: c }, ...money.rules], false)
-                .then(() => money.setPayeeCategory(tx.payee, c));
-            } else void money.setCategory(tx, c);
+              const row = { id: `r${Date.now().toString(36)}`, match: ruleWord(tx.payee), category: c };
+              const job = async () => {
+                await money.putRule(row, true);
+                await money.setPayeeCategory(tx.payee, c);
+              };
+              void saveOrTell('Category not saved', job, { key: `money:${tx.id}` });
+            } else void saveOrTell('Category not saved', () => money.setCategory(tx, c), { key: `money:${tx.id}` });
             setPicking(null);
             setRule(false);
           }}
@@ -275,6 +283,9 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
     </>
   );
 }
+
+/** A payee as a rule's word: rules take commas as "or", so "Novák, s.r.o." gives "novák". */
+const ruleWord = (payee: string) => payee.toLowerCase().split(',')[0].trim() || payee.toLowerCase();
 
 function shift(month: string, by: number) {
   const [y, m] = month.split('-').map(Number);
@@ -383,7 +394,18 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
                   title={p.item}
                   label={`Change ${p.item}`}
                   line={[p.date ? dm(p.date) : '', categoryLabel(p.category)].filter(Boolean).join(', ')}
-                  left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid }))} />}
+                  left={
+                    <PlannedTick
+                      item={p}
+                      onTick={() =>
+                        void saveOrTell(
+                          'Planned expense not saved',
+                          () => money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid })),
+                          { key: `money:${p.id}` },
+                        )
+                      }
+                    />
+                  }
                   right={<Text style={[t.type.small, { color: g === 'Overdue' ? t.loss : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
                   onPress={() => setEdit(p)}
                 />
@@ -415,7 +437,7 @@ function InvestPage({ money, kind }: { money: Money; kind: 'stocks' | 'crypto' }
   const vs = valued(pos, crypto ? prices.crypto : prices.stocks);
   const tot = totals(vs, pos);
   const [edit, setEdit] = useState<Trade | 'new' | null>(null);
-  const missing = vs.filter((v) => !v.quote).map((v) => v.symbol);
+  const missing = vs.filter((v) => !v.quote && prices.missing.includes(v.symbol)).map((v) => v.symbol);
   return (
     <>
       <View style={styles.toolbar}>
@@ -572,7 +594,20 @@ function ChildrenPage({ money, today }: { money: Money; today: string }) {
 function RulesPage({ money }: { money: Money }) {
   const t = useTheme();
   const [edit, setEdit] = useState<Rule | 'new' | null>(null);
-  const [done, setDone] = useState(false);
+  const [asked, setAsked] = useState<Map<string, CategoryChange> | null>(null);
+  const count = (n: number) => `${n} payment${n === 1 ? '' : 's'}`;
+  const sort = (changes: Map<string, CategoryChange>) => {
+    setAsked(null);
+    const back = new Map([...changes].map(([id, c]) => [id, { from: c.to, to: c.from }]));
+    void saveOrTell('Payments not sorted', () => money.changeCategories(changes), { key: 'money:sort' }).then((ok) => {
+      if (ok)
+        offerUndo(
+          `${count(changes.size)} sorted again`,
+          () => void saveOrTell('Payments not sorted', () => money.changeCategories(back), { key: 'money:sort' }),
+          10_000,
+        );
+    });
+  };
   return (
     <>
       <Text style={[t.type.body, { color: t.mute }]}>
@@ -582,12 +617,23 @@ function RulesPage({ money }: { money: Money }) {
       <View style={styles.toolbar}>
         <Button label="Add rule" variant="secondary" onPress={() => setEdit('new')} />
         <Button
-          label={done ? 'Sorted again' : 'Sort all payments again'}
+          label="Sort all payments again"
           variant="secondary"
           disabled={!money.txs.length}
-          onPress={() => void money.saveRules(money.rules, true).then(() => setDone(true))}
+          onPress={() => setAsked(sortChanges(money.txs, money.rules))}
         />
       </View>
+      {asked && (
+        <View style={styles.toolbar}>
+          <Text accessibilityRole="alert" style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>
+            {asked.size
+              ? `${count(asked.size)} ${asked.size === 1 ? 'gets' : 'get'} another category. The ones you picked one by one stay.`
+              : 'Every payment already has the category the rules give it.'}
+          </Text>
+          <Button label={asked.size ? 'Cancel' : 'OK'} variant="secondary" onPress={() => setAsked(null)} />
+          {asked.size > 0 && <Button label={`Sort ${count(asked.size)}`} onPress={() => sort(asked)} />}
+        </View>
+      )}
       <Card title="Rules" testID="rules">
         {money.rules.map((r) => (
           <GodRow

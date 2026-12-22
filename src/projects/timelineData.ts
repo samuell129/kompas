@@ -18,7 +18,7 @@ export interface TimelineData {
   milestones: { name: string; date: string; done: boolean }[];
   /** `from` must be finished before `to` can start (`to` depends on `from`). */
   arrows: { from: string; to: string }[];
-  /** True when some date lies beyond MAX_DAYS and was left out of the drawing. */
+  /** True when the dates span more than MAX_DAYS: only the part around today is drawn. */
   clipped?: boolean;
   /** The project's due day (any time of day dropped), for its red line. */
   dueDay?: string;
@@ -66,8 +66,19 @@ export function timelineRows(p: Project, tasks: Task[], now: Date): TimelineData
     ...(p.start ? [dateOf(p.start)] : []),
     ...(p.due ? [dateOf(p.due)] : []),
   ].sort();
-  const from = addDays(days[0], -PAD_DAYS);
+  const first = addDays(days[0], -PAD_DAYS);
   const wanted = addDays(days[days.length - 1], PAD_DAYS);
+  // Too long to draw whole: as much of the past as fits, once today and what comes next have their room.
+  const ahead = addDays(dayKey(now), MAX_DAYS / 2);
+  const latest = addDays(wanted < ahead ? wanted : ahead, 1 - MAX_DAYS);
+  const from = latest > first ? latest : first;
   const last = addDays(from, MAX_DAYS - 1);
-  return { range: { from, to: wanted > last ? last : wanted }, rows, milestones, arrows, clipped: wanted > last, dueDay: p.due ? dateOf(p.due) : undefined };
+  return {
+    range: { from, to: wanted > last ? last : wanted },
+    rows,
+    milestones,
+    arrows,
+    clipped: wanted > last || from > first,
+    dueDay: p.due ? dateOf(p.due) : undefined,
+  };
 }

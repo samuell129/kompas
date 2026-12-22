@@ -5,7 +5,18 @@ import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-nativ
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { decodeCsv, guessColumns, kc, parseCsv, rowsToTxs, type ColumnGuess, type Rule, type Tx } from './moneyModel';
+import {
+  decodeCsv,
+  foreignPayments,
+  guessColumns,
+  kc,
+  parseCsv,
+  parseNumber,
+  rowsToTxs,
+  type ColumnGuess,
+  type Rule,
+  type Tx,
+} from './moneyModel';
 import { CategoryPill } from './moneyUi';
 import { useGrowIn } from '../ui/motion';
 
@@ -16,6 +27,8 @@ export type FormField = {
   required?: boolean;
   /** A number (comma or dot); checked before Save. */
   number?: boolean;
+  /** Pieces and coins: "1.234" is one and a bit, not a thousand. */
+  exact?: boolean;
   /** A date YYYY-MM-DD; may be left empty unless required. */
   date?: boolean;
   options?: readonly { value: string; label: string }[];
@@ -62,7 +75,7 @@ export function FormSheet({
     const v = Object.fromEntries(fields.map((f) => [f.key, (values[f.key] ?? '').trim()]));
     for (const f of fields) {
       if (f.required && !v[f.key]) return setError(`${f.label} is missing.`);
-      if (f.number && v[f.key] && !Number.isFinite(parseFloat(v[f.key].replace(/\s/g, '').replace(',', '.'))))
+      if (f.number && v[f.key] && !Number.isFinite(parseNumber(v[f.key], f.exact ? 'none' : 'dot')))
         return setError(`${f.label} is not a number.`);
       if (f.date && v[f.key] && !/^\d{4}-\d{2}-\d{2}$/.test(v[f.key])) return setError(`${f.label}: write the date as 2026-12-17.`);
     }
@@ -138,6 +151,7 @@ const ROLES = [
   { key: 'amount', label: 'Amount' },
   { key: 'payee', label: 'Payee' },
   { key: 'note', label: 'Message' },
+  { key: 'currency', label: 'Currency' },
 ] as const;
 
 /** Read a file the person picks (web: the browser's file dialog). */
@@ -190,6 +204,7 @@ export function CsvImportSheet({
 
   const header = rows && cols ? rows[cols.headerRow] : [];
   const txs = rows && cols && cols.date >= 0 && cols.amount >= 0 ? rowsToTxs(rows, cols, rules) : [];
+  const foreign = rows && cols && cols.date >= 0 && cols.amount >= 0 ? Object.entries(foreignPayments(rows, cols)) : [];
   const run = async () => {
     setBusy(true);
     try {
@@ -259,6 +274,11 @@ export function CsvImportSheet({
                     ? `${txs.length} payment${txs.length === 1 ? '' : 's'} found. The first ones:`
                     : 'No payments found with these columns.'}
                 </Text>
+                {foreign.length > 0 && (
+                  <Text accessibilityRole="alert" style={[t.type.small, { color: t.danger }]}>
+                    {`Left out, because Kompas counts in Kč: ${foreign.map(([c, n]) => `${n} payment${n === 1 ? '' : 's'} in ${c}`).join(', ')}.`}
+                  </Text>
+                )}
                 {txs.slice(0, 5).map((x) => (
                   <View key={x.id} style={[styles.preview, { borderTopColor: t.line }]}>
                     <Text style={[t.type.small, { color: t.mute, width: 78 }]}>{x.date}</Text>

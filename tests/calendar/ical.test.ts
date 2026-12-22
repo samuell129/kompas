@@ -213,3 +213,16 @@ describe('final review fixes', () => {
     spy.mockRestore();
   });
 });
+
+test('one broken event does not hide the others', () => {
+  const day = (uid: string, d: string) => ev(`UID:${uid}`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${uid}`);
+  const text = cal(
+    ...day('first', '20261210'),
+    ...ev('UID:bad1', 'DTSTART:nonsense', 'SUMMARY:bad'),
+    ...ev('UID:bad2', 'DTSTART;VALUE=DATE:20261211', 'RRULE:FREQ=SOMETIMES', 'SUMMARY:bad'),
+    ...ev('UID:bad3', 'DTSTART:20261211T100000', 'a line without its colon', 'SUMMARY:bad'),
+    ...day('last', '20261212'),
+  );
+  const titles = icalEvents(text, 'c', '#000', '2026-12-01', '2027-01-01').map((e) => e.title);
+  expect(titles).toEqual(expect.arrayContaining(['first', 'last']));
+});

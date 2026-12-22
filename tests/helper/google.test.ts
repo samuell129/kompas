@@ -396,8 +396,8 @@ test("PATCH scope all with new times keeps the series' first day and applies the
   expect(res.status).toBe(200);
   const patch = google(f).find((c) => c.method === 'PATCH')!;
   expect(JSON.parse(patch.body!)).toEqual({
-    start: { dateTime: '2026-01-04T11:30:00', timeZone: 'Europe/Prague' },
-    end: { dateTime: '2026-01-04T12:30:00', timeZone: 'Europe/Prague' },
+    start: { dateTime: '2026-01-04T11:30:00', timeZone: 'Europe/Prague', date: null },
+    end: { dateTime: '2026-01-04T12:30:00', timeZone: 'Europe/Prague', date: null },
   });
 });
 
@@ -440,4 +440,16 @@ test('another Google error → 502 google with its status', async () => {
   const res = await call('/calendars');
   expect(res.status).toBe(502);
   expect(await res.json()).toEqual({ error: 'google', status: 500 });
+});
+
+test('PATCH: a timed event made all-day (and back) clears the other kind of time, which Google would refuse', async () => {
+  const { f, call } = setup(await ownerEnv(), series);
+  await call('/events/c/abc_20261213', 'PATCH', { scope: 'this', event: { start: { date: '2026-12-13' }, end: { date: '2026-12-14' } } });
+  await call('/events/c/abc_20261213', 'PATCH', { scope: 'all', event: { start: { date: '2026-12-13' }, end: { date: '2026-12-14' } } });
+  const [one, all] = google(f)
+    .filter((c) => c.method === 'PATCH')
+    .map((c) => JSON.parse(c.body!));
+  expect(one.start).toEqual({ date: '2026-12-13', dateTime: null, timeZone: null });
+  expect(one.end).toEqual({ date: '2026-12-14', dateTime: null, timeZone: null });
+  expect(all.start).toEqual({ date: '2026-01-04', dateTime: null, timeZone: null });
 });

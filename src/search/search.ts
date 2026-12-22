@@ -86,7 +86,11 @@ function fieldWords(fields: Record<string, unknown>): string {
 }
 
 const DAY = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-const dayLabel = (key: string) => DAY.format(new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10))));
+/** '' for a date that is not one (a file changed by hand): Intl throws on it. */
+const dayLabel = (key: string) => {
+  const d = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
+  return /^\d{4}-\d{2}-\d{2}/.test(key) && !Number.isNaN(d.getTime()) ? DAY.format(d) : '';
+};
 
 /** Notes, tasks, projects, goals and collection items from the file index. */
 export function docsFromIndex(entries: IndexEntry[]): SearchDoc[] {
@@ -155,7 +159,7 @@ export function docsFromEvents(events: CalEvent[]): SearchDoc[] {
       kind: 'event',
       title: e.title || 'Untitled event',
       text: [e.location, e.description].filter(Boolean).join(' '),
-      where: e.allDay ? dayLabel(day) : `${dayLabel(day)}, ${e.start.slice(11, 16)}`,
+      where: [dayLabel(day), e.allDay ? '' : e.start.slice(11, 16)].filter(Boolean).join(', '),
       href: `/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href,
     });
   }
@@ -164,6 +168,18 @@ export function docsFromEvents(events: CalEvent[]): SearchDoc[] {
 
 const BEFORE = 30;
 const AFTER = 60;
+
+// Folding is the slow part, and the text does not change between letters: once for each doc.
+const foldedDocs = new WeakMap<SearchDoc, { title: string; all: string }>();
+function foldedOf(d: SearchDoc) {
+  let f = foldedDocs.get(d);
+  if (!f) {
+    const title = fold(d.title);
+    f = { title, all: `${title} ${fold(d.text)} ${fold(d.where)}` };
+    foldedDocs.set(d, f);
+  }
+  return f;
+}
 
 function snippetOf(text: string, ws: string[]): string {
   const f = fold(text);
@@ -179,26 +195,29 @@ function snippetOf(text: string, ws: string[]): string {
 export function searchAll(docs: SearchDoc[], query: string, perGroup = 5): SearchGroup[] {
   const ws = fold(query).split(/\s+/).filter(Boolean);
   if (!ws.length) return [];
-  const byKind = new Map<SearchKind, SearchHit[]>();
+  const byKind = new Map<SearchKind, { doc: SearchDoc; score: number }[]>();
   for (const d of docs) {
-    const title = fold(d.title);
-    const all = `${title} ${fold(d.text)} ${fold(d.where)}`;
+    const { title, all } = foldedOf(d);
     if (!ws.every((w) => all.includes(w))) continue;
     let score = ws.every((w) => title.includes(w)) ? 3 : ws.some((w) => title.includes(w)) ? 2 : 1;
     if (title.startsWith(ws[0])) score += 1;
     if (d.done) score -= 2;
-    const hit: SearchHit = { ...d, score, snippet: ws.every((w) => title.includes(w)) ? '' : snippetOf(d.text, ws) };
-    byKind.set(d.kind, [...(byKind.get(d.kind) ?? []), hit]);
+    const found = byKind.get(d.kind);
+    if (found) found.push({ doc: d, score });
+    else byKind.set(d.kind, [{ doc: d, score }]);
   }
   const groups: (SearchGroup & { best: number })[] = [];
   for (const kind of ORDER) {
     const hits = byKind.get(kind);
     if (!hits) continue;
-    hits.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+    hits.sort((a, b) => b.score - a.score || a.doc.title.localeCompare(b.doc.title));
     groups.push({
       kind,
       label: LABELS[kind],
-      hits: hits.slice(0, perGroup),
+      hits: hits.slice(0, perGroup).map(({ doc, score }) => {
+        const { title } = foldedOf(doc);
+        return { ...doc, score, snippet: ws.every((w) => title.includes(w)) ? '' : snippetOf(doc.text, ws) };
+      }),
       more: Math.max(0, hits.length - perGroup),
       best: hits[0].score,
     });

@@ -101,3 +101,19 @@ test('a group shows at most `perGroup` hits and counts the rest', () => {
   expect(g.hits).toHaveLength(5);
   expect(g.more).toBe(3);
 });
+
+test('a date that is not a date in one file or event does not stop the search', () => {
+  const bad = docsFromIndex([entry('tasks/x.md', { id: 'x', type: 'task', title: 'Bad due', due: 'next week' }), ...ENTRIES]);
+  expect(bad.find((d) => d.title === 'Bad due')?.where).toBe('');
+  const event = { id: 'e', calendarId: 'c', title: 'Odd', start: '', end: '', allDay: true } as CalEvent;
+  expect(docsFromEvents([event])[0].title).toBe('Odd');
+});
+
+test('snippets are made only for the hits shown', () => {
+  const many = docsFromIndex(
+    Array.from({ length: 50 }, (_, i) => entry(`notes/m${i}.md`, { id: `m${i}` }, `# Note ${i}\n\nabout zebra stripes`)),
+  );
+  const [g] = searchAll(many, 'zebra');
+  expect(g.hits.map((h) => h.snippet)).toEqual(Array(5).fill('about zebra stripes'));
+  expect(g.more).toBe(45);
+});
