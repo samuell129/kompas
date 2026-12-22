@@ -3,6 +3,7 @@ import { TasksScreen } from '../../src/tasks/TasksScreen';
 import { TaskScreen } from '../../src/tasks/TaskScreen';
 import { followDate } from '../../src/tasks/RepeatField';
 import { useNewTask } from '../../src/tasks/NewTask';
+import { setStatus } from '../../src/tasks/tickTask';
 import { splitFrontmatter } from '../../src/model/note';
 import { addDays, dayKey, parseKey } from '../../src/days/dates';
 import { clearUndo, dismissFailed } from '../../src/ui/notice';
@@ -126,4 +127,23 @@ test('a rule made from a date follows it; one with weekdays picked by hand does 
   expect(followDate('1 month 31', '2027-01-31', '2027-04-30')).toBe('1 month 30');
   expect(followDate('1 month 31', '2027-01-31', undefined)).toBe('1 month 31');
   expect(followDate(undefined, undefined, '2026-12-25')).toBeUndefined();
+});
+
+test('a double tap still says when the next one is', async () => {
+  let id = '';
+  const { records, store } = await withRecords(
+    async (r) => {
+      id = await addTask(r, 'Water the plants', { due: today, repeat: '1 day' });
+    },
+    <NoticeHost />,
+  );
+  await act(async () => {
+    const seen = { id, title: 'Water the plants', status: 'open' as const };
+    await Promise.all([
+      setStatus(records, seen, 'done', new Date(), { undo: true }),
+      setStatus(records, seen, 'done', new Date(), { undo: true }),
+    ]);
+  });
+  expect(screen.getByText(/^Done\. Next one: /)).toBeTruthy();
+  expect(await tasksIn(store)).toHaveLength(2);
 });

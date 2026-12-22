@@ -30,7 +30,7 @@ export function TemplatesEditor() {
   return (
     <EditorCard
       title="Templates"
-      hint="An empty note offers these to start with. Changing one doesn’t change notes you already made. Any note can become one: page menu, Save as template."
+      hint="An empty note offers these to start with. Changing one doesn’t change notes you already made. On a PC any note can become one: ⋮ menu, Save as template."
       error={null}
     >
       {!list.length && <Text style={[t.type.body, { color: t.mute }]}>No templates yet.</Text>}

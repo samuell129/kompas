@@ -95,7 +95,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
       status: TaskStatus,
       today: string,
       change: (fields: RecordFields) => RecordFields = (f) => f,
-    ): Promise<{ next?: string }> =>
+    ): Promise<{ next?: string; wasDone: boolean }> =>
       locked(async () => {
         const before = parseNote((await find(id)).content);
         const wasDone = before.extra.status === 'done';
@@ -110,7 +110,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
           p.extra = after;
           return true;
         });
-        return next ? { next } : {};
+        return { next, wasDone };
       }),
 
     /** Leaves out this one of a repeating task: the task moves to its next date, which is returned. */

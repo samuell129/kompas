@@ -25,8 +25,8 @@ export function setStatus(
   return saveOrTell(
     message,
     async () => {
-      const { next } = await records.setTaskStatus(task.id, status, today);
-      if (status !== 'done' || task.status === 'done' || !(next || undo)) return;
+      const { next, wasDone } = await records.setTaskStatus(task.id, status, today);
+      if (status !== 'done' || wasDone || !(next || undo)) return; // the second press of a double tap says nothing
       const back = () => void saveOrTell(message, () => records.setTaskStatus(task.id, task.status, today), { key });
       offerUndo(next ? `Done. Next one: ${nextLabel(next, now)}` : `Done: ${task.title}`, back);
     },

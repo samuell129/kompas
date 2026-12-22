@@ -17,7 +17,12 @@ export function TemplateChips({ onPick }: { onPick: (t: NoteTemplate) => void })
       <ScrollView style={{ maxHeight: 132 }} keyboardShouldPersistTaps="handled">
         <View style={styles.chips}>
           {list.map((x) => (
-            <Chip key={x.key} label={x.name} accessibilityLabel={`Start with ${x.name}`} onPress={() => onPick(x)} />
+            <Chip
+              key={x.key}
+              label={x.name.length > 40 ? `${x.name.slice(0, 39).trim()}…` : x.name}
+              accessibilityLabel={`Start with ${x.name}`}
+              onPress={() => onPick(x)}
+            />
           ))}
         </View>
       </ScrollView>

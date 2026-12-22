@@ -35,7 +35,7 @@ test('done makes the next one, with a clean start', async () => {
     },
     'Not too much',
   );
-  expect(await records.setTaskStatus(id, 'done', TODAY)).toEqual({ next: '2026-12-31' });
+  expect(await records.setTaskStatus(id, 'done', TODAY)).toEqual({ next: '2026-12-31', wasDone: false });
   const all = await live();
   expect(all).toHaveLength(2);
   const old = all.find((x) => x.f.id === id)!;
@@ -61,7 +61,7 @@ test('done twice makes one next task', async () => {
   const { records, live, add } = setUp();
   const id = await add({ due: '2026-12-24', repeat: '1 week 4' });
   await records.setTaskStatus(id, 'done', TODAY);
-  expect(await records.setTaskStatus(id, 'done', TODAY)).toEqual({});
+  expect(await records.setTaskStatus(id, 'done', TODAY)).toEqual({ wasDone: true });
   expect(await live()).toHaveLength(2);
 });
 
