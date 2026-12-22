@@ -116,3 +116,15 @@ test('other kinds still open as a form, and their text box grows with the text',
   await fireEvent(box, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 900 } } });
   expect(StyleSheet.flatten(screen.getByLabelText('Lyrics and chords').props.style).minHeight).toBeGreaterThanOrEqual(900);
 });
+
+test('a long title wraps instead of being cut, and Enter does not break it', async () => {
+  const long = 'What greatness means when the first shall be last and servant of all';
+  const { store, id } = await reflection();
+  const title = await screen.findByLabelText('Title');
+  expect(title.props.multiline).toBe(true);
+  await fireEvent.changeText(title, `${long}\n`);
+  // The unseen copy under the field gives it the height of the wrapped title.
+  expect(screen.getByTestId('title-size', { includeHiddenElements: true })).toHaveTextContent(long);
+  await wait(600);
+  expect((await fieldsOf(store, id)).name).toBe(long);
+});

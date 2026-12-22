@@ -2,6 +2,7 @@
 // milestone, bars that open their task, today in view, month names that never collide.
 process.env.TZ = 'Europe/Prague';
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { barLabel, dayColumns, firstScroll, labelSide, monthLabelColumns, Timeline } from '../../src/projects/Timeline';
 import type { TimelineData } from '../../src/projects/timelineData';
 
@@ -53,4 +54,37 @@ test('every bar is a button that opens its task, and milestones and lines are na
   expect(screen.getByText('Beta')).toBeTruthy();
   expect(screen.getByText('Today')).toBeTruthy();
   expect(screen.getByText('Due')).toBeTruthy();
+});
+
+const flat = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as object) as Record<string, number | string>;
+// A project of a few days (owner's phone, 22 Dec): its timeline is narrower than the titles.
+const short: TimelineData = {
+  range: { from: '2026-12-20', to: '2026-12-24' },
+  rows: [{ taskId: 'p', title: 'Paint the garden fence', from: '2026-12-22', to: '2026-12-22', done: false }],
+  milestones: [],
+  arrows: [],
+  dueDay: '2026-12-22',
+};
+
+test('a title that fits neither side goes after its bar, never cut at its start', () => {
+  expect(labelSide(54, 22, 'Paint the garden fence', 13, 130)).toBe('after');
+});
+
+test('a short timeline fills the card, so its titles have room', async () => {
+  await render(<Timeline data={short} now={new Date(2026, 11, 22, 9)} />);
+  await fireEvent(screen.getByTestId('timeline-scroll'), 'layout', { nativeEvent: { layout: { width: 320, height: 200, x: 0, y: 0 } } });
+  const title = flat(screen.getByText('Paint the garden fence'));
+  expect(title.left).toBeDefined();
+  expect(title.width as number).toBeGreaterThan(150);
+});
+
+test('Today and Due stand on the outer sides of their lines when these are close', async () => {
+  await render(<Timeline data={short} now={new Date(2026, 11, 22, 9)} />);
+  const span = (name: string) => {
+    const s = flat(screen.getByTestId(`tag-${name}`));
+    return { left: s.left as number, right: (s.left as number) + (s.width as number), align: s.alignItems };
+  };
+  expect(span('Today').align).toBe('flex-end');
+  expect(span('Due').align).toBe('flex-start');
+  expect(span('Today').right).toBeLessThanOrEqual(span('Due').left);
 });

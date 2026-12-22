@@ -172,3 +172,24 @@ test("God's page has a Home button under its title", async () => {
   await openHome();
   expect(await screen.findByRole('button', { name: 'Home' })).toBeTruthy();
 });
+
+test('the text box grows with its text, and then stays put at 150 % screen scaling', async () => {
+  let id = '';
+  const Item = () => <GodItemScreen id={id} onBack={() => undefined} onOpen={() => undefined} />;
+  await withRecords(
+    async (r) => {
+      id = await r.create('god/setlists', 'setlist', 'Sunday', { name: 'Sunday' }, 'long text');
+    },
+    <Item />,
+  );
+  const box = () => screen.getByLabelText('Notes and words between songs');
+  const measured = (height: number) => fireEvent(box(), 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height } } });
+  const tall = () => StyleSheet.flatten(box().props.style).minHeight;
+  await measured(460);
+  expect(tall()).toBe(462);
+  // Thinner borders there leave a pixel over: the box measured itself 1 px taller each time, for ever.
+  await measured(461);
+  expect(tall()).toBe(462);
+  await measured(484); // one more line
+  expect(tall()).toBe(486);
+});

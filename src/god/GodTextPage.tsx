@@ -79,18 +79,33 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
           />
         </View>
       )}
-      <TextInput
-        accessibilityLabel={schema.nameLabel}
-        placeholder={schema.nameLabel}
-        placeholderTextColor={t.mute}
-        editable={!viewOnly}
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          if (v.trim()) writer.type('name', v.trim());
-        }}
-        style={[styles.title, { color: t.ink }]}
-      />
+      {/* The title wraps like a note's: an unseen copy of it gives the field its height. */}
+      <View>
+        <Text
+          testID="title-size"
+          aria-hidden
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={[styles.title, { opacity: 0 }]}
+        >
+          {name || schema.nameLabel}
+        </Text>
+        <TextInput
+          multiline
+          submitBehavior="blurAndSubmit"
+          accessibilityLabel={schema.nameLabel}
+          placeholder={schema.nameLabel}
+          placeholderTextColor={t.mute}
+          editable={!viewOnly}
+          value={name}
+          onChangeText={(v) => {
+            const line = v.replace(/\s*\n\s*/g, ' ').trimStart();
+            setName(line);
+            if (line.trim()) writer.type('name', line.trim());
+          }}
+          style={[styles.title, StyleSheet.absoluteFill, { color: t.ink }]}
+        />
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={about}
@@ -150,7 +165,7 @@ const styles = StyleSheet.create({
   page: { flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   head: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
-  title: { fontSize: 26, fontWeight: '700', padding: 0, minHeight: 36 },
+  title: { fontSize: 26, lineHeight: 34, fontWeight: '700', padding: 0, minHeight: 36, overflow: 'hidden' },
   about: { minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' },
   aboutText: { fontSize: 15, fontWeight: '600' },
   details: { gap: 10, paddingVertical: 8 },

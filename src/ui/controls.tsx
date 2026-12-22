@@ -45,6 +45,7 @@ export function PressScale({
     <Pressable
       {...rest}
       disabled={disabled}
+      style={styles.press}
       onPressIn={(e) => {
         to(pressed);
         rest.onPressIn?.(e);
@@ -331,6 +332,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   buttonText: { fontSize: 16, fontWeight: '600' },
+  press: { maxWidth: '100%' }, // a long label wraps instead of leaving the screen
   chip: {
     paddingVertical: 6,
     paddingHorizontal: 14,

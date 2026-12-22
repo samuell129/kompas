@@ -43,7 +43,9 @@ export function TagRow({
       <View style={styles.row}>
         {tags.map((tag) => (
           <View key={tag} style={[styles.chip, chip]}>
-            <Text style={[styles.text, { color: t.ink }]}>{tag}</Text>
+            <Text numberOfLines={1} style={[styles.text, { color: t.ink }]}>
+              {tag}
+            </Text>
             {!readOnly && (
               <Pressable
                 accessibilityRole="button"
@@ -103,8 +105,8 @@ export function TagRow({
 const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, paddingTop: 10, gap: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, minHeight: 26 },
-  text: { fontSize: 13 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 999, paddingHorizontal: 10, minHeight: 26, maxWidth: '100%' },
+  text: { fontSize: 13, flexShrink: 1 },
   x: { fontSize: 11 },
   add: { borderWidth: 1, backgroundColor: 'transparent' },
   field: { borderWidth: 1.5, fontSize: 13, minWidth: 110, paddingVertical: 2 },

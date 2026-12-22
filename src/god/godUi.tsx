@@ -252,6 +252,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, minHeight: 48 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: {
+    maxWidth: '50%', // a long one leaves room for the title beside it
     fontSize: 12,
     fontWeight: '700',
     borderRadius: 6,

@@ -239,7 +239,11 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
             writer.typeBody(v);
           }}
           // The box grows with its text, so the page scrolls and not the box.
-          onContentSizeChange={(e) => setBodyHeight(e.nativeEvent.contentSize.height + 2)}
+          // A pixel or two is only border rounding (150 % screen scaling); following it would grow it for ever.
+          onContentSizeChange={(e) => {
+            const next = e.nativeEvent.contentSize.height + 2;
+            setBodyHeight((h) => (Math.abs(next - h) <= 2 ? h : next));
+          }}
           style={[styles.body, { minHeight: Math.max(240, bodyHeight) }]}
         />
       </GlassCard>

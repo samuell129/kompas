@@ -30,12 +30,13 @@ const daysBetween = (a: string, b: string) => Math.round((parseKey(b).getTime() 
 /** A rough text width, enough to choose where a title goes. */
 const textWidth = (title: string, fontSize: number) => title.length * fontSize * 0.56 + 12;
 
-/** Where a bar's title goes: inside if it fits, else after the bar, else (near the end) before it. */
+/** Where a bar's title goes: inside if it fits, else after the bar, else (near the end) before it. One that
+ *  fits nowhere goes after, where its end is cut and not its start. */
 export function labelSide(barX: number, barW: number, title: string, fontSize: number, total: number): 'inside' | 'after' | 'before' {
   const w = textWidth(title, fontSize);
   if (w <= barW) return 'inside';
   if (barX + barW + GAP + w <= total) return 'after';
-  return 'before';
+  return barX - GAP - w >= 0 ? 'before' : 'after';
 }
 
 /** Columns that name their month: every 1st, and the first column unless a 1st follows within 3 days. */
@@ -70,7 +71,9 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   const caption = Math.round(11 * scale);
   const HEAD_H = Math.round(54 * scale); // month, day numbers, then the Today and Due tags
   const LANE_H = Math.round(30 * scale); // the milestone lane
-  const count = rows.length || milestones.length ? daysBetween(range.from, range.to) + 1 : 0;
+  // At least as many days as fill the card: a project of a few days has room for its titles.
+  const count =
+    rows.length || milestones.length ? Math.max(daysBetween(range.from, range.to) + 1, data.clipped ? 0 : Math.floor(viewport / DAY_W)) : 0;
   const width = count * DAY_W;
   const height = HEAD_H + LANE_H + rows.length * ROW_H + 6;
   const x = (day: string) => daysBetween(range.from, day) * DAY_W;
@@ -95,6 +98,9 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   const months = new Set(monthLabelColumns(days));
   const dueX = data.dueDay ? x(data.dueDay) + DAY_W : null;
   const todayX = x(today) + DAY_W / 2;
+  // Close together, their names stand on the outer sides of the two lines instead of over each other.
+  const near = todayIn && dueX !== null && Math.abs(dueX - todayX) < 40 * scale;
+  const dueFirst = near && dueX < todayX;
 
   return (
     <View style={{ gap: 4 }}>
@@ -103,7 +109,13 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
           style={[t.type.small, { color: t.danger }]}
         >{`Some dates are far away (a typo in the year?); the timeline stops at ${range.to}`}</Text>
       )}
-      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator onLayout={(e) => setViewport(e.nativeEvent.layout.width)}>
+      <ScrollView
+        testID="timeline-scroll"
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator
+        onLayout={(e) => setViewport(e.nativeEvent.layout.width)}
+      >
         <View style={{ width, height }}>
           {/* The drawing: columns, day and month names, lines and arrows. VoiceOver reads the bars instead. */}
           <View
@@ -192,8 +204,26 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
           </View>
 
           {/* Today and Due, named above their lines. */}
-          {todayIn ? <Tag x={todayX} top={Math.round(36 * scale)} text="Today" color={t.ink} size={caption} /> : null}
-          {dueX !== null ? <Tag x={dueX} top={Math.round(36 * scale)} text="Due" color={t.danger} size={caption} /> : null}
+          {todayIn ? (
+            <Tag
+              x={todayX}
+              top={Math.round(36 * scale)}
+              text="Today"
+              color={t.ink}
+              size={caption}
+              side={near ? (dueFirst ? 'right' : 'left') : undefined}
+            />
+          ) : null}
+          {dueX !== null ? (
+            <Tag
+              x={dueX}
+              top={Math.round(36 * scale)}
+              text="Due"
+              color={t.danger}
+              size={caption}
+              side={near ? (dueFirst ? 'left' : 'right') : undefined}
+            />
+          ) : null}
 
           {/* Milestone names beside their diamonds. */}
           {milestones.map((m, i) => (
@@ -216,7 +246,8 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
             const side = labelSide(barX, barW, r.title, label, width);
             const tw = textWidth(r.title, label);
             const left = side === 'before' ? Math.max(0, barX - GAP - tw) : barX;
-            const right = side === 'after' ? barX + barW + GAP + tw : barX + barW;
+            const afterW = Math.max(0, Math.min(tw, width - (barX + barW + GAP)));
+            const right = side === 'after' ? barX + barW + GAP + afterW : barX + barW;
             const boxW = Math.max(right - left, 44);
             const waitsOn = arrows.filter((a) => a.to === r.taskId).map((a) => titleOf.get(a.from)!);
             const inkText = r.done ? t.mute : t.ink;
@@ -257,7 +288,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
                     ...(side === 'inside'
                       ? { left: barX - left + 6, width: barW - 8 }
                       : side === 'after'
-                        ? { left: barX - left + barW + GAP }
+                        ? { left: barX - left + barW + GAP, width: afterW }
                         : { right: boxW - (barX - left - GAP), textAlign: 'right' as const }),
                   }}
                 >
@@ -272,10 +303,26 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   );
 }
 
-/** A small name centred on a vertical line. */
-function Tag({ x, top, text, color, size }: { x: number; top: number; text: string; color: string; size: number }) {
+/** A small name centred on a vertical line, or on one side of it. */
+function Tag({
+  x,
+  top,
+  text,
+  color,
+  size,
+  side,
+}: {
+  x: number;
+  top: number;
+  text: string;
+  color: string;
+  size: number;
+  side?: 'left' | 'right';
+}) {
+  const left = side === 'left' ? x - 60 : side === 'right' ? x : x - 30;
+  const alignItems = side === 'left' ? 'flex-end' : side === 'right' ? 'flex-start' : 'center';
   return (
-    <View style={{ position: 'absolute', left: x - 30, width: 60, top, alignItems: 'center' }}>
+    <View testID={`tag-${text}`} style={{ position: 'absolute', left, width: 60, top, alignItems }}>
       <Text style={{ fontSize: size, fontWeight: '700', color }}>{text}</Text>
     </View>
   );
