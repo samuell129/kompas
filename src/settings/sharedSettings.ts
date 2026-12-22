@@ -3,6 +3,7 @@
 // Areas and collections are fixed in code (owner, 2026-12-08): they match Home exactly. God is not
 // an area (owner, 2026-12-14): it keeps its own Home card; old records with area god stay readable.
 import type { NoteGroups } from '../notes/noteGroups';
+import { DEFAULT_MONEY_LAYOUT, readMoneyLayout, type MoneyLayout } from '../money/moneyLayout';
 import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '../home/homeLayout';
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
@@ -70,6 +71,7 @@ export interface SharedSettings {
   icalCalendars: IcalCalendar[];
   noteGroups: NoteGroups; // your own sections in a Health & Fitness section, keyed "<collection>/<section>"
   homeLayout: HomeLayout; // which of Home's cards show, in what order (Phase 5)
+  moneyLayout: MoneyLayout; // the same for Money's cards (Rearrange)
   personalFolders: PersonalFolder[]; // Folders in Personal (20 Dec), in their order
   workFolders: PersonalFolder[]; // Folders in Work (21 Dec), empty to start
   vault: VaultHeader | null; // the Private password's locked key (src/private); null until set up
@@ -159,6 +161,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   icalCalendars: [],
   noteGroups: {},
   homeLayout: DEFAULT_HOME_LAYOUT,
+  moneyLayout: DEFAULT_MONEY_LAYOUT,
   personalFolders: [...DEFAULT_FOLDERS],
   workFolders: [],
   foodCategories: ['breakfast', 'lunch', 'dinner', 'dessert', 'sauce', 'traditional', 'Kristina'],
@@ -197,6 +200,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     ),
     noteGroups: isGroups(f.noteGroups) ? f.noteGroups : d.noteGroups,
     homeLayout: f.homeLayout === undefined ? d.homeLayout : readHomeLayout(f.homeLayout),
+    moneyLayout: readMoneyLayout(f.moneyLayout),
     personalFolders: readFolders(f.personalFolders),
     workFolders: readFolders(f.workFolders, []),
     vault: readVaultHeader(f.vault),

@@ -2,6 +2,7 @@
 // notes have it. Rename one (every note follows; renaming to a tag in use merges them) or delete it.
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { NO_OUTLINE } from '../ui/controls';
 import { Pressable } from '../ui/Pressable';
 import { useNotesService } from '../notes/NotesContext';
 import { useNoteIndex } from '../notes/noteIndex';
@@ -80,5 +81,5 @@ const styles = StyleSheet.create({
   card: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   tag: { flex: 1, fontSize: 15 },
-  field: { flex: 1, fontSize: fieldSize(15), borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  field: { ...NO_OUTLINE, flex: 1, fontSize: fieldSize(15), borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
 });

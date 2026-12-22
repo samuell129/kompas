@@ -1,11 +1,12 @@
 // Stage 8: the Money page and its pages (owner's drafts stage8-money-hub.png, stage8-money-details.png).
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
 import type { HelperClient } from '../../src/calendar/helperClient';
 import { MoneyPageScreen } from '../../src/money/MoneyPageScreen';
 import { MoneyScreen } from '../../src/money/MoneyScreen';
 import { CsvImportSheet } from '../../src/money/moneySheets';
 import { useMoney } from '../../src/money/useMoney';
+import { createSettingsService } from '../../src/settings/sharedSettings';
 import { deviceStorage } from '../../src/ui/deviceStorage';
 import { fieldsOf, withRecords, type Records } from '../tasks/fixtures';
 
@@ -216,4 +217,21 @@ test('an empty Money page shows no 0 Kč totals: wealth and cashflow say what to
   expect(screen.getByText('Nothing to add up yet: add a trade or a child’s savings account.')).toBeTruthy();
   expect(screen.queryByText('Income')).toBeNull();
   expect(screen.queryByLabelText('Cashflow period')).toBeNull();
+});
+
+test('Rearrange moves and hides the Money cards for both devices; Done ends it', async () => {
+  const { store } = await withRecords(seed, <MoneyScreen onOpen={() => undefined} />);
+  const layout = async () => (await createSettingsService(store).get()).moneyLayout;
+  const shown = () => screen.getAllByTestId(/^money-(wealth|cashflow|crypto|notes)$/).map((x) => x.props.testID);
+  expect(screen.queryByRole('button', { name: 'Hide Crypto' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Rearrange' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Cashflow earlier' }));
+  await waitFor(() => expect(shown()).toEqual(['money-cashflow', 'money-wealth', 'money-crypto', 'money-notes']));
+  await fireEvent.press(screen.getByRole('button', { name: 'Hide Crypto' }));
+  expect(await screen.findByRole('button', { name: 'Show Crypto' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(shown()).toEqual(['money-cashflow', 'money-wealth', 'money-notes']);
+  expect(screen.queryByRole('button', { name: 'Show Crypto' })).toBeNull();
+  expect((await layout()).order.slice(0, 2)).toEqual(['cashflow', 'wealth']);
+  expect((await layout()).hidden).toEqual(['crypto']);
 });

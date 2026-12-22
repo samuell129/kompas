@@ -4,6 +4,8 @@
 // 1100 px, one column on the phone. Collections is wide and always sits in a row of its own. A card
 // with nothing in it leaves the grid as a one-line row, and the next card takes its place.
 
+import { readCardLayout, type CardLayout } from '../ui/cardLayout';
+
 export type HomeCardId = 'calendar' | 'habits' | 'ongoing' | 'areas' | 'collections';
 
 export const HOME_CARD_NAMES: Record<HomeCardId, string> = {
@@ -16,41 +18,10 @@ export const HOME_CARD_NAMES: Record<HomeCardId, string> = {
 const ALL = Object.keys(HOME_CARD_NAMES) as HomeCardId[];
 const WIDE = new Set<HomeCardId>(['collections']);
 
-export interface HomeLayout {
-  order: HomeCardId[];
-  hidden: HomeCardId[];
-}
+export type HomeLayout = CardLayout<HomeCardId>;
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = { order: [...ALL], hidden: [] };
-
-const isCard = (v: unknown): v is HomeCardId => typeof v === 'string' && v in HOME_CARD_NAMES;
-
-/** A saved layout: unknown cards dropped, cards it does not name added at the end. */
-export function readHomeLayout(v: unknown): HomeLayout {
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return DEFAULT_HOME_LAYOUT;
-  const raw = v as { order?: unknown; hidden?: unknown };
-  const order = Array.isArray(raw.order) ? [...new Set(raw.order.filter(isCard))] : [];
-  for (const id of ALL) if (!order.includes(id)) order.push(id);
-  const hidden = Array.isArray(raw.hidden) ? [...new Set(raw.hidden.filter(isCard))] : [];
-  return { order, hidden };
-}
-
-/** The card swapped with its nearest shown neighbour (by -1: earlier, 1: later), passing over hidden
- *  cards so every press moves it on screen; the same layout when there is none. */
-export function moveCard(layout: HomeLayout, id: HomeCardId, by: -1 | 1): HomeLayout {
-  const i = layout.order.indexOf(id);
-  let j = i + by;
-  while (j >= 0 && j < layout.order.length && layout.hidden.includes(layout.order[j])) j += by;
-  if (i < 0 || j < 0 || j >= layout.order.length) return layout;
-  const order = [...layout.order];
-  [order[i], order[j]] = [order[j], order[i]];
-  return { ...layout, order };
-}
-
-export function toggleHidden(layout: HomeLayout, id: HomeCardId): HomeLayout {
-  const hidden = layout.hidden.includes(id) ? layout.hidden.filter((h) => h !== id) : [...layout.hidden, id];
-  return { ...layout, hidden };
-}
+export const readHomeLayout = (v: unknown): HomeLayout => readCardLayout(ALL, v);
 
 export type HomeBlock =
   | { kind: 'grid'; columns: HomeCardId[][] }

@@ -8,7 +8,7 @@ import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { NoteEditor } from '../notes/NoteEditor';
 import { useRecordWriter } from '../records/useRecordWriter';
-import { Button, Chip, TextField } from '../ui/controls';
+import { Button, Chip, NO_OUTLINE, TextField } from '../ui/controls';
 import { PAGE_MAX } from '../ui/pageWidth';
 import { useTheme } from '../ui/useTheme';
 import { useTypedFields } from '../ui/useTyped';
@@ -106,7 +106,7 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
             if (line.trim()) writer.type('name', line.trim(), base);
           }}
           {...boxes.guard('name')}
-          style={[styles.title, StyleSheet.absoluteFill, { color: t.ink }]}
+          style={[styles.title, StyleSheet.absoluteFill, { color: t.ink }, NO_OUTLINE]}
         />
       </View>
       <Pressable

@@ -1,4 +1,5 @@
-import { DEFAULT_HOME_LAYOUT, homeBlocks, moveCard, readHomeLayout, toggleHidden } from '../../src/home/homeLayout';
+import { DEFAULT_HOME_LAYOUT, homeBlocks, readHomeLayout } from '../../src/home/homeLayout';
+import { moveCard, toggleHidden } from '../../src/ui/cardLayout';
 import { readSettings } from '../../src/settings/sharedSettings';
 
 describe('home layout', () => {

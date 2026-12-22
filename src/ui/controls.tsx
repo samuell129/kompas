@@ -210,6 +210,9 @@ export function Segmented<T extends string>({
 }
 
 /** Text input: glass fill, field radius, and a 3 px focus ring in the accent at 25 %. */
+/** Off: the browser's own frame around a field, where the field shows its focus itself. */
+export const NO_OUTLINE = { outlineStyle: 'none' } as object;
+
 export function TextField({
   style,
   containerStyle,
@@ -221,13 +224,7 @@ export function TextField({
   const t = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={[
-        styles.fieldRing,
-        { borderRadius: t.radii.field + 3, borderColor: focused ? withAlpha(t.fill, 0.25) : 'transparent' },
-        containerStyle,
-      ]}
-    >
+    <View style={containerStyle}>
       <TextInput
         ref={ref}
         placeholderTextColor={t.mute}
@@ -248,6 +245,8 @@ export function TextField({
             backgroundColor: t.solid ? t.solidCard : t.field,
             borderColor: focused ? t.fill : t.line,
           },
+          // Inside the field's edge: a page or dialog that scrolls would cut off a frame around it.
+          focused && { boxShadow: `inset 0 0 0 1px ${t.fill}` },
           style,
         ]}
       />
@@ -341,13 +340,13 @@ const styles = StyleSheet.create({
   segItemSmall: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 30 },
   segTextSmall: { fontSize: 13 },
   segText: { fontSize: 15, fontWeight: '600' },
-  fieldRing: { borderWidth: 3, margin: -3 },
   field: {
     fontSize: 16,
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 44,
     borderWidth: StyleSheet.hairlineWidth,
+    ...NO_OUTLINE,
   },
   row: {
     minHeight: 48,

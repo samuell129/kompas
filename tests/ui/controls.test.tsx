@@ -140,15 +140,15 @@ describe('Chip', () => {
 });
 
 describe('TextField', () => {
-  test('shows the focus ring while focused', async () => {
+  test('shows one frame inside its edge while focused', async () => {
     await render(<TextField placeholder="Search" />);
-    const ringColor = () => StyleSheet.flatten(screen.getByPlaceholderText('Search').parent?.props.style).borderColor;
-    expect(ringColor()).toBe('transparent');
+    const css = () => StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style);
+    expect(css().boxShadow).toBeUndefined();
     await fireEvent(screen.getByPlaceholderText('Search'), 'focus');
-    expect(ringColor()).toMatch(/^rgba\(0,(102,204|113,227),0\.25\)$/);
-    expect(StyleSheet.flatten(screen.getByPlaceholderText('Search').props.style).borderColor).toMatch(/#0066cc|#0071e3/);
+    expect(css().borderColor).toMatch(/#0066cc|#0071e3/);
+    expect(css().boxShadow).toMatch(/^inset 0 0 0 1px #00/);
     await fireEvent(screen.getByPlaceholderText('Search'), 'blur');
-    expect(ringColor()).toBe('transparent');
+    expect(css().boxShadow).toBeUndefined();
   });
 });
 

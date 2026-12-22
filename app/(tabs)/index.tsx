@@ -5,8 +5,7 @@
 // (the calendar's weekday names ran together at 900 px), so no card leaves a gap; phone: one column.
 // A card with nothing in it is one line with the action that fills it.
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { SymbolView } from 'expo-symbols';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useNotes } from '@/src/notes/useNotes';
 import { useSettings } from '@/src/notes/NotesContext';
@@ -20,66 +19,15 @@ import { HomeHeader } from '@/src/home/HomeHeader';
 import { SignedOutCard } from '@/src/home/SignedOutCard';
 import { CalendarCard } from '@/src/home/CalendarCard';
 import { AreasCard, CollectionsCard, HabitsHomeCard, OneLineCard, OngoingCard, useOngoingCounts } from '@/src/home/HomeCards';
-import { HOME_CARD_NAMES, homeBlocks, moveCard, toggleHidden, type HomeCardId, type HomeLayout } from '@/src/home/homeLayout';
+import { HOME_CARD_NAMES, homeBlocks, type HomeCardId, type HomeLayout } from '@/src/home/homeLayout';
+import { moveCard, toggleHidden } from '@/src/ui/cardLayout';
+import { EditFrame, HiddenCard } from '@/src/ui/EditFrame';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
-import { shrink } from '@/src/ui/press';
 
 /** Window width from which the top row has three columns, as on the daily note. */
 const THREE_COLUMNS = 1100;
-
-/** While editing: a card in a dashed frame with Move earlier, Move later and Hide above it. */
-function EditFrame({
-  id,
-  fill,
-  vertical,
-  onChange,
-  children,
-}: {
-  id: HomeCardId;
-  fill: boolean;
-  /** One column: earlier is up, later is down. */
-  vertical: boolean;
-  onChange: (change: (l: HomeLayout) => HomeLayout) => void;
-  children: ReactNode;
-}) {
-  const t = useTheme();
-  const name = HOME_CARD_NAMES[id];
-  const icon = (ios: string, web: string, label: string, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      onPress={onPress}
-      style={({ pressed }) => [styles.editIcon, { backgroundColor: t.glass2, borderColor: t.edge }, shrink(pressed)]}
-    >
-      <SymbolView name={{ ios, android: web, web } as never} tintColor={t.link} size={16} />
-    </Pressable>
-  );
-  return (
-    <View style={[styles.frame, { borderColor: t.fill, gap: t.space.sm }, fill && { flex: 1 }]}>
-      <View style={[styles.editBar, { gap: t.space.sm }]}>
-        {icon(vertical ? 'arrow.up' : 'arrow.left', vertical ? 'arrow_upward' : 'arrow_back', `Move ${name} earlier`, () =>
-          onChange((l) => moveCard(l, id, -1)),
-        )}
-        {icon(vertical ? 'arrow.down' : 'arrow.right', vertical ? 'arrow_downward' : 'arrow_forward', `Move ${name} later`, () =>
-          onChange((l) => moveCard(l, id, 1)),
-        )}
-        <View style={{ flex: 1 }} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Hide ${name}`}
-          hitSlop={6}
-          onPress={() => onChange((l) => toggleHidden(l, id))}
-        >
-          <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>Hide</Text>
-        </Pressable>
-      </View>
-      {children}
-    </View>
-  );
-}
 
 export default function HomeScreen() {
   const t = useTheme();
@@ -129,7 +77,14 @@ export default function HomeScreen() {
     );
   const card = (id: HomeCardId, fill: boolean, body: ReactNode = full(id, fill)) =>
     editing ? (
-      <EditFrame key={id} id={id} fill={fill} vertical={columns === 1} onChange={change}>
+      <EditFrame
+        key={id}
+        name={HOME_CARD_NAMES[id]}
+        fill={fill}
+        vertical={columns === 1}
+        onMove={(by) => change((l) => moveCard(l, id, by))}
+        onHide={() => change((l) => toggleHidden(l, id))}
+      >
         {body}
       </EditFrame>
     ) : (
@@ -178,20 +133,7 @@ export default function HomeScreen() {
             case 'line':
               return card(b.id, false, line(b.id));
             case 'hidden':
-              return (
-                <View key={b.id} style={[styles.frame, styles.hiddenRow, { borderColor: t.edge, gap: t.space.sm }]}>
-                  <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{HOME_CARD_NAMES[b.id]}</Text>
-                  <Text style={[t.type.body, { color: t.mute, flex: 1 }]}>hidden</Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Show ${HOME_CARD_NAMES[b.id]}`}
-                    hitSlop={6}
-                    onPress={() => change((l) => toggleHidden(l, b.id))}
-                  >
-                    <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>Show</Text>
-                  </Pressable>
-                </View>
-              );
+              return <HiddenCard key={b.id} name={HOME_CARD_NAMES[b.id]} onShow={() => change((l) => toggleHidden(l, b.id))} />;
           }
         })}
       </PageScroll>
@@ -203,15 +145,4 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingTop: 0, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   columns: { flexDirection: 'row', alignItems: 'stretch' },
   column: { flex: 1, minWidth: 0 },
-  frame: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 26, padding: 6 },
-  editBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingTop: 2 },
-  editIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hiddenRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
 });

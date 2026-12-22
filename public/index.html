@@ -38,7 +38,8 @@
         overflow: clip;
       }
       /* One visible ring for keyboard focus, shown at once (the browser's own was a thin orange). */
-      :focus-visible {
+      /* :where: a field that shows its focus itself (NO_OUTLINE in controls.tsx) goes without this one. */
+      :where(:focus-visible) {
         outline: 2px solid var(--k-focus);
         outline-offset: 2px;
       }

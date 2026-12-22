@@ -5,7 +5,7 @@ import { InputAccessoryView, Linking, Platform, StyleSheet, Text, TextInput, use
 import { Pressable } from '../ui/Pressable';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Segmented } from '../ui/controls';
+import { NO_OUTLINE, Segmented } from '../ui/controls';
 import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
 import { usePageActions } from '../ui/pageActions';
@@ -848,5 +848,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  input: { flex: 1, padding: 16, fontSize: 16, lineHeight: 24 },
+  input: { ...NO_OUTLINE, flex: 1, padding: 16, fontSize: 16, lineHeight: 24 },
 });

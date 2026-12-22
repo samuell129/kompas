@@ -2,6 +2,7 @@
 // ✕ removes one, + Tag opens a field that suggests tags already in use. Saved in the note's header.
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { NO_OUTLINE } from '../ui/controls';
 import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import { fieldSize } from '../ui/touch';
@@ -112,5 +113,5 @@ const styles = StyleSheet.create({
   text: { fontSize: 13, flexShrink: 1 },
   x: { fontSize: 11 },
   add: { borderWidth: 1, backgroundColor: 'transparent' },
-  field: { borderWidth: 1.5, fontSize: fieldSize(13), minWidth: 110, paddingVertical: 2 },
+  field: { ...NO_OUTLINE, borderWidth: 1.5, fontSize: fieldSize(13), minWidth: 110, paddingVertical: 2 },
 });
