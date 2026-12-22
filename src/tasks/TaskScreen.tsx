@@ -2,7 +2,7 @@
 // the description; Planned and Due with a duration and its end time; the checklist; what it
 // depends on (loops refused) and what it blocks; Delete with Undo. Everything saves as you go.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
@@ -30,6 +30,7 @@ import type { RecordFields } from '../records/records';
 import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
+import { PageScroll } from '../ui/PageScroll';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -170,7 +171,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
   return (
     <View style={styles.fill}>
-      <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll title={title} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
         <View style={[styles.titleRow, { gap: t.space.sm }]}>
           <Pressable
             accessibilityRole="checkbox"
@@ -422,7 +423,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
         {task.source && <Text style={[t.type.small, { color: t.mute }]}>{`From ${task.source}`}</Text>}
         <Button label="Delete task" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
-      </ScrollView>
+      </PageScroll>
       {deleting && (
         <UndoToast
           message="Task deleted"

@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { parseNote } from '@/src/model/note';
 import { fieldDiff, fieldLine } from '@/src/sync/fieldDiff';
 import { useConflicts, useNotesService } from '@/src/notes/useNotes';
@@ -6,6 +6,7 @@ import { confirmAction } from '@/src/ui/confirm';
 import { Button } from '@/src/ui/controls';
 import { GlassCard, Surface } from '@/src/ui/glass';
 import { noteTitle } from '@/src/ui/format';
+import { PageScroll } from '@/src/ui/PageScroll';
 import { useTheme } from '@/src/ui/useTheme';
 
 // 'name (conflict pc1abc 2026-12-06 1432).md' -> device tag and date from the file name.
@@ -30,13 +31,9 @@ export default function ConflictsScreen() {
 
   return (
     <View style={styles.screen}>
-      <FlatList
-        contentInsetAdjustmentBehavior="automatic"
-        data={items}
-        keyExtractor={(i) => i.copy.localId}
-        contentContainerStyle={styles.pad}
-        ListEmptyComponent={<Text style={[t.type.body, { color: t.onWall2 }]}>No conflicts</Text>}
-        renderItem={({ item }) => {
+      <PageScroll contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.pad}>
+        {items.length === 0 && <Text style={[t.type.body, { color: t.onWall2 }]}>No conflicts</Text>}
+        {items.map((item) => {
           const { copy, original } = item;
           const id = copy.localId;
           const copyBody = parseNote(copy.content).body;
@@ -71,17 +68,14 @@ export default function ConflictsScreen() {
               label: 'Keep current',
               variant: 'danger',
               press: () =>
-                confirmAction(
-                  'Delete conflict copy?',
-                  `The conflict copy will be discarded: "${excerpt(copyBody)}"`,
-                  'Delete copy',
-                  () => run(() => service.resolveConflictKeepTheirs(id)),
+                confirmAction('Delete conflict copy?', `The conflict copy will be discarded: "${excerpt(copyBody)}"`, 'Delete copy', () =>
+                  run(() => service.resolveConflictKeepTheirs(id)),
                 ),
             },
             { label: 'Keep both', variant: 'primary', press: () => run(() => service.resolveConflictKeepBoth(id)) },
           ];
           return (
-            <GlassCard style={styles.card}>
+            <GlassCard key={id} style={styles.card}>
               <Text style={[t.type.section, { color: t.ink }]}>{noteTitle(original ?? copy)}</Text>
               <Text style={[styles.label, { color: t.mute }]}>{original ? 'Current version' : 'Original is gone'}</Text>
               {original && (
@@ -102,8 +96,8 @@ export default function ConflictsScreen() {
               </View>
             </GlassCard>
           );
-        }}
-      />
+        })}
+      </PageScroll>
     </View>
   );
 }

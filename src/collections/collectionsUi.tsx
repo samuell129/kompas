@@ -4,7 +4,7 @@ import type { PageAction } from '../ui/PageHeader';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AreaHeader } from '../areas/hubTiles';
 import type { IndexEntry } from '../data/fileIndex';
@@ -12,6 +12,7 @@ import { useRecordList } from '../records/useRecords';
 import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { gradientOf, type CollectionFolder } from './collectionsModel';
+import { PageScroll } from '../ui/PageScroll';
 
 export const itemHref = (id: string): Href => `/item/${id}` as Href;
 
@@ -193,7 +194,7 @@ export function Hub({
 }) {
   const t = useTheme();
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture={picture}
         title={title}
@@ -203,7 +204,7 @@ export function Hub({
         links={[{ label: 'Home', onPress: () => router.navigate('/') }, ...(links ?? [])]}
       />
       {children}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

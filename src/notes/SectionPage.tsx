@@ -5,7 +5,7 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { healthSection } from '../fitness/healthSections';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
@@ -23,6 +23,7 @@ import { addGroup, deleteGroup, groupKey, groupsOf, moveGroup, newGroupId, renam
 import { highlight, matchNote } from './noteSearch';
 import { searchParts } from './noteTags';
 import { useNotes } from './useNotes';
+import { PageScroll } from '../ui/PageScroll';
 
 const COLLECTION = 'health';
 const SHOWN = 3;
@@ -120,7 +121,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
   const label = info?.label ?? section;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader picture={info?.picture} title={label} facts={sub} />
 
       <View style={[styles.row, styles.wrap, { gap: 8 }]}>
@@ -187,7 +188,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
           await save((g) => addGroup(g, key, name, newGroupId()));
         }}
       />
-    </ScrollView>
+    </PageScroll>
   );
 }
 

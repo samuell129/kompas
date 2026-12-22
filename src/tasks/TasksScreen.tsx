@@ -3,7 +3,7 @@
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
@@ -24,6 +24,7 @@ import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -128,7 +129,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title="Tasks"
         facts={facts(
@@ -255,7 +256,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           <ListCard listId="to-buy" />
         </View>
       </View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

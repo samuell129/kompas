@@ -2,7 +2,7 @@
 // goal's progress; New goal makes one for the chosen area and this year and opens it.
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
@@ -21,6 +21,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { goalProgress, goalsOfYear, toGoal, type Goal } from './goal';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -53,7 +54,7 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
   const overdue = activeGoals.filter((g) => !!g.deadline && g.deadline.slice(0, 10) < dayKey(now)).length;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title="Goals"
         facts={facts(
@@ -125,7 +126,7 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
           );
         })}
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

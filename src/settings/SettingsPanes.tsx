@@ -10,6 +10,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { SettingsIcon, type SettingsGlyph } from './settingsIcons';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 /** The selected row: Action Blue, 5.57:1 behind white text (Apple DESIGN.md review, 2026-12-14). */
 const SELECTED = '#0066CC';
@@ -120,7 +121,11 @@ export function SettingsPanes({ panes }: { panes: Pane[] }) {
     );
   }
   return (
-    <ScrollView contentContainerStyle={[styles.phonePad, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll
+      title={current?.label ?? 'Settings'}
+      contentContainerStyle={[styles.phonePad, { gap: t.space.md }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {current ? (
         <>
           <Pressable accessibilityRole="button" accessibilityLabel="Back to Settings" hitSlop={8} onPress={() => setChosen(null)}>
@@ -131,7 +136,7 @@ export function SettingsPanes({ panes }: { panes: Pane[] }) {
       ) : (
         <PaneList panes={panes} chosen={null} onChoose={choose} chevrons />
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

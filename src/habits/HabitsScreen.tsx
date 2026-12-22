@@ -21,6 +21,7 @@ import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -391,7 +392,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, gap]}>
+    <PageScroll contentContainerStyle={[styles.content, gap]}>
       <PageHeader
         title="Habits"
         facts={longDay(todayKey)}
@@ -427,7 +428,7 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
           <YearCard {...data} />
         </>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

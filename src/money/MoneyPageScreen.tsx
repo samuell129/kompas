@@ -4,7 +4,7 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../days/dates';
 import { Empty, GodRow } from '../god/godUi';
 import { Card } from '../ui/Card';
@@ -66,6 +66,7 @@ import {
 } from './moneyUi';
 import { useMoney, type Money } from './useMoney';
 import { pricesAge, usePrices } from './usePrices';
+import { PageScroll } from '../ui/PageScroll';
 
 const dm = (date: string) => (date ? `${Number(date.slice(8))} ${monthName(date.slice(0, 7)).slice(0, 3)}` : '–');
 
@@ -75,7 +76,7 @@ export function MoneyPageScreen({ page, onOpen }: { page: MoneyPage; onOpen: (hr
   const today = dayKey(useNow(60_000));
   const title = MONEY_PAGES.find((p) => p.value === page)?.label ?? 'Money';
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <MoneyPills page={page} onOpen={onOpen} />
       <PageHeader title={title} />
       {page === 'transactions' && <TransactionsPage money={money} today={today} />}
@@ -84,7 +85,7 @@ export function MoneyPageScreen({ page, onOpen }: { page: MoneyPage; onOpen: (hr
       {(page === 'stocks' || page === 'crypto') && <InvestPage money={money} kind={page} />}
       {page === 'children' && <ChildrenPage money={money} today={today} />}
       {page === 'rules' && <RulesPage money={money} />}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

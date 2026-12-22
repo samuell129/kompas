@@ -5,7 +5,7 @@
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
 import { useNotesService, useNotesStore, useSettings } from '../notes/NotesContext';
@@ -36,6 +36,7 @@ import {
   type FolderArea,
   FOLDER_LIST,
 } from './folders';
+import { PageScroll } from '../ui/PageScroll';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
@@ -215,7 +216,7 @@ export function FolderPage({
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title={folder.name}
         facts={[{ text: isPrivate && !open ? `${plural(count)}, locked` : plural(count) }]}
@@ -391,7 +392,7 @@ export function FolderPage({
           ))}
         </GlassCard>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

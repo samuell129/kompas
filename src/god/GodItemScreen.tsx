@@ -4,7 +4,7 @@
 // their own below the fields (a song's Stage view, a setlist's songs, a lesson's plan, a KD's teams).
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
@@ -18,6 +18,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
 import { GodTextPage } from './GodTextPage';
+import { PageScroll } from '../ui/PageScroll';
 import './sborParts';
 import './worshipParts';
 
@@ -191,7 +192,7 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
     );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll title={text.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <GlassCard style={{ gap: t.space.md }}>
         <View testID="name-row" style={styles.nameRow}>
           <TextField
@@ -251,7 +252,7 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
       <View style={styles.chips}>
         <Button label={`Delete ${schema.what}`} variant="danger" onPress={remove} />
       </View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

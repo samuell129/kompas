@@ -4,7 +4,7 @@
 // orange over time), one main button (Start set N / Done set N / Skip rest), and the Sets list with a
 // pill per set. AMRAP: the time-cap ring, "Round N done", this round's exercises to tick and every
 // round's time. Stop after a set ends the workout so it can be saved; Finish saves once.
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { confirmAction } from '../ui/confirm';
 import { Button } from '../ui/controls';
@@ -38,6 +38,7 @@ import {
 } from './session';
 import { useSession, type SessionApi } from './SessionProvider';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 // The timer's own signal colours (Apple's system red, green and orange), as in the standalone timer.
 const RED = '#FF3B30';
@@ -552,7 +553,7 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
 
   const lines = s.phase === 'finished' ? (result(s, api.now).setsLog ?? []) : [];
   return (
-    <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
+    <PageScroll contentContainerStyle={{ padding: t.space.lg, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
       {s.mode === 'sets' ? (
         <SetsView s={s} api={api} stop={stop} discard={discard} save={save} />
       ) : (
@@ -567,7 +568,7 @@ export function SessionScreen({ onClose }: { onClose: () => void }) {
           ))}
         </GlassCard>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

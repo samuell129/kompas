@@ -2,7 +2,7 @@
 // exercises (edited in place, moved, deleted after a confirm, + Add exercise), the last 8 sessions,
 // and Delete routine. Each exercise is its own keyed field, so two devices editing merge.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
@@ -30,6 +30,7 @@ import {
 import { useSession } from './SessionProvider';
 import { workoutOn } from './workoutTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 type Nav = { onBack: () => void; onStarted: () => void };
 
@@ -73,7 +74,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
     });
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <GlassCard style={{ gap: t.space.md }}>
         <TextField
           accessibilityLabel="Routine name"
@@ -154,7 +155,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
       </Card>
 
       <Button variant="danger" label="Delete routine" onPress={deleteRoutine} />
-    </ScrollView>
+    </PageScroll>
   );
 }
 

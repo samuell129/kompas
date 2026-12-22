@@ -2,7 +2,7 @@
 // church tasks (tasks in the God area), Školka lessons and KD events. New lesson and New KD event.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AreaHeader } from '../areas/hubTiles';
 import { addDays, dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
@@ -18,6 +18,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { byDateDesc, GOD_FOLDERS, nextDated, planTotal, shortDate, toKdEvent, toLesson, type KdEvent } from './godModel';
 import { Count, Empty, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PlanBar } from './sborParts';
+import { PageScroll } from '../ui/PageScroll';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -63,7 +64,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="SBOR.webp"
         title="Church"
@@ -183,7 +184,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           onClose={() => setAdding(null)}
         />
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

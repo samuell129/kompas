@@ -10,6 +10,7 @@ import { BackPill } from './BackPill';
 import { PhoneBar, SIDEBAR_MIN_WIDTH, ShowSidebar, Sidebar } from './GlassTabBar';
 import {
   PHONE_ITEMS,
+  SCREEN_TITLES,
   SIDEBAR_ITEMS,
   backSection,
   backTitle,
@@ -28,6 +29,7 @@ import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
+import { PageBarProvider, usePageBar } from './PageScroll';
 import { PAGE_MAX } from './pageWidth';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
@@ -57,8 +59,10 @@ export function PcFrame({
   const root = useRootNavigationState() as NavState | undefined;
   // A page whose title row holds the pill (TitleRow) claims it; the pill then needs no row of its own.
   const [claimed, setClaimed] = useState(false);
-  const claim = useCallback(() => setClaimed(true), []);
-  if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
+  const claim = useCallback(() => {
+    setClaimed(true);
+    return () => setClaimed(false);
+  }, []);
 
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const routes = stackHolding(root, routeKey)?.routes ?? [];
@@ -76,12 +80,19 @@ export function PcFrame({
     (wide && hasOwnTitle(screen) && !ownTitleBack(prevInfo)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
       <BackPill label={backTitle(prevInfo, section)} onPress={back} />
     );
+  const heading = title && (
+    <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+      {title}
+    </Text>
+  );
+  const top = usePageBar({ wide, pill, name: SCREEN_TITLES[screen] ?? '', lead: heading });
+  if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
   const page = (
     <SafeAreaView
-      edges={wide ? [] : ['top', 'left']}
-      style={{ flex: 1, minWidth: 0, paddingTop: extra.top, paddingRight: wide ? MENU_GUTTER : 0 }}
+      edges={wide ? [] : top.attached ? ['left'] : ['top', 'left']}
+      style={{ flex: 1, minWidth: 0, paddingTop: top.attached ? 0 : extra.top, paddingRight: wide ? MENU_GUTTER : 0 }}
     >
-      {(pill || title) && !claimed && (
+      {(pill || title) && !claimed && !top.attached && (
         <View
           // The pill on the first row, the title under it (owner, 20 Dec).
           style={{
@@ -96,16 +107,17 @@ export function PcFrame({
           }}
         >
           {pill}
-          {title && (
-            <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
-              {title}
-            </Text>
-          )}
+          {heading}
         </View>
       )}
-      <PillSlot.Provider value={pill ? { pill, claim } : null}>
-        <View style={{ flex: 1 }}>{children}</View>
-      </PillSlot.Provider>
+      <PageBarProvider value={top.slot}>
+        <PillSlot.Provider value={pill && !top.attached ? { pill, claim } : null}>
+          <View style={{ flex: 1 }}>
+            {children}
+            {top.bar}
+          </View>
+        </PillSlot.Provider>
+      </PageBarProvider>
       {wide && <PageMenu />}
     </SafeAreaView>
   );

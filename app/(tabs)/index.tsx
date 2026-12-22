@@ -5,7 +5,7 @@
 // (the calendar's weekday names ran together at 900 px), so no card leaves a gap; phone: one column.
 // A card with nothing in it is one line with the action that fills it.
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter, type Href } from 'expo-router';
 import { useNotes } from '@/src/notes/useNotes';
@@ -22,6 +22,7 @@ import { AreasCard, CollectionsCard, HabitsHomeCard, OneLineCard, OngoingCard, u
 import { HOME_CARD_NAMES, homeBlocks, moveCard, toggleHidden, type HomeCardId, type HomeLayout } from '@/src/home/homeLayout';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '@/src/ui/PageScroll';
 
 /** Window width from which the top row has three columns, as on the daily note. */
 const THREE_COLUMNS = 1100;
@@ -139,9 +140,10 @@ export default function HomeScreen() {
 
   return (
     <TabScreen
+      title="Home"
       header={<HomeHeader now={now} name={name} inboxCount={inboxCount} wide={wide} onOpen={open} editing={editing} onEdit={setEditing} />}
     >
-      <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
+      <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
         {blocks.map((b, i) => {
           switch (b.kind) {
             case 'grid':
@@ -189,7 +191,7 @@ export default function HomeScreen() {
               );
           }
         })}
-      </ScrollView>
+      </PageScroll>
     </TabScreen>
   );
 }

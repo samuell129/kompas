@@ -8,7 +8,7 @@
 import { PageHeader } from '@/src/ui/PageHeader';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
@@ -29,6 +29,7 @@ import { UndoToast } from '@/src/ui/UndoToast';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '@/src/ui/PageScroll';
 
 interface Pending {
   key: number;
@@ -212,8 +213,12 @@ export default function InboxScreen() {
     : visible;
 
   return (
-    <TabScreen back header={<PageHeader title="Inbox" facts={visible.length ? `${visible.length} to go through` : 'Inbox zero'} />}>
-      <ScrollView
+    <TabScreen
+      title="Inbox"
+      back
+      header={<PageHeader title="Inbox" facts={visible.length ? `${visible.length} to go through` : 'Inbox zero'} />}
+    >
+      <PageScroll
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
@@ -279,7 +284,7 @@ export default function InboxScreen() {
             ))}
           </GlassCard>
         )}
-      </ScrollView>
+      </PageScroll>
       {pending && (
         <UndoToast
           key={pending.key}

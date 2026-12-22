@@ -5,7 +5,7 @@ import { useAreaParam } from '../areas/useAreaParam';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { onShortcut } from '../ui/shortcuts';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type ScrollView } from 'react-native';
 import { addDays, dayKey, isoWeek, monthGrid, parseKey, weekDays } from '../days/dates';
 import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -26,6 +26,7 @@ import { NOT_WORK, areaMatches, dayItems, type DayFilter, type DayItem } from '.
 import { MonthView } from './MonthView';
 import { WeekView, weekRange } from './WeekView';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 export interface CalendarNav {
   onOpenTask: (id: string) => void;
@@ -213,7 +214,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   );
 
   return (
-    <ScrollView ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <PageScroll ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <PageHeader
         title={view === 'month' ? monthLabel(`${month}-01`) : `Week ${isoWeek(parseKey(rows[0].days[0]))}`}
         facts={subtitle}
@@ -271,7 +272,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           {view === 'month' && dayPanel}
         </>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

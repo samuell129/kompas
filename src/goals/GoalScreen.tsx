@@ -3,7 +3,7 @@
 // projects). Choices save at once, typed text after a short pause; key results are keyed field pairs,
 // so ticking on two devices merges.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../days/dates';
 import { newUlid } from '../model/note';
 import { DateText } from '../projects/ProjectScreen';
@@ -29,6 +29,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import { goalProgress, KR_KEYS, toGoal, withGoalStatus, type Goal } from './goal';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -89,7 +90,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
 
   return (
     <View style={styles.fill}>
-      <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
         <GlassCard style={[styles.hero, { gap: t.space.lg }]}>
           <View style={{ flex: 1, minWidth: 260, gap: t.space.md }}>
             <TextField
@@ -288,7 +289,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
         </CardGrid>
 
         <Button label="Delete goal" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
-      </ScrollView>
+      </PageScroll>
       {deleting && (
         <UndoToast
           message="Goal deleted"

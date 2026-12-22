@@ -3,7 +3,7 @@
 // calendars, and what's left to read or do.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { eventDays } from '../calendar/event';
@@ -44,6 +44,7 @@ import {
   toVerse,
 } from './godModel';
 import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
+import { PageScroll } from '../ui/PageScroll';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -100,7 +101,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   ];
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="GOD.webp"
         title="God"
@@ -137,7 +138,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           </Card>
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

@@ -4,14 +4,12 @@
 import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-export const PillSlot = createContext<{ pill: ReactNode; claim: () => void } | null>(null);
+export const PillSlot = createContext<{ pill: ReactNode; claim: () => void | (() => void) } | null>(null);
 
 export function TitleRow({ children }: { children: ReactNode }) {
   const slot = useContext(PillSlot);
   const claim = slot?.claim;
-  useLayoutEffect(() => {
-    claim?.();
-  }, [claim]);
+  useLayoutEffect(() => claim?.(), [claim]);
   if (!slot) return <>{children}</>;
   return (
     <View testID="title-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 10, flexShrink: 1 }}>

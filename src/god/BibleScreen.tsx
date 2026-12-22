@@ -2,7 +2,7 @@
 // files' verse and what was read), and verses saved from the God home. New study makes a study.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useIndex } from '../data/useIndex';
 import { dayKey } from '../days/dates';
 import { howKey } from '../days/dayFields';
@@ -15,6 +15,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { BIBLE_HABIT, byDateDesc, firstLine, GOD_FOLDERS, shortDate, splitVerse, toStudy, toVerse } from './godModel';
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
+import { PageScroll } from '../ui/PageScroll';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const FILTERS = [
@@ -52,7 +53,7 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="BIBLE VERSES.webp"
         title="Bible verses"
@@ -124,7 +125,7 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           onClose={() => setAdding(false)}
         />
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

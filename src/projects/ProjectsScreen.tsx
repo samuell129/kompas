@@ -3,7 +3,7 @@
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
@@ -22,6 +22,7 @@ import { useTheme } from '../ui/useTheme';
 import { nextUp, projectProgress, tasksOf, toProject, type Project } from './project';
 import { EmptyState } from '../ui/EmptyState';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -63,7 +64,7 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
     .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title="Projects"
         facts={facts(
@@ -117,7 +118,7 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
           </View>
         ))}
       </View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

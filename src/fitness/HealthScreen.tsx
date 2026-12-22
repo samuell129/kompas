@@ -3,7 +3,7 @@
 // and the next 30 days of training, and the notes Sections. On the phone every card is full width.
 import type { Href } from 'expo-router';
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { addDays, dayKey } from '../days/dates';
@@ -22,6 +22,7 @@ import { isTraining, metricSummary, recentWorkouts, routineUse, workoutStats, WO
 import { MetricCard, RecentWorkoutsCard, RoutinesCard, SectionsCard, TrainingEventsCard, WorkoutsCard } from './healthCards';
 import { useRoutines } from './RoutinesScreen';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -59,7 +60,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
@@ -92,7 +93,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <SectionsCard counts={counts} onOpen={onOpen} />
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

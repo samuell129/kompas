@@ -4,7 +4,7 @@
 // months with their habit percent and whether their review is written.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { addDays, dayKey } from '../days/dates';
 import { dayScore, dayStarted } from '../days/dayFields';
@@ -22,6 +22,7 @@ import { useTheme } from '../ui/useTheme';
 import { dayStreak, journalAnswered } from './areaStats';
 import { QuickTiles, Stat } from './hubTiles';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 /** Written days listed until Show all (owner's mockup 2026-12-14). */
 const DAYS_SHOWN = 10;
@@ -76,7 +77,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <QuickTiles
         onOpen={onOpen}
         tiles={[
@@ -166,7 +167,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           </View>
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

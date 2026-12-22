@@ -2,7 +2,7 @@
 // days/<date>.md as you tick and type. Opening a day writes nothing; the file appears with the
 // first tick or typed letter. Phone: one column; PC: two columns with the journal across both.
 import { PageHeader } from '../ui/PageHeader';
-import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { activeHabits, dayStarted } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';
@@ -14,6 +14,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const OWN_CARDS = new Set(['workout', 'vitamins', 'journal']);
 
@@ -78,7 +79,7 @@ export function TodayScreen({
   const perRow = width >= 1100 ? 3 : 2;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
       <PageHeader title="Daily note" facts={sub}>
         <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
@@ -125,7 +126,7 @@ export function TodayScreen({
           </>
         )}
       </View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

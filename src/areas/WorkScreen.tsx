@@ -5,7 +5,7 @@
 // No offers, orders or contacts (spec 13).
 import { facts } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { useGoals } from '../goals/GoalsScreen';
@@ -25,6 +25,7 @@ import { AreaEvents, AreaProjects, byListGroup, TaskGroups } from './hubParts';
 import { AreaHeader, PartTiles, QuickTiles, type Part, type Quick } from './hubTiles';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { FoldersCard } from '../personal/FoldersCard';
+import { PageScroll } from '../ui/PageScroll';
 
 const AREA = 'work';
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -89,7 +90,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   ];
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="WORK.webp"
         title="Work"
@@ -152,7 +153,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <AreaEvents area={AREA} today={today} foldKey="work.events" onOpen={onOpen} fill />
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

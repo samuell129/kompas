@@ -2,7 +2,7 @@
 // favourites, "without key") and setlists, the next one marked. New song and New setlist.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AreaHeader } from '../areas/hubTiles';
 import { dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
@@ -14,6 +14,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { GOD_FOLDERS, nextDated, shortDate, songMatches, toSetlist, toSong } from './godModel';
 import { Count, Empty, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
+import { PageScroll } from '../ui/PageScroll';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const PAGE = 40;
@@ -50,7 +51,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="WORSHIP.webp"
         title="Worship"
@@ -128,7 +129,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           onClose={() => setAdding(null)}
         />
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

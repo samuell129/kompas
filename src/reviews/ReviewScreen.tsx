@@ -4,7 +4,7 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { newUlid } from '../model/note';
 import { addItem, keyedItems, removeItem, renameItem, tickItem } from '../tasks/lists';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';
@@ -27,6 +27,7 @@ import { LongBody } from './LongBody';
 import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
 
@@ -84,7 +85,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
         ? `${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days with a daily note, ${weeksOf(p).length} weeks`
         : null;
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader title={title} facts={sub ?? undefined}>
         <View testID="review-nav" style={[styles.row, styles.nav]}>
           <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
@@ -120,7 +121,7 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
           <FocusList label={REVIEW_CHECKLIST[p.kind]} {...FOCUS_HINT[p.kind]} fields={fields ?? {}} writer={writer} />
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

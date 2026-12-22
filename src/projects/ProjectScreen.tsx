@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { IndexEntry } from '../data/fileIndex';
 import { recordTitle } from '../records/RecordPicker';
 import { UndoToast } from '../ui/UndoToast';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { dayKey, isRealDate } from '../days/dates';
 import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
@@ -48,6 +48,7 @@ import {
 import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -142,7 +143,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
 
   return (
     <View style={styles.fill}>
-      <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
         <View style={[styles.top, { gap: t.space.md }]}>
           <ProgressRing percent={progress.percent} size={56} stroke={6} />
           <TextField
@@ -267,7 +268,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
         </Section>
         <FilesSection owner="projects" id={p.id} fields={fields} client={files} onChange={(fn) => records.update(p.id, fn)} />
         <Button label="Delete project" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
-      </ScrollView>
+      </PageScroll>
       {deleting && (
         <UndoToast
           message="Project deleted"

@@ -3,7 +3,7 @@
 // typed text saves after a short pause and when the page closes.
 import type { Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { withValue, type RecordFields } from '../records/records';
@@ -20,6 +20,7 @@ import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, ty
 import { Cover, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
+import { PageScroll } from '../ui/PageScroll';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
 const PAUSE_MS = 400;
@@ -328,7 +329,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <Text style={[t.type.small, { color: t.onWall2, fontWeight: '600' }]}>{layout.label(f)}</Text>
       <GlassCard style={{ gap: t.space.md }}>
         <TextField
@@ -347,7 +348,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       <View style={styles.wrap}>
         <Button label={`Delete ${layout.what}`} variant="danger" onPress={remove} />
       </View>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

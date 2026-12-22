@@ -3,7 +3,7 @@
 import { Image } from 'expo-image';
 import { useMemo, useState } from 'react';
 import { homePicture } from '../settings/sharedSettings';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
@@ -14,6 +14,7 @@ import { useTheme } from '../ui/useTheme';
 import { routineUse } from './fitnessStats';
 import { estimateMinutes, toRoutine, type Routine } from './routine';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 export function useRoutines(): Routine[] {
   const entries = useRecordList('routines');
@@ -29,7 +30,7 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
   const [adding, setAdding] = useState(false);
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.head, { gap: t.space.sm }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md, flexShrink: 1 }}>
           <Image source={homePicture('ROUTINES.webp')} style={{ width: 52, height: 52, borderRadius: 13 }} contentFit="cover" />
@@ -80,7 +81,7 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
           })}
         </GlassCard>
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

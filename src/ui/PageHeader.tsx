@@ -8,6 +8,7 @@ import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
 import { Button } from './controls';
+import { useBarName } from './PageScroll';
 import { TitleRow } from './TitleRow';
 
 export interface PageAction {
@@ -64,6 +65,7 @@ export function PageHeader({
   const t = useTheme();
   const { width } = useWindowDimensions();
   const phone = width < PHONE_MAX;
+  useBarName(title);
   const parts = typeof line === 'string' ? [{ text: line }] : (line ?? []);
   const first = action && (
     <Button

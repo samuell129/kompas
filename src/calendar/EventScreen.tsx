@@ -1,7 +1,7 @@
 // One Google event (spec 8.10): view, create, change and delete. A repeating event asks "This event
 // or all events?" first. Editing needs the helper and a connection; otherwise the fields only show.
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { dayKey, isRealDate } from '../days/dates';
 import { ICAL_PREFIX } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -14,6 +14,7 @@ import { monthsCovering, useCalendarList, useEventsActions, useLoadedEvent, useM
 import { HelperError } from './helperClient';
 import { ScopeDialog, type Scope } from './ScopeDialog';
 import { LinksIn } from '../ui/LinksIn';
+import { PageScroll } from '../ui/PageScroll';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -217,7 +218,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
   );
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <PageScroll title={draft.title} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
       <GlassCard style={{ gap: t.space.sm }}>
         {field('Title', draft.title, 'title')}
@@ -271,7 +272,7 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
       )}
 
       <ScopeDialog visible={asking !== null} action={asking ?? 'change'} onPick={pick} onCancel={() => setAsking(null)} />
-    </ScrollView>
+    </PageScroll>
   );
 }
 

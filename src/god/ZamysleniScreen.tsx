@@ -2,7 +2,7 @@
 // the next one tomorrow), the library by kind, and Mark read (writes today's date; tap again to undo).
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { dayKey } from '../days/dates';
 import { AreaHeader } from '../areas/hubTiles';
 import { useRecords } from '../records/useRecords';
@@ -13,6 +13,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { firstLine, GOD_FOLDERS, KINDS, readingMinutes, reflectionOfDay, toReflection, type Kind, type Reflection } from './godModel';
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
+import { PageScroll } from '../ui/PageScroll';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -49,7 +50,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="ZAMYSLENI.webp"
         title="Reflections"
@@ -115,7 +116,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           onClose={() => setAdding(false)}
         />
       )}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

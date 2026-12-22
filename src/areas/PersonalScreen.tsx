@@ -3,7 +3,7 @@
 // goals, the journal, tasks, the next 7 days and projects. Cards fold on the phone.
 import { facts } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { dayScore, dayStarted } from '../days/dayFields';
@@ -29,6 +29,7 @@ import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { AreaEvents, AreaProjects, byListGroup, next7, TaskGroups } from './hubParts';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { PageScroll } from '../ui/PageScroll';
 
 const AREA = 'personal';
 /** Calendars shown on Personal: its own and Family's (owner, 2026-12-14: the family calendar is personal life). */
@@ -91,7 +92,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   ];
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="PERSONAL.webp"
         title="Personal"
@@ -189,7 +190,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           />
         </Span>
       </CardGrid>
-    </ScrollView>
+    </PageScroll>
   );
 }
 

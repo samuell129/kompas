@@ -12,8 +12,9 @@ import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PAGE_MAX } from './pageWidth';
+import { PageBarProvider, usePageBar } from './PageScroll';
 
-/** `header` replaces the title block (Home draws its own greeting, clock and buttons). */
+/** `header` replaces the title block (Home draws its own greeting, clock and buttons); null: the page draws its own. `title` then names the page in the top bar. */
 export function TabScreen({
   title,
   kicker,
@@ -34,34 +35,52 @@ export function TabScreen({
   const showBack = !!back && width < SIDEBAR_MIN_WIDTH;
   // A custom header can place the pill beside its title (TitleRow); then it needs no row above.
   const [claimed, setClaimed] = useState(false);
-  const claim = useCallback(() => setClaimed(true), []);
+  const claim = useCallback(() => {
+    setClaimed(true);
+    return () => setClaimed(false);
+  }, []);
+  const wide = width >= SIDEBAR_MIN_WIDTH;
+  const heading =
+    header !== undefined ? (
+      header
+    ) : (
+      <>
+        {kicker ? <Text style={[styles.kicker, { color: t.onWall2 }]}>{kicker}</Text> : null}
+        <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+          {title}
+        </Text>
+      </>
+    );
+  const top = usePageBar({
+    wide,
+    pill: showBack ? <HomeButton /> : null,
+    name: title ?? '',
+    lead: heading ? <View style={styles.lead}>{heading}</View> : null,
+  });
   return (
     <WallpaperScene>
-      <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, width >= SIDEBAR_MIN_WIDTH && { paddingRight: MENU_GUTTER }]}>
-        <View
-          style={[
-            styles.head,
-            { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 },
-            width >= SIDEBAR_MIN_WIDTH && { paddingRight: 16 },
-          ]}
-        >
-          {showBack && header && !claimed ? <HomeButton /> : null}
-          <PillSlot.Provider value={showBack && header ? { pill: <HomeButton />, claim } : null}>
-            {header ?? (
-              <>
-                {kicker ? <Text style={[styles.kicker, { color: t.onWall2 }]}>{kicker}</Text> : null}
-                <View style={styles.titleRow}>
-                  {showBack ? <HomeButton /> : null}
-                  <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
-                    {title}
-                  </Text>
-                </View>
-              </>
-            )}
-          </PillSlot.Provider>
-        </View>
-        {children}
-        {width >= SIDEBAR_MIN_WIDTH && <PageMenu />}
+      <SafeAreaView
+        edges={top.attached ? ['left', 'right'] : ['top', 'left', 'right']}
+        style={[styles.fill, wide && { paddingRight: MENU_GUTTER }]}
+      >
+        {!top.attached && (
+          <View style={[styles.head, { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 }, wide && { paddingRight: 16 }]}>
+            {/* The button on the first row, the title under it (owner, 20 Dec). */}
+            {showBack && !claimed ? (
+              <View style={{ paddingBottom: 8 }}>
+                <HomeButton />
+              </View>
+            ) : null}
+            <PillSlot.Provider value={showBack && header ? { pill: <HomeButton />, claim } : null}>{heading}</PillSlot.Provider>
+          </View>
+        )}
+        <PageBarProvider value={top.slot}>
+          <View style={styles.fill}>
+            {children}
+            {top.bar}
+          </View>
+        </PageBarProvider>
+        {wide && <PageMenu />}
       </SafeAreaView>
     </WallpaperScene>
   );
@@ -77,8 +96,8 @@ function HomeButton() {
 }
 
 const styles = StyleSheet.create({
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fill: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  lead: { gap: 2, paddingBottom: 8 },
   kicker: { fontSize: 15, fontWeight: '600' },
 });
