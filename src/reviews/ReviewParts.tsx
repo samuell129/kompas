@@ -16,6 +16,7 @@ import { useTheme } from '../ui/useTheme';
 import type { Period } from './period';
 import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { rowPress, shrink } from '../ui/press';
 
 const inPeriod = (p: Period, when?: string) => when !== undefined && dateOf(when) >= p.start && dateOf(when) <= p.end;
 /** "1 Dec". */
@@ -76,7 +77,7 @@ function TaskLine({ task, now, done, onOpen }: { task: Task; now: Date; done?: b
         styles.taskLine,
         { borderTopColor: t.line },
         hovered && { backgroundColor: t.glass2 },
-        pressed && { opacity: 0.6 },
+        rowPress(pressed),
       ]}
     >
       <Text numberOfLines={1} style={{ color: t.ink, fontSize: 14, flex: 1 }}>
@@ -157,11 +158,7 @@ export function PeriodEvents({ period: p, onOpen }: { period: Period; onOpen: (h
                   accessibilityRole="link"
                   accessibilityLabel={e.title}
                   onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
-                  style={({ pressed }) => [
-                    styles.event,
-                    { backgroundColor: tintFill(c, t.dark), borderLeftColor: c },
-                    pressed && { opacity: 0.6 },
-                  ]}
+                  style={({ pressed }) => [styles.event, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }, shrink(pressed)]}
                 >
                   <Text numberOfLines={1} style={{ color: t.ink, fontSize: 14, flex: 1 }}>
                     {e.title}

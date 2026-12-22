@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
+import { rowPress } from './press';
 
 export interface DropdownItem<V extends string> {
   value: V;
@@ -94,7 +95,7 @@ export function Dropdown<V extends string>({
                     styles.item,
                     chosen && { backgroundColor: t.fill },
                     !chosen && hovered && { backgroundColor: t.glass2 },
-                    pressed && { opacity: 0.7 },
+                    rowPress(pressed, 0),
                   ]}
                 >
                   {it.icon}

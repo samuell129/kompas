@@ -11,6 +11,7 @@ import { emitShortcut } from '../ui/shortcuts';
 import { Button } from '../ui/controls';
 import { useTheme } from '../ui/appearance';
 import { PAGE_INNER } from '../ui/pageWidth';
+import { shrink } from '../ui/press';
 
 const p2 = (n: number) => String(n).padStart(2, '0');
 
@@ -44,7 +45,7 @@ function RoundButton({
         styles.round,
         { backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
         hovered && { backgroundColor: t.fill + '33' },
-        pressed && { opacity: 0.6 },
+        shrink(pressed),
       ]}
     >
       {({ hovered }: { hovered?: boolean }) => (

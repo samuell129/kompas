@@ -12,6 +12,8 @@ import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import type { GodFolder } from './godModel';
+import { shrink } from '../ui/press';
+import { useGrowIn } from '../ui/motion';
 
 export const itemHref = (id: string): Href => `/god-item/${id}` as Href;
 
@@ -45,7 +47,7 @@ export function GodRow({
         accessibilityLabel={label ?? title}
         onPress={onPress}
         disabled={!onPress}
-        style={({ pressed }) => [{ flex: 1, minWidth: 0, paddingVertical: 8 }, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [{ flex: 1, minWidth: 0, paddingVertical: 8 }, shrink(pressed)]}
       >
         <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
           {title}
@@ -121,7 +123,7 @@ export function SectionTiles({ tiles, onOpen }: { tiles: SectionTile[]; onOpen: 
           style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
             tileStyles.tile,
             { backgroundColor: hovered ? t.glass : t.glass2, borderColor: t.edge, borderRadius: 14 },
-            pressed && { opacity: 0.7 },
+            shrink(pressed),
           ]}
         >
           <SectionPicture picture={x.picture} />
@@ -187,6 +189,7 @@ export function NewSheet({
   onClose: () => void;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(fields.filter((f) => f.initial !== undefined).map((f) => [f.key, f.initial as string])),
   );
@@ -207,7 +210,7 @@ export function NewSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="new-sheet" floating style={[styles.sheet, { gap: t.space.md }]}>
+        <GlassCard testID="new-sheet" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>

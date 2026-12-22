@@ -9,6 +9,7 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from '../ui/useTheme';
 import { useNotesService } from './NotesContext';
 import { groupKey, groupsOf } from './noteGroups';
+import { rowPress, shrink } from '../ui/press';
 
 export function SectionPicker({ localId, content }: { localId: string; content: string }) {
   const t = useTheme();
@@ -29,7 +30,7 @@ export function SectionPicker({ localId, content }: { localId: string; content: 
         accessibilityLabel={`Section: ${current?.name ?? 'Not in a section'}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
-        style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.row, rowPress(pressed)]}
       >
         <Text style={[t.type.small, { color: t.mute, flex: 1 }]}>Section</Text>
         <Text style={[t.type.small, { color: t.ink, fontWeight: '600' }]}>{`${current?.name ?? 'Not in a section'} ▾`}</Text>
@@ -48,7 +49,7 @@ export function SectionPicker({ localId, content }: { localId: string; content: 
                   setOpen(false);
                   if (!on) await service.setFields(localId, { group: c.id });
                 }}
-                style={({ pressed }) => [styles.choice, on && { backgroundColor: t.fill }, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.choice, on && { backgroundColor: t.fill }, shrink(pressed)]}
               >
                 <Text style={[t.type.body, { color: on ? t.onFill : c.id ? t.ink : t.mute }]}>{on ? `${c.name} ✓` : c.name}</Text>
               </Pressable>

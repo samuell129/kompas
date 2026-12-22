@@ -23,6 +23,7 @@ import { HOME_CARD_NAMES, homeBlocks, moveCard, toggleHidden, type HomeCardId, t
 import { useNewTask } from '@/src/tasks/NewTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
+import { shrink } from '@/src/ui/press';
 
 /** Window width from which the top row has three columns, as on the daily note. */
 const THREE_COLUMNS = 1100;
@@ -50,7 +51,7 @@ function EditFrame({
       accessibilityLabel={label}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.editIcon, { backgroundColor: t.glass2, borderColor: t.edge }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.editIcon, { backgroundColor: t.glass2, borderColor: t.edge }, shrink(pressed)]}
     >
       <SymbolView name={{ ios, android: web, web } as never} tintColor={t.link} size={16} />
     </Pressable>

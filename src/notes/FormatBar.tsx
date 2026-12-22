@@ -11,6 +11,7 @@ import { useTheme } from '../ui/useTheme';
 import type { FormatCmd } from './FormatMenu';
 import type { LineStyle, Mark } from './mdFormat';
 import { COLORS, type ColorKind, type ColorName } from './noteColors';
+import { rowPress, shrink } from '../ui/press';
 
 export type BarPanel = 'format' | 'color' | 'insert';
 export type BarState = {
@@ -105,7 +106,7 @@ export function FormatBar({
       accessibilityState={{ selected: !!x.on, disabled: !!x.off }}
       disabled={x.off}
       onPress={x.onPress}
-      style={({ pressed }) => [x.style, x.on && { backgroundColor: t.fill }, (pressed || x.off) && { opacity: x.off ? 0.35 : 0.6 }]}
+      style={({ pressed }) => [x.style, x.on && { backgroundColor: t.fill }, x.off && { opacity: 0.35 }, shrink(pressed)]}
     >
       {x.children(x.on ? t.onFill : t.ink)}
     </Pressable>
@@ -133,7 +134,8 @@ export function FormatBar({
             style={({ pressed }) => [
               styles.swatch,
               { backgroundColor: cell, borderColor: on ? t.fill : 'transparent' },
-              (pressed || state.empty) && { opacity: state.empty ? 0.35 : 0.6 },
+              state.empty && { opacity: 0.35 },
+              shrink(pressed),
             ]}
           >
             {!text && c && <View style={[StyleSheet.absoluteFill, styles.tint, { backgroundColor: c.highlight }]} />}
@@ -196,7 +198,7 @@ export function FormatBar({
                   accessibilityLabel="Close"
                   hitSlop={6}
                   onPress={() => onPanel(null)}
-                  style={({ pressed }) => [styles.close, { backgroundColor: cell }, pressed && { opacity: 0.6 }]}
+                  style={({ pressed }) => [styles.close, { backgroundColor: cell }, shrink(pressed)]}
                 >
                   <SymbolView name={symbol(['close', 'xmark'])} tintColor={t.ink} size={18} />
                 </Pressable>
@@ -289,7 +291,7 @@ export function FormatBar({
                       style={({ pressed }) => [
                         styles.row,
                         i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: t.line },
-                        pressed && { opacity: 0.6 },
+                        rowPress(pressed, 0),
                       ]}
                     >
                       <SymbolView name={symbol(x.glyph)} tintColor={t.ink} size={20} />

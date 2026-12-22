@@ -47,6 +47,7 @@ import {
 import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -207,7 +208,7 @@ function ReadingCard({ today }: { today: string }) {
               styles.dayPill,
               { backgroundColor: d.done ? color : t.glass2, borderColor: d.key === today ? color : t.edge },
               d.key > today && { opacity: 0.45 },
-              pressed && { opacity: 0.6 },
+              shrink(pressed),
             ]}
           >
             <Text style={[t.type.small, { color: d.done ? t.onFill : t.mute, fontWeight: '600' }]}>{WEEKDAYS[i]}</Text>

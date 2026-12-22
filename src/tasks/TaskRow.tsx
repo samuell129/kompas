@@ -13,6 +13,7 @@ import { useTheme } from '../ui/useTheme';
 import { dateOf, isOverdue, timeOf, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
+import { shrink } from '../ui/press';
 
 /** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
 export function whenLabel(when: string, now: Date): string {
@@ -99,7 +100,7 @@ export function TaskRow({
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.main,
           hovered && { backgroundColor: t.glass2, borderRadius: 10 },
-          pressed && { opacity: 0.6 },
+          shrink(pressed),
         ]}
       >
         <View style={styles.titleLine}>

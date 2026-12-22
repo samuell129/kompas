@@ -8,6 +8,8 @@ import { useDayFields, useDayWriter } from '../days/useDay';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from './appearance';
 import { withAlpha } from './controls';
+import { rowPress } from './press';
+import { usePop } from './motion';
 
 /**
  * `icons` shows each habit's emoji; `divided` draws a hairline between rows (the Habits page);
@@ -47,7 +49,7 @@ export function HabitRows({
               styles.row,
               { gap: t.space.md },
               (divided || home) && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
-              pressed && { opacity: 0.6 },
+              rowPress(pressed),
             ]}
           >
             {home ? (
@@ -82,12 +84,14 @@ export function TickCircle({
   size?: number;
   check?: string;
 }) {
+  const pop = usePop(checked);
   return (
     <View
       style={[
         styles.tick,
         { width: size, height: size, borderRadius: size / 2, borderColor: color },
         checked && { backgroundColor: color },
+        pop,
       ]}
     >
       {checked && (

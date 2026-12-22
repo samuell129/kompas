@@ -12,6 +12,7 @@ import { useTheme } from '../ui/useTheme';
 import { Count, Empty, NewSheet } from '../god/godUi';
 import { COLLECTION_FOLDERS, capital, noteMatches, plural, shortDate, toInteresting } from './collectionsModel';
 import { Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
+import { shrink } from '../ui/press';
 
 export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -60,7 +61,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                         styles.group,
                         phone && { maxWidth: '100%' },
                         { backgroundColor: on ? t.link : t.glass, borderColor: t.line },
-                        pressed && { opacity: 0.7 },
+                        shrink(pressed),
                       ]}
                     >
                       <Text numberOfLines={1} style={[t.type.body, { color: on ? t.onFill : t.ink, fontWeight: '600' }]}>
@@ -87,7 +88,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                     styles.note,
                     phone && { maxWidth: '100%' },
                     { backgroundColor: t.glass, borderColor: t.line },
-                    pressed && { opacity: 0.7 },
+                    shrink(pressed),
                   ]}
                 >
                   <Cover title={n.name} url={n.cover} ratio={16 / 9} radius={0} />

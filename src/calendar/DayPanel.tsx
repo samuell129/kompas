@@ -16,6 +16,7 @@ import { useTheme } from '../ui/useTheme';
 import { holidayOn } from './holidays';
 import { durationLabel, type DayItem } from './layout';
 import { STRIP, tintFill } from './tint';
+import { shrink } from '../ui/press';
 
 export const longDay = (day: string) =>
   new Date(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))).toLocaleDateString('en-GB', {
@@ -51,7 +52,7 @@ export function SmallButton({ label, accessibilityLabel, onPress }: { label: str
           backgroundColor: hovered ? t.glass2 : t.solid ? t.solidCard : t.tile,
           borderColor: t.line,
         },
-        pressed && { opacity: 0.6 },
+        shrink(pressed),
       ]}
     >
       <Text style={{ color: t.ink, fontSize: 13, fontWeight: '600' }}>{label}</Text>

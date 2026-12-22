@@ -9,6 +9,7 @@ import { TextField } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
 import { useRecords } from './useRecords';
 import { tellFailed } from '../ui/notice';
+import { rowPress } from '../ui/press';
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -81,7 +82,7 @@ export function RecordPicker({
           accessibilityRole="button"
           accessibilityLabel={`Choose ${recordTitle(e)}`}
           onPress={() => void choose(e).catch((err) => tellFailed('Link not saved', err))}
-          style={({ pressed }) => [styles.result, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.result, rowPress(pressed)]}
         >
           <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
             {recordTitle(e)}

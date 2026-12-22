@@ -22,6 +22,7 @@ import { WORKOUT_HABIT, type Metric } from './fitnessStats';
 import { routineDetails } from './RoutinesScreen';
 import type { Routine } from './routine';
 import { saveOrTell } from '../ui/notice';
+import { rowPress } from '../ui/press';
 
 const short = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const weekday2 = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2);
@@ -250,7 +251,7 @@ export function RoutinesCard({
             accessibilityRole="link"
             accessibilityLabel={`${r.name}${details ? `, ${details}` : ''}, done ${timesDone(r.id)} times`}
             onPress={() => onOpen(`/routine/${r.id}` as Href)}
-            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, rowPress(pressed)]}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>

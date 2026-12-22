@@ -5,6 +5,7 @@ import { Pressable } from './Pressable';
 import { hoverStyle } from './controls';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './useTheme';
+import { shrink } from './press';
 
 export function ArrowButton({
   dir,
@@ -33,7 +34,8 @@ export function ArrowButton({
         styles.round,
         { width: size, height: size, borderRadius: size / 2, backgroundColor: t.solid ? t.solidCard : t.glass2, borderColor: t.edge },
         hovered && !disabled && hoverStyle(t.dark),
-        (pressed || disabled) && { opacity: disabled ? 0.35 : 0.6 },
+        disabled && { opacity: 0.35 },
+        shrink(pressed),
       ]}
     >
       <Svg width={icon} height={icon} viewBox="0 0 14 14">

@@ -23,6 +23,7 @@ import { goalProgress, goalsOfYear, toGoal, type Goal } from './goal';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -146,7 +147,7 @@ export function GoalCard({ goal: g, now, onOpen }: { goal: Goal; now: Date; onOp
         accessibilityRole="button"
         accessibilityLabel={`Open ${g.name}`}
         onPress={onOpen}
-        style={({ pressed }) => [styles.row, { gap: t.space.md }, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.row, { gap: t.space.md }, shrink(pressed)]}
       >
         <ProgressRing percent={goalProgress(g)} />
         <View style={styles.main}>

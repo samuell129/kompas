@@ -9,6 +9,7 @@ import { useTheme } from '../ui/useTheme';
 import { fullPath, wordCount } from './noteFile';
 import type { IndexedNote } from './noteIndex';
 import { linkedFrom, linksIn } from './noteLinks';
+import { useGrowIn } from '../ui/motion';
 
 const when = (iso: string | null) =>
   iso
@@ -18,6 +19,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 export function NoteProperties({ rec, index, onClose }: { rec: FileRecord; index: IndexedNote[]; onClose: () => void }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const p = parseNote(rec.content);
   const bytes = new TextEncoder().encode(rec.content).length;
   const rows: [string, string][] = [
@@ -33,7 +35,7 @@ export function NoteProperties({ rec, index, onClose }: { rec: FileRecord; index
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="note-properties" floating style={[styles.sheet, { gap: t.space.sm }]}>
+        <GlassCard testID="note-properties" floating style={[styles.sheet, grow, { gap: t.space.sm }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             File properties
           </Text>

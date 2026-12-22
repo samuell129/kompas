@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { registerUndo } from './shortcuts';
+import { useRise } from './motion';
 
 export const UNDO_MS = 5000;
 
@@ -51,6 +52,7 @@ export function usePendingRemove() {
 
 export function RemovedRow({ label, onUndo }: { label: string; onUndo: () => void }) {
   const t = useTheme();
+  const move = useRise();
   // PC: Ctrl/⌘+Z undoes the newest removed row too.
   const undoRef = useRef(onUndo);
   useEffect(() => {
@@ -58,7 +60,7 @@ export function RemovedRow({ label, onUndo }: { label: string; onUndo: () => voi
   });
   useEffect(() => registerUndo(() => undoRef.current()), []);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, move]}>
       <Text numberOfLines={1} style={[t.type.small, { color: t.mute, flexShrink: 1 }]}>{`${label} removed`}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Undo removing ${label}`} hitSlop={8} onPress={onUndo}>
         <Text style={[t.type.small, { color: t.link, fontWeight: '700' }]}>Undo</Text>

@@ -11,6 +11,7 @@ import { useTheme } from '../ui/useTheme';
 import { EXTRAS, type ExtraProps } from './godExtras';
 import { GOD_FOLDERS, minutesOf, planTotal, toKdEvent, toLesson, type PlanStep } from './godModel';
 import { Empty } from './godUi';
+import { shrink } from '../ui/press';
 
 export const PLAN_COLORS = ['#34c759', '#ff9500', '#5856d6', '#30b0c7', '#af52de', '#8e8e93'];
 
@@ -133,7 +134,7 @@ function Small({ label, text, onPress, disabled }: { label: string; text: string
         styles.small,
         { borderColor: t.line, backgroundColor: t.glass2 },
         disabled && { opacity: 0.35 },
-        pressed && { opacity: 0.6 },
+        shrink(pressed),
       ]}
     >
       <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>{text}</Text>

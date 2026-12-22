@@ -30,6 +30,7 @@ import { useNewTask } from '@/src/tasks/NewTask';
 import { useRecordList, useRecords } from '@/src/records/useRecords';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
+import { shrink } from '@/src/ui/press';
 
 interface Pending {
   key: number;
@@ -95,14 +96,14 @@ function IdeaRow({
       accessibilityLabel={a11y}
       hitSlop={6}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.action, shrink(pressed)]}
     >
       <Text style={[styles.actionText, { color }]}>{text}</Text>
     </Pressable>
   );
   return (
     <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line }]}>
-      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]} onPress={onOpen}>
+      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.rowMain, shrink(pressed)]} onPress={onOpen}>
         {url ? (
           <>
             <Text numberOfLines={1} style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>

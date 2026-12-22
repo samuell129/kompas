@@ -14,11 +14,12 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { useRecords } from '../records/useRecords';
 import { whenLabel } from '../tasks/TaskRow';
 import { dateOf, isOverdue, listGroup, type ListGroup, type Task } from '../tasks/task';
-import { CheckCircle } from '../ui/FilterChip';
+import { TaskTick } from '../ui/FilterChip';
 import { Card } from '../ui/Card';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
 import { tickTask } from '../tasks/tickTask';
+import { rowPress, shrink } from '../ui/press';
 
 /** An area's tasks in groups (owner's mockup 2026-12-14): a dot and "Overdue, 12" over plain rows
  * with the tick on the left and the date on the right; with `max`, the rest is "+N more". */
@@ -104,17 +105,13 @@ export function TaskGroups({
                       hitSlop={6}
                       onPress={() => toggle(x)}
                     >
-                      <CheckCircle
-                        color={x.status === 'done' ? '#8E8E93' : overdue ? t.danger : t.fill}
-                        on={x.status === 'done'}
-                        size={22}
-                      />
+                      <TaskTick done={x.status === 'done'} color={overdue ? t.danger : t.fill} />
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Open ${x.title}`}
                       onPress={() => open(x.id)}
-                      style={({ pressed }) => [{ flex: 1, minWidth: 0 }, pressed && { opacity: 0.6 }]}
+                      style={({ pressed }) => [{ flex: 1, minWidth: 0 }, shrink(pressed)]}
                     >
                       <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
                         {x.title}
@@ -214,7 +211,7 @@ export function AreaProjects({
               style={({ pressed }) => [
                 styles.row,
                 { gap: t.space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
-                pressed && { opacity: 0.6 },
+                rowPress(pressed),
               ]}
             >
               <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
@@ -326,11 +323,7 @@ export function EventRow({
       accessibilityRole="link"
       accessibilityLabel={`${e.title}, ${longDay(d)}${e.allDay ? '' : ` ${e.start.slice(11, 16)}`}`}
       onPress={() => onOpen(`/event/${encodeURIComponent(e.calendarId)}/${encodeURIComponent(e.id)}` as Href)}
-      style={({ pressed }) => [
-        styles.event,
-        { backgroundColor: tint(color, t.glass2), borderRadius: t.radii.inner },
-        pressed && { opacity: 0.7 },
-      ]}
+      style={({ pressed }) => [styles.event, { backgroundColor: tint(color, t.glass2), borderRadius: t.radii.inner }, shrink(pressed)]}
     >
       <View style={[styles.bar, { backgroundColor: color }]} />
       <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>

@@ -22,6 +22,7 @@ import {
   type SetlistSong,
 } from './godModel';
 import { Empty, GodRow } from './godUi';
+import { shrink } from '../ui/press';
 
 // ------------------------------------------------------------------ lyrics
 
@@ -229,7 +230,7 @@ function Small({ label, text, onPress, disabled }: { label: string; text: string
         styles.small,
         { borderColor: t.line, backgroundColor: t.glass2 },
         disabled && { opacity: 0.35 },
-        pressed && { opacity: 0.6 },
+        shrink(pressed),
       ]}
     >
       <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>{text}</Text>

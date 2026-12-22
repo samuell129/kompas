@@ -10,6 +10,7 @@ import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { addDays, dayKey, parseKey } from '../days/dates';
 import { useTheme } from '../ui/useTheme';
 import type { TimelineData, TimelineRow } from './timelineData';
+import { shrink } from '../ui/press';
 
 const ROW_H = 44; // a bar's row is its tap target
 const BAR_H = 24;
@@ -265,14 +266,16 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
                 accessibilityLabel={barLabel(r, waitsOn)}
                 accessibilityHint="Opens the task"
                 onPress={onOpenTask ? () => onOpenTask(r.taskId) : undefined}
-                style={({ pressed }) => ({
-                  position: 'absolute',
-                  left,
-                  top: rowTop(i),
-                  width: boxW,
-                  height: ROW_H,
-                  opacity: pressed ? 0.6 : 1,
-                })}
+                style={({ pressed }) => [
+                  {
+                    position: 'absolute',
+                    left,
+                    top: rowTop(i),
+                    width: boxW,
+                    height: ROW_H,
+                  },
+                  shrink(pressed),
+                ]}
               >
                 <View
                   style={{

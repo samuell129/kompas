@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSyncStatus } from '../sync/syncStatus';
 import { useTheme } from './useTheme';
+import { shrink } from './press';
 
 // "N conflicts" banner shown on Inbox and Notes so conflicts are noticed even after a background save.
 export function ConflictBanner() {
@@ -20,13 +21,15 @@ export function ConflictBanner() {
           borderColor: t.danger,
           borderRadius: t.radii.inner,
         },
-        pressed && { opacity: 0.7 },
-      ]}>
+        shrink(pressed),
+      ]}
+    >
       <Text
         style={{
           color: t.danger,
           fontWeight: '600',
-        }}>{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
+        }}
+      >{`${conflicts} ${conflicts === 1 ? 'conflict' : 'conflicts'} — tap to resolve`}</Text>
     </Pressable>
   );
 }

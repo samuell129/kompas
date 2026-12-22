@@ -4,6 +4,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { useGrowIn } from '../ui/motion';
 
 export type Scope = 'this' | 'all';
 
@@ -19,10 +20,11 @@ export function ScopeDialog({
   onCancel: () => void;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.backdrop}>
-        <GlassCard floating style={[styles.card, { gap: t.space.sm }]}>
+        <GlassCard floating style={[styles.card, grow, { gap: t.space.sm }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             {action === 'change' ? 'Change a repeating event' : 'Delete a repeating event'}
           </Text>

@@ -25,6 +25,7 @@ import {
 } from './collectionsModel';
 import { Hub, Stars, itemHref, useCollection } from './collectionsUi';
 import { TravelMap } from './TravelMap';
+import { shrink } from '../ui/press';
 
 export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
@@ -92,7 +93,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
                       styles.region,
                       phone && { maxWidth: '100%' },
                       { backgroundColor: t.glass, borderColor: t.line },
-                      pressed && { opacity: 0.7 },
+                      shrink(pressed),
                     ]}
                   >
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>

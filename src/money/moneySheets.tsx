@@ -7,6 +7,7 @@ import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { decodeCsv, guessColumns, kc, parseCsv, rowsToTxs, type ColumnGuess, type Rule, type Tx } from './moneyModel';
 import { CategoryPill } from './moneyUi';
+import { useGrowIn } from '../ui/motion';
 
 export type FormField = {
   key: string;
@@ -41,6 +42,7 @@ export function FormSheet({
   check?: (values: Record<string, string>) => string | null;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
@@ -63,7 +65,7 @@ export function FormSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="money-sheet" floating style={styles.sheet}>
+        <GlassCard testID="money-sheet" floating style={[styles.sheet, grow]}>
           <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
             <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
               {title}
@@ -156,6 +158,7 @@ export function CsvImportSheet({
   read?: () => Promise<Uint8Array | null>;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const [rows, setRows] = useState<string[][] | null>(null);
   const [cols, setCols] = useState<ColumnGuess | null>(null);
   const [done, setDone] = useState<{ added: number; total: number } | null>(null);
@@ -188,7 +191,7 @@ export function CsvImportSheet({
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="csv-import" floating style={[styles.sheet, { maxWidth: 620 }]}>
+        <GlassCard testID="csv-import" floating style={[styles.sheet, grow, { maxWidth: 620 }]}>
           <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
             <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
               Import bank CSV

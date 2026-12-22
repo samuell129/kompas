@@ -1,6 +1,6 @@
 // A toast at the bottom with an Undo button. After `ms` (5 s) it ends by itself and calls onDone;
 // Undo calls onUndo instead. Either way it calls exactly one of them, once.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
@@ -8,6 +8,7 @@ import { useFocus } from '../focus/FocusProvider';
 import { TOAST_ABOVE_PILL } from '../focus/FocusPill';
 import { clearUndo } from './notice';
 import { registerUndo } from './shortcuts';
+import { FADE_OUT_MS, useRise } from './motion';
 
 export function UndoToast({
   message,
@@ -32,6 +33,14 @@ export function UndoToast({
   useEffect(() => {
     done.current = onDone;
   });
+
+  // It fades during its last moments, so it still ends on time and Undo works until then.
+  const [leaving, setLeaving] = useState(false);
+  const move = useRise(leaving);
+  useEffect(() => {
+    const id = setTimeout(() => setLeaving(true), ms - FADE_OUT_MS);
+    return () => clearTimeout(id);
+  }, [ms]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -59,7 +68,7 @@ export function UndoToast({
 
   return (
     <View testID="undo-toast" pointerEvents="box-none" style={[toastStyles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
-      <View accessibilityRole="alert" style={[toastStyles.toast, width, { backgroundColor: t.toast }]}>
+      <View accessibilityRole="alert" style={[toastStyles.toast, width, move, { backgroundColor: t.toast }]}>
         <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={1}>
           {message}
         </Text>

@@ -8,6 +8,7 @@ import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { PageHeader, type Fact, type PageAction } from '../ui/PageHeader';
 import { partColumns, quickColumns, rowsOf } from './tileGrid';
+import { shrink } from '../ui/press';
 
 /** Below this window width the tiles go two to a row (the page header's phone width). */
 const PHONE_MAX = 600;
@@ -30,7 +31,7 @@ export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: H
                 accessibilityLabel={q.label}
                 accessibilityHint={q.value}
                 onPress={() => onOpen(q.href as Href)}
-                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [styles.cell, shrink(pressed)]}
               >
                 <GlassCard style={{ gap: 2 }}>
                   <Text style={[t.type.small, { color: t.mute }]}>{q.label}</Text>
@@ -68,7 +69,7 @@ export function PartTiles({ parts, onOpen }: { parts: Part[]; onOpen: (href: Hre
                 onPress={() => onOpen(p.href as Href)}
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                   styles.cell,
-                  pressed && { opacity: 0.7 },
+                  shrink(pressed),
                   hovered && { transform: [{ translateY: -1 }] },
                 ]}
               >

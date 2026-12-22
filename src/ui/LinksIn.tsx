@@ -3,6 +3,7 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
+import { shrink } from './press';
 
 /** The http(s) addresses in a text, in order, each once; a full stop, comma or bracket after one is not part of it. */
 export function findLinks(text: string): string[] {
@@ -25,7 +26,7 @@ export function LinksIn({ text }: { text: string }) {
           accessibilityLabel={`Open ${shown(u)}`}
           hitSlop={6}
           onPress={() => void Linking.openURL(u).catch(() => undefined)}
-          style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.link, shrink(pressed)]}
         >
           <Text numberOfLines={1} style={[t.type.small, { color: t.link, fontWeight: '600' }]}>
             {`${shown(u)} ↗`}

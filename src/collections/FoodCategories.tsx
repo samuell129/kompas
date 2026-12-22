@@ -8,12 +8,14 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { useGrowIn } from '../ui/motion';
 
 /** The categories offered for recipes, in the owner's order. */
 export const useFoodCategories = () => useSharedSettings().foodCategories;
 
 export function FoodCategoriesSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const cats = useFoodCategories();
   const { save, error } = useSaveSettings();
   const [name, setName] = useState('');
@@ -29,7 +31,7 @@ export function FoodCategoriesSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="food-categories" floating style={[styles.sheet, { gap: t.space.md }]}>
+        <GlassCard testID="food-categories" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             Recipe categories
           </Text>

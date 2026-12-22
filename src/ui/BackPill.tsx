@@ -6,6 +6,7 @@ import { Pressable } from './Pressable';
 import { SymbolView } from 'expo-symbols';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';
+import { shrink } from './press';
 
 export function BackPill({ label, onPress }: { label: string; onPress: () => void }) {
   const t = useTheme();
@@ -15,7 +16,7 @@ export function BackPill({ label, onPress }: { label: string; onPress: () => voi
       accessibilityLabel={`Back to ${label}`}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.wrap, pressed && { transform: [{ scale: t.motion.pressScale }] }]}
+      style={({ pressed }) => [styles.wrap, shrink(pressed)]}
     >
       <GlassCard testID="back-circle" floating style={[styles.circle, { borderColor: t.edge }]}>
         <SymbolView

@@ -38,6 +38,7 @@ import {
   FOLDER_LIST,
 } from './folders';
 import { PageScroll } from '../ui/PageScroll';
+import { rowPress } from '../ui/press';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
@@ -375,7 +376,7 @@ export function FolderPage({
               style={({ pressed }) => [
                 styles.note,
                 i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
-                pressed && { opacity: 0.6 },
+                rowPress(pressed),
               ]}
             >
               <View style={{ flex: 1, minWidth: 0 }}>

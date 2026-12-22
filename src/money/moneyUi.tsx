@@ -9,6 +9,8 @@ import { Button, Chip } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { CATEGORIES, categoryLabel, colorOf, monthInitial, monthLabel, shiftMonth, type Flow } from './moneyModel';
+import { rowPress, shrink } from '../ui/press';
+import { useGrowIn } from '../ui/motion';
 
 export const GREEN = '#1e9e4a';
 export const RED = '#e5484d';
@@ -167,7 +169,7 @@ export function CategoryPill({ category, onPress }: { category: string; onPress?
       accessibilityLabel={`Category ${categoryLabel(category)}`}
       onPress={onPress}
       disabled={!onPress}
-      style={({ pressed }) => [styles.catPill, { borderColor: t.edge, backgroundColor: t.glass2 }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.catPill, { borderColor: t.edge, backgroundColor: t.glass2 }, shrink(pressed)]}
     >
       <Dot color={colorOf(category)} size={7} />
       <Text numberOfLines={1} style={[t.type.small, { color: t.ink }]}>
@@ -192,10 +194,11 @@ export function CategoryPicker({
   extra?: ReactNode;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
-        <GlassCard testID="category-picker" floating style={[styles.sheet, { gap: t.space.md }]}>
+        <GlassCard testID="category-picker" floating style={[styles.sheet, grow, { gap: t.space.md }]}>
           <Text accessibilityRole="header" numberOfLines={2} style={[t.type.section, { color: t.ink }]}>
             {title}
           </Text>
@@ -280,12 +283,7 @@ export function TableRow({ cells, head, onPress, label }: { cells: ReactNode[]; 
   ));
   const style = [styles.tableRow, { borderTopColor: t.line }];
   return onPress ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [style, rowPress(pressed)]}>
       {body}
     </Pressable>
   ) : (

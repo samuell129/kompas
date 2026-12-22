@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
+import { shrink } from './press';
 
 export const STEP = 50;
 
@@ -20,7 +21,7 @@ export function LongList<T>({ items, row, what }: { items: readonly T[]; row: (i
           accessibilityLabel={`Show more of ${what}`}
           hitSlop={4}
           onPress={() => setLimit(limit + STEP)}
-          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }, shrink(pressed)]}
         >
           <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>{`Show ${Math.min(STEP, left)} more (${left} left)`}</Text>
         </Pressable>

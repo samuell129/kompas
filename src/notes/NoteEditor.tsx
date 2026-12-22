@@ -33,6 +33,7 @@ import { RichEditor } from './rich/richEditorLoader';
 import type { RichMenu, RichRef } from './rich/RichEditor';
 import { apply, lineStyleAt, marksOn, type Edit, type Sel } from './mdFormat';
 import { saveOrTell, tellFailed } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 const FORMAT_BAR_ID = 'note-format';
 
@@ -686,7 +687,7 @@ function Editor({
           accessibilityLabel="Delete note"
           hitSlop={8}
           onPress={onDelete}
-          style={({ pressed }) => [styles.trash, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.trash, shrink(pressed)]}
         >
           <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' } as never} tintColor={t.danger} size={20} />
         </Pressable>

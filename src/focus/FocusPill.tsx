@@ -9,6 +9,7 @@ import { useTheme } from '../ui/useTheme';
 import { clock, remaining } from './focus';
 import { useFocus, useFocusNow } from './FocusProvider';
 import { SymbolView } from 'expo-symbols';
+import { shrink } from '../ui/press';
 
 /** Where the pill sits on a phone (above the tab bar), and where the Undo toast moves while it shows. */
 export const PILL_BOTTOM = 100;
@@ -35,7 +36,7 @@ export function FocusPill({ onOpen, docked }: { onOpen: (taskId: string) => void
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
+      style={({ pressed }) => [styles.button, shrink(pressed)]}
     >
       {typeof text === 'string' ? (
         <Text style={[t.type.small, styles.buttonText, { color }]}>{text}</Text>

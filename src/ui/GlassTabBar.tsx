@@ -13,6 +13,7 @@ import { useTheme } from './appearance';
 import { GlassCard } from './glass';
 import { toggleSidebar } from './useGlobalShortcuts';
 import { useWebAppInsets } from './webAppInsets';
+import { shrink } from './press';
 
 export const SIDEBAR_MIN_WIDTH = 861;
 
@@ -94,7 +95,7 @@ export function PhoneBar({ items }: { items: SidebarItem[] }) {
               styles.bottomItem,
               { borderRadius: t.radii.pill },
               focused && { backgroundColor: t.dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.06)' },
-              pressed && { transform: [{ scale: t.motion.pressScale }] },
+              shrink(pressed),
             ]}
           >
             <Icon route={name} color={focused ? t.fill : t.ink} size={24} />

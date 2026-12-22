@@ -14,6 +14,7 @@ import { usePageGroup, type PageAction } from './pageActions';
 import { setStretched, useStretched } from './pageWidth';
 import { emitShortcut } from './shortcuts';
 import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
+import { rowPress } from './press';
 
 /** Room the page leaves on its right for the ⋮ button (36 wide, 16 from the edge) so it covers no page button. */
 /** The ⋯ button's size and its distance from the window's right edge. */
@@ -76,7 +77,7 @@ export function PageMenu() {
         styles.item,
         p.indent && styles.indent,
         hovered && { backgroundColor: t.glass2 },
-        pressed && { opacity: 0.7 },
+        rowPress(pressed, 0),
       ]}
     >
       {p.glyph ? <SymbolView name={icon(...p.glyph)} tintColor={p.danger ? t.danger : t.ink} size={17} /> : <View style={styles.noGlyph} />}

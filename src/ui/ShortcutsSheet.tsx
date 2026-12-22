@@ -14,7 +14,7 @@ export function ShortcutsSheet() {
   if (!open) return null;
   const close = () => setOpen(false);
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={close}>
+    <Modal transparent animationType="none" visible onRequestClose={close}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard floating style={[styles.sheet, { gap: t.space.md }]}>
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>

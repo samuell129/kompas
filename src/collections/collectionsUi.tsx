@@ -14,6 +14,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { gradientOf, type CollectionFolder } from './collectionsModel';
 import { PageScroll } from '../ui/PageScroll';
+import { shrink } from '../ui/press';
 
 export const itemHref = (id: string): Href => `/item/${id}` as Href;
 
@@ -127,7 +128,7 @@ export function CoverTiles({ items, onOpen, width = 92 }: { items: TileItem[]; o
           accessibilityRole="link"
           accessibilityLabel={x.title}
           onPress={() => onOpen(x.id)}
-          style={({ pressed }) => [{ width }, pressed && { opacity: 0.7 }]}
+          style={({ pressed }) => [{ width }, shrink(pressed)]}
         >
           <Cover title={x.title} sub={x.sub} url={x.url} />
           {!!x.caption && (

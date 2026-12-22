@@ -20,6 +20,7 @@ import {
   type Mark,
   type Sel,
 } from './mdFormat';
+import { rowPress } from '../ui/press';
 
 export type FormatCmd =
   | { wrap: Mark }
@@ -175,7 +176,7 @@ export function FormatMenu({
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         styles.item,
         (hovered || (r.open && sub?.which === r.open)) && { backgroundColor: t.glass2 },
-        pressed && { opacity: 0.7 },
+        rowPress(pressed, 0),
       ]}
     >
       {r.swatch ?? (r.glyph && <SymbolView name={icon(...r.glyph)} tintColor={t.ink} size={17} />)}

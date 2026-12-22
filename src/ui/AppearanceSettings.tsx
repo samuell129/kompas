@@ -8,6 +8,7 @@ import { useAppearance, useTheme } from './appearance';
 import { CUSTOM_WALL, THEME_MODES, wallpapersFor, type BuiltInWallId, type Scheme, type WallId } from './theme';
 import { WALL_IMAGES } from './wallImages';
 import { Segmented } from './controls';
+import { shrink } from './press';
 
 const MODE_LABEL = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 
@@ -36,7 +37,7 @@ function Thumb({
       style={({ pressed }) => [
         styles.thumb,
         { backgroundColor: color, borderColor: selected ? t.fill : t.line, borderWidth: selected ? 3 : 1 },
-        pressed && { transform: [{ scale: t.motion.pressScale }] },
+        shrink(pressed),
       ]}
     >
       {source && <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />}

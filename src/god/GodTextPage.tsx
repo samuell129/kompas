@@ -14,6 +14,7 @@ import { useTheme } from '../ui/useTheme';
 import type { FieldSpec, Schema } from './GodItemScreen';
 import { GOD_FOLDERS, shortDate } from './godModel';
 import { READING_SIZES, stepReadingSize, useReadingSize } from './readingSize';
+import { shrink } from '../ui/press';
 
 const LAST = READING_SIZES.length - 1;
 
@@ -113,7 +114,7 @@ export function GodTextPage({ entry, schema, onBack }: { entry: IndexEntry; sche
         accessibilityState={{ expanded: open, disabled: viewOnly }}
         disabled={viewOnly}
         onPress={() => setOpen((x) => !x)}
-        style={({ pressed }) => [styles.about, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.about, shrink(pressed)]}
       >
         <Text style={[styles.aboutText, { color: t.mute }]}>{viewOnly ? about : `${about} ${open ? '▴' : '▾'}`}</Text>
       </Pressable>

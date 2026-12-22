@@ -13,6 +13,7 @@ import { useTheme } from '../ui/useTheme';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
 import { saveOrTell } from '../ui/notice';
+import { rowPress } from '../ui/press';
 
 export function ListCard({ listId }: { listId: ListId }) {
   const t = useTheme();
@@ -62,7 +63,7 @@ export function ListCard({ listId }: { listId: ListId }) {
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                   styles.main,
                   hovered && { backgroundColor: t.glass2, borderRadius: 10 },
-                  pressed && { opacity: 0.6 },
+                  rowPress(pressed),
                 ]}
               >
                 <TickCircle color={t.fill} checked={i.done} size={22} />

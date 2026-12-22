@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { Pressable } from './Pressable';
 import { useReducedMotion, useTheme } from './appearance';
+import { rowPress } from './press';
 
 /** Adds the press feedback to any pressable. */
 /** PC: what the pointer over a control looks like (Apple: pointer feedback on everything interactive). */
@@ -301,7 +302,7 @@ export function ListRow({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ selected: !!selected }}
       onPress={onPress}
-      style={({ pressed }) => pressed && { opacity: 0.6 }}
+      style={({ pressed }) => rowPress(pressed)}
     >
       {body}
     </Pressable>

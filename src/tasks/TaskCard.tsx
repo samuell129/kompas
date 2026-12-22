@@ -7,13 +7,14 @@ import { useFocus } from '../focus/FocusProvider';
 import { useRecords } from '../records/useRecords';
 import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
 import { withAlpha } from '../ui/controls';
-import { CheckCircle } from '../ui/FilterChip';
+import { TaskTick } from '../ui/FilterChip';
 import { useTheme } from '../ui/useTheme';
 import { OverdueIcon } from './taskIcons';
 import { whenLabel } from './TaskRow';
 import { isOverdue, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
+import { shrink } from '../ui/press';
 
 /** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
 export function ProjectPill({ text }: { text: string }) {
@@ -86,14 +87,14 @@ export function TaskCard({
           onPressIn={onControlPressIn}
           onPress={toggle}
         >
-          {done ? <CheckCircle color="#8E8E93" size={22} /> : <CheckCircle color={overdue ? t.danger : t.mute} on={false} size={22} />}
+          <TaskTick done={done} color={overdue ? t.danger : t.mute} />
         </Pressable>
       </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${task.title}`}
         onPress={() => onOpen(task.id)}
-        style={({ pressed }) => pressed && { opacity: 0.6 }}
+        style={({ pressed }) => shrink(pressed)}
       >
         <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }, done && styles.struck]}>
           {task.title}
@@ -266,7 +267,7 @@ export function TaskListRow({
         hitSlop={6}
         onPress={toggle}
       >
-        {done ? <CheckCircle color="#8E8E93" size={22} /> : <CheckCircle color={overdue ? t.danger : t.fill} on={false} size={22} />}
+        <TaskTick done={done} color={overdue ? t.danger : t.fill} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -275,7 +276,7 @@ export function TaskListRow({
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           { flex: 1, minWidth: 0, gap: 4, paddingVertical: 2 },
           hovered && { opacity: 0.75 },
-          pressed && { opacity: 0.6 },
+          shrink(pressed),
         ]}
       >
         <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }, done && styles.struck]}>

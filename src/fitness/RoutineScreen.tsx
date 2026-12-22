@@ -33,6 +33,7 @@ import { useSession } from './SessionProvider';
 import { workoutOn } from './workoutTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { shrink } from '../ui/press';
 
 type Nav = { onBack: () => void; onStarted: () => void };
 
@@ -252,7 +253,7 @@ function ExerciseRow({
       disabled={disabled}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.small, { opacity: disabled ? 0.3 : pressed ? 0.5 : 1 }]}
+      style={({ pressed }) => [styles.small, disabled && { opacity: 0.3 }, shrink(pressed)]}
     >
       <Text style={[t.type.body, { color: t.ink }]}>{text}</Text>
     </Pressable>

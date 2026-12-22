@@ -10,6 +10,7 @@ import { useTheme } from '../ui/useTheme';
 import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
 import { TaskCard } from './TaskCard';
 import { boardColumn, doneRecently, type Column, type Task } from './task';
+import { useReducedMotion } from '../ui/appearance';
 
 const HOLD_MS = 300;
 /** Each column's dot (owner's mockup 2026-12-14). */
@@ -59,6 +60,7 @@ function Card({
   onDragging: (on: boolean) => void;
 }) {
   const t = useTheme();
+  const still = useReducedMotion();
   const [pan] = useState(() => new Animated.ValueXY());
   const [dragging, setDragging] = useState(false);
   // Drag bookkeeping that must not re-render, read and written only inside the responder's callbacks.
@@ -86,7 +88,8 @@ function Card({
     setDragging(false);
     onDragging(false);
     lockTouchScroll(false);
-    Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
+    if (still) pan.setValue({ x: 0, y: 0 });
+    else Animated.spring(pan, { toValue: { x: 0, y: 0 }, useNativeDriver: false }).start();
   };
 
   // The responder is made once; it calls the latest begin/end (they see the current task and column).

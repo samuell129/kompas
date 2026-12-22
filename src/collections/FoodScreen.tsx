@@ -25,6 +25,7 @@ import {
 } from './collectionsModel';
 import { FoodCategoriesSheet, useFoodCategories } from './FoodCategories';
 import { Bars, Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
+import { shrink } from '../ui/press';
 
 /** One recipe at random from the list (outside the component: Math.random is not pure). */
 function pick<T>(list: T[]): T {
@@ -100,7 +101,7 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     styles.recipe,
                     phone && { maxWidth: '100%' },
                     { backgroundColor: t.glass, borderColor: t.line },
-                    pressed && { opacity: 0.7 },
+                    shrink(pressed),
                   ]}
                 >
                   <View>

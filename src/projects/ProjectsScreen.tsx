@@ -25,6 +25,7 @@ import { EmptyState } from '../ui/EmptyState';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
+import { rowPress, shrink } from '../ui/press';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -133,7 +134,7 @@ function LinkButton({ label, accessibilityLabel, onPress }: { label: string; acc
       accessibilityLabel={accessibilityLabel ?? label}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [pressed && { opacity: 0.6 }, hovered && { opacity: 0.8 }]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [shrink(pressed), hovered && { opacity: 0.8 }]}
     >
       <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{label}</Text>
     </Pressable>
@@ -228,7 +229,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
           accessibilityRole="button"
           accessibilityLabel={`Open ${p.name}`}
           onPress={() => onOpenProject(p.id)}
-          style={({ pressed }) => [styles.main, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.main, shrink(pressed)]}
         >
           <Text numberOfLines={2} style={[styles.name, { color: t.ink }]}>
             {p.name}
@@ -262,7 +263,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
                   styles.next,
                   { borderTopColor: t.line },
                   hovered && { backgroundColor: t.glass2 },
-                  pressed && { opacity: 0.6 },
+                  rowPress(pressed, 0),
                 ]}
               >
                 <View style={[styles.circle, { borderColor: late ? t.danger : t.fill }]} />

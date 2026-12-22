@@ -31,6 +31,7 @@ import { useVerseOfTheDay } from '../calendar/useVerse';
 import { monthsCovering, useEventsActions, useMonthEvents } from '../calendar/EventsProvider';
 import { dayItems, type DayItem } from '../calendar/layout';
 import { useSharedSettings } from '../settings/useSharedSettings';
+import { shrink } from '../ui/press';
 
 export interface DayProps {
   dateKey: string;
@@ -51,7 +52,7 @@ function HabitTick({ habit, fields, writer }: { habit: Habit | undefined } & Omi
       accessibilityState={{ checked }}
       hitSlop={8}
       onPress={() => writer.set(habitKey(habit.id), !checked)}
-      style={({ pressed }) => pressed && { opacity: 0.6 }}
+      style={({ pressed }) => shrink(pressed)}
     >
       <TickCircle color={habit.color} checked={checked} size={26} check={HABIT_CHECK} />
     </Pressable>
@@ -445,7 +446,7 @@ export function VitaminsCard({
                 accessibilityLabel={v}
                 accessibilityState={{ checked }}
                 onPress={() => writer.set(vitaminKey(v), !checked)}
-                style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, shrink(pressed)]}
               >
                 <TickCircle color={habit?.color ?? t.fill} checked={checked} size={20} />
                 <Text style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>{v}</Text>

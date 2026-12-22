@@ -1,9 +1,10 @@
 // The pill filters of the Calendar and Projects pages (owner's mockups, 2026-12-14): the chosen one is
 // blue, as every chosen filter (review of 22 Dec); an on/off filter (Tasks, Events) carries a green check circle instead.
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { PressScale } from './controls';
 import { useTheme } from './useTheme';
+import { usePop } from './motion';
 
 /** A ticked green circle (on) or an empty ring (off); also the New task button's icon. */
 export function CheckCircle({ color, on = true, size = 18 }: { color: string; on?: boolean; size?: number }) {
@@ -84,3 +85,13 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 14, fontWeight: '600' },
 });
+
+/** A task's tick on a card or in a short list: pops when it is ticked. */
+export function TaskTick({ done, color }: { done: boolean; color: string }) {
+  const pop = usePop(done);
+  return (
+    <View style={pop}>
+      <CheckCircle color={done ? '#8E8E93' : color} on={done} size={22} />
+    </View>
+  );
+}

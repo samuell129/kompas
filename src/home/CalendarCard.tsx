@@ -17,6 +17,7 @@ import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { holidayOn } from '../calendar/holidays';
 import { opticalCentre } from '../ui/opticalCentre';
+import { shrink } from '../ui/press';
 
 const TODAY_RED = '#E30000';
 const longDay = (key: string) =>
@@ -96,7 +97,7 @@ export function CalendarCard({ todayKey, onOpen, fill }: { todayKey: string; onO
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                   styles.cell,
                   hovered && { backgroundColor: t.glass2, borderRadius: 10 },
-                  pressed && { opacity: 0.6 },
+                  shrink(pressed),
                 ]}
               >
                 <View style={[styles.dayDot, isToday && { backgroundColor: TODAY_RED }]}>

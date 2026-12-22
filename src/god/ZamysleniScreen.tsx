@@ -16,6 +16,7 @@ import { firstLine, GOD_FOLDERS, KINDS, readingMinutes, reflectionOfDay, toRefle
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -95,7 +96,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     style={({ pressed }) => [
                       styles.read,
                       r.readOn ? { backgroundColor: '#34c759', borderColor: '#34c759' } : { borderColor: t.line },
-                      pressed && { opacity: 0.6 },
+                      shrink(pressed),
                     ]}
                   >
                     <Text style={[t.type.small, { color: r.readOn ? '#ffffff' : t.ink, fontWeight: '600' }]}>

@@ -14,6 +14,7 @@ import { useTheme } from '../ui/useTheme';
 import { BIBLE_TRANSLATIONS } from './bibleTranslations';
 import type { SharedSettings } from './sharedSettings';
 import { useSharedSettings } from './useSharedSettings';
+import { shrink } from '../ui/press';
 
 /** Saves part of the shared settings; `error` is "Not saved: …" after a failure. */
 export function useSaveSettings() {
@@ -86,7 +87,8 @@ export function IconButton({ label, glyph, onPress, disabled }: { label: string;
       style={({ pressed }) => [
         styles.icon,
         { backgroundColor: t.glass2, borderColor: t.line },
-        (pressed || disabled) && { opacity: disabled ? 0.3 : 0.6 },
+        disabled && { opacity: 0.3 },
+        shrink(pressed),
       ]}
     >
       <Text style={{ color: t.ink, fontSize: 15, fontWeight: '600' }}>{glyph}</Text>

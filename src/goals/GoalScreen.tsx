@@ -32,6 +32,7 @@ import { goalProgress, KR_KEYS, toGoal, withGoalStatus, type Goal } from './goal
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -275,7 +276,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
                     accessibilityRole="button"
                     accessibilityLabel={`Open ${p.name}`}
                     onPress={() => onOpenProject(p.id)}
-                    style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+                    style={({ pressed }) => [styles.link, shrink(pressed)]}
                   >
                     <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
                       {p.name}

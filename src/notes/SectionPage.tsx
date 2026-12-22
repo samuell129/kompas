@@ -25,6 +25,8 @@ import { highlight, matchNote } from './noteSearch';
 import { searchParts } from './noteTags';
 import { useNotes } from './useNotes';
 import { PageScroll } from '../ui/PageScroll';
+import { rowPress } from '../ui/press';
+import { useGrowIn } from '../ui/motion';
 
 const COLLECTION = 'health';
 const SHOWN = 3;
@@ -304,7 +306,7 @@ function GroupCard(props: {
           style={({ pressed }) => [
             styles.note,
             i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line },
-            pressed && { opacity: 0.6 },
+            rowPress(pressed),
           ]}
         >
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -356,6 +358,7 @@ function AddSection({
   onAdd: (name: string) => void;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const [name, setName] = useState('');
   const close = () => {
     setName('');
@@ -372,7 +375,12 @@ function AddSection({
       <Pressable accessibilityLabel="Close" onPress={close} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
-          style={[styles.sheet, bottom ? styles.sheetBottom : styles.sheetCenter, { backgroundColor: t.solid ? t.solidCard : t.paper }]}
+          style={[
+            styles.sheet,
+            grow,
+            bottom ? styles.sheetBottom : styles.sheetCenter,
+            { backgroundColor: t.solid ? t.solidCard : t.paper },
+          ]}
         >
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>
           <TextField

@@ -24,6 +24,7 @@ import { dayStreak, journalAnswered } from './areaStats';
 import { QuickTiles, Stat } from './hubTiles';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { rowPress } from '../ui/press';
 
 /** Written days listed until Show all (owner's mockup 2026-12-14). */
 const DAYS_SHOWN = 10;
@@ -59,7 +60,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         accessibilityRole="button"
         accessibilityLabel={`Open ${p.label}`}
         onPress={() => onOpen(`/review/${p.key}` as Href)}
-        style={({ pressed }) => [styles.row, { gap: t.space.sm }, pressed && { opacity: 0.6 }]}
+        style={({ pressed }) => [styles.row, { gap: t.space.sm }, rowPress(pressed)]}
       >
         <Text style={[t.type.body, { color: t.ink, width: 120 }]}>{label}</Text>
         <View style={[styles.track, { backgroundColor: t.line, borderRadius: t.radii.pill }]}>
@@ -120,7 +121,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       styles.dayRow,
                       { borderTopColor: t.line, borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth },
                       hovered && { backgroundColor: t.glass2 },
-                      pressed && { opacity: 0.6 },
+                      rowPress(pressed),
                     ]}
                   >
                     <HabitRing habits={habits} fields={fields} size={36} stroke={4} />

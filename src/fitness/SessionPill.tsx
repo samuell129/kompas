@@ -6,6 +6,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { sessionClock } from './SessionScreen';
 import { useSession } from './SessionProvider';
+import { shrink } from '../ui/press';
 
 export function SessionPill({ onOpen, hidden }: { onOpen: () => void; hidden?: boolean }) {
   const t = useTheme();
@@ -21,7 +22,7 @@ export function SessionPill({ onOpen, hidden }: { onOpen: () => void; hidden?: b
         accessibilityRole="button"
         accessibilityLabel={`Open workout ${s.name}`}
         onPress={onOpen}
-        style={({ pressed }) => [styles.pill, { backgroundColor: t.paper, gap: t.space.sm }, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [styles.pill, { backgroundColor: t.paper, gap: t.space.sm }, shrink(pressed)]}
       >
         <Text numberOfLines={1} style={[t.type.small, styles.name, { color: t.ink }]}>
           {s.name}

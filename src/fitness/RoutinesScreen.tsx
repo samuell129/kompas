@@ -16,6 +16,7 @@ import { estimateMinutes, toRoutine, type Routine } from './routine';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
+import { rowPress } from '../ui/press';
 
 export function useRoutines(): Routine[] {
   const entries = useRecordList('routines');
@@ -63,7 +64,7 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
                 style={({ pressed }) => [
                   styles.row,
                   { gap: t.space.md, borderTopColor: t.line, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 },
-                  pressed && { opacity: 0.6 },
+                  rowPress(pressed),
                 ]}
               >
                 <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

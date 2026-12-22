@@ -23,6 +23,7 @@ import { Card } from '../ui/Card';
 import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
 import { HabitRows } from '../ui/HabitRows';
+import { rowPress, shrink } from '../ui/press';
 
 type Open = (href: Href) => void;
 const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
@@ -57,7 +58,7 @@ function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title:
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
-      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, rowPress(pressed)]}
     >
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -143,7 +144,7 @@ export function OneLineCard({ title, text, action, onPress }: { title: string; t
         accessibilityLabel={action}
         hitSlop={8}
         onPress={onPress}
-        style={({ pressed }) => pressed && { opacity: 0.6 }}
+        style={({ pressed }) => shrink(pressed)}
       >
         <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>{action}</Text>
       </Pressable>
@@ -220,11 +221,7 @@ export function CollectionsCard({ wide, onOpen, title = 'Collections' }: { wide:
             accessibilityRole="button"
             accessibilityLabel={c.name}
             onPress={() => onOpen(collectionHref(c))}
-            style={({ pressed }) => [
-              styles.collection,
-              { width: wide ? `${100 / COLLECTIONS.length}%` : '33.333%' },
-              pressed && { opacity: 0.6 },
-            ]}
+            style={({ pressed }) => [styles.collection, { width: wide ? `${100 / COLLECTIONS.length}%` : '33.333%' }, shrink(pressed)]}
           >
             <Tile picture={c.picture} size={wide ? 64 : 56} />
             <Text style={[styles.collectionName, { color: t.ink }]} numberOfLines={2}>

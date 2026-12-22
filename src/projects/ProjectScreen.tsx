@@ -52,6 +52,7 @@ import { timelineRows } from './timelineData';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { shrink } from '../ui/press';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -250,7 +251,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${recordTitle(e)}`}
                 onPress={() => onOpenRecord(e)}
-                style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}
+                style={({ pressed }) => [styles.link, shrink(pressed)]}
               >
                 <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
                   {recordTitle(e)}

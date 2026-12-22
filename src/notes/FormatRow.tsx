@@ -9,6 +9,7 @@ import type { FormatCmd } from './FormatMenu';
 import type { LineStyle } from './mdFormat';
 import { COLORS } from './noteColors';
 import { SymbolView } from 'expo-symbols';
+import { shrink } from '../ui/press';
 
 const NEXT_HEADING: Record<LineStyle, LineStyle> = {
   body: 'h1',
@@ -57,7 +58,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
       accessibilityRole="button"
       accessibilityLabel={b.label}
       onPress={() => onPick(b.cmd)}
-      style={({ pressed }) => [styles.btn, { backgroundColor: t.glass2 }, pressed && { opacity: 0.6 }]}
+      style={({ pressed }) => [styles.btn, { backgroundColor: t.glass2 }, shrink(pressed)]}
     >
       {b.glyph ? (
         <SymbolView name={{ ios: b.glyph[0], android: b.glyph[1], web: b.glyph[1] } as never} tintColor={t.ink} size={18} />
@@ -75,7 +76,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
           accessibilityLabel="More formatting"
           accessibilityState={{ expanded: more }}
           onPress={() => setMore(!more)}
-          style={({ pressed }) => [styles.btn, { backgroundColor: more ? t.fill : t.glass2 }, pressed && { opacity: 0.6 }]}
+          style={({ pressed }) => [styles.btn, { backgroundColor: more ? t.fill : t.glass2 }, shrink(pressed)]}
         >
           <Text style={[styles.text, { color: more ? t.onFill : t.ink }]}>＋</Text>
         </Pressable>
@@ -87,7 +88,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
             accessibilityLabel="Colors"
             accessibilityState={{ expanded: colors }}
             onPress={() => setColors(!colors)}
-            style={({ pressed }) => [styles.btn, { backgroundColor: colors ? t.fill : t.glass2 }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.btn, { backgroundColor: colors ? t.fill : t.glass2 }, shrink(pressed)]}
           >
             <SymbolView
               name={{ ios: 'paintpalette', android: 'palette', web: 'palette' } as never}
@@ -107,7 +108,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
               accessibilityRole="button"
               accessibilityLabel={c ? `Text color ${c.name}` : 'Default text color'}
               onPress={() => onPick({ color: c?.name ?? null, kind: 'text' })}
-              style={({ pressed }) => [styles.swatch, { backgroundColor: t.glass2, borderColor: t.line }, pressed && { opacity: 0.6 }]}
+              style={({ pressed }) => [styles.swatch, { backgroundColor: t.glass2, borderColor: t.line }, shrink(pressed)]}
             >
               <Text style={[styles.swatchA, { color: c ? (t.dark ? c.text : c.textLight) : t.ink }]}>A</Text>
             </Pressable>
@@ -122,7 +123,7 @@ export function FormatRow({ lineStyle, onPick }: { lineStyle: LineStyle; onPick:
               style={({ pressed }) => [
                 styles.swatch,
                 { backgroundColor: c ? c.highlight : 'transparent', borderColor: t.line },
-                pressed && { opacity: 0.6 },
+                shrink(pressed),
               ]}
             >
               {!c && <Text style={[styles.swatchA, { color: t.mute }]}>⌀</Text>}

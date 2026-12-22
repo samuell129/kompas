@@ -18,6 +18,7 @@ import { HABIT_GREEN, Overview, PeriodTasks, type HabitBar } from './ReviewParts
 import { DayNumber, EmptyCircle, shortHabit } from './WeekBody';
 import { useNow } from '../ui/useNow';
 import { reviewWritten } from './reviews';
+import { rowPress } from '../ui/press';
 
 /** Each review file's fields by period key. */
 export function useReviewsByKey(): Map<string, Record<string, unknown>> {
@@ -111,7 +112,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
                     styles.week,
                     { borderTopColor: t.line },
                     hovered && { backgroundColor: t.glass2 },
-                    pressed && { opacity: 0.6 },
+                    rowPress(pressed),
                   ]}
                 >
                   <View style={[styles.dot, { backgroundColor: w.start <= today ? HABIT_GREEN : t.line }]} />

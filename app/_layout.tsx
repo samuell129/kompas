@@ -3,7 +3,6 @@ import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, usePathname, typ
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
-import 'react-native-reanimated';
 
 import { AppearanceProvider, useTheme } from '@/src/ui/appearance';
 import { useBrowserChrome } from '@/src/ui/browserChrome';

@@ -17,6 +17,7 @@ import { Button, PressScale, TextField } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useTheme } from '../ui/useTheme';
 import { FOLDER_COLORS, FOLDER_LIST, addFolder, type FolderArea, type PersonalFolder } from './folders';
+import { useGrowIn } from '../ui/motion';
 
 const plural = (n: number) => `${n} note${n === 1 ? '' : 's'}`;
 /** The folded block's one line: "6 folders, 3 private". */
@@ -199,6 +200,7 @@ function NewFolderSheet({
   onAdd: (name: string, color: string, isPrivate: boolean) => void;
 }) {
   const t = useTheme();
+  const grow = useGrowIn();
   const [name, setName] = useState('');
   const [color, setColor] = useState(FOLDER_COLORS[0]);
   const [isPrivate, setPrivate] = useState(false);
@@ -222,7 +224,12 @@ function NewFolderSheet({
       <Pressable accessibilityLabel="Close" onPress={close} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
-          style={[styles.sheet, bottom ? styles.sheetBottom : styles.sheetCenter, { backgroundColor: t.solid ? t.solidCard : t.paper }]}
+          style={[
+            styles.sheet,
+            grow,
+            bottom ? styles.sheetBottom : styles.sheetCenter,
+            { backgroundColor: t.solid ? t.solidCard : t.paper },
+          ]}
         >
           <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
             New folder

@@ -192,7 +192,7 @@ function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () 
   );
 
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
+    <Modal transparent animationType="none" visible onRequestClose={onClose}>
       {phone ? (
         <View style={[styles.phone, { backgroundColor: t.wall.color, paddingTop: insets.top + 10, paddingBottom: insets.bottom }]}>
           {body}

@@ -7,6 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { GlassCard } from './glass';
 import { useTheme } from './appearance';
 import { usePersistentFlag } from './usePersistentFlag';
+import { shrink } from './press';
 
 interface Props {
   title: string;
@@ -55,7 +56,7 @@ export function Card({ title, right, foldKey, children, style, testID, foldAnyWi
             accessibilityLabel={`${hidden ? 'Unfold' : 'Fold'} ${title}`}
             onPress={() => setFolded(!hidden)}
             hitSlop={8}
-            style={({ pressed }) => [styles.chevron, { backgroundColor: t.glass2, borderColor: t.edge }, pressed && { opacity: 0.6 }]}
+            style={({ pressed }) => [styles.chevron, { backgroundColor: t.glass2, borderColor: t.edge }, shrink(pressed)]}
           >
             <SymbolView name={chevron as never} tintColor={t.mute} size={14} />
           </Pressable>

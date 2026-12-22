@@ -6,6 +6,7 @@ import { clearUndo, dismissFailed, retryFailed, useNotices } from './notice';
 import { Pressable } from './Pressable';
 import { TOAST_BOTTOM, toastStyles, UndoToast, useToastWidth } from './UndoToast';
 import { useTheme } from './useTheme';
+import { useRise } from './motion';
 
 /** Above where any Undo toast sits, so both can be read and pressed. */
 const ABOVE_UNDO = 58;
@@ -13,6 +14,7 @@ const ABOVE_UNDO = 58;
 export function NoticeHost() {
   const t = useTheme();
   const width = useToastWidth();
+  const move = useRise();
   const { failure, undo } = useNotices();
   const pill = !!useFocus()?.state;
   return (
@@ -23,7 +25,7 @@ export function NoticeHost() {
           pointerEvents="box-none"
           style={[toastStyles.wrap, { bottom: (pill ? TOAST_ABOVE_PILL : TOAST_BOTTOM) + ABOVE_UNDO }]}
         >
-          <View accessibilityRole="alert" style={[toastStyles.toast, width, { backgroundColor: t.toast }]}>
+          <View accessibilityRole="alert" style={[toastStyles.toast, width, move, { backgroundColor: t.toast }]}>
             <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={2}>
               {failure.message}
             </Text>
