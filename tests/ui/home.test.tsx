@@ -82,9 +82,12 @@ describe('home', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/health');
   });
 
-  test('the Today button opens today in the day screen', async () => {
+  test('both Daily note buttons open today, under one name', async () => {
     await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+    expect(screen.queryByRole('button', { name: 'Today' })).toBeNull();
+    const buttons = screen.getAllByRole('button', { name: 'Daily note' });
+    expect(buttons).toHaveLength(2); // the round one and the calendar card's
+    await fireEvent.press(buttons[0]);
     expect(mockPush).toHaveBeenCalledWith('/day/2026-12-08');
   });
 
@@ -183,5 +186,34 @@ describe('home counts', () => {
     );
     expect(await screen.findByText('3 open')).toBeTruthy();
     expect(screen.getByText('1 active, 1 on hold')).toBeTruthy();
+  });
+
+  // The Personal and Work pages count the same way (review of 22 Dec, finding 6).
+  test('Areas count open tasks and active projects, as the area pages do', async () => {
+    const store = createMemoryStore();
+    const service = createNotesService(store, 'pc');
+    const records = createRecordService(store);
+    for (const [title, status, area] of [
+      ['A', 'open', 'work'],
+      ['B', 'waiting', 'work'],
+      ['C', 'done', 'work'],
+      ['D', 'open', 'personal'],
+    ])
+      await records.create('tasks', 'task', title, { title, status, area });
+    for (const [name, status, area] of [
+      ['Site', 'active', 'work'],
+      ['Old site', 'done', 'work'],
+      ['Later', 'on hold', 'personal'],
+    ])
+      await records.create('projects', 'project', name, { name, status, area });
+    await render(
+      <NotesProvider value={{ store, service, records }}>
+        <NewTaskProvider>
+          <HomeScreen />
+        </NewTaskProvider>
+      </NotesProvider>,
+    );
+    expect(await screen.findByText('2 open tasks, 1 project')).toBeTruthy();
+    expect(screen.getByText('1 open task, 0 projects')).toBeTruthy();
   });
 });

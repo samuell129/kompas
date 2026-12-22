@@ -82,7 +82,7 @@ export function JournalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <QuickTiles
         onOpen={onOpen}
         tiles={[
-          { label: 'Today', value: longDay(today), href: `/day/${today}` },
+          { label: 'Daily note', value: longDay(today), href: `/day/${today}` },
           { label: 'This week', value: week.label.split(', ')[0], href: `/review/${week.key}` },
           { label: 'This month', value: month.label, href: `/review/${month.key}` },
         ]}

@@ -29,6 +29,7 @@ const ICONS: Record<string, { ios: string; web: string }> = {
   inbox: { ios: 'tray', web: 'inbox' },
   tasks: { ios: 'checkmark.circle', web: 'task_alt' },
   projects: { ios: 'folder', web: 'folder' },
+  goals: { ios: 'target', web: 'target' },
   personal: { ios: 'person', web: 'person' },
   work: { ios: 'briefcase', web: 'work' },
   areas: { ios: 'square.grid.2x2', web: 'grid_view' },

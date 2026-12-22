@@ -16,7 +16,7 @@ export const SIDEBAR_TABS = [
 
 /**
  * What the PC sidebar lists, in order: the tab pages plus Tasks and Projects, which took the Ongoing
- * page's place (owner, 2026-12-17). Tasks and Projects are pushed pages, so the sidebar opens them by address.
+ * page's place (owner, 2026-12-17), and Goals (22 Dec). They are pushed pages, so the sidebar opens them by address.
  */
 export const SIDEBAR_ITEMS = [
   SIDEBAR_TABS[0],
@@ -24,6 +24,7 @@ export const SIDEBAR_ITEMS = [
   SIDEBAR_TABS[2],
   { name: 'tasks', title: 'Tasks' },
   { name: 'projects', title: 'Projects' },
+  { name: 'goals', title: 'Goals' },
   ...SIDEBAR_TABS.slice(3),
 ] as const;
 
@@ -44,8 +45,8 @@ const SECTION: Record<string, SidebarTab> = {
   task: 'tasks',
   projects: 'projects',
   project: 'projects',
-  goals: 'projects',
-  goal: 'projects',
+  goals: 'goals',
+  goal: 'goals',
   personal: 'areas',
   work: 'areas',
   god: 'collections',

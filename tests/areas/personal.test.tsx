@@ -81,7 +81,7 @@ test('the facts line counts only Personal (a Work task is not counted); the stat
   expect(await screen.findByText(/^3 open tasks, 1 overdue, 1 goal, 1 project/)).toBeTruthy();
   expect(screen.queryByLabelText('Open tasks: 3')).toBeNull();
   const head = within(screen.getByTestId('page-top').parent!);
-  expect(head.getByRole('button', { name: 'Today' })).toBeTruthy();
+  expect(head.getByRole('button', { name: 'Daily note' })).toBeTruthy();
   expect(head.getByRole('button', { name: 'Home' })).toBeTruthy();
   expect(screen.queryByText('Send invoice')).toBeNull();
   expect(screen.queryByText('Ship v2')).toBeNull();

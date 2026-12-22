@@ -18,7 +18,8 @@ test('the sidebar lights the section a screen belongs to, else the tab it was op
   expect(sidebarTabFor('task/[id]', 'index')).toBe('tasks');
   expect(sidebarTabFor('projects', 'areas')).toBe('projects');
   expect(sidebarTabFor('project/[id]', 'index')).toBe('projects');
-  expect(sidebarTabFor('goals', 'index')).toBe('projects');
+  expect(sidebarTabFor('goals', 'index')).toBe('goals');
+  expect(sidebarTabFor('goal/[id]', 'index')).toBe('goals');
   expect(sidebarTabFor('work', 'index')).toBe('areas');
   expect(sidebarTabFor('health', 'index')).toBe('collections');
   expect(sidebarTabFor('day/[date]', 'index')).toBe('calendar');
@@ -33,13 +34,14 @@ test('section pages draw their own title, so on the PC they need no header strip
   expect(['task/[id]', 'note/[localId]', 'event/new'].some(hasOwnTitle)).toBe(false);
 });
 
-test('the sidebar: Tasks and Projects where Ongoing was (owner, 2026-12-17); each item has an address', () => {
+test('the sidebar: Tasks, Projects and Goals where Ongoing was (owner, 2026-12-17); each item has an address', () => {
   expect(SIDEBAR_ITEMS.map((x) => x.name)).toEqual([
     'index',
     'inbox',
     'calendar',
     'tasks',
     'projects',
+    'goals',
     'areas',
     'collections',
     'notes',

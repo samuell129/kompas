@@ -1,6 +1,7 @@
 // Home's cards after the calendar (spec 8.2): Habits, Ongoing, Areas and Collections. God is a
 // collection (owner, 2026-12-14): its tile opens /god (src/god/GodScreen).
 // Links into later stages go to /later, which says which stage brings them.
+import { useMemo } from 'react';
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -11,7 +12,10 @@ import { dayPath } from '../days/days';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
 import { toGoal } from '../goals/goal';
-import { isConflictCopy } from '../records/useRecords';
+import { areaCounts } from '../areas/areaStats';
+import { toProject } from '../projects/project';
+import { isConflictCopy, useRecordList } from '../records/useRecords';
+import { toTask } from '../tasks/task';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTheme } from '../ui/appearance';
@@ -26,7 +30,6 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const CLOSED = new Set(['done', 'completed', 'cancelled', 'canceled', 'archived']);
 const isOpen = (e: IndexEntry) => !CLOSED.has(String(e.fields.status ?? '').toLowerCase());
-const inArea = (e: IndexEntry, area: string) => String(e.fields.area ?? '').toLowerCase() === area;
 
 function Chevron() {
   const t = useTheme();
@@ -151,15 +154,19 @@ export function OneLineCard({ title, text, action, onPress }: { title: string; t
 /** Where each area opens: the Personal and Work hubs. */
 export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href };
 
+/** Open tasks and active projects, counted as the area's own page counts them. */
 function useAreaLines(): Record<string, string> {
-  const notes = useIndex((ix) => ix.inFolder('notes'));
-  const projects = useIndex((ix) => ix.inFolder('projects'));
-  const tasks = useIndex((ix) => ix.inFolder('tasks'));
-  const count = (list: IndexEntry[], area: string) => list.filter((e) => inArea(e, area)).length;
-  return {
-    personal: `${plural(count(notes, 'personal'), 'note')}, ${plural(count(projects, 'personal'), 'project')}`,
-    work: `${plural(count(projects, 'work'), 'project')}, ${plural(count(tasks, 'work'), 'task')}`,
-  };
+  const taskFiles = useRecordList('tasks');
+  const projectFiles = useRecordList('projects');
+  return useMemo(() => {
+    const tasks = taskFiles.map(toTask);
+    const projects = projectFiles.map(toProject);
+    const line = (area: string) => {
+      const c = areaCounts(area, tasks, projects, [], new Date());
+      return `${plural(c.openTasks, 'open task')}, ${plural(c.projects, 'project')}`;
+    };
+    return Object.fromEntries(AREAS.map((a) => [a.id, line(a.id)]));
+  }, [taskFiles, projectFiles]);
 }
 
 export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {

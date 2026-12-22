@@ -1,5 +1,5 @@
-// Home's header: round buttons (Search, Inbox with its count, Today, Notes; Settings on the phone, where the
-// sidebar is not there to hold it; Edit Home, which reads Done while editing), each named in a tooltip on hover, the date
+// Home's header: round buttons (Search, Inbox with its count, Daily note, Notes; Settings on the phone, where the
+// sidebar is not there to hold it; Edit Home, which reads Done while editing), each named in a tooltip on hover (PC) or under it (phone), the date
 // with the week number, the greeting, and on wide windows a large clock. It follows the clock, so
 // the date and greeting change at midnight without a reload.
 import type { Href } from 'expo-router';
@@ -21,17 +21,20 @@ function RoundButton({
   ios,
   web,
   badge,
+  caption,
   onPress,
 }: {
   label: string;
   ios: string;
   web: string;
   badge?: number;
+  /** The name drawn under it: a phone has no hover to show one. */
+  caption?: string;
   onPress: () => void;
 }) {
   const t = useTheme();
   const name = badge ? `${label}, ${badge}` : label;
-  return (
+  const circle = (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={name}
@@ -53,7 +56,7 @@ function RoundButton({
             </View>
           ) : null}
           {/* The pointer's tooltip (Apple: make each toolbar control's meaning clear). */}
-          {hovered && (
+          {hovered && !caption && (
             <View pointerEvents="none" style={[styles.tip, { backgroundColor: t.solidCard, borderColor: t.edge }]}>
               <Text numberOfLines={1} style={[t.type.small, { color: t.ink }]}>
                 {name}
@@ -63,6 +66,21 @@ function RoundButton({
         </>
       )}
     </Pressable>
+  );
+  if (!caption) return circle;
+  return (
+    <View style={styles.named}>
+      {circle}
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        aria-hidden
+        onPress={onPress}
+        style={[styles.caption, { color: t.onWall }]}
+      >
+        {caption}
+      </Text>
+    </View>
   );
 }
 
@@ -88,22 +106,29 @@ export function HomeHeader({
   const date = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
   const title = name.trim() ? `${greeting(now)}, ${name.trim()}.` : `${greeting(now)}.`;
 
+  const named = (label: string) => ({ label, caption: wide ? undefined : label });
   const buttons = (
-    <View style={[styles.buttons, { gap: t.space.sm }]}>
+    <View style={[styles.buttons, wide ? { gap: t.space.sm } : styles.buttonsNamed]}>
       {/* Phase 3 (2A): search first; on the PC Ctrl/⌘+K opens the same box. */}
-      <RoundButton label="Search" ios="magnifyingglass" web="search" onPress={() => emitShortcut('search')} />
-      <RoundButton label="Inbox" ios="tray" web="inbox" badge={inboxCount} onPress={() => onOpen('/inbox' as Href)} />
-      <RoundButton label="Today" ios="sun.max" web="today" onPress={() => onOpen(`/day/${dayKey(now)}` as Href)} />
-      <RoundButton label="Notes" ios="doc.text" web="description" onPress={() => onOpen('/notes' as Href)} />
+      <RoundButton {...named('Search')} ios="magnifyingglass" web="search" onPress={() => emitShortcut('search')} />
+      <RoundButton {...named('Inbox')} ios="tray" web="inbox" badge={inboxCount} onPress={() => onOpen('/inbox' as Href)} />
+      <RoundButton {...named('Daily note')} ios="sun.max" web="today" onPress={() => onOpen(`/day/${dayKey(now)}` as Href)} />
+      <RoundButton {...named('Notes')} ios="doc.text" web="description" onPress={() => onOpen('/notes' as Href)} />
       {/* PC: Settings lives in the sidebar (and Ctrl/⌘+,), not in this toolbar (Apple, Settings). Light and
           dark follow the system, or Settings › Appearance; there is no switch here (Apple, Dark Mode). */}
-      {!wide && <RoundButton label="Settings" ios="slider.horizontal.3" web="tune" onPress={() => onOpen('/settings' as Href)} />}
+      {!wide && <RoundButton {...named('Settings')} ios="slider.horizontal.3" web="tune" onPress={() => onOpen('/settings' as Href)} />}
       {/* Phase 5 (A): choose and order Home's cards here, on the page. */}
       {onEdit &&
         (editing ? (
           <Button label="Done" onPress={() => onEdit(false)} />
         ) : (
-          <RoundButton label="Edit Home" ios="square.grid.2x2" web="dashboard_customize" onPress={() => onEdit(true)} />
+          <RoundButton
+            label="Edit Home"
+            caption={wide ? undefined : 'Edit'}
+            ios="square.grid.2x2"
+            web="dashboard_customize"
+            onPress={() => onEdit(true)}
+          />
         ))}
     </View>
   );
@@ -138,6 +163,9 @@ export function HomeHeader({
 const styles = StyleSheet.create({
   column: { gap: 2, width: '100%', maxWidth: PAGE_INNER, alignSelf: 'center' },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
+  buttonsNamed: { justifyContent: 'space-between', marginBottom: 10 },
+  named: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
+  caption: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   round: {
     width: 40,
     height: 40,

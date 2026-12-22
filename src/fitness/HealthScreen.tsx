@@ -65,7 +65,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
         sub={`${plural(stats.month, 'workout')} this month, ${streakText(stats.streak)}`}
-        action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[
           { label: 'Home', onPress: () => onOpen('/' as Href) },
           { label: 'Habits', onPress: () => onOpen('/habits' as Href) },

@@ -156,7 +156,6 @@ export function Segmented<T extends string>({
   onChange,
   accessibilityLabel,
   size = 'regular',
-  tone = 'accent',
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
@@ -164,11 +163,8 @@ export function Segmented<T extends string>({
   accessibilityLabel?: string;
   /** small: for a header or a toolbar */
   size?: 'regular' | 'small';
-  /** plain: the chosen option is a white pill with dark text (the Calendar's toolbar). */
-  tone?: 'accent' | 'plain';
 }) {
   const t = useTheme();
-  const plain = tone === 'plain';
   const stacked = PixelRatio.getFontScale() > 1.35;
   const narrow = useWindowDimensions().width < 360; // four options fit the smallest phones
   return (
@@ -199,13 +195,10 @@ export function Segmented<T extends string>({
               narrow && styles.segItemNarrow,
               size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
-              on && { backgroundColor: plain ? PLAIN_ON : t.fill },
+              on && { backgroundColor: t.fill },
             ]}
           >
-            <Text
-              numberOfLines={1}
-              style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? (plain ? t.onLight : t.onFill) : t.ink }]}
-            >
+            <Text numberOfLines={1} style={[styles.segText, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -316,9 +309,6 @@ export function ListRow({
 }
 
 /** '#rrggbb' + alpha → 'rgba(r,g,b,a)' */
-/** A chosen "plain" segment or chip: a white pill. */
-export const PLAIN_ON = '#ffffff';
-
 export function withAlpha(hex: string, a: number): string {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;

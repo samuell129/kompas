@@ -47,7 +47,7 @@ test('ticking a task on Work marks it done', async () => {
 
 test('Work header, next deadline and next-up tasks (owner draft, 2026-12-14)', async () => {
   await open();
-  expect(screen.getByRole('button', { name: 'Today' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Daily note' })).toBeTruthy();
   expect(screen.getByText('Website, 31 Jan')).toBeTruthy();
   expect(screen.getByText('No goals for 2026 yet. Start in', { exact: false })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'New task' })).toBeTruthy();

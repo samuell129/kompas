@@ -65,7 +65,8 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
           ],
           `No goals in ${year}`,
         )}
-        action={adding ? undefined : { label: 'New goal', onPress: () => setAdding(true) }}
+        // Nothing here yet: the empty page below holds the one New goal button.
+        action={adding || shown.length === 0 ? undefined : { label: 'New goal', onPress: () => setAdding(true) }}
       />
 
       <ConflictBanner />
@@ -96,19 +97,21 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
       </View>
 
       <CardGrid>
-        <Span>
-          <Card title={String(year)}>
-            <View testID="goals-summary" style={[styles.row, { gap: t.space.lg }]}>
-              <ProgressRing percent={average} size={96} stroke={10} />
-              <Stat value={String(active)} label="active" />
-              <Stat value={String(done)} label="achieved" />
-              <Stat value={String(overdue)} label="overdue" />
-            </View>
-          </Card>
-        </Span>
+        {shown.length > 0 && (
+          <Span>
+            <Card title={String(year)}>
+              <View testID="goals-summary" style={[styles.row, { gap: t.space.lg }]}>
+                <ProgressRing percent={average} size={96} stroke={10} />
+                <Stat value={String(active)} label="active" />
+                <Stat value={String(done)} label="achieved" />
+                <Stat value={String(overdue)} label="overdue" />
+              </View>
+            </Card>
+          </Span>
+        )}
         {shown.length === 0 && !adding && (
           <Span>
-            <EmptyState onWall text={`No goals for ${year} yet`} action={{ label: 'Add a goal', onPress: () => setAdding(true) }} />
+            <EmptyState onWall text={`No goals for ${year} yet`} action={{ label: 'New goal', onPress: () => setAdding(true) }} />
           </Span>
         )}
         {SECTIONS.map((s) => {

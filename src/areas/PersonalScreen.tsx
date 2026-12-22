@@ -65,7 +65,11 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const quarter = periodOf('quarter', today);
 
   const quick: Quick[] = [
-    { label: 'Today', value: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), href: `/day/${today}` },
+    {
+      label: 'Daily note',
+      value: now.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
+      href: `/day/${today}`,
+    },
     { label: 'This week', value: week.label.split(', ')[0], href: `/review/${week.key}` },
     { label: 'This month', value: now.toLocaleDateString('en-GB', { month: 'long' }), href: `/review/${periodOf('month', today).key}` },
     { label: 'This quarter', value: quarter.label, href: `/review/${quarter.key}` },
@@ -106,7 +110,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           ],
           'Nothing open yet',
         )}
-        action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
       />
 

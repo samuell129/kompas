@@ -215,13 +215,16 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           value={task.status}
           onChange={(s) => void writer.change((f) => withStatus(f, s, today))}
         />
-        <Segmented
-          size="small"
-          accessibilityLabel="Priority"
-          options={PRIORITIES}
-          value={task.priority}
-          onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))}
-        />
+        <View style={{ gap: 6 }}>
+          <Text style={[t.type.small, { color: t.mute }]}>Priority</Text>
+          <Segmented
+            size="small"
+            accessibilityLabel="Priority"
+            options={PRIORITIES}
+            value={task.priority}
+            onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))}
+          />
+        </View>
         {focus && (!done || task.focusMinutes > 0) ? (
           <View style={[styles.focusRow, { gap: t.space.sm }]}>
             {!done && focus.state?.taskId !== task.id ? (
@@ -235,15 +238,18 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.mute }]}>Focused {task.focusMinutes} min</Text> : null}
           </View>
         ) : null}
-        <View style={styles.chips}>
-          {AREAS.map((a) => (
-            <Chip
-              key={a.id}
-              label={a.name}
-              selected={task.area === a.id}
-              onPress={() => void writer.change((f) => ({ ...f, area: task.area === a.id ? undefined : a.id }))}
-            />
-          ))}
+        <View style={{ gap: 6 }}>
+          <Text style={[t.type.small, { color: t.mute }]}>Area</Text>
+          <View style={styles.chips}>
+            {AREAS.map((a) => (
+              <Chip
+                key={a.id}
+                label={a.name}
+                selected={task.area === a.id}
+                onPress={() => void writer.change((f) => ({ ...f, area: task.area === a.id ? undefined : a.id }))}
+              />
+            ))}
+          </View>
         </View>
 
         <Section title="Project">

@@ -103,7 +103,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           ],
           'Nothing open yet',
         )}
-        action={{ label: 'Today', onPress: () => onOpen(`/day/${today}` as Href) }}
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
         links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
       />
 

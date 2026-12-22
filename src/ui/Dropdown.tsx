@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
-import { PLAIN_ON, PressScale, TextField } from './controls';
+import { PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
 
 export interface DropdownItem<V extends string> {
@@ -25,7 +25,7 @@ export function Dropdown<V extends string>({
   search,
 }: {
   label: string;
-  /** Drawn as a chosen (white) pill: a filter is on. */
+  /** Drawn as a chosen (blue) pill: a filter is on. */
   active: boolean;
   items: DropdownItem<V>[];
   value: V;
@@ -41,7 +41,6 @@ export function Dropdown<V extends string>({
   const [query, setQuery] = useState('');
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? items.filter((it) => it.label.toLocaleLowerCase().includes(q)) : items;
-  const on = active || open;
   return (
     <View style={{ zIndex: open ? 50 : 1 }}>
       <PressScale
@@ -51,13 +50,13 @@ export function Dropdown<V extends string>({
         onPress={() => setOpen(!open)}
         style={[
           styles.pill,
-          { backgroundColor: on ? PLAIN_ON : t.solid ? t.solidCard : t.glass2, borderColor: on ? 'transparent' : t.line },
+          { backgroundColor: active ? t.fill : t.solid ? t.solidCard : t.glass2, borderColor: active ? 'transparent' : t.line },
         ]}
       >
-        <Text numberOfLines={1} style={[styles.pillText, { color: on ? t.onLight : t.ink }]}>
+        <Text numberOfLines={1} style={[styles.pillText, { color: active ? t.onFill : t.ink }]}>
           {label}
         </Text>
-        <Text style={{ color: on ? t.onLight : t.ink, fontSize: 11 }}>▼</Text>
+        <Text style={{ color: active ? t.onFill : t.ink, fontSize: 11 }}>▼</Text>
       </PressScale>
       {open && (
         <View

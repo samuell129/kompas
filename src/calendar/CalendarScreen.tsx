@@ -229,7 +229,6 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
         <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />
         <Segmented
           size="small"
-          tone="plain"
           accessibilityLabel="View"
           options={[
             { value: 'month', label: 'Month' },

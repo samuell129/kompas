@@ -42,11 +42,13 @@ test('narrow bar shows exactly Home, Personal, Work, Collections, Calendar (owne
   expect(mockNavigate).toHaveBeenLastCalledWith('/work');
 });
 
-test('wide sidebar shows all nine in order; Tasks and Projects open their pages', async () => {
+test('wide sidebar shows all ten in order; Tasks, Projects and Goals open their pages', async () => {
   await render(<GlassTabBar {...props()} wide />);
-  expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Tasks', 'Projects', 'Areas', 'Collections', 'Notes', 'Settings']);
+  expect(tabs()).toEqual(['Home', 'Inbox', 'Calendar', 'Tasks', 'Projects', 'Goals', 'Areas', 'Collections', 'Notes', 'Settings']);
   await fireEvent.press(screen.getByRole('tab', { name: 'Projects' }));
   expect(mockNavigate).toHaveBeenLastCalledWith('/projects');
+  await fireEvent.press(screen.getByRole('tab', { name: 'Goals' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/goals');
 });
 
 test('narrow bar floats in front of the page, which scrolls on behind it (owner, 2026-12-15)', async () => {

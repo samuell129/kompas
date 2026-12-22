@@ -60,9 +60,9 @@ test('Weeks marks review written only for weeks whose file has text', async () =
   expect(screen.queryByTestId('journal-month-2026-06')).toBeNull();
 });
 
-test('Today opens /day/<today>; This week opens /review/<this week>', async () => {
+test('Daily note opens /day/<today>; This week opens /review/<this week>', async () => {
   await open();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Today' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Daily note' }));
   expect(onOpen).toHaveBeenLastCalledWith('/day/2026-12-13');
   await fireEvent.press(screen.getByRole('button', { name: 'This week' }));
   expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W50');

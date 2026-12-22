@@ -6,7 +6,7 @@ signed-in data, dark mode. Nothing in the app was changed.
 
 Severity: 3 major, 2 minor, 1 cosmetic. [Certain] = seen, measured or read in the code.
 
-Fixed since: 1–4 (part 1, 22 Dec). The browser box stays for calendar events, workouts, tags, folders and people.
+Fixed since: 1–4 (part 1, 22 Dec), 5–11 (part 2, 22 Dec). The browser box stays for calendar events, workouts, tags, folders and people.
 
 ## Usability: 6/10
 

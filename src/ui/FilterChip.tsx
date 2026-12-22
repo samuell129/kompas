@@ -1,8 +1,8 @@
-// The pill filters of the Calendar and Projects pages (owner's mockups, 2026-12-14): the chosen one is a
-// white pill; an on/off filter (Tasks, Events) carries a green check circle instead.
+// The pill filters of the Calendar and Projects pages (owner's mockups, 2026-12-14): the chosen one is
+// blue, as every chosen filter (review of 22 Dec); an on/off filter (Tasks, Events) carries a green check circle instead.
 import { StyleSheet, Text } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { PLAIN_ON, PressScale } from './controls';
+import { PressScale } from './controls';
 import { useTheme } from './useTheme';
 
 /** A ticked green circle (on) or an empty ring (off); also the New task button's icon. */
@@ -33,7 +33,7 @@ export function CheckCircle({ color, on = true, size = 18 }: { color: string; on
   );
 }
 
-/** The mockup's filter pill: the chosen area is a white pill; Tasks and Events carry a check circle. */
+/** The mockup's filter pill: the chosen area is blue; Tasks and Events carry a check circle. */
 export function FilterChip({
   label,
   selected,
@@ -51,7 +51,7 @@ export function FilterChip({
   role?: 'button' | 'radio';
 }) {
   const t = useTheme();
-  const white = selected && !toggle;
+  const chosen = selected && !toggle;
   return (
     <PressScale
       accessibilityRole={role}
@@ -61,13 +61,13 @@ export function FilterChip({
       style={[
         styles.chip,
         {
-          backgroundColor: white ? PLAIN_ON : t.solid ? t.solidCard : t.glass2,
-          borderColor: white ? 'transparent' : t.line,
+          backgroundColor: chosen ? t.fill : t.solid ? t.solidCard : t.glass2,
+          borderColor: chosen ? 'transparent' : t.line,
         },
       ]}
     >
       {toggle && <CheckCircle color={selected ? '#34C759' : t.mute} on={selected} />}
-      <Text style={[styles.chipText, { color: white ? t.onLight : t.ink }]}>{label}</Text>
+      <Text style={[styles.chipText, { color: chosen ? t.onFill : t.ink }]}>{label}</Text>
     </PressScale>
   );
 }

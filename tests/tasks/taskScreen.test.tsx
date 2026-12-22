@@ -170,3 +170,9 @@ test('two quick checklist ticks are both kept (final review I-4)', async () => {
     ]),
   );
 });
+
+test('priority and area say what they are, as the fields below do', async () => {
+  await open((r) => addTask(r, 'Order parts'));
+  expect(screen.getByText('Priority')).toBeTruthy();
+  expect(screen.getByText('Area')).toBeTruthy();
+});

@@ -85,9 +85,12 @@ test('the year card: average progress of active goals, with active, achieved and
   expect(card.getByLabelText('overdue: 0')).toBeTruthy();
 });
 
-test('with no goals, the empty page has its own Add a goal button', async () => {
+test('with no goals: one New goal button, and no 0 % ring', async () => {
   await withRecords(async () => undefined, ui());
   expect(await screen.findByText('No goals for 2026 yet')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Add a goal' }));
-  expect(screen.getByText('New goal')).toBeTruthy();
+  expect(screen.queryByTestId('goals-summary')).toBeNull();
+  expect(screen.getAllByRole('button', { name: /goal/i })).toHaveLength(1);
+  await fireEvent.press(screen.getByRole('button', { name: 'New goal' }));
+  expect(screen.getByLabelText('Goal name')).toBeTruthy();
+  expect(screen.queryByTestId('goals-summary')).toBeNull();
 });

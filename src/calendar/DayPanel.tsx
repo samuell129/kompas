@@ -222,14 +222,15 @@ export function DayPanel({
       <TimedRows items={timed} now={now} onOpen={onOpen} areaName={areaName} areaColor={areaColor} nowAt={isToday ? nowAt : undefined} />
 
       <View style={[styles.section, { borderTopColor: t.line }]}>
+        {/* Not "Due": a task planned for this day may be due on another (review of 22 Dec). */}
         <View style={styles.dueHead}>
-          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>{isToday ? 'Due today' : 'Due'}</Text>
+          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 15 }}>{isToday ? 'Tasks today' : 'Tasks'}</Text>
           <View style={[styles.count, { borderColor: t.line }]}>
             <Text style={{ color: t.mute, fontSize: 11, fontWeight: '600' }}>{due.length}</Text>
           </View>
         </View>
         {due.length === 0 ? (
-          <Text style={{ color: t.mute }}>Nothing else due.</Text>
+          <Text style={{ color: t.mute }}>{timed.some((i) => i.kind === 'task') ? 'No other tasks.' : 'No tasks.'}</Text>
         ) : (
           due.map((i) => <TaskRow key={i.id} task={i.task!} now={now} onOpen={() => onOpen(i)} />)
         )}
