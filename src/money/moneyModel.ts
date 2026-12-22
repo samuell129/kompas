@@ -10,6 +10,7 @@ export type MoneyFolder = typeof MONEY_FOLDER | typeof TX_FOLDER;
 export const DATA_FILES = {
   stocks: { name: 'stocks', list: 'trades' },
   crypto: { name: 'crypto', list: 'trades' },
+  accounts: { name: 'accounts', list: 'accounts' },
   kids: { name: 'kids', list: 'accounts' },
   budget: { name: 'budget', list: 'lines' },
   planned: { name: 'planned', list: 'items' },
@@ -22,15 +23,15 @@ export const isDataKind = (k: unknown): k is DataKind => typeof k === 'string' &
 export const rowId = () => Math.random().toString(36).slice(2, 10);
 
 // ------------------------------------------------------------------ small readers
-const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+export const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
 export const num = (v: unknown): number => {
   if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
   const n = parseFloat(str(v).replace(/\s/g, '').replace(',', '.'));
   return Number.isFinite(n) ? n : 0;
 };
-const rowsOf = (v: unknown): Record<string, unknown>[] =>
+export const rowsOf = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)) : [];
-const dateOf = (v: unknown): string => {
+export const dateOf = (v: unknown): string => {
   const s = typeof v === 'string' ? v : v instanceof Date ? v.toISOString() : '';
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
 };
@@ -580,7 +581,7 @@ export const toAccounts = (v: unknown): Account[] =>
     }))
     .filter((a) => a.child);
 /** Months until the goal at the monthly deposit; 0 when reached, null when it never is. */
-export function monthsToGoal(a: Account): number | null {
+export function monthsToGoal(a: Pick<Account, 'balance' | 'monthly' | 'goal'>): number | null {
   if (!a.goal || a.balance >= a.goal) return 0;
   if (a.monthly <= 0) return null;
   return Math.ceil((a.goal - a.balance) / a.monthly);

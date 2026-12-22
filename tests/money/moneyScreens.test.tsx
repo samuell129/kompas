@@ -73,7 +73,7 @@ const helper = (
 
 test('an empty Money page says how to begin and shows no price notice', async () => {
   await withRecords(async () => undefined, <MoneyScreen onOpen={() => undefined} />);
-  expect(screen.getByText('Import a bank statement to begin')).toBeTruthy();
+  expect(screen.getByText('Add an account or import a bank statement to begin')).toBeTruthy();
   expect(screen.getByText('No payments yet: import a bank statement.')).toBeTruthy();
   expect(screen.queryByText(/Prices need the helper/)).toBeNull();
 });
@@ -214,7 +214,7 @@ test('Children: the goal, when it is reached, and the balance in 1, 5 and 10 yea
 
 test('an empty Money page shows no 0 Kč totals: wealth and cashflow say what to add instead', async () => {
   await withRecords(async () => undefined, <MoneyScreen onOpen={() => undefined} />);
-  expect(screen.getByText('Nothing to add up yet: add a trade or a child’s savings account.')).toBeTruthy();
+  expect(screen.getByText('Nothing to add up yet: add an account or a trade.')).toBeTruthy();
   expect(screen.queryByText('Income')).toBeNull();
   expect(screen.queryByLabelText('Cashflow period')).toBeNull();
 });
@@ -225,6 +225,8 @@ test('Rearrange moves and hides the Money cards for both devices; Done ends it',
   const shown = () => screen.getAllByTestId(/^money-(wealth|cashflow|crypto|notes)$/).map((x) => x.props.testID);
   expect(screen.queryByRole('button', { name: 'Hide Crypto' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Rearrange' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Cashflow earlier' }));
+  await waitFor(() => expect(screen.getAllByTestId(/^money-(accounts|cashflow)$/)[0].props.testID).toBe('money-cashflow'));
   await fireEvent.press(screen.getByRole('button', { name: 'Move Cashflow earlier' }));
   await waitFor(() => expect(shown()).toEqual(['money-cashflow', 'money-wealth', 'money-crypto', 'money-notes']));
   await fireEvent.press(screen.getByRole('button', { name: 'Hide Crypto' }));

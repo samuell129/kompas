@@ -7,6 +7,7 @@ import { withValue, type RecordFields } from '../records/records';
 import { extractTitle } from '../model/note';
 import { useNotesService } from '../notes/NotesContext';
 import { useRecordList, useRecords } from '../records/useRecords';
+import { toBankAccounts } from './accounts';
 import {
   DATA_FILES,
   DEFAULT_RULES,
@@ -42,6 +43,7 @@ export function useMoney() {
     return {
       stocks: toTrades(list('stocks')),
       crypto: toTrades(list('crypto'), true),
+      accounts: toBankAccounts(list('accounts')),
       kids: toAccounts(list('kids')),
       budget: toBudget(list('budget')),
       planned: toPlanned(list('planned')),
@@ -82,6 +84,29 @@ export function useMoney() {
     },
     [records],
   );
+
+  /** Changes the rows of a data file's list as they are in the file now, so a save tried again later
+   *  can't undo what came meanwhile. */
+  const editRows = useCallback(
+    async (kind: DataKind, change: (rows: RecordFields[]) => object[]) => {
+      const { name, list } = DATA_FILES[kind];
+      const id = await records.ensure(MONEY_FOLDER, 'money', name, { kind });
+      await records.update(id, (f) => {
+        const rows = change(Array.isArray(f[list]) ? (f[list] as RecordFields[]) : []);
+        return withValue({ ...f, kind }, list, rows.length ? rows : undefined);
+      });
+    },
+    [records],
+  );
+  /** Adds the row, or puts it in the place of the one with its id. */
+  const putRow = useCallback(
+    (kind: DataKind, row: { id: string }) =>
+      editRows(kind, (rows) =>
+        rows.some((r) => r.id === row.id) ? rows.map((r) => (r.id === row.id ? { ...r, ...row } : r)) : [...rows, row],
+      ),
+    [editRows],
+  );
+  const removeRow = useCallback((kind: DataKind, id: string) => editRows(kind, (rows) => rows.filter((r) => r.id !== id)), [editRows]);
 
   /** Adds transactions to their months; ones already there are skipped. Returns how many were new. */
   const importTxs = useCallback(
@@ -150,6 +175,6 @@ export function useMoney() {
   /** A new empty money note; returns its local id for the note editor. */
   const newNote = useCallback(async () => (await notesService.createNote({ collection: 'money' })).localId, [notesService]);
 
-  return { ...data, saveList, editRow, importTxs, setCategory, setPayeeCategory, saveRules, newNote };
+  return { ...data, saveList, editRow, putRow, removeRow, importTxs, setCategory, setPayeeCategory, saveRules, newNote };
 }
 export type Money = ReturnType<typeof useMoney>;

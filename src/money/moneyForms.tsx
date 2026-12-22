@@ -186,7 +186,7 @@ export function ChildSheet({ money, account, onClose }: { money: Money; account?
           ? {
               child: account.child,
               account: account.account,
-              balance: str(account.balance),
+              balance: String(account.balance),
               monthly: str(account.monthly),
               goal: str(account.goal),
             }

@@ -2,7 +2,7 @@
 // total wealth, cashflow, stocks, crypto, children's savings, budget, spending, planned expenses, the
 // newest payments and the money notes. Each card's › opens its own page. Kompas starts empty.
 import type { Href } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
@@ -11,11 +11,11 @@ import { Empty, GodRow } from '../god/godUi';
 import { Card } from '../ui/Card';
 import { useSettings } from '../notes/NotesContext';
 import { useSharedSettings } from '../settings/useSharedSettings';
-import { CardGrid, Span, spanColumns } from '../ui/CardGrid';
+import { EvenGrid } from '../ui/CardGrid';
 import { moveCard, toggleHidden } from '../ui/cardLayout';
 import { EditFrame, HiddenCard } from '../ui/EditFrame';
 import { saveOrTell } from '../ui/notice';
-import { MONEY_CARD_NAMES, moneySpans, type MoneyCardId, type MoneyLayout } from './moneyLayout';
+import { MONEY_CARD_NAMES, moneyColumns, type MoneyCardId, type MoneyLayout } from './moneyLayout';
 import { Button, Segmented } from '../ui/controls';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
@@ -43,6 +43,7 @@ import {
 } from './moneyModel';
 import { CsvImportSheet } from './moneySheets';
 import {
+  AccountIcon,
   CategoryPicker,
   CategoryPill,
   FlowBars,
@@ -56,6 +57,8 @@ import {
   type MoneyPage,
 } from './moneyUi';
 import { TradeSheet, PlannedTick } from './moneyForms';
+import { accountLine, accountTotals, type BankAccount } from './accounts';
+import { AccountSheet, BalanceSheet } from './accountForms';
 import { useMoney } from './useMoney';
 import { pricesAge, usePrices } from './usePrices';
 
@@ -79,6 +82,9 @@ function Open({ page, label, onOpen, text }: { page: MoneyPage; label: string; o
   );
 }
 
+/** Accounts listed before Show all: one long card would make every tile as high. */
+const ACCOUNTS_SHOWN = 5;
+
 export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
   const money = useMoney();
@@ -90,6 +96,8 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const [trade, setTrade] = useState<'stocks' | 'crypto' | null>(null);
   const [picking, setPicking] = useState<Tx | null>(null);
   const [editing, setEditing] = useState(false);
+  const [account, setAccount] = useState<{ sheet: 'add' } | { sheet: 'balance' | 'change'; of: BankAccount } | null>(null);
+  const [allAccounts, setAllAccounts] = useState(false);
   const { width } = useWindowDimensions();
   const { moneyLayout } = useSharedSettings();
   const settings = useSettings();
@@ -107,7 +115,14 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const st = totals(stocks, stockPos);
   const ct = totals(coins, coinPos);
   const kids = money.kids.reduce((s, a) => s + a.balance, 0);
-  const wealth = st.value + ct.value + kids;
+  const accounts = accountTotals(money.accounts);
+  const wealth = accounts.money + st.value + ct.value + kids - accounts.loans;
+  const parts = [
+    { label: 'Accounts', amount: accounts.money, color: '#0A84FF' },
+    { label: 'Stocks', amount: st.value, color: '#5E5CE6' },
+    { label: 'Crypto', amount: ct.value, color: '#FF9F0A' },
+    { label: 'Children', amount: kids, color: '#30D158' },
+  ];
   const gain = st.gain + ct.gain;
   const pricedCost = [...stocks, ...coins].filter((v) => v.quote).reduce((s, v) => s + v.cost, 0);
 
@@ -129,10 +144,16 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const left = leftToSpend(money.budget, money.txs, money.planned, today);
   const bills = openPlanned(money.planned);
   const budgetSpent = spendingByCategory(budgetView === 'month' ? monthTxs : yearTxs);
-  const empty = !money.txs.length && !money.stocks.length && !money.crypto.length && !money.kids.length && !money.budget.length;
+  const empty =
+    !money.txs.length &&
+    !money.stocks.length &&
+    !money.crypto.length &&
+    !money.kids.length &&
+    !money.accounts.length &&
+    !money.budget.length;
 
   const sub = empty
-    ? 'Import a bank statement to begin'
+    ? 'Add an account or import a bank statement to begin'
     : left === null
       ? `${kc(flowOf(month, money.txs).expenses)} spent in ${monthName(month)}`
       : left >= 0
@@ -157,9 +178,9 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 
   const cards: Record<MoneyCardId, ReactNode> = {
     wealth: (
-      <Card title="Total wealth" testID="money-wealth" right={<Open page="stocks" label="Stocks" onOpen={onOpen} />}>
+      <Card title="Total wealth" testID="money-wealth" style={styles.tile} right={<Open page="stocks" label="Stocks" onOpen={onOpen} />}>
         {/* Phase 5: totals only once there is something to add up. */}
-        {stocks.length || coins.length || money.kids.length ? (
+        {stocks.length || coins.length || money.kids.length || money.accounts.length ? (
           <>
             <Text style={{ color: t.ink, fontSize: 30, fontWeight: '700' }}>{kc(wealth)}</Text>
             {pricedCost > 0 && (
@@ -168,28 +189,69 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
               </Text>
             )}
             <Text style={[t.type.small, { color: t.mute }]}>{pricesAge(prices.at)}</Text>
-            {wealth > 0 && (
+            {parts.some((p) => p.amount > 0) && (
               <View style={[styles.split, { marginVertical: 8 }]}>
-                {[
-                  [st.value, '#0A84FF'],
-                  [ct.value, '#FF9F0A'],
-                  [kids, '#30D158'],
-                ].map(
-                  ([v, c]) => (v as number) > 0 && <View key={c as string} style={{ flex: v as number, backgroundColor: c as string }} />,
-                )}
+                {parts.map((p) => p.amount > 0 && <View key={p.label} style={{ flex: p.amount, backgroundColor: p.color }} />)}
               </View>
             )}
-            <LegendRow color="#0A84FF" label="Stocks" right={kc(st.value)} />
-            <LegendRow color="#FF9F0A" label="Crypto" right={kc(ct.value)} />
-            <LegendRow color="#30D158" label="Children" right={kc(kids)} />
+            {parts.map((p) => (
+              <LegendRow key={p.label} color={p.color} label={p.label} right={kc(p.amount)} />
+            ))}
+            {accounts.loans > 0 && <LegendRow color="#6E6E73" label="Loans" right={kc(-accounts.loans)} />}
           </>
         ) : (
-          <Empty text="Nothing to add up yet: add a trade or a child’s savings account." />
+          <Empty text="Nothing to add up yet: add an account or a trade." />
+        )}
+      </Card>
+    ),
+    accounts: (
+      <Card
+        title="Accounts"
+        testID="money-accounts"
+        style={styles.tile}
+        right={money.accounts.length ? <Text style={[t.type.small, { color: t.mute }]}>{kc(accounts.money)}</Text> : undefined}
+      >
+        {money.accounts.length ? (
+          (allAccounts ? money.accounts : money.accounts.slice(0, ACCOUNTS_SHOWN)).map((a) => (
+            <GodRow
+              key={a.id}
+              title={a.name}
+              line={accountLine(a, today)}
+              left={<AccountIcon type={a.type} />}
+              right={
+                <Text style={[t.type.small, { color: a.balance < 0 ? t.loss : t.ink, fontWeight: '600' }]}>
+                  {kc(a.type === 'loan' && a.balance ? -a.balance : a.balance)}
+                </Text>
+              }
+              onPress={() => setAccount({ sheet: 'balance', of: a })}
+            />
+          ))
+        ) : (
+          <>
+            <Empty text="No accounts yet." />
+            <View style={styles.row}>
+              <Button label="Add account" variant="secondary" onPress={() => setAccount({ sheet: 'add' })} />
+            </View>
+          </>
+        )}
+        {money.accounts.length > ACCOUNTS_SHOWN && (
+          <View style={styles.row}>
+            <Button
+              label={allAccounts ? 'Show fewer' : `Show all ${money.accounts.length}`}
+              variant="secondary"
+              onPress={() => setAllAccounts(!allAccounts)}
+            />
+          </View>
         )}
       </Card>
     ),
     cashflow: (
-      <Card title="Cashflow" testID="money-cashflow" right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}>
+      <Card
+        title="Cashflow"
+        testID="money-cashflow"
+        style={styles.tile}
+        right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}
+      >
         {money.txs.length ? (
           <>
             <Segmented
@@ -218,6 +280,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <Card
         title="Stocks"
         testID="money-stocks"
+        style={styles.tile}
         right={<Open page="stocks" label="Stocks" onOpen={onOpen} text={st.value ? kc(st.value) : undefined} />}
       >
         {stocks.length ? stocks.slice(0, 3).map((v, i) => holding(v, i, false)) : <Empty text="No stocks yet." />}
@@ -231,6 +294,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <Card
         title="Crypto"
         testID="money-crypto"
+        style={styles.tile}
         right={<Open page="crypto" label="Crypto" onOpen={onOpen} text={ct.value ? kc(ct.value) : undefined} />}
       >
         {coins.length ? coins.slice(0, 3).map((v, i) => holding(v, i, true)) : <Empty text="No coins yet." />}
@@ -244,6 +308,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <Card
         title="Children’s savings"
         testID="money-children"
+        style={styles.tile}
         right={<Open page="children" label="Children" onOpen={onOpen} text={kids ? kc(kids) : undefined} />}
       >
         {money.kids.length ? (
@@ -273,7 +338,12 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       </Card>
     ),
     budget: (
-      <Card title="Budget" testID="money-budget" right={<Open page="budget" label="Budget" onOpen={onOpen} text={monthName(month)} />}>
+      <Card
+        title="Budget"
+        testID="money-budget"
+        style={styles.tile}
+        right={<Open page="budget" label="Budget" onOpen={onOpen} text={monthName(month)} />}
+      >
         <Segmented
           size="small"
           accessibilityLabel="Budget period"
@@ -311,7 +381,12 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       </Card>
     ),
     spending: (
-      <Card title="Spending" testID="money-spending" right={<Open page="rules" label="Rules" onOpen={onOpen} text="Rules" />}>
+      <Card
+        title="Spending"
+        testID="money-spending"
+        style={styles.tile}
+        right={<Open page="rules" label="Rules" onOpen={onOpen} text="Rules" />}
+      >
         {spending.length ? (
           <View style={styles.spending}>
             <Ring slices={spending.map((s) => ({ value: s.spent, color: colorOf(s.category) }))} center={short(spent)} sub="spent" />
@@ -335,6 +410,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <Card
         title="Planned expenses"
         testID="money-planned"
+        style={styles.tile}
         right={
           <Open
             page="planned"
@@ -372,6 +448,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <Card
         title="Transactions"
         testID="money-transactions"
+        style={styles.tile}
         right={
           <Open page="transactions" label="Transactions" onOpen={onOpen} text={money.txs.length ? `All ${money.txs.length}` : undefined} />
         }
@@ -402,7 +479,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       </Card>
     ),
     notes: (
-      <Card title="Notes" testID="money-notes">
+      <Card title="Notes" testID="money-notes" style={styles.tile}>
         {money.notes.length ? (
           money.notes
             .slice(0, 6)
@@ -415,6 +492,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       </Card>
     ),
   };
+  const columns = moneyColumns(width);
   const shown = moneyLayout.order.filter((id) => !moneyLayout.hidden.includes(id));
 
   return (
@@ -424,6 +502,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       sub={sub}
       action={{ label: 'Import bank CSV', onPress: () => setImporting(true) }}
       links={[
+        { label: 'Add account', onPress: () => setAccount({ sheet: 'add' }) },
         { label: prices.status === 'loading' ? 'Updating…' : 'Update prices', onPress: () => void prices.refresh() },
         { label: editing ? 'Done' : 'Rearrange', onPress: () => setEditing(!editing) },
         { label: 'New note', onPress: () => void money.newNote().then((id) => onOpen(`/note/${id}` as Href)) },
@@ -436,31 +515,39 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             : 'Prices need the helper; it is not set up on this device.'}
         </Text>
       ) : null}
-      <CardGrid>
-        {moneySpans(shown).map(({ id, span }) => (
-          <Span key={id} s={span}>
-            {editing ? (
-              <EditFrame
-                name={MONEY_CARD_NAMES[id]}
-                vertical={spanColumns(span, width) === 12}
-                onMove={(by) => change((l) => moveCard(l, id, by))}
-                onHide={() => change((l) => toggleHidden(l, id))}
-              >
-                {cards[id]}
-              </EditFrame>
-            ) : (
-              cards[id]
-            )}
-          </Span>
+      <EvenGrid columns={columns}>
+        {shown.map((id) =>
+          editing ? (
+            <EditFrame
+              key={id}
+              name={MONEY_CARD_NAMES[id]}
+              fill
+              vertical={columns === 1}
+              onMove={(by) => change((l) => moveCard(l, id, by))}
+              onHide={() => change((l) => toggleHidden(l, id))}
+            >
+              {cards[id]}
+            </EditFrame>
+          ) : (
+            <Fragment key={id}>{cards[id]}</Fragment>
+          ),
+        )}
+      </EvenGrid>
+      {editing &&
+        moneyLayout.hidden.map((id) => (
+          <HiddenCard key={id} name={MONEY_CARD_NAMES[id]} onShow={() => change((l) => toggleHidden(l, id))} />
         ))}
-        {editing &&
-          moneyLayout.hidden.map((id) => (
-            <Span key={id}>
-              <HiddenCard name={MONEY_CARD_NAMES[id]} onShow={() => change((l) => toggleHidden(l, id))} />
-            </Span>
-          ))}
-      </CardGrid>
 
+      {account?.sheet === 'add' && <AccountSheet money={money} onClose={() => setAccount(null)} />}
+      {account?.sheet === 'balance' && (
+        <BalanceSheet
+          money={money}
+          account={account.of}
+          onChange={() => setAccount({ sheet: 'change', of: account.of })}
+          onClose={() => setAccount(null)}
+        />
+      )}
+      {account?.sheet === 'change' && <AccountSheet money={money} account={account.of} onClose={() => setAccount(null)} />}
       {importing && <CsvImportSheet rules={money.rules} onImport={money.importTxs} onClose={() => setImporting(false)} />}
       {trade && <TradeSheet kind={trade} money={money} onClose={() => setTrade(null)} />}
       {picking && (
@@ -491,6 +578,7 @@ export function Kpi({ n, label, color }: { n: string; label: string; color?: str
 }
 
 const styles = StyleSheet.create({
+  tile: { flexGrow: 1 },
   open: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   split: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden' },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

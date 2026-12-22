@@ -2,6 +2,8 @@
 // the spending ring, the cashflow bars, progress bars, category dots and the category picker, the
 // month switcher and the pills that move between the Money pages.
 import type { Href } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { ACCOUNT_TYPES, type AccountType } from './accounts';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
@@ -131,6 +133,16 @@ export function Initial({ text, color }: { text: string; color: string }) {
   return (
     <View style={[styles.initial, { backgroundColor: color }]}>
       <Text style={styles.initialText}>{(text.trim()[0] ?? '·').toUpperCase()}</Text>
+    </View>
+  );
+}
+
+/** An account's type as a coloured picture. */
+export function AccountIcon({ type }: { type: AccountType }) {
+  const { color, ios, web } = ACCOUNT_TYPES[type];
+  return (
+    <View style={[styles.initial, { backgroundColor: color, borderRadius: 9 }]}>
+      <SymbolView name={{ ios, android: web, web } as never} tintColor="#ffffff" size={18} />
     </View>
   );
 }

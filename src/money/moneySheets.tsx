@@ -19,12 +19,16 @@ export type FormField = {
   /** A date YYYY-MM-DD; may be left empty unless required. */
   date?: boolean;
   options?: readonly { value: string; label: string }[];
+  /** Two of these in a row share a line. */
+  half?: boolean;
 };
 
-/** A few fields, Save, and with onDelete a Delete button. `check` may refuse the values with a message. */
+/** A few fields (they may follow the values), Save, `more` and with onDelete a Delete button. `note` is a line under the fields. `check` may refuse the values with a message. */
 export function FormSheet({
   title,
-  fields,
+  fields: given,
+  note,
+  more,
   initial = {},
   saveLabel = 'Save',
   onSave,
@@ -33,7 +37,9 @@ export function FormSheet({
   check,
 }: {
   title: string;
-  fields: FormField[];
+  fields: FormField[] | ((values: Record<string, string>) => FormField[]);
+  note?: (values: Record<string, string>) => string | null;
+  more?: { label: string; onPress: () => void };
   initial?: Record<string, string>;
   saveLabel?: string;
   onSave: (values: Record<string, string>) => void;
@@ -46,6 +52,8 @@ export function FormSheet({
   const [values, setValues] = useState<Record<string, string>>(initial);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const fields = typeof given === 'function' ? given(values) : given;
+  const said = note?.(values);
   const set = (k: string, v: string) => {
     setValues((x) => ({ ...x, [k]: v }));
     setError('');
@@ -66,38 +74,42 @@ export function FormSheet({
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="money-sheet" floating style={[styles.sheet, grow]}>
-          <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
             <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
               {title}
             </Text>
-            {fields.map((f) => (
-              <View key={f.key} style={{ gap: 4 }}>
-                <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
-                {f.options ? (
-                  <View style={styles.chips}>
-                    {f.options.map((o) => (
-                      <Chip
-                        key={o.value}
-                        label={o.label}
-                        accessibilityLabel={`${f.label} ${o.label}`}
-                        selected={values[f.key] === o.value}
-                        onPress={() => set(f.key, values[f.key] === o.value ? '' : o.value)}
-                      />
-                    ))}
-                  </View>
-                ) : (
-                  <TextField
-                    accessibilityLabel={f.label}
-                    placeholder={f.placeholder}
-                    value={values[f.key] ?? ''}
-                    onChangeText={(v) => set(f.key, v)}
-                    inputMode={f.number ? 'decimal' : undefined}
-                    autoCapitalize={f.date || f.number ? 'none' : 'sentences'}
-                    onSubmitEditing={save}
-                  />
-                )}
-              </View>
-            ))}
+            <View style={[styles.fields, { gap: t.space.md }]}>
+              {fields.map((f) => (
+                <View key={f.key} style={[styles.formField, f.half && styles.half]}>
+                  <Text style={[t.type.small, { color: t.mute }]}>{f.label}</Text>
+                  {f.options ? (
+                    <View style={styles.chips}>
+                      {f.options.map((o) => (
+                        <Chip
+                          key={o.value}
+                          label={o.label}
+                          accessibilityLabel={`${f.label} ${o.label}`}
+                          selected={values[f.key] === o.value}
+                          onPress={() => set(f.key, values[f.key] === o.value && !f.required ? '' : o.value)}
+                        />
+                      ))}
+                    </View>
+                  ) : (
+                    <TextField
+                      accessibilityLabel={f.label}
+                      placeholder={f.placeholder}
+                      value={values[f.key] ?? ''}
+                      onChangeText={(v) => set(f.key, v)}
+                      inputMode={f.number ? 'decimal' : undefined}
+                      autoCapitalize={f.date || f.number ? 'none' : 'sentences'}
+                      onSubmitEditing={save}
+                    />
+                  )}
+                </View>
+              ))}
+            </View>
+            {!!said && <Text style={[t.type.small, { color: t.mute }]}>{said}</Text>}
+            {more && <Button label={more.label} variant="secondary" onPress={more.onPress} style={{ alignSelf: 'flex-start' }} />}
             {!!error && (
               <Text accessibilityRole="alert" style={[t.type.small, { color: t.danger }]}>
                 {error}
@@ -192,7 +204,7 @@ export function CsvImportSheet({
     <Modal transparent animationType="fade" visible onRequestClose={onClose}>
       <View style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         <GlassCard testID="csv-import" floating style={[styles.sheet, grow, { maxWidth: 620 }]}>
-          <ScrollView contentContainerStyle={{ gap: t.space.md }} keyboardShouldPersistTaps="handled">
+          <ScrollView style={styles.scroll} contentContainerStyle={{ gap: t.space.md, padding: RING }} keyboardShouldPersistTaps="handled">
             <Text accessibilityRole="header" style={[t.type.section, { color: t.ink }]}>
               Import bank CSV
             </Text>
@@ -279,9 +291,16 @@ export function CsvImportSheet({
   );
 }
 
+/** Room for the frame of keyboard focus, which the scroll area would cut off at its edge. */
+const RING = 4;
+
 const styles = StyleSheet.create({
+  scroll: { margin: -RING },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   sheet: { width: '100%', maxWidth: 460, maxHeight: '90%', padding: 18 },
+  fields: { flexDirection: 'row', flexWrap: 'wrap' },
+  formField: { flexBasis: '100%', gap: 4, minWidth: 0 },
+  half: { flexBasis: 130, flexGrow: 1, justifyContent: 'flex-end' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   preview: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth },
