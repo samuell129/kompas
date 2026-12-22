@@ -77,6 +77,7 @@ export interface SharedSettings {
   workFolders: PersonalFolder[]; // Folders in Work (21 Dec), empty to start
   vault: VaultHeader | null; // the Private password's locked key (src/private); null until set up
   vaultOther: VaultHeader[]; // passwords set on another device before the two synced (model/keepVaults.ts)
+  templatesOwn: boolean; // the note templates are the owner's files now, not the starters (notes/templates.ts)
   foodCategories: string[]; // recipe categories, the owner's to add and remove (20 Dec)
 }
 
@@ -168,6 +169,7 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   foodCategories: ['breakfast', 'lunch', 'dinner', 'dessert', 'sauce', 'traditional', 'Kristina'],
   vault: null,
   vaultOther: [],
+  templatesOwn: false,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -206,6 +208,7 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     workFolders: readFolders(f.workFolders, []),
     vault: readVaultHeader(f.vault),
     vaultOther: (Array.isArray(f.vaultOther) ? f.vaultOther : []).flatMap((v) => readVaultHeader(v) ?? []),
+    templatesOwn: f.templatesOwn === true,
     foodCategories: list(f.foodCategories, isStr, d.foodCategories),
   };
 }

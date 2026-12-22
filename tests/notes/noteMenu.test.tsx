@@ -43,6 +43,7 @@ test("the note's group lists its actions in order", async () => {
     'Read only',
     'Lock editing',
     'Move to',
+    'Save as template',
     'Copy path',
     'Open in file explorer',
     'File properties…',

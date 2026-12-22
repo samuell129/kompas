@@ -10,7 +10,7 @@ import { extractTitle, parseNote } from '../model/note';
 import { useTheme } from '../ui/useTheme';
 import { usePageActions } from '../ui/pageActions';
 import { useNoteRecord, useNotesService } from './useNotes';
-import { useNotesStore } from './NotesContext';
+import { useInPrivate, useNotesStore } from './NotesContext';
 import { removeWithUndo } from '../records/removeWithUndo';
 import { LinkedFrom } from './LinkedFrom';
 import { linkChoices, LinkPicker } from './LinkPicker';
@@ -32,7 +32,11 @@ import { useWebAppInsets } from '../ui/webAppInsets';
 import { RichEditor } from './rich/richEditorLoader';
 import type { RichMenu, RichRef } from './rich/RichEditor';
 import { apply, lineStyleAt, marksOn, type Edit, type Sel } from './mdFormat';
-import { saveOrTell, tellFailed } from '../ui/notice';
+import { offerUndo, saveOrTell, tellFailed } from '../ui/notice';
+import { TemplateChips } from './TemplateChips';
+import { cleanTags } from './noteTags';
+import { fromTemplate, templateName, type NoteTemplate } from './templates';
+import { useTemplates } from './useTemplates';
 import { shrink } from '../ui/press';
 
 const FORMAT_BAR_ID = 'note-format';
@@ -323,6 +327,27 @@ function Editor({
   const [properties, setProperties] = useState(false);
   const setField = (patch: Record<string, unknown>) =>
     void saveOrTell('Note not changed', () => service.setFields(localId, patch), { key: `fields:${localId}` });
+  // An ordinary note: not a reflection or a template, and not a private one, whose text must stay in Private.
+  const inPrivate = useInPrivate();
+  const isNote = !page && !inPrivate && record.path.startsWith('notes/');
+  const templates = useTemplates();
+  const saveAsTemplate = () => {
+    const text = bodyRef.current;
+    const failed = 'Template not saved';
+    void saveOrTell(failed, async () => {
+      const undo = await templates.save(text, head.tags);
+      offerUndo(`Saved as template: ${templateName(text)}`, () => void saveOrTell(failed, undo));
+    });
+  };
+  const startWith = (tpl: NoteTemplate) => {
+    if (bodyRef.current.trim()) return; // typed meanwhile
+    onChange(fromTemplate(tpl, new Date()));
+    setDocKey((k) => k + 1); // the rich editor reads the text again
+    if (tpl.tags.length) {
+      const tags = cleanTags([...head.tags, ...tpl.tags]);
+      void saveOrTell('Tags not saved', () => service.setTags(idRef.current, tags), { key: `tags:${localId}` });
+    }
+  };
   const place = head.extra.collection === 'health' && typeof head.extra.section === 'string' ? head.extra.section : 'none';
   usePageActions(what.charAt(0).toUpperCase() + what.slice(1), [
     {
@@ -365,6 +390,15 @@ function Editor({
               setField(v === 'none' ? { collection: null, section: null, group: null } : { collection: 'health', section: v, group: null }),
           },
         ]),
+    ...(isNote && body.trim()
+      ? [
+          {
+            label: 'Save as template',
+            icon: ['dashboard_customize', 'doc.badge.plus'] as [string, string],
+            onPress: () => saveAsTemplate(),
+          },
+        ]
+      : []),
     {
       label: 'Copy path',
       icon: ['content_copy', 'doc.on.doc'],
@@ -812,6 +846,7 @@ function Editor({
           )}
         </View>
       )}
+      {isNote && !viewOnly && !body.trim() && !picking && <TemplateChips onPick={startWith} />}
       {barOn && (
         <FormatBar
           state={showRich ? richState : mdState}

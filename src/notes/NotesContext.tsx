@@ -24,9 +24,11 @@ export interface NotesContextValue {
   settings?: SettingsService;
   records?: RecordService;
   reviews?: ReviewService;
+  /** The decrypted private notes: nothing of them may be saved anywhere else. */
+  inPrivate?: boolean;
 }
 
-type FullValue = Required<Omit<NotesContextValue, 'deviceTag'>> & { deviceTag?: string };
+type FullValue = Required<Omit<NotesContextValue, 'deviceTag' | 'inPrivate'>> & Pick<NotesContextValue, 'deviceTag' | 'inPrivate'>;
 
 const NotesContext = createContext<FullValue | null>(null);
 
@@ -83,6 +85,7 @@ export const useNotesService = () => useCtx().service;
 /** The notes, or null outside a NotesProvider (for chrome like the sidebar that also renders alone). */
 export const useMaybeNotes = () => useContext(NotesContext);
 export const useNotesStore = () => useCtx().store;
+export const useInPrivate = () => useCtx().inPrivate === true;
 export const useNotesDeviceTag = () => useCtx().deviceTag ?? 'unknown';
 export const useFileIndex = () => useCtx().index;
 export const useDays = () => useCtx().days;

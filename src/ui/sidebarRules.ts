@@ -76,6 +76,7 @@ const SECTION: Record<string, SidebarTab> = {
   event: 'calendar',
   note: 'notes',
   conflicts: 'settings',
+  template: 'settings',
 };
 
 /** The sidebar item lit for a pushed screen: its section, else the tab it was opened from. */
@@ -115,6 +116,7 @@ export const tabHref = (name: string) => (name === 'index' ? '/' : `/${name}`);
 /** Titles of the pushed screens (the root Stack's titles, app/_layout.tsx). */
 export const SCREEN_TITLES: Record<string, string> = {
   'note/[localId]': 'Note',
+  'template/[localId]': 'Template',
   conflicts: 'Conflicts',
   'day/[date]': 'Day',
   habits: 'Habits',

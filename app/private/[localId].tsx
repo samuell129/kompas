@@ -36,7 +36,18 @@ export default function PrivateNoteScreen() {
             <View style={{ paddingHorizontal: 16, paddingTop: 8 }}>
               <PrivateBanner />
             </View>
-            <NotesProvider value={{ store: mirror.store, service: mirror.service, index: mirror.index, settings, days, records, reviews }}>
+            <NotesProvider
+              value={{
+                store: mirror.store,
+                service: mirror.service,
+                index: mirror.index,
+                settings,
+                days,
+                records,
+                reviews,
+                inPrivate: true,
+              }}
+            >
               <NoteEditor
                 localId={localId}
                 onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/personal' as Href))}
