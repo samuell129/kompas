@@ -67,6 +67,10 @@ function createAuth({ fetch, store, now = Date.now, sleep = (ms) => new Promise(
       refresh_token: s.refreshToken,
       scope: SCOPE,
     });
+    // Signed out, or signed in again, while Microsoft was answering: that stands, this answer is dropped.
+    const current = await store.read();
+    if (!current) throw new AuthError('unauthorized', 'Not signed in');
+    if (current.refreshToken !== s.refreshToken) return current;
     if (ok) return save(body, s);
     if (SIGNED_OUT_ERRORS.has(body.error)) {
       await store.clear();

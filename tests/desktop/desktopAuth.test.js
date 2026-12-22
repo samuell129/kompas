@@ -81,3 +81,18 @@ test('signing out forgets the sign-in', async () => {
   expect(await s.auth.isSignedIn()).toBe(false);
   await expect(s.auth.getAccessToken()).rejects.toMatchObject({ kind: 'unauthorized' });
 });
+
+test('signing out while the sign-in is being renewed stays signed out', async () => {
+  let saved = { accessToken: 'A1', refreshToken: 'R1', expiresAt: 0, accountId: 'x' };
+  let answer;
+  const auth = createAuth({
+    fetch: () => new Promise((r) => (answer = () => r({ ok: true, json: async () => tokens(2) }))),
+    store: { read: async () => saved, write: async (s) => void (saved = s), clear: async () => void (saved = null) },
+  });
+  const asked = auth.getAccessToken();
+  await new Promise((r) => setTimeout(r, 0));
+  await auth.signOut();
+  answer();
+  await expect(asked).rejects.toMatchObject({ kind: 'unauthorized' });
+  expect(await auth.isSignedIn()).toBe(false);
+});
