@@ -107,12 +107,12 @@ function tokenizer(): MdIt {
       if (t[i].type !== 'list_item_open') continue;
       const inline = t[i + 2];
       if (t[i + 1]?.type !== 'paragraph_open' || inline?.type !== 'inline') continue;
-      const m = inline.content.match(/^\[( |x|X)\] /);
+      const m = inline.content.match(/^\[( |x|X)\](?: |$)/);
       const first = inline.children?.[0];
       if (!m || first?.type !== 'text' || !first.content.startsWith(m[0])) continue;
       t[i].attrSet('data-checked', m[1] === ' ' ? 'false' : 'true');
-      inline.content = inline.content.slice(4);
-      first.content = first.content.slice(4);
+      inline.content = inline.content.slice(m[0].length);
+      first.content = first.content.slice(m[0].length);
     }
   });
   // A line break inside a paragraph stays a line break (the parser would make it a space).

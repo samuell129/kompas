@@ -162,3 +162,17 @@ test('only full addresses become links: plain words with dots stay text', () => 
   });
   expect(links).toBe(0);
 });
+
+test('an empty to-do is a box, not the text "[ ]", and is written back as it was', () => {
+  const text = '## Packing list\n\n- [ ] \n- [x]\n- [ ]\ttab';
+  const parsed = parseMarkdown(text);
+  const items: [boolean | null, string][] = [];
+  parsed.doc.descendants((n) => {
+    if (n.type.name === 'list_item') items.push([n.attrs.checked, n.textContent]);
+  });
+  expect(items.slice(0, 2)).toEqual([
+    [false, ''],
+    [true, ''],
+  ]);
+  expect(serializeDoc(parsed.doc, parsed)).toBe(text);
+});
