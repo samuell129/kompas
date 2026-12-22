@@ -156,17 +156,15 @@ test('a record screen edits its fields and body, and Delete removes it', async (
   const Item = () => <GodItemScreen id={id} onBack={back} onOpen={() => undefined} />;
   const { store } = await withRecords(
     async (r) => {
-      id = await r.create('god/reflections', 'reflection', 'Milost', { name: 'Milost' }, 'Původní text');
+      id = await r.create('god/studies', 'study', 'Milost', { name: 'Milost' }, 'Původní text');
     },
     <Item />,
   );
-  await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Sermon' }));
-  await fireEvent.changeText(screen.getByLabelText('Key verse'), 'Efezským 2:8');
-  await fireEvent.changeText(screen.getByLabelText('Text'), 'Nový text');
+  await fireEvent.changeText(screen.getByLabelText('Reference'), 'Efezským 2:8');
+  await fireEvent.changeText(screen.getByLabelText('Notes'), 'Nový text');
   await act(async () => jest.advanceTimersByTimeAsync(600));
   const f = await fieldsOf(store, id);
-  expect(f).toMatchObject({ kind: 'sermon', ref: 'Efezským 2:8' });
+  expect(f).toMatchObject({ ref: 'Efezským 2:8' });
   expect((await store.getAll()).find((x) => x.content.includes(`id: ${id}`))?.content).toContain('Nový text');
 });
 

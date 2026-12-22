@@ -1,6 +1,6 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { InputAccessoryView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -34,6 +34,15 @@ const FORMAT_BAR_ID = 'note-format';
 const SAVE_DELAY = 500;
 const RENAME_DELAY = 5000;
 
+/** A file that is not a note (a reflection) edited in this same editor: its own head stands in place of
+ *  the section and tags, its tools beside Rich text | Markdown, and it is not moved among the notes. */
+export interface EditorPage {
+  what: string;
+  head: (x: { viewOnly: boolean; onDelete: () => void }) => ReactNode;
+  tools?: ReactNode;
+  textSize?: number;
+}
+
 /**
  * `onLocalIdChange` is called when the open note was removed by sync while being edited and the
  * editor's text was re-created as a new note: the parent should point its route param /
@@ -50,12 +59,14 @@ export function NoteEditor({
   onDeleted,
   toolbarInHeader = false,
   onOpenNote,
+  page,
 }: {
   localId: string;
   onLocalIdChange?: (id: string) => void;
   onDeleted?: () => void;
   toolbarInHeader?: boolean;
   onOpenNote?: (localId: string) => void;
+  page?: EditorPage;
 }) {
   const [moved, setMoved] = useState<{ from: string; to: string } | null>(null);
   const localId = moved && moved.from === propId ? moved.to : propId;
@@ -100,10 +111,13 @@ export function NoteEditor({
       onRecreated={onRecreated}
       onDeleted={onDeleted}
       toolbarInHeader={toolbarInHeader}
+      page={page}
       onOpenNote={onOpenNote ?? ((id) => router.push(`/note/${id}` as Href))}
     />
   );
 }
+
+const PageHead = ({ head, ...x }: { head: EditorPage['head'] } & Parameters<EditorPage['head']>[0]) => <>{head(x)}</>;
 
 // Rich text: the note as it looks, typed in directly (option C, owner 18 Dec). Markdown: the file itself.
 const MODES = [
@@ -122,6 +136,7 @@ function Editor({
   toolbarInHeader,
   onOpenNote,
   record,
+  page,
 }: {
   localId: string;
   initialBody: string;
@@ -131,7 +146,9 @@ function Editor({
   toolbarInHeader: boolean;
   onOpenNote: (localId: string) => void;
   record: FileRecord;
+  page?: EditorPage;
 }) {
+  const what = page?.what ?? 'note';
   const service = useNotesService();
   const store = useNotesStore();
   const t = useTheme();
@@ -265,7 +282,7 @@ function Editor({
   });
 
   const onDelete = () => {
-    confirmDelete('Delete this note?', () => {
+    confirmDelete(`Delete this ${what}?`, () => {
       (async () => {
         if (renameTimer.current) clearTimeout(renameTimer.current);
         renameTimer.current = null;
@@ -299,7 +316,7 @@ function Editor({
   const setField = (patch: Record<string, unknown>) =>
     void service.setFields(localId, patch).catch((e) => console.warn('Changing the note failed', e));
   const place = head.extra.collection === 'health' && typeof head.extra.section === 'string' ? head.extra.section : 'none';
-  usePageActions('Note', [
+  usePageActions(what.charAt(0).toUpperCase() + what.slice(1), [
     {
       label: 'Bookmark',
       icon: ['bookmark', 'bookmark'],
@@ -325,7 +342,7 @@ function Editor({
         setField({ locked: locked ? null : true });
       },
     },
-    ...(locked
+    ...(locked || page
       ? []
       : [
           {
@@ -352,7 +369,7 @@ function Editor({
     },
     { label: 'File properties…', icon: ['info', 'info.circle'], onPress: () => setProperties(true) },
     ...(onDeleted && !locked
-      ? [{ label: 'Delete note', icon: ['delete', 'trash'] as [string, string], danger: true, onPress: onDelete }]
+      ? [{ label: `Delete ${what}`, icon: ['delete', 'trash'] as [string, string], danger: true, onPress: onDelete }]
       : []),
   ]);
 
@@ -554,7 +571,8 @@ function Editor({
           }}
         />
       )}
-      {onDeleted && !locked && (
+      {page?.tools}
+      {onDeleted && !locked && !page && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete note"
@@ -591,8 +609,14 @@ function Editor({
           <Text style={{ color: t.ink }}>{notice}</Text>
         </Pressable>
       )}
-      <SectionPicker localId={localId} content={content} />
-      <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
+      {page ? (
+        <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
+      ) : (
+        <>
+          <SectionPicker localId={localId} content={content} />
+          <TagRow localId={localId} content={content} index={index} readOnly={viewOnly} />
+        </>
+      )}
       {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
       {showRich ? (
         <View style={styles.flex}>
@@ -603,6 +627,7 @@ function Editor({
               value={retitleLinks(body, (id) => byId.get(id)?.title ?? null)}
               docKey={docKey}
               editable={!viewOnly}
+              textSize={page?.textSize}
               dark={t.dark}
               palette={{ ink: t.ink, mute: t.mute, link: t.link, line: t.line, glass: t.glass2, accent: t.fill, code: t.glass2 }}
               onChange={onChange}
@@ -615,7 +640,7 @@ function Editor({
             />
           </Suspense>
           {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+          {!page && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
           {richMenu && (
             <FormatMenu
               at={{ x: richMenu.x, y: richMenu.y }}
@@ -643,10 +668,10 @@ function Editor({
             placeholder="Write in Markdown…"
             placeholderTextColor={t.mute}
             textAlignVertical="top"
-            style={[styles.input, { color: t.ink }]}
+            style={[styles.input, { color: t.ink }, !!page?.textSize && { fontSize: page.textSize, lineHeight: page.textSize * 1.5 }]}
           />
           {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-          <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+          {!page && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
           {menu && (
             <FormatMenu
               at={menu.at}

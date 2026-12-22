@@ -36,8 +36,8 @@ type Props = {
   value: string;
   docKey: number;
   editable: boolean;
-  /** Shown as a page to read: this text size in px, no inner padding. */
-  reading?: number;
+  /** A page meant for reading: this text size in px, with roomier lines. */
+  textSize?: number;
   dark: boolean;
   palette: RichPalette;
   onChange: (markdown: string) => void;
@@ -273,7 +273,7 @@ export default function RichEditor({ ref, ...props }: Props) {
 
   return (
     <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
-      <style>{css(props.palette, props.dark) + (props.reading ? readingCss(props.reading) : '')}</style>
+      <style>{css(props.palette, props.dark) + (props.textSize ? readingCss(props.textSize) : '')}</style>
       {askLink && (
         <div className="kr-ask">
           <input
@@ -303,7 +303,6 @@ export default function RichEditor({ ref, ...props }: Props) {
 
 const readingCss = (px: number): string => `
 .kr{font-size:${px}px;line-height:1.62}
-.kr .ProseMirror{padding:0;min-height:0}
 .kr p,.kr ul,.kr ol,.kr blockquote{margin-bottom:.85em}
 .kr h1{font-size:1.4em;margin:1.1em 0 .4em}
 .kr h2{font-size:1.2em;margin:1.1em 0 .4em}

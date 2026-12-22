@@ -17,7 +17,7 @@ import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { EXTRAS } from './godExtras';
 import { GOD_FOLDERS, KINDS, LANGS } from './godModel';
-import { ReadingBar, ReflectionReader } from './ReflectionReader';
+import { ReflectionPage } from './ReflectionPage';
 import './sborParts';
 import './worshipParts';
 
@@ -128,23 +128,13 @@ export function GodItemScreen({ id, ...nav }: { id: string } & Nav) {
   const entry = useRecordById(id);
   const schema = entry && SCHEMAS[entry.folder];
   if (!entry || !schema) return <MissingRecord what="page" onBack={nav.onBack} />;
-  if (entry.folder === GOD_FOLDERS.reflections) return <ReflectionPage key={id} entry={entry} schema={schema} {...nav} />;
+  if (entry.folder === GOD_FOLDERS.reflections) return <ReflectionPage key={id} entry={entry} onBack={nav.onBack} />;
   return <ItemForm key={id} entry={entry} schema={schema} {...nav} />;
-}
-
-/** Opens for reading; an empty one opens in the form. The form is made anew each time, from the newest text. */
-function ReflectionPage({ entry, ...rest }: { entry: IndexEntry; schema: Schema } & Nav) {
-  const [editing, setEditing] = useState(!entry.body.trim());
-  return editing ? (
-    <ItemForm entry={entry} {...rest} onDone={() => setEditing(false)} />
-  ) : (
-    <ReflectionReader entry={entry} onEdit={() => setEditing(true)} />
-  );
 }
 
 const asText = (v: unknown): string => (Array.isArray(v) ? v.join(', ') : typeof v === 'string' || typeof v === 'number' ? String(v) : '');
 
-function ItemForm({ entry, schema, onBack, onOpen, onDone }: { entry: IndexEntry; schema: Schema; onDone?: () => void } & Nav) {
+function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema: Schema } & Nav) {
   const t = useTheme();
   // On a phone the star stands alone, so the title keeps its room.
   const wide = useWindowDimensions().width >= SIDEBAR_MIN_WIDTH;
@@ -197,7 +187,7 @@ function ItemForm({ entry, schema, onBack, onOpen, onDone }: { entry: IndexEntry
       </View>
     );
 
-  const form = (
+  return (
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <GlassCard style={{ gap: t.space.md }}>
         <View testID="name-row" style={styles.nameRow}>
@@ -256,21 +246,9 @@ function ItemForm({ entry, schema, onBack, onOpen, onDone }: { entry: IndexEntry
       </View>
     </ScrollView>
   );
-  if (!onDone) return form;
-  return (
-    <View style={styles.flex}>
-      {form}
-      <ReadingBar>
-        <View style={styles.flex}>
-          <Button label="Done" onPress={() => void writer.flush().then(onDone)} />
-        </View>
-      </ReadingBar>
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   name: { fontSize: 24, fontWeight: '700' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

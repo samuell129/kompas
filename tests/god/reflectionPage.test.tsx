@@ -1,10 +1,17 @@
-// A reflection opens for reading (owner, 22 Dec, draft A): large text without boxes, Mark read, text size
-// and Edit at the bottom. Editing is the old form, with Done back to reading.
+// A reflection is edited in the notes' own editor (owner, 22 Dec, draft B): Rich text and Markdown, the
+// shared page width (so Stretch works), with its title, kind, key verse and Mark read around the text.
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { GodItemScreen } from '../../src/god/GodItemScreen';
 import { READING_SIZES, setReadingSize } from '../../src/god/readingSize';
-import { fieldsOf, withRecords, type Records } from '../tasks/fixtures';
+import { PAGE_MAX } from '../../src/ui/pageWidth';
+import { fieldsOf, withRecords, type MemoryStore, type Records } from '../tasks/fixtures';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  Stack: { Screen: () => null },
+  useFocusEffect: (fn: () => void | (() => void)) => jest.requireActual('react').useEffect(fn, [fn]),
+}));
 
 beforeEach(() => {
   jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 22, 8, 0) });
@@ -12,59 +19,64 @@ beforeEach(() => {
 });
 afterEach(() => jest.useRealTimers());
 
+const back = jest.fn();
 async function open(folder: Parameters<Records['create']>[0], type: string, fields: Record<string, unknown>, body: string) {
   let id = '';
-  const Item = () => <GodItemScreen id={id} onBack={() => undefined} onOpen={() => undefined} />;
+  const Item = () => <GodItemScreen id={id} onBack={back} onOpen={() => undefined} />;
   const r = await withRecords(
     async (rec) => {
-      id = await rec.create(folder, type, 'Greatness', { name: 'Greatness', ...fields } as never, body);
+      id = await rec.create(folder, type, 'Greatness', { name: 'Greatness', ...fields }, body);
     },
     <Item />,
   );
   return { ...r, id };
 }
-const reflection = (body: string) => open('god/reflections', 'reflection', { kind: 'sermon', ref: 'Mark 9:35' }, body);
+const reflection = (body = 'He sat down.') => open('god/reflections', 'reflection', { kind: 'sermon', ref: 'Mark 9:35' }, body);
+const fileOf = async (store: MemoryStore, id: string) => (await store.getAll()).find((x) => x.content.includes(`id: ${id}`));
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
-test('a reflection opens for reading, without form fields', async () => {
-  await reflection('He sat down.');
-  expect(screen.getByRole('header', { name: 'Greatness' })).toBeTruthy();
-  for (const words of ['Sermon', 'Mark 9:35', '1 min to read']) expect(screen.getByText(words)).toBeTruthy();
-  expect(screen.getByTestId('rich-editor').props).toMatchObject({ value: 'He sat down.', editable: false });
-  expect(screen.queryByLabelText('Title')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Delete reflection' })).toBeNull();
+test('the text is typed straight into the notes’ rich text editor, and Markdown is one press away', async () => {
+  const { store, id } = await reflection();
+  const rich = await screen.findByTestId('rich-editor');
+  expect(rich.props).toMatchObject({ value: 'He sat down.', editable: true });
+  await fireEvent.changeText(rich, '# He stood up.');
+  await wait(6000);
+  const file = await fileOf(store, id);
+  expect(file?.content).toContain('# He stood up.');
+  expect(file?.path).toBe('god/reflections/greatness.md'); // not renamed after its first line, as a note would be
+  await fireEvent.press(screen.getByRole('radio', { name: 'Markdown' }));
+  expect(screen.getByDisplayValue('# He stood up.')).toBeTruthy();
+});
+
+test('the page is as wide as a note, so Stretch works', async () => {
+  await reflection();
+  expect(StyleSheet.flatten(screen.getByTestId('note-page').props.style).maxWidth).toBe(PAGE_MAX);
+});
+
+test('title, kind and key verse are saved; the last two sit behind one line', async () => {
+  const { store, id } = await reflection();
+  await fireEvent.changeText(await screen.findByLabelText('Title'), 'Serving');
+  expect(screen.queryByLabelText('Key verse')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Sermon, Mark 9:35' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Topic' }));
+  await fireEvent.changeText(screen.getByLabelText('Key verse'), 'Mark 10:45');
+  await wait(600);
+  expect(await fieldsOf(store, id)).toMatchObject({ name: 'Serving', kind: 'topic', ref: 'Mark 10:45' });
 });
 
 test('Mark read writes today and can be taken back', async () => {
-  const { store, id } = await reflection('He sat down.');
-  await fireEvent.press(screen.getByRole('button', { name: 'Mark read' }));
+  const { store, id } = await reflection();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Mark read' }));
   expect((await fieldsOf(store, id)).readOn).toBe('2026-12-22');
-  await fireEvent.press(screen.getByRole('button', { name: /^Read on/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Read / }));
   expect((await fieldsOf(store, id)).readOn).toBeUndefined();
 });
 
-test('Edit opens the form; Done shows the new text for reading', async () => {
-  const { store, id } = await reflection('He sat down.');
-  await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
-  expect(screen.getByRole('button', { name: 'Delete reflection' })).toBeTruthy();
-  await fireEvent.changeText(screen.getByLabelText('Text'), 'He stood up.');
-  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  await act(async () => jest.advanceTimersByTimeAsync(50));
-  expect(screen.getByTestId('rich-editor').props.value).toBe('He stood up.');
-  expect((await store.getAll()).find((x) => x.content.includes(`id: ${id}`))?.content).toContain('He stood up.');
-});
-
-test('an empty reflection opens in the form', async () => {
-  await reflection('');
-  expect(screen.getByLabelText('Text')).toBeTruthy();
-});
-
-test('Aa changes the text size within its limits', async () => {
-  await reflection('He sat down.');
-  expect(screen.queryByRole('button', { name: 'Larger text' })).toBeNull();
-  await fireEvent.press(screen.getByRole('button', { name: 'Text size' }));
-  for (let n = 0; n < READING_SIZES.length; n++) await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
-  expect(screen.getByRole('button', { name: 'Larger text' }).props.accessibilityState).toMatchObject({ disabled: true });
-  expect(screen.getByText(`${READING_SIZES[READING_SIZES.length - 1]} px`)).toBeTruthy();
+test('Aa changes the text size', async () => {
+  await reflection();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Text size' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Larger text' }));
+  expect(screen.getByText(`${READING_SIZES[2]} px`)).toBeTruthy();
 });
 
 test('other kinds still open as a form, and their text box grows with the text', async () => {
@@ -72,5 +84,4 @@ test('other kinds still open as a form, and their text box grows with the text',
   const box = screen.getByLabelText('Lyrics and chords');
   await fireEvent(box, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 900 } } });
   expect(StyleSheet.flatten(screen.getByLabelText('Lyrics and chords').props.style).minHeight).toBeGreaterThanOrEqual(900);
-  expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
 });
