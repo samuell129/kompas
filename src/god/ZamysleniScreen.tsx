@@ -52,7 +52,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="ZAMYSLENI.webp"
-        title="Zamyšlení"
+        title="Reflections"
         sub={`${all.length} ${all.length === 1 ? 'reflection' : 'reflections'}, ${unread} not read`}
         action={{ label: 'New reflection', onPress: () => setAdding(true) }}
       />
@@ -109,7 +109,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           title="New reflection"
           fields={[
             { key: 'name', label: 'Title', required: true },
-            { key: 'ref', label: 'Key verse', placeholder: 'Marek 9:35' },
+            { key: 'ref', label: 'Key verse', placeholder: 'Mark 9:35' },
           ]}
           onCreate={(v) => void create(v)}
           onClose={() => setAdding(false)}

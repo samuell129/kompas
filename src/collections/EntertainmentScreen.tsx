@@ -79,7 +79,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
             )}
           onOpen={open}
         />
-        {!watch.length && <Empty text="Films and series with the status “chci vidět” collect here." />}
+        {!watch.length && <Empty text="Films and series with the status “Want to watch” collect here." />}
       </View>
     </Card>
   );
@@ -87,7 +87,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
     <Card title="Music to listen to" right={<Count n={listen.length} />} style={{ flex: 1 }}>
       <View testID="music">
         <CoverTiles items={listen.slice(0, 12).map((x) => tile(x, x.artist ?? ''))} onOpen={open} />
-        {!listen.length && <Empty text="Albums with the status “chci poslechnout” collect here. Use New → Music (album)." />}
+        {!listen.length && <Empty text="Albums with the status “Want to listen” collect here. Use New → Music (album)." />}
       </View>
     </Card>
   );

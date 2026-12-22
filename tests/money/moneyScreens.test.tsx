@@ -100,7 +100,7 @@ test('the Money page: left to spend after planned bills, wealth with prices, bud
   expect(within(wealth).getByText('▲ 6 960 Kč, +6,1 % on investments')).toBeTruthy();
   expect(within(wealth).getByText('prices 08:30')).toBeTruthy();
   expect(within(screen.getByTestId('money-stocks')).getByText('120 × 1 004 Kč, −0,8 %')).toBeTruthy();
-  expect(within(screen.getByTestId('money-budget')).getByText('1,3 tis. / 10 tis.')).toBeTruthy();
+  expect(within(screen.getByTestId('money-budget')).getByText('1,3k / 10k')).toBeTruthy();
   expect(within(screen.getByTestId('money-children')).getByText('62 %, goal in about 9 years')).toBeTruthy();
   expect(within(screen.getByTestId('money-planned')).getByText('Vánoční dárky')).toBeTruthy();
   expect(within(screen.getByTestId('money-transactions')).getByText('+68 400,00 Kč')).toBeTruthy();
@@ -108,17 +108,17 @@ test('the Money page: left to spend after planned bills, wealth with prices, bud
 
 test('a payment’s category changes from its pill', async () => {
   const { store } = await withRecords(seed, <MoneyScreen onOpen={() => undefined} />);
-  await fireEvent.press(within(screen.getByTestId('money-transactions')).getAllByRole('button', { name: 'Category Ostatní' })[0]);
-  await fireEvent.press(within(screen.getByTestId('category-picker')).getByRole('button', { name: 'Zábava' }));
+  await fireEvent.press(within(screen.getByTestId('money-transactions')).getAllByRole('button', { name: 'Category Other' })[0]);
+  await fireEvent.press(within(screen.getByTestId('category-picker')).getByRole('button', { name: 'Entertainment' }));
   const items = (await fieldsOf(store, ids.dec)).items as { id: string; category: string }[];
   expect(items.find((x) => x.id === 'd')?.category).toBe('Zábava');
 });
 
 test('a rule from the picker changes every payment to that payee, in every month, and goes first in the rules', async () => {
   const { store } = await withRecords(seed, <MoneyPageScreen page="transactions" onOpen={() => undefined} />);
-  await fireEvent.press(within(screen.getByTestId('tx-list')).getByRole('button', { name: 'Category Ostatní' }));
+  await fireEvent.press(within(screen.getByTestId('tx-list')).getByRole('button', { name: 'Category Other' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Make a rule for this payee' }));
-  await fireEvent.press(within(screen.getByTestId('category-picker')).getByRole('button', { name: 'Zábava' }));
+  await fireEvent.press(within(screen.getByTestId('category-picker')).getByRole('button', { name: 'Entertainment' }));
   await act(async () => jest.advanceTimersByTimeAsync(10));
   const nov = (await fieldsOf(store, ids.nov)).items as { category: string }[];
   expect(nov[0].category).toBe('Zábava');
@@ -143,7 +143,7 @@ test('bank CSV: the columns are guessed, the first payments shown, each month sa
   await fireEvent.press(screen.getByRole('button', { name: 'Choose a CSV file' }));
   expect(await screen.findByText('3 payments found. The first ones:')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Date Datum zaúčtování' }).props.accessibilityState.selected).toBe(true);
-  expect(screen.getByRole('button', { name: 'Category Doprava' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Category Transport' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Import 3' }));
   expect(await screen.findByText('Added 3 payments.')).toBeTruthy();
   const paths = (await store.getAll()).map((x) => x.path).sort();
@@ -195,7 +195,7 @@ test('Budget: a line per category with what is spent; a new line is saved', asyn
   const { store } = await withRecords(seed, <MoneyPageScreen page="budget" onOpen={() => undefined} />);
   expect(within(screen.getByTestId('budget-lines')).getByText('329 Kč of 200 Kč, 129 Kč over')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Add budget line' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Category Doprava' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Category Transport' }));
   await fireEvent.changeText(screen.getByLabelText('Limit a month in Kč'), '5000');
   await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
   await act(async () => jest.advanceTimersByTimeAsync(10));

@@ -56,58 +56,8 @@ const NAMES = {
   Tunisia: 'TN',
   Georgia: 'GE',
 };
-// Czech names for the map's labels.
-const CS = {
-  AL: 'Albánie',
-  AD: 'Andorra',
-  AT: 'Rakousko',
-  BY: 'Bělorusko',
-  BE: 'Belgie',
-  BA: 'Bosna a Hercegovina',
-  BG: 'Bulharsko',
-  HR: 'Chorvatsko',
-  CY: 'Kypr',
-  CZ: 'Česko',
-  DK: 'Dánsko',
-  EE: 'Estonsko',
-  FI: 'Finsko',
-  FR: 'Francie',
-  DE: 'Německo',
-  GR: 'Řecko',
-  HU: 'Maďarsko',
-  IS: 'Island',
-  IE: 'Irsko',
-  IT: 'Itálie',
-  XK: 'Kosovo',
-  LV: 'Lotyšsko',
-  LI: 'Lichtenštejnsko',
-  LT: 'Litva',
-  LU: 'Lucembursko',
-  MT: 'Malta',
-  MD: 'Moldavsko',
-  ME: 'Černá Hora',
-  NL: 'Nizozemsko',
-  MK: 'Severní Makedonie',
-  NO: 'Norsko',
-  PL: 'Polsko',
-  PT: 'Portugalsko',
-  RO: 'Rumunsko',
-  RU: 'Rusko',
-  SM: 'San Marino',
-  RS: 'Srbsko',
-  SK: 'Slovensko',
-  SI: 'Slovinsko',
-  ES: 'Španělsko',
-  SE: 'Švédsko',
-  CH: 'Švýcarsko',
-  TR: 'Turecko',
-  UA: 'Ukrajina',
-  GB: 'Velká Británie',
-  MA: 'Maroko',
-  DZ: 'Alžírsko',
-  TN: 'Tunisko',
-  GE: 'Gruzie',
-};
+// Names for the map's labels, where the source abbreviates or differs.
+const LABEL = { BA: 'Bosnia and Herzegovina', MK: 'North Macedonia' };
 const BOX = { w: -25, e: 45, s: 33, n: 71.5 };
 const STEP = 0.06; // drop points closer than this (degrees) to the last kept one
 
@@ -146,7 +96,7 @@ for (const f of all) {
     }
     if (kept.length >= 8) rings.push(kept);
   }
-  if (rings.length) out.push({ id, name: CS[id], rings });
+  if (rings.length) out.push({ id, name: LABEL[id] ?? f.properties.name, rings });
 }
 out.sort((a, b) => a.id.localeCompare(b.id));
 const body = out

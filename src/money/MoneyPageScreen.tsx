@@ -15,6 +15,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import {
   budgetTotal,
+  categoryLabel,
   colorOf,
   flowOf,
   goalIn,
@@ -102,12 +103,14 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
   // A search looks through every month; otherwise the month shown.
   const inMonth = money.txs.filter((x) => q || monthOf(x.date) === month);
   const shown = inMonth.filter(
-    (x) => (cat === 'all' || x.category === cat) && (!q || `${x.payee} ${x.note} ${x.category} ${x.amount}`.toLowerCase().includes(q)),
+    (x) =>
+      (cat === 'all' || x.category === cat) &&
+      (!q || `${x.payee} ${x.note} ${x.category} ${categoryLabel(x.category)} ${x.amount}`.toLowerCase().includes(q)),
   );
   const flow = flowOf(month, money.txs);
   const spending = spendingByCategory(shown);
   const spent = spending.reduce((s, x) => s + x.spent, 0);
-  const cats = [...new Set(inMonth.map((x) => x.category))].sort((a, b) => a.localeCompare(b, 'cs'));
+  const cats = [...new Set(inMonth.map((x) => x.category))].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
   const months = [...new Set(money.txs.map((x) => monthOf(x.date)))].sort();
 
   return (
@@ -134,7 +137,13 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
         <View style={styles.chips}>
           <Chip label="All" accessibilityLabel="All categories" selected={cat === 'all'} onPress={() => setCat('all')} />
           {cats.map((c) => (
-            <Chip key={c} label={c} accessibilityLabel={c} selected={cat === c} onPress={() => setCat(cat === c ? 'all' : c)} />
+            <Chip
+              key={c}
+              label={categoryLabel(c)}
+              accessibilityLabel={categoryLabel(c)}
+              selected={cat === c}
+              onPress={() => setCat(cat === c ? 'all' : c)}
+            />
           ))}
         </View>
       )}
@@ -164,7 +173,7 @@ function TransactionsPage({ money, today }: { money: Money; today: string }) {
                       <LegendRow
                         key={s.category}
                         color={colorOf(s.category)}
-                        label={s.category}
+                        label={categoryLabel(s.category)}
                         right={`${kc(s.spent)}, ${Math.round((s.spent / spent) * 100)} %${limit ? ` of ${short(limit)}` : ''}`}
                       />
                     );
@@ -309,8 +318,8 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
             return (
               <GodRow
                 key={l.id}
-                title={l.category}
-                label={`Change ${l.category} budget`}
+                title={categoryLabel(l.category)}
+                label={`Change ${categoryLabel(l.category)} budget`}
                 line={`${kc(s)} of ${kc(limit)}${s > limit ? `, ${kc(s - limit)} over` : ''}`}
                 left={<View style={[styles.dot, { backgroundColor: colorOf(l.category) }]} />}
                 right={
@@ -329,7 +338,7 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
       {outside.length > 0 && (
         <Card title="Spent outside the budget">
           {outside.map((s) => (
-            <LegendRow key={s.category} color={colorOf(s.category)} label={s.category} right={kc(s.spent)} />
+            <LegendRow key={s.category} color={colorOf(s.category)} label={categoryLabel(s.category)} right={kc(s.spent)} />
           ))}
         </Card>
       )}
@@ -372,7 +381,7 @@ function PlannedPage({ money, today }: { money: Money; today: string }) {
                   key={p.id}
                   title={p.item}
                   label={`Change ${p.item}`}
-                  line={[p.date ? dm(p.date) : '', p.category].filter(Boolean).join(', ')}
+                  line={[p.date ? dm(p.date) : '', categoryLabel(p.category)].filter(Boolean).join(', ')}
                   left={<PlannedTick item={p} onTick={() => void money.editRow('planned', p.id, (r) => ({ ...r, paid: !p.paid }))} />}
                   right={<Text style={[t.type.small, { color: g === 'Overdue' ? t.loss : t.ink, fontWeight: '600' }]}>{kc(p.amount)}</Text>}
                   onPress={() => setEdit(p)}
@@ -566,7 +575,7 @@ function RulesPage({ money }: { money: Money }) {
   return (
     <>
       <Text style={[t.type.body, { color: t.mute }]}>
-        A payment gets the category of the first rule whose word is in its payee or message; income is always Příjem, anything else Ostatní.
+        A payment gets the category of the first rule whose word is in its payee or message; income is always Income, anything else Other.
         {money.customRules ? '' : ' These are the starting rules; changing one saves your own list.'}
       </Text>
       <View style={styles.toolbar}>
@@ -584,7 +593,7 @@ function RulesPage({ money }: { money: Money }) {
             key={r.id}
             title={r.match}
             label={`Change rule ${r.match}`}
-            line={r.category}
+            line={categoryLabel(r.category)}
             left={<View style={[styles.dot, { backgroundColor: colorOf(r.category) }]} />}
             onPress={() => setEdit(r)}
           />

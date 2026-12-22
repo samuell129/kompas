@@ -117,8 +117,8 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <NewSheet
           title="New study passage"
           fields={[
-            { key: 'name', label: 'Theme', placeholder: 'Naděje', required: true },
-            { key: 'ref', label: 'Reference', placeholder: 'Jeremiáš 29:10-14' },
+            { key: 'name', label: 'Theme', placeholder: 'Hope', required: true },
+            { key: 'ref', label: 'Reference', placeholder: 'Jeremiah 29:10-14' },
           ]}
           onCreate={(v) => void create(v)}
           onClose={() => setAdding(false)}

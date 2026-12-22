@@ -69,9 +69,9 @@ export const toStudy = (e: IndexEntry): Study => ({ ...base(e, 'Untitled study')
 
 // ------------------------------------------------------------------ Zamyšlení
 export const KINDS = [
-  { value: 'devotional', label: 'Zamyšlení' },
-  { value: 'sermon', label: 'Kázání' },
-  { value: 'topic', label: 'Téma' },
+  { value: 'devotional', label: 'Devotional' },
+  { value: 'sermon', label: 'Sermon' },
+  { value: 'topic', label: 'Topic' },
 ] as const;
 export type Kind = (typeof KINDS)[number]['value'];
 

@@ -47,8 +47,8 @@ export function pct(n: number, dec = 1): string {
   if (!Number.isFinite(n)) return '–';
   return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(dec).format(Math.abs(n))} %`;
 }
-/** 12 400 → "12,4 tis." (the budget's short form). */
-export const short = (n: number) => `${fmt(n >= 10000 ? 0 : 1).format(n / 1000)} tis.`;
+/** 12 400 → "12k" (the budget's short form). */
+export const short = (n: number) => `${fmt(n >= 10000 ? 0 : 1).format(n / 1000)}k`;
 
 // ------------------------------------------------------------------ categories
 export const CATEGORIES = [
@@ -78,6 +78,21 @@ export const CATEGORY_COLOR: Record<string, string> = {
   Ostatní: '#8E8E93',
   Příjem: '#34C759',
 };
+/** The Czech names stay in the files (transactions, rules, budget); the screens show these (owner, 22 Dec). */
+const CATEGORY_LABEL: Record<string, string> = {
+  Bydlení: 'Housing',
+  Jídlo: 'Food',
+  Doprava: 'Transport',
+  Děti: 'Kids',
+  Zdraví: 'Health',
+  Zábava: 'Entertainment',
+  Nákupy: 'Shopping',
+  Předplatné: 'Subscriptions',
+  Dovolená: 'Holiday',
+  Ostatní: 'Other',
+  Příjem: 'Income',
+};
+export const categoryLabel = (c: string): string => CATEGORY_LABEL[c] ?? c;
 export const colorOf = (c: string) => CATEGORY_COLOR[c] ?? '#8E8E93';
 export const EXPENSE_CATEGORIES = CATEGORIES.filter((c) => c !== 'Příjem');
 
@@ -327,7 +342,7 @@ const MONTH_NAMES = [
 ];
 export const monthName = (month: string) => MONTH_NAMES[Number(month.slice(5, 7)) - 1] ?? month;
 export const monthLabel = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
-export const monthInitial = (month: string) => 'LÚBDKČČSZŘLP'[Number(month.slice(5, 7)) - 1] ?? '';
+export const monthInitial = (month: string) => 'JFMAMJJASOND'[Number(month.slice(5, 7)) - 1] ?? '';
 
 /** Expenses per category (positive numbers), biggest first; Příjem left out. */
 export function spendingByCategory(txs: Tx[]): { category: string; spent: number }[] {

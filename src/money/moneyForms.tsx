@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { dayKey } from '../days/dates';
 import {
   CATEGORIES,
+  categoryLabel,
   EXPENSE_CATEGORIES,
   categorize,
   fnv,
@@ -21,7 +22,7 @@ import { FormField, FormSheet } from './moneySheets';
 import { useTheme } from '../ui/useTheme';
 import type { Money } from './useMoney';
 
-const opts = (list: readonly string[]) => list.map((c) => ({ value: c, label: c }));
+const opts = (list: readonly string[]) => list.map((c) => ({ value: c, label: categoryLabel(c) }));
 const str = (n: number | undefined) => (n ? String(n) : '');
 
 /** Buy or sell one stock (Yahoo symbol) or coin (CoinGecko id). A date left empty = an opening balance. */
@@ -108,7 +109,7 @@ export function PlannedSheet({ money, item, onClose }: { money: Money; item?: Pl
     <FormSheet
       title={item ? 'Change planned expense' : 'Add planned expense'}
       fields={[
-        { key: 'item', label: 'What', placeholder: 'Pojištění auta', required: true },
+        { key: 'item', label: 'What', placeholder: 'Car insurance', required: true },
         { key: 'amount', label: 'Amount in Kč', number: true, required: true },
         { key: 'date', label: 'Due (optional)', placeholder: '2026-12-20', date: true },
         { key: 'category', label: 'Category', options: opts(EXPENSE_CATEGORIES) },
@@ -138,7 +139,7 @@ export function BudgetSheet({ money, line, onClose }: { money: Money; line?: Bud
   const free = EXPENSE_CATEGORIES.filter((c) => c === line?.category || !others.some((l) => l.category === c));
   return (
     <FormSheet
-      title={line ? `Budget for ${line.category}` : 'Add budget line'}
+      title={line ? `Budget for ${categoryLabel(line.category)}` : 'Add budget line'}
       fields={[
         { key: 'category', label: 'Category', options: opts(free), required: true },
         { key: 'monthly', label: 'Limit a month in Kč', number: true, required: true },
@@ -174,7 +175,7 @@ export function ChildSheet({ money, account, onClose }: { money: Money; account?
       title={account ? `${account.child}’s savings` : 'Add savings account'}
       fields={[
         { key: 'child', label: 'Child', placeholder: 'Adam', required: true },
-        { key: 'account', label: 'Account', placeholder: 'Stavební spoření' },
+        { key: 'account', label: 'Account', placeholder: 'Building savings' },
         { key: 'balance', label: 'Balance today in Kč', number: true, required: true },
         { key: 'monthly', label: 'Monthly deposit in Kč', number: true },
         { key: 'goal', label: 'Goal in Kč', number: true },

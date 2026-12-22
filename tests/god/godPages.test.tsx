@@ -92,11 +92,11 @@ test('the four section tiles count their records and open their pages', async ()
   expect(await screen.findByText('1 study passage, 1 saved')).toBeTruthy();
   expect(screen.getByText('2, 1 not read')).toBeTruthy();
   expect(screen.getByText('1 song')).toBeTruthy();
-  expect(screen.getByText('Školka 20 Dec')).toBeTruthy();
+  expect(screen.getByText('Kids’ class 20 Dec')).toBeTruthy();
   const icons = screen.getAllByTestId('god-section-icon');
   expect(icons).toHaveLength(4);
   expect(StyleSheet.flatten(icons[0].props.style)).toMatchObject({ width: 56, height: 56 });
-  await fireEvent.press(screen.getByRole('button', { name: 'Zamyšlení' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Reflections' }));
   expect(opened).toEqual(['/zamysleni']);
 });
 
@@ -160,7 +160,7 @@ test('a record screen edits its fields and body, and Delete removes it', async (
     },
     <Item />,
   );
-  await fireEvent.press(screen.getByRole('button', { name: 'Kázání' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Sermon' }));
   await fireEvent.changeText(screen.getByLabelText('Key verse'), 'Efezským 2:8');
   await fireEvent.changeText(screen.getByLabelText('Text'), 'Nový text');
   await act(async () => jest.advanceTimersByTimeAsync(600));

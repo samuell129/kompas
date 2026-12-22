@@ -37,6 +37,13 @@ export type Schema = { rows?: string[][]; what: string; nameLabel: string; field
 
 const date = (key: string, label: string): FieldSpec => ({ key, label, kind: 'date', placeholder: 'YYYY-MM-DD' });
 
+/** The Czech value stays in the song's file. */
+const PACES = [
+  { value: 'pomalá', label: 'slow' },
+  { value: 'střední', label: 'medium' },
+  { value: 'rychlá', label: 'fast' },
+];
+
 export const SCHEMAS: Record<string, Schema> = {
   [GOD_FOLDERS.verses]: {
     what: 'saved verse',
@@ -47,7 +54,7 @@ export const SCHEMAS: Record<string, Schema> = {
   [GOD_FOLDERS.studies]: {
     what: 'study passage',
     nameLabel: 'Theme',
-    fields: [{ key: 'ref', label: 'Reference', placeholder: 'Jeremiáš 29:10-14' }],
+    fields: [{ key: 'ref', label: 'Reference', placeholder: 'Jeremiah 29:10-14' }],
     bodyLabel: 'Notes',
   },
   [GOD_FOLDERS.reflections]: {
@@ -55,7 +62,7 @@ export const SCHEMAS: Record<string, Schema> = {
     nameLabel: 'Title',
     fields: [
       { key: 'kind', label: 'Kind', kind: 'choice', options: KINDS },
-      { key: 'ref', label: 'Key verse', placeholder: 'Marek 9:35' },
+      { key: 'ref', label: 'Key verse', placeholder: 'Mark 9:35' },
     ],
     bodyLabel: 'Text',
   },
@@ -69,11 +76,11 @@ export const SCHEMAS: Record<string, Schema> = {
       { key: 'tempo', label: 'Tempo', placeholder: '72', min: 76 },
       { key: 'time', label: 'Time signature', placeholder: '4/4', min: 100 },
       { key: 'lang', label: 'Language', kind: 'choice', options: LANGS.map((l) => ({ value: l, label: l })) },
-      { key: 'pace', label: 'Pace', kind: 'choice', options: ['pomalá', 'střední', 'rychlá'].map((p) => ({ value: p, label: p })) },
+      { key: 'pace', label: 'Pace', kind: 'choice', options: PACES },
       { key: 'order', label: 'Order', placeholder: 'V1, REF, V2, REF', min: 180, grow: 3 },
-      { key: 'verse', label: 'Verse', placeholder: 'Žalm 23', min: 100, grow: 1 },
-      { key: 'themes', label: 'Themes', kind: 'list', placeholder: 'láska, milost', min: 140, grow: 2 },
-      { key: 'use', label: 'Use', placeholder: 'úvod, odpověď na slovo…', min: 140, grow: 2 },
+      { key: 'verse', label: 'Verse', placeholder: 'Psalm 23', min: 100, grow: 1 },
+      { key: 'themes', label: 'Themes', kind: 'list', placeholder: 'love, grace', min: 140, grow: 2 },
+      { key: 'use', label: 'Use', placeholder: 'opening, response…', min: 140, grow: 2 },
       { key: 'youtube', label: 'YouTube link', min: 140 },
       { key: 'pdf', label: 'PDF link', min: 140 },
       { key: 'pptx', label: 'PPTX link', min: 140 },
@@ -85,7 +92,7 @@ export const SCHEMAS: Record<string, Schema> = {
       ['youtube', 'pdf', 'pptx'],
     ],
     bodyLabel: 'Lyrics and chords',
-    bodyHint: 'Start each part with a line like "## V1" or "## REF"; put chords in brackets: [G]Bůh je [D]láska',
+    bodyHint: 'Start each part with a line like "## V1" or "## REF"; put chords in brackets: [G]God is [D]love',
   },
   [GOD_FOLDERS.setlists]: {
     what: 'setlist',

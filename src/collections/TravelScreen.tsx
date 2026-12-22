@@ -20,6 +20,7 @@ import {
   shortDate,
   sortTypes,
   toPlace,
+  valueLabel,
   type Place,
 } from './collectionsModel';
 import { Hub, Stars, itemHref, useCollection } from './collectionsUi';
@@ -36,7 +37,8 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
   const types = sortTypes(here.flatMap((p) => (p.type ? [p.type] : [])));
   const places = here.filter((p) => type === 'all' || p.type === type);
   const visited = here.filter((p) => p.visited).length;
-  const sub = (p: Place) => [region ? undefined : p.region && regionName(p.region), p.type].filter(Boolean).join(', ');
+  const sub = (p: Place) =>
+    [region ? undefined : p.region && regionName(p.region), p.type && valueLabel(p.type)].filter(Boolean).join(', ');
   const want = places.filter((p) => !p.visited).sort((a, b) => (a.region ?? '~').localeCompare(b.region ?? '~', 'cs') || byName(a, b));
   const best = places.filter((p) => p.rating >= 4).sort((a, b) => b.rating - a.rating);
   const recent = places.filter((p) => p.visited).sort((a, b) => (b.visitedOn ?? '').localeCompare(a.visitedOn ?? ''));
@@ -69,7 +71,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
     >
       {types.length > 0 && (
         <FilterChips
-          options={[{ value: 'all', label: 'All' }, ...types.map((x) => ({ value: x, label: capital(x) }))]}
+          options={[{ value: 'all', label: 'All' }, ...types.map((x) => ({ value: x, label: capital(valueLabel(x)) }))]}
           value={type}
           onChange={setType}
         />
@@ -141,7 +143,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
               <GodRow
                 key={p.id}
                 title={p.name}
-                line={region ? p.type : p.region && regionName(p.region)}
+                line={region ? p.type && valueLabel(p.type) : p.region && regionName(p.region)}
                 right={<Text style={[t.type.small, { color: t.mute }]}>{shortDate(p.visitedOn)}</Text>}
                 onPress={() => open(p.id)}
               />
@@ -166,7 +168,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
                 ]
               : []),
             { key: 'newRegion', label: 'or a new region', placeholder: 'ŠUMAVA' },
-            { key: 'type', label: 'Type', options: PLACE_TYPES.map((x) => ({ value: x, label: x })) },
+            { key: 'type', label: 'Type', options: PLACE_TYPES.map((x) => ({ value: x, label: valueLabel(x) })) },
             { key: 'gps', label: 'GPS', placeholder: '49.0281, 13.7766' },
           ]}
           onCreate={(v) => void create(v)}

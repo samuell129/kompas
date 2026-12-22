@@ -194,11 +194,11 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
             adding === 'recipe'
               ? [
                   { key: 'name', label: 'Name', required: true },
-                  { key: 'time', label: 'Time', placeholder: 'např. 30 min' },
+                  { key: 'time', label: 'Time', placeholder: 'e.g. 30 min' },
                   { key: 'categories', label: 'Category', multi: true, options: foodCats.map((c) => ({ value: c, label: c })) },
                 ]
               : [
-                  { key: 'name', label: 'Tip', placeholder: 'např. Cibule bez slz', required: true },
+                  { key: 'name', label: 'Tip', placeholder: 'e.g. Onions without tears', required: true },
                   { key: 'how', label: 'How it works' },
                 ]
           }

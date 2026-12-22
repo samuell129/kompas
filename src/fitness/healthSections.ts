@@ -3,7 +3,7 @@ export const HEALTH_SECTIONS = [
   { id: 'health', label: 'Health', picture: 'HEALTH.webp' },
   { id: 'fitness', label: 'Fitness', picture: 'FITNESS.webp' },
   { id: 'supplements', label: 'Supplements', picture: 'SUPPLEMENTS.webp' },
-  { id: 'jidelnicek', label: 'Jídelníček', picture: 'JIDELNICEK.webp' },
+  { id: 'jidelnicek', label: 'Meal plan', picture: 'JIDELNICEK.webp' },
 ] as const;
 
 export type HealthSectionId = (typeof HEALTH_SECTIONS)[number]['id'];

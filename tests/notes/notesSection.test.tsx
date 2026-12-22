@@ -76,7 +76,7 @@ test('a section filter shows only its notes, and New note is filed in it', async
   expect(await screen.findByText('Protein plan')).toBeTruthy();
   expect(screen.queryByText('Knee rehab')).toBeNull();
   expect(screen.queryByText('Shopping')).toBeNull();
-  expect(screen.getByText('Jídelníček')).toBeTruthy();
+  expect(screen.getByText('Meal plan')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'New note' }));
   await waitFor(() => expect(mockPush).toHaveBeenCalled());
   const made = (await store.getAll()).find((r) => !['a', 'b', 'c'].includes(r.localId))!;

@@ -66,7 +66,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <ScrollView contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="SBOR.webp"
-        title="Sbor"
+        title="Church"
         sub={`${plural(lessons.length, 'lesson')}, ${plural(kds.length, 'KD event')}, ${plural(tasks.length, 'open task')}`}
         action={{ label: 'New lesson', onPress: () => setAdding('lesson') }}
         action2={{ label: 'New KD event', onPress: () => setAdding('kd') }}
@@ -74,7 +74,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <CardGrid>
         <Span s={8}>
           <Card
-            title={next ? `Next Školka, ${shortDate(next.date)}` : 'Next Školka'}
+            title={next ? `Next kids’ class, ${shortDate(next.date)}` : 'Next kids’ class'}
             right={next ? <Tag text={planTotal(next.plan) || 'no plan'} /> : undefined}
             style={{ flex: 1 }}
           >
@@ -86,12 +86,12 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   </Pressable>
                   {(next.goal || next.age) && (
                     <Text style={[t.type.small, { color: t.mute }]}>
-                      {[next.goal && `Cíl: ${next.goal}`, next.age && `věk ${next.age}`].filter(Boolean).join(', ')}
+                      {[next.goal && `Goal: ${next.goal}`, next.age && `age ${next.age}`].filter(Boolean).join(', ')}
                     </Text>
                   )}
                   {planTotal(next.plan) !== '' && <Text style={[t.type.small, { color: t.mute }]}>{planTotal(next.plan)}</Text>}
                   <PlanBar plan={next.plan} />
-                  {!!next.materials && <Text style={[t.type.small, { color: t.mute }]}>{`Materiály: ${next.materials}`}</Text>}
+                  {!!next.materials && <Text style={[t.type.small, { color: t.mute }]}>{`Materials: ${next.materials}`}</Text>}
                 </>
               ) : (
                 <Empty text="No lesson planned. Add one with New lesson." />
@@ -135,7 +135,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           </Card>
         </Span>
         <Span s={6}>
-          <Card title="Školka lessons" right={<Count n={lessons.length} />} style={{ flex: 1 }}>
+          <Card title="Kids’ class lessons" right={<Count n={lessons.length} />} style={{ flex: 1 }}>
             {lessons.map((l) => (
               <GodRow
                 key={l.id}
@@ -165,7 +165,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       </CardGrid>
       {adding && (
         <NewSheet
-          title={adding === 'lesson' ? 'New Školka lesson' : 'New KD event'}
+          title={adding === 'lesson' ? 'New kids’ class lesson' : 'New KD event'}
           fields={
             adding === 'lesson'
               ? [
@@ -173,7 +173,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   { key: 'date', label: 'Date', placeholder: 'YYYY-MM-DD' },
                 ]
               : [
-                  { key: 'name', label: 'Name', placeholder: 'Letní KD 2027', required: true },
+                  { key: 'name', label: 'Name', placeholder: 'Summer KD 2027', required: true },
                   { key: 'theme', label: 'Theme' },
                   { key: 'start', label: 'First day', placeholder: 'YYYY-MM-DD' },
                   { key: 'end', label: 'Last day', placeholder: 'YYYY-MM-DD' },

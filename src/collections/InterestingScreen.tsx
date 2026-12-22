@@ -108,7 +108,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
           title="New note"
           fields={[
             { key: 'name', label: 'Title', required: true },
-            ...(group ? [] : [{ key: 'group', label: 'Group', placeholder: 'Optional, e.g. Věda' }]),
+            ...(group ? [] : [{ key: 'group', label: 'Group', placeholder: 'Optional, e.g. Science' }]),
           ]}
           onCreate={(v) => void create(v)}
           onClose={() => setAdding(false)}

@@ -160,7 +160,7 @@ function LessonExtra({ entry }: ExtraProps) {
         newRow={{ step: 'New step' }}
         empty="No steps yet. Add the parts of the lesson with their minutes."
         columns={[
-          { key: 'step', label: (n) => `Step ${n}`, placeholder: 'Příběh' },
+          { key: 'step', label: (n) => `Step ${n}`, placeholder: 'Story' },
           { key: 'minutes', label: (n) => `Minutes for step ${n}`, placeholder: '10 or 10-15', width: 110 },
         ]}
       />
@@ -181,7 +181,7 @@ function KdExtra({ entry }: ExtraProps) {
       empty="No teams yet."
       columns={[
         { key: 'team', label: (n) => `Team ${n}`, placeholder: 'Lvi', width: 130 },
-        { key: 'who', label: (n) => `Who for team ${n}`, placeholder: 'Petr, Jana' },
+        { key: 'who', label: (n) => `Who for team ${n}`, placeholder: 'Peter, Jane' },
         { key: 'notes', label: (n) => `Notes for team ${n}`, placeholder: 'Notes' },
       ]}
     />

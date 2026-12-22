@@ -14,6 +14,7 @@ import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
 import {
   budgetTotal,
+  categoryLabel,
   colorOf,
   flowOf,
   goalIn,
@@ -304,7 +305,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   return (
                     <View key={l.id} style={styles.budgetRow}>
                       <View style={{ width: 92 }}>
-                        <LegendRow color={colorOf(l.category)} label={l.category} />
+                        <LegendRow color={colorOf(l.category)} label={categoryLabel(l.category)} />
                       </View>
                       <Progress value={used} max={limit} color={colorOf(l.category)} />
                       <Text
@@ -329,7 +330,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     <LegendRow
                       key={s.category}
                       color={colorOf(s.category)}
-                      label={s.category}
+                      label={categoryLabel(s.category)}
                       right={`${Math.round((s.spent / spent) * 100)} %`}
                     />
                   ))}
@@ -363,7 +364,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     line={[
                       p.date ? `${Number(p.date.slice(8))} ${monthName(p.date.slice(0, 7)).slice(0, 3)}` : '',
                       p.date && p.date < today ? 'overdue' : '',
-                      p.category,
+                      categoryLabel(p.category),
                     ]
                       .filter(Boolean)
                       .join(', ')}

@@ -16,7 +16,7 @@ export default function Route() {
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
       {/* The page draws its own large title; the bar keeps only Back. */}
-      <Stack.Screen options={{ title: 'Zamyšlení', headerTitle: '' }} />
+      <Stack.Screen options={{ title: 'Reflections', headerTitle: '' }} />
       <ZamysleniScreen onOpen={(href: Href) => router.push(href)} />
     </SafeAreaView>
   );

@@ -8,7 +8,7 @@ import Svg, { Circle, Rect, Text as SvgText } from 'react-native-svg';
 import { Button, Chip } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
-import { CATEGORIES, colorOf, monthInitial, monthLabel, shiftMonth, type Flow } from './moneyModel';
+import { CATEGORIES, categoryLabel, colorOf, monthInitial, monthLabel, shiftMonth, type Flow } from './moneyModel';
 
 export const GREEN = '#1e9e4a';
 export const RED = '#e5484d';
@@ -164,14 +164,14 @@ export function CategoryPill({ category, onPress }: { category: string; onPress?
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Category ${category}`}
+      accessibilityLabel={`Category ${categoryLabel(category)}`}
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.catPill, { borderColor: t.edge, backgroundColor: t.glass2 }, pressed && { opacity: 0.6 }]}
     >
       <Dot color={colorOf(category)} size={7} />
       <Text numberOfLines={1} style={[t.type.small, { color: t.ink }]}>
-        {category}
+        {categoryLabel(category)}
       </Text>
     </Pressable>
   );
@@ -201,7 +201,13 @@ export function CategoryPicker({
           </Text>
           <View style={styles.chips}>
             {CATEGORIES.map((c) => (
-              <Chip key={c} label={c} accessibilityLabel={c} selected={c === value} onPress={() => onPick(c)} />
+              <Chip
+                key={c}
+                label={categoryLabel(c)}
+                accessibilityLabel={categoryLabel(c)}
+                selected={c === value}
+                onPress={() => onPick(c)}
+              />
             ))}
           </View>
           {extra}

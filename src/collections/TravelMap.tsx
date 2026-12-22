@@ -9,7 +9,7 @@ import type { Place } from './collectionsModel';
 import { EUROPE } from './europeOutlines';
 
 const CITIES: [string, number, number][] = [
-  ['Praha', 14.42, 50.08], ['Brno', 16.61, 49.2], ['Ostrava', 18.29, 49.83], ['Plzeň', 13.38, 49.75], ['České Budějovice', 14.47, 48.97],
+  ['Prague', 14.42, 50.08], ['Brno', 16.61, 49.2], ['Ostrava', 18.29, 49.83], ['Pilsen', 13.38, 49.75], ['České Budějovice', 14.47, 48.97],
   ['Liberec', 15.06, 50.77], ['Olomouc', 17.25, 49.59], ['Hradec Králové', 15.83, 50.21], ['Karlovy Vary', 12.87, 50.23], ['Jihlava', 15.59, 49.4],
 ]; // prettier-ignore
 

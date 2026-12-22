@@ -112,7 +112,7 @@ test('Travel shows regions with visits, the drawn map with pins, want to go and 
       .getAllByRole('link')
       .map((x) => x.props.accessibilityLabel),
   ).toEqual(['Praděd', 'Lipno']);
-  await fireEvent.press(screen.getByRole('button', { name: 'Výhled' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Viewpoint' }));
   expect(
     within(screen.getByTestId('want-to-go'))
       .getAllByRole('link')

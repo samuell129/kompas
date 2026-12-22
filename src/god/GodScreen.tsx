@@ -80,7 +80,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       sub: `${plural(studies.length, 'study passage')}, ${verses.length} saved`,
     },
     {
-      label: 'Zamyšlení',
+      label: 'Reflections',
       picture: 'ZAMYSLENI.webp',
       href: '/zamysleni',
       sub: reflections.length ? `${reflections.length}, ${unread.length} not read` : 'No reflections yet',
@@ -92,10 +92,10 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       sub: `${plural(songs.length, 'song')}${nextSet ? `, next setlist ${shortDate(nextSet.date)}` : ''}`,
     },
     {
-      label: 'Sbor',
+      label: 'Church',
       picture: 'SBOR.webp',
       href: '/sbor',
-      sub: nextLesson ? `Školka ${shortDate(nextLesson.date)}` : plural(lessons.length, 'lesson'),
+      sub: nextLesson ? `Kids’ class ${shortDate(nextLesson.date)}` : plural(lessons.length, 'lesson'),
     },
   ];
 
@@ -127,12 +127,12 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           <Card title="Keep going" foldKey="god.keep" style={{ flex: 1 }}>
             <View testID="keep-going">
               {unread.slice(0, 3).map((r) => (
-                <GodRow key={r.id} title={r.name} line="Zamyšlení, not read yet" onPress={() => onOpen(itemHref(r.id))} />
+                <GodRow key={r.id} title={r.name} line="Reflection, not read yet" onPress={() => onOpen(itemHref(r.id))} />
               ))}
               {churchTasks.slice(0, 3).map((x) => (
-                <GodRow key={x.id} title={x.title} line="Sbor, task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
+                <GodRow key={x.id} title={x.title} line="Church, task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
               ))}
-              {!unread.length && !churchTasks.length && <Empty text="All read and nothing open in Sbor." />}
+              {!unread.length && !churchTasks.length && <Empty text="All read and nothing open in Church." />}
             </View>
           </Card>
         </Span>

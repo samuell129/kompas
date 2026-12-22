@@ -120,7 +120,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   { key: 'author', label: 'Author' },
                 ]
               : [
-                  { key: 'name', label: 'Name', placeholder: 'Sobota 27. 12.', required: true },
+                  { key: 'name', label: 'Name', placeholder: 'Saturday 27 Dec', required: true },
                   { key: 'date', label: 'Date', placeholder: 'YYYY-MM-DD' },
                 ]
           }

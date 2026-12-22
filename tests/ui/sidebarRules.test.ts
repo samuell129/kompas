@@ -106,7 +106,7 @@ test('a Health & Fitness section page lights Collections, keeps its back pill on
   expect(sidebarTabFor('section/[id]', 'index')).toBe('collections');
   // Opened from Health & Fitness: the PC shows the pill back to it beside the title.
   expect(hasOwnTitle('section/[id]')).toBe(false);
-  expect(backTitle({ name: 'section/[id]', params: { id: 'jidelnicek' } })).toBe('Jídelníček');
+  expect(backTitle({ name: 'section/[id]', params: { id: 'jidelnicek' } })).toBe('Meal plan');
   expect(backTitle({ name: 'section/[id]', params: { id: 'nope' } })).toBe('Section');
 });
 
