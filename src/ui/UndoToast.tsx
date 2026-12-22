@@ -1,11 +1,12 @@
 // A toast at the bottom with an Undo button. After `ms` (5 s) it ends by itself and calls onDone;
 // Undo calls onUndo instead. Either way it calls exactly one of them, once.
 import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { useFocus } from '../focus/FocusProvider';
 import { TOAST_ABOVE_PILL } from '../focus/FocusPill';
+import { clearUndo } from './notice';
 import { registerUndo } from './shortcuts';
 
 export function UndoToast({
@@ -13,13 +14,17 @@ export function UndoToast({
   onUndo,
   onDone,
   ms = 5000,
+  shared = false,
 }: {
   message: string;
   onUndo: () => void;
   onDone: () => void;
   ms?: number;
+  /** The app's own toast (NoticeHost). A page's toast takes its place, so the two never overlap. */
+  shared?: boolean;
 }) {
   const t = useTheme();
+  const width = useToastWidth();
   // A running focus timer's pill floats where the toast would be: move the toast above it, so Undo stays reachable.
   const pill = !!useFocus()?.state;
   const settled = useRef(false);
@@ -48,23 +53,31 @@ export function UndoToast({
     undoRef.current = undo;
   });
   useEffect(() => registerUndo(() => undoRef.current()), []);
+  useEffect(() => {
+    if (!shared) clearUndo();
+  }, [shared]);
 
   return (
-    <View testID="undo-toast" pointerEvents="box-none" style={[styles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
-      <View accessibilityRole="alert" style={[styles.toast, { backgroundColor: t.toast }]}>
-        <Text style={[styles.text, { color: t.onToast }]} numberOfLines={1}>
+    <View testID="undo-toast" pointerEvents="box-none" style={[toastStyles.wrap, pill && { bottom: TOAST_ABOVE_PILL }]}>
+      <View accessibilityRole="alert" style={[toastStyles.toast, width, { backgroundColor: t.toast }]}>
+        <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={1}>
           {message}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Undo" onPress={undo} hitSlop={8}>
-          <Text style={[styles.text, { color: t.toastLink, fontWeight: '700' }]}>Undo</Text>
+          <Text style={[toastStyles.text, { color: t.toastLink, fontWeight: '700', flexShrink: 0 }]}>Undo</Text>
         </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, bottom: 110, alignItems: 'center', paddingHorizontal: 16 },
+export const TOAST_BOTTOM = 110;
+
+/** At most 480, and never wider than the phone: a long name shortens, Undo stays in reach. */
+export const useToastWidth = () => ({ maxWidth: Math.min(480, useWindowDimensions().width - 32) });
+
+export const toastStyles = StyleSheet.create({
+  wrap: { position: 'absolute', left: 0, right: 0, bottom: TOAST_BOTTOM, alignItems: 'center', paddingHorizontal: 16 },
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -72,7 +85,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: 999,
-    maxWidth: 480,
     shadowColor: '#000',
     shadowOpacity: 0.2,
     shadowRadius: 12,

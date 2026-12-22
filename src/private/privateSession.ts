@@ -8,6 +8,7 @@ import type { Store } from '../store/types';
 import { openPrivateMirror, type PrivateMirror } from './privateMirror';
 import { lockVault, onVaultChange, unlockVault, vaultKey } from './vaultSession';
 import { PRIVATE_DIR } from './vaultCrypto';
+import { clearUndo } from '../ui/notice';
 
 let mirror: PrivateMirror | null = null;
 const listeners = new Set<() => void>();
@@ -17,6 +18,7 @@ onVaultChange(() => {
   if (vaultKey() || !mirror) return;
   const m = mirror;
   mirror = null;
+  clearUndo(); // a deleted private note can't come back into a closed copy
   tell();
   void m.close();
 });

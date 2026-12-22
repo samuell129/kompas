@@ -6,7 +6,6 @@ import {
   Easing,
   PixelRatio,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -17,6 +16,7 @@ import {
   type ViewStyle,
   useWindowDimensions,
 } from 'react-native';
+import { Pressable } from './Pressable';
 import { useReducedMotion, useTheme } from './appearance';
 
 /** Adds the press feedback to any pressable. */
@@ -192,7 +192,6 @@ export function Segmented<T extends string>({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected: on, checked: on }}
-            aria-checked={on}
             accessibilityLabel={o.label}
             onPress={() => onChange(o.value)}
             style={[

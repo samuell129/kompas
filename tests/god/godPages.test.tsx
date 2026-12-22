@@ -1,6 +1,7 @@
 // Stage 6 part 1: the God home, Bible verses, Zamyšlení and one record's screen (spec 8.14).
+import { NoticeHost } from '../../src/ui/NoticeHost';
 import type { Href } from 'expo-router';
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
@@ -192,4 +193,27 @@ test('the text box grows with its text, and then stays put at 150 % screen scali
   expect(tall()).toBe(462);
   await measured(484); // one more line
   expect(tall()).toBe(486);
+});
+
+test('Delete goes back at once and Undo there brings the setlist back with the last words typed', async () => {
+  let id = '';
+  const back = jest.fn();
+  const Item = () => (
+    <>
+      <GodItemScreen id={id} onBack={back} onOpen={() => undefined} />
+      <NoticeHost />
+    </>
+  );
+  const { store } = await withRecords(
+    async (r) => {
+      id = await r.create('god/setlists', 'setlist', 'Milost', { name: 'Milost' }, 'text');
+    },
+    <Item />,
+  );
+  await fireEvent.changeText(screen.getByLabelText('Place'), 'Sbor');
+  await fireEvent.press(screen.getByRole('button', { name: 'Delete setlist' }));
+  await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+  expect(await fieldsOf(store, id)).toEqual({});
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ name: 'Milost', place: 'Sbor' }));
 });

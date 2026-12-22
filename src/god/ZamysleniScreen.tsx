@@ -2,7 +2,8 @@
 // the next one tomorrow), the library by kind, and Mark read (writes today's date; tap again to undo).
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { AreaHeader } from '../areas/hubTiles';
 import { useRecords } from '../records/useRecords';
@@ -14,6 +15,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { firstLine, GOD_FOLDERS, KINDS, readingMinutes, reflectionOfDay, toReflection, type Kind, type Reflection } from './godModel';
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const FILTERS = [
   { value: 'all', label: 'All' },
@@ -42,7 +44,10 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const unread = all.filter((r) => !r.readOn).length;
   const shown = all.filter((r) => filter === 'all' || (filter === 'unread' ? !r.readOn : r.kind === filter));
 
-  const toggleRead = (r: Reflection) => void records.update(r.id, (f) => ({ ...f, readOn: r.readOn ? undefined : today }));
+  const toggleRead = (r: Reflection) =>
+    void saveOrTell('Reflection not saved', () => records.update(r.id, (f) => ({ ...f, readOn: r.readOn ? undefined : today })), {
+      key: r.id,
+    });
   const create = async (v: Record<string, string>) => {
     setAdding(false);
     const id = await records.create(GOD_FOLDERS.reflections, 'reflection', v.name, { name: v.name, ref: v.ref, kind: 'devotional' }, '');

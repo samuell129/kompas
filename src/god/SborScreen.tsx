@@ -7,7 +7,6 @@ import { Pressable } from '../ui/Pressable';
 import { AreaHeader } from '../areas/hubTiles';
 import { addDays, dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
-import { withStatus } from '../tasks/task';
 import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -20,6 +19,8 @@ import { byDateDesc, GOD_FOLDERS, nextDated, planTotal, shortDate, toKdEvent, to
 import { Count, Empty, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PlanBar } from './sborParts';
 import { PageScroll } from '../ui/PageScroll';
+import { tickTask } from '../tasks/tickTask';
+import { saveOrTell } from '../ui/notice';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -46,7 +47,9 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     const title = newTask.trim();
     if (!title) return;
     setNewTask('');
-    await records.create('tasks', 'task', title, { title, status: 'open', priority: 'normal', area: 'god' });
+    await saveOrTell('Task not saved', () =>
+      records.create('tasks', 'task', title, { title, status: 'open', priority: 'normal', area: 'god' }),
+    );
   };
   const create = async (v: Record<string, string>) => {
     const kind = adding;
@@ -114,7 +117,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                       accessibilityRole="checkbox"
                       accessibilityLabel={`Done: ${x.title}`}
                       accessibilityState={{ checked: false }}
-                      onPress={() => void records.update(x.id, (f) => withStatus(f, 'done', today))}
+                      onPress={() => tickTask(records, x, new Date())}
                       hitSlop={8}
                     >
                       <CheckCircle color={t.mute} on={false} size={20} />

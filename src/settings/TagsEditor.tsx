@@ -10,6 +10,7 @@ import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { fieldSize } from '../ui/touch';
 import { useTheme } from '../ui/useTheme';
+import { saveOrTell } from '../ui/notice';
 
 const notes = (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`;
 
@@ -24,11 +25,11 @@ export function TagsEditor() {
   const rename = (from: string) => {
     const to = cleanTag(name);
     setEditing(null);
-    if (to && to !== from) void service.renameTag(from, to).catch((e) => console.warn('Renaming the tag failed', e));
+    if (to && to !== from) void saveOrTell('Tag not renamed', () => service.renameTag(from, to));
   };
   const remove = (tag: string, n: number) =>
     confirmAction(`Delete the tag "${tag}"?`, `It comes off ${notes(n)}. The notes stay.`, 'Delete', () => {
-      void service.removeTag(tag).catch((e) => console.warn('Deleting the tag failed', e));
+      void saveOrTell('Tag not deleted', () => service.removeTag(tag));
     });
 
   const link = (label: string, a11y: string, onPress: () => void, danger = false) => (

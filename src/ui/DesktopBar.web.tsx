@@ -6,7 +6,8 @@
 // capture box; the focus timer and the workout while they run; sync status.
 import { router, usePathname, type Href } from 'expo-router';
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
+import { Pressable } from './Pressable';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 import { desktopBridge } from '../auth/desktopAuth';
 import { sessionClock } from '../fitness/SessionScreen';

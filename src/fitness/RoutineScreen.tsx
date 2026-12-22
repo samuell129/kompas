@@ -1,5 +1,5 @@
 // One routine (spec 8.12): its name and Sets / AMRAP switch, the stats, Start, its fields, the
-// exercises (edited in place, moved, deleted after a confirm, + Add exercise), the last 8 sessions,
+// exercises (edited in place, moved, deleted with Undo, + Add exercise), the last 8 sessions,
 // and Delete routine. Each exercise is its own keyed field, so two devices editing merge.
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -11,7 +11,8 @@ import { useTyped } from '../tasks/TaskScreen';
 import { useTasks } from '../tasks/TasksScreen';
 import { StatBox } from '../areas/hubTiles';
 import { Card } from '../ui/Card';
-import { confirmDelete } from '../ui/confirm';
+import { removeWithUndo } from '../records/removeWithUndo';
+import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { Button, Segmented, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { MissingRecord } from '../ui/MissingRecord';
@@ -50,6 +51,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
   const t = useTheme();
   const writer = useRecordWriter(r.id);
   const records = useRecords();
+  const removals = usePendingRemove();
   const tasks = useTasks();
   const session = useSession();
   const [name, setName, nameGuard] = useTyped(r.name);
@@ -66,13 +68,10 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
   };
   const addExercise = () =>
     void writer.change((f) => withExercise(f, { name: 'New exercise', sets: 3, reps: '10', rest: 60, note: '', media: '', pos: 0 }));
-  const deleteRoutine = () =>
-    confirmDelete(`Delete the routine "${r.name}"? Its past workouts stay.`, () => {
-      void records
-        .remove(r.id)
-        .then(onBack)
-        .catch((e) => console.warn('Deleting the routine failed', e));
-    });
+  const deleteRoutine = async () => {
+    await writer.flush();
+    if (await removeWithUndo('routine', () => records.remove(r.id), records.restore)) onBack(); // its past workouts stay
+  };
 
   return (
     <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -129,9 +128,20 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
 
       <Card title="Exercises">
         <View style={{ gap: t.space.md }}>
-          {r.exercises.map((x, i) => (
-            <ExerciseRow key={x.key} ex={x} first={i === 0} last={i === r.exercises.length - 1} writer={writer} />
-          ))}
+          {r.exercises.map((x, i) =>
+            removals.removing(x.key) ? (
+              <RemovedRow key={x.key} label={x.name} onUndo={() => removals.undo(x.key)} />
+            ) : (
+              <ExerciseRow
+                key={x.key}
+                ex={x}
+                first={i === 0}
+                last={i === r.exercises.length - 1}
+                writer={writer}
+                onRemove={() => removals.remove(x.key, () => void writer.change((f) => removeExercise(f, x.key)))}
+              />
+            ),
+          )}
           <Button variant="secondary" label="+ Add exercise" accessibilityLabel="Add exercise" onPress={addExercise} />
         </View>
       </Card>
@@ -155,7 +165,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
         </View>
       </Card>
 
-      <Button variant="danger" label="Delete routine" onPress={deleteRoutine} />
+      <Button variant="danger" label="Delete routine" onPress={() => void deleteRoutine()} />
     </PageScroll>
   );
 }
@@ -198,11 +208,13 @@ function ExerciseRow({
   first,
   last,
   writer,
+  onRemove,
 }: {
   ex: Exercise;
   first: boolean;
   last: boolean;
   writer: ReturnType<typeof useRecordWriter>;
+  onRemove: () => void;
 }) {
   const t = useTheme();
   // Only the field being typed in keeps its own text; the others always show the file, so a change
@@ -251,9 +263,7 @@ function ExerciseRow({
         <View style={{ flex: 1, minWidth: 160 }}>{field('name', 'Name')}</View>
         {small(`Move ${ex.name} up`, '↑', () => void writer.change((f) => moveExercise(f, ex.key, -1)), first)}
         {small(`Move ${ex.name} down`, '↓', () => void writer.change((f) => moveExercise(f, ex.key, 1)), last)}
-        {small(`Delete ${ex.name}`, '✕', () =>
-          confirmDelete(`Delete the exercise "${ex.name}"?`, () => void writer.change((f) => removeExercise(f, ex.key))),
-        )}
+        {small(`Delete ${ex.name}`, '✕', onRemove)}
       </View>
       <View style={[styles.wrap, { gap: t.space.sm }]}>
         <View style={styles.num}>{field('sets', 'Sets', { keyboardType: 'number-pad' })}</View>

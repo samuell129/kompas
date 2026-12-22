@@ -33,6 +33,7 @@ import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warning
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -140,7 +141,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   }, [deleting]);
   useEffect(
     () => () => {
-      if (deletingRef.current) void removeTask().catch(() => undefined);
+      if (deletingRef.current) void saveOrTell('Task not deleted', removeTask);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the screen closes
     [records, task.id],
@@ -435,9 +436,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           onDone={() => {
             setDeleting(false);
             deletingRef.current = false;
-            void removeTask()
-              .catch((e) => console.warn('Deleting failed', e))
-              .finally(onBack);
+            void saveOrTell('Task not deleted', removeTask).then(onBack);
           }}
         />
       )}

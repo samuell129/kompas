@@ -3,7 +3,8 @@
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
@@ -26,6 +27,7 @@ import { TaskListRow } from './TaskCard';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -111,9 +113,9 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
 
   const byId = useMemo(() => new Map(tasks.map((x) => [x.id, x])), [tasks]);
   const move = (task: Task, col: Column) =>
-    void records
-      .update(task.id, (f) => withStatus(f, statusForColumn(col), dayKey(now)))
-      .catch((e) => console.warn('Moving the task failed', e));
+    void saveOrTell('Task not moved', () => records.update(task.id, (f) => withStatus(f, statusForColumn(col), dayKey(now))), {
+      key: task.id,
+    });
 
   // A new task takes the filtered area and project (not "All but Work", which is no area).
   const addNew = () => newTask({ area: area === NOT_WORK ? undefined : area, project }, onOpenTask);

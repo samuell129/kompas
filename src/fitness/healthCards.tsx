@@ -21,6 +21,7 @@ import { useTheme } from '../ui/useTheme';
 import { WORKOUT_HABIT, type Metric } from './fitnessStats';
 import { routineDetails } from './RoutinesScreen';
 import type { Routine } from './routine';
+import { saveOrTell } from '../ui/notice';
 
 const short = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const weekday2 = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2);
@@ -42,9 +43,9 @@ export function WorkoutsCard({
   const days = useDays();
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const toggle = (d: string) =>
-    void days
-      .update(d, (f) => withField(f, habitKey(WORKOUT_HABIT), !isDone(f, WORKOUT_HABIT)))
-      .catch((e) => console.warn('Saving the workout tick failed', e));
+    void saveOrTell('Workout not saved', () => days.update(d, (f) => withField(f, habitKey(WORKOUT_HABIT), !isDone(f, WORKOUT_HABIT))), {
+      key: `day:${d}`,
+    });
   return (
     <Card title="Workouts" foldKey="health.workouts" style={{ flex: 1 }}>
       <View style={{ gap: t.space.md }}>
@@ -165,7 +166,13 @@ export function MetricCard({
       return;
     }
     if (value === todayValue) return;
-    void days.update(today, (f) => withField(f, field, value)).catch((e) => console.warn(`Saving ${field} failed`, e));
+    void saveOrTell(
+      `${field.charAt(0).toUpperCase()}${field.slice(1)} not saved`,
+      () => days.update(today, (f) => withField(f, field, value)),
+      {
+        key: `day:${today}`,
+      },
+    );
   };
   const present = summary.bars.filter((b): b is number => b !== null);
   const lo = present.length ? Math.min(...present) : 0;

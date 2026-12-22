@@ -10,8 +10,9 @@ import { useRecords } from '../records/useRecords';
 import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
-import { dateOf, isOverdue, timeOf, withStatus, type Task } from './task';
+import { dateOf, isOverdue, timeOf, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
+import { tickTask } from './tickTask';
 
 /** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
 export function whenLabel(when: string, now: Date): string {
@@ -71,10 +72,7 @@ export function TaskRow({
   const overdue = isOverdue(task, now);
   const ticked = task.checklist.filter((c) => c.done).length;
 
-  const toggle = () =>
-    void records
-      .update(task.id, (f) => withStatus(f, done ? 'open' : 'done', dayKey(now)))
-      .catch((e) => console.warn('Saving the task failed', e));
+  const toggle = () => tickTask(records, task, now);
 
   const bits: { text: string; color?: string }[] = [];
   if (projectName) bits.push({ text: projectName });

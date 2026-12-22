@@ -12,6 +12,7 @@ import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { useTheme } from '../ui/useTheme';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
+import { saveOrTell } from '../ui/notice';
 
 export function ListCard({ listId }: { listId: ListId }) {
   const t = useTheme();
@@ -24,13 +25,15 @@ export function ListCard({ listId }: { listId: ListId }) {
   const [text, setText] = useState('');
 
   const change = (fn: (f: RecordFields) => RecordFields) =>
-    updateFixedFile(
-      store,
-      listPath(listId),
-      'list',
-      (f) => fn({ ...f, name }),
-      () => new Date(),
-    ).catch((e) => console.warn(`Saving ${name} failed`, e));
+    saveOrTell(`${name} not saved`, () =>
+      updateFixedFile(
+        store,
+        listPath(listId),
+        'list',
+        (f) => fn({ ...f, name }),
+        () => new Date(),
+      ),
+    );
 
   const add = () => {
     const value = text.trim();

@@ -1,6 +1,7 @@
 // While Private is open, a decrypted copy of the private notes lives in memory, and the usual editor works
 // on it; every change goes back to the real store encrypted. The real store (and so OneDrive) never
 // holds readable text.
+import { retryFailed } from '../../src/ui/notice';
 import { newUlid, parseNote } from '../../src/model/note';
 import type { FileRecord } from '../../src/model/types';
 import { openPrivateMirror } from '../../src/private/privateMirror';
@@ -96,4 +97,39 @@ test('close saves what was still waiting, then empties the copy without deleting
   expect(await m.store.getAll()).toEqual([]);
   expect(await bodyIn(real, key, id)).toContain('last words');
   expect((await real.get(id))!.deleted).toBe(false);
+});
+
+test.each([null, 'drive-1'])('Undo of a delete brings the private note back, once and still encrypted (OneDrive id %s)', async (drive) => {
+  const real = createMemoryStore();
+  const id = await seed(real, key, 'id', `# Passport\n\n${SECRET}`, drive);
+  const m = await openPrivateMirror(real, key, 'pc');
+  const gone = await m.service.deleteFile(id);
+  await m.settled();
+  expect((await real.getAll()).filter((r) => !r.deleted)).toEqual([]);
+  await m.service.restore(gone);
+  await m.settled();
+  await m.settled();
+  const live = (await real.getAll()).filter((r) => !r.deleted);
+  expect(live).toHaveLength(1);
+  expect(live[0].driveItemId).toBe(drive); // the same file, not a second one beside it
+  expect(await bodyIn(real, key, live[0].localId)).toContain(SECRET);
+  expect(await plainIn(real)).not.toContain('123456');
+  await m.close();
+});
+
+test('a private save that failed is told and written on the next try', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const real = createMemoryStore();
+  const id = await seed(real, key, 'id', '# Passport');
+  const m = await openPrivateMirror(real, key, 'pc');
+  jest.spyOn(real, 'put').mockRejectedValueOnce(new Error('disk full'));
+  await m.service.saveBody(id, '# Passport 2');
+  await m.settled();
+  expect(await bodyIn(real, key, id)).toBe('# Passport');
+  retryFailed();
+  await m.settled();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(await bodyIn(real, key, id)).toBe('# Passport 2');
+  await m.close();
+  warn.mockRestore();
 });

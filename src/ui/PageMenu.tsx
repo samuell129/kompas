@@ -7,7 +7,8 @@
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { useTheme } from './appearance';
 import { usePageGroup, type PageAction } from './pageActions';
 import { setStretched, useStretched } from './pageWidth';

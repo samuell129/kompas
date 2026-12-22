@@ -50,7 +50,7 @@ export function useMakeFromCapture(): {
       }
       const fields = captureTask(r);
       const id = await records.create('tasks', 'task', fields.title, fields, r.body);
-      return { message: `Task made: ${label}`, undo: () => records.remove(id) };
+      return { message: `Task made: ${label}`, undo: async () => void (await records.remove(id)) };
     },
     [client, calendars, settings.calendars, settings.newEventCalendar, refresh, records],
   );

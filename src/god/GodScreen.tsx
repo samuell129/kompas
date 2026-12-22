@@ -46,6 +46,7 @@ import {
 } from './godModel';
 import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -184,7 +185,12 @@ function ReadingCard({ today }: { today: string }) {
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
   const color = useSharedSettings().habits.find((h) => h.id === BIBLE_HABIT)?.color ?? t.fill;
   const { days: week, streak } = bibleWeek(byKey, today);
-  const tick = (key: string, done: boolean) => void days.update(key, (f) => withField(f, habitKey(BIBLE_HABIT), done ? undefined : true));
+  const tick = (key: string, done: boolean) =>
+    void saveOrTell(
+      'Bible reading not saved',
+      () => days.update(key, (f) => withField(f, habitKey(BIBLE_HABIT), done ? undefined : true)),
+      { key: `day:${key}` },
+    );
   return (
     <Card title="Bible reading" style={{ flex: 1 }}>
       <Text style={[t.type.section, { color: t.ink }]}>{plural(streak, 'day', 'days')} in a row</Text>

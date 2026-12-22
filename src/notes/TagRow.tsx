@@ -9,6 +9,7 @@ import { useTheme } from '../ui/useTheme';
 import { useNotesService } from './NotesContext';
 import type { IndexedNote } from './noteIndex';
 import { cleanTag, suggestTags, tagCounts } from './noteTags';
+import { saveOrTell } from '../ui/notice';
 
 /** `readOnly` (a locked or read-only note): the tags show but can't be changed. */
 export function TagRow({
@@ -30,7 +31,7 @@ export function TagRow({
   const counts = useMemo(() => tagCounts(index.map((n) => n.tags)), [index]);
   const suggestions = adding && !readOnly ? suggestTags(counts, typed, tags) : [];
 
-  const save = (next: string[]) => void service.setTags(localId, next).catch((e) => console.warn('Saving tags failed', e));
+  const save = (next: string[]) => void saveOrTell('Tags not saved', () => service.setTags(localId, next), { key: `tags:${localId}` });
   const add = (tag: string) => {
     const clean = cleanTag(tag);
     if (clean && !tags.includes(clean)) save([...tags, clean]);

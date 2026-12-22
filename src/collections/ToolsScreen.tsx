@@ -25,6 +25,7 @@ import {
   type Tool,
 } from './collectionsModel';
 import { Hub, itemHref, useCollection } from './collectionsUi';
+import { saveOrTell } from '../ui/notice';
 
 const BADGE_COLORS = ['#5856d6', '#ff9500', '#0066cc', '#34c759', '#ff3b30', '#30b0c7', '#af52de'];
 const badgeColor = (name: string) => BADGE_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % BADGE_COLORS.length];
@@ -50,7 +51,8 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const shownCats = cat === 'all' ? cats : [cat];
   const open = (id: string) => onOpen(itemHref(id));
 
-  const set = (x: Tool, key: string, value: unknown) => void records.update(x.id, (f) => withValue(f, key, value));
+  const set = (x: Tool, key: string, value: unknown) =>
+    void saveOrTell('Tool not saved', () => records.update(x.id, (f) => withValue(f, key, value)), { key: x.id });
   const copy = (x: Tool) =>
     void Clipboard.setStringAsync(x.command ?? '')
       .then(() => setCopied(x.id))

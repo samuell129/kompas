@@ -1,3 +1,4 @@
+import { NoticeHost } from '../../src/ui/NoticeHost';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
@@ -171,4 +172,49 @@ test("a note's page menu offers Delete note, which deletes it as the toolbar's b
   expect(screen.getByText('Note')).toBeTruthy();
   await fireEvent.press(screen.getByRole('menuitem', { name: 'Delete note' }));
   await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+});
+
+test('Undo after Delete brings the note back with what was typed last, also when sync finished the delete', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'long note');
+  await store.put({ ...(await store.get(x.localId))!, driveItemId: 'D1', dirty: false });
+  const onDeleted = jest.fn();
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} onDeleted={onDeleted} />
+      <NoticeHost />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('long note')).toBeTruthy());
+  await fireEvent.changeText(screen.getByDisplayValue('long note'), 'long note, and the last words');
+  await fireEvent.press(screen.getByLabelText('Delete note'));
+  await waitFor(() => expect(screen.getByText('Note deleted')).toBeTruthy());
+  await store.remove(x.localId); // sync
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+  await waitFor(async () => expect(parseNote((await store.get(x.localId))!.content).body).toBe('long note, and the last words'));
+});
+
+test('a delete that fails says so and keeps the note open for typing', async () => {
+  const store = createMemoryStore();
+  const service = createNotesService(store, 'pc');
+  const x = await service.createNote();
+  await service.saveBody(x.localId, 'keep me');
+  const onDeleted = jest.fn();
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  await render(
+    <NotesProvider value={{ store, service }}>
+      <NoteEditor localId={x.localId} onDeleted={onDeleted} />
+      <NoticeHost />
+    </NotesProvider>,
+  );
+  await waitFor(() => expect(screen.getByDisplayValue('keep me')).toBeTruthy());
+  jest.spyOn(store, 'remove').mockRejectedValueOnce(new Error('disk full'));
+  await fireEvent.press(screen.getByLabelText('Delete note'));
+  await waitFor(() => expect(screen.getByText('Note not deleted')).toBeTruthy());
+  expect(onDeleted).not.toHaveBeenCalled();
+  await fireEvent.changeText(screen.getByDisplayValue('keep me'), 'keep me, more');
+  await waitFor(async () => expect(parseNote((await store.get(x.localId))!.content).body).toBe('keep me, more'), { timeout: 3000 });
+  await fireEvent.press(screen.getByRole('button', { name: 'Dismiss' }));
 });

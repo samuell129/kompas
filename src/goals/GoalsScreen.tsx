@@ -22,6 +22,7 @@ import { useTheme } from '../ui/useTheme';
 import { goalProgress, goalsOfYear, toGoal, type Goal } from './goal';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { tellFailed } from '../ui/notice';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -186,7 +187,7 @@ export function NewGoal({
     try {
       onCreated(await records.create('goals', 'goal', clean, { name: clean, area, year, status: 'active' }));
     } catch (e) {
-      console.warn('Creating the goal failed', e);
+      tellFailed('Goal not created', e);
       setSaving(false);
     }
   };

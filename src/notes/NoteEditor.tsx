@@ -11,7 +11,7 @@ import { useTheme } from '../ui/useTheme';
 import { usePageActions } from '../ui/pageActions';
 import { useNoteRecord, useNotesService } from './useNotes';
 import { useNotesStore } from './NotesContext';
-import { confirmDelete } from '../ui/confirm';
+import { removeWithUndo } from '../records/removeWithUndo';
 import { LinkedFrom } from './LinkedFrom';
 import { linkChoices, LinkPicker } from './LinkPicker';
 import { useNoteIndex, type IndexedNote } from './noteIndex';
@@ -32,6 +32,7 @@ import { useWebAppInsets } from '../ui/webAppInsets';
 import { RichEditor } from './rich/richEditorLoader';
 import type { RichMenu, RichRef } from './rich/RichEditor';
 import { apply, lineStyleAt, marksOn, type Edit, type Sel } from './mdFormat';
+import { saveOrTell, tellFailed } from '../ui/notice';
 
 const FORMAT_BAR_ID = 'note-format';
 
@@ -289,28 +290,26 @@ function Editor({
     flush().catch(() => undefined);
   });
 
+  // At once, with Undo (8 s, also on the page it goes back to).
   const onDelete = () => {
-    confirmDelete(`Delete this ${what}?`, () => {
-      (async () => {
-        if (renameTimer.current) clearTimeout(renameTimer.current);
-        renameTimer.current = null;
-        // Save what was typed first (a save already running finishes), so if the delete fails
-        // nothing typed is lost; then block every later save before deleting.
+    void (async () => {
+      if (renameTimer.current) clearTimeout(renameTimer.current);
+      renameTimer.current = null;
+      // Save what was typed first (a save already running finishes), so Undo brings back all of it and,
+      // if the delete fails, nothing typed is lost; then block every later save before deleting.
+      try {
         await flush();
-        deleted.current = true;
-        pendingSave.current = false;
-        if (saveTimer.current) clearTimeout(saveTimer.current);
-        saveTimer.current = null;
-        try {
-          await service.deleteFile(idRef.current);
-        } catch (e) {
-          deleted.current = false;
-          console.warn('Deleting note failed', e);
-          return;
-        }
-        onDeleted?.();
-      })().catch((e) => console.warn('Deleting note failed', e));
-    });
+      } catch {
+        return; // not saved, and so not deleted: the editor says "Not saved"
+      }
+      deleted.current = true;
+      pendingSave.current = false;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      const id = idRef.current;
+      if (await removeWithUndo(what, () => service.deleteFile(id), service.restore)) onDeleted?.();
+      else deleted.current = false;
+    })();
   };
 
   // --- The note's page menu (⋮, owner 17 Dec). Lock is saved in the note (every device: no typing,
@@ -322,7 +321,7 @@ function Editor({
   const showRich = mode === 'rich' || viewOnly;
   const [properties, setProperties] = useState(false);
   const setField = (patch: Record<string, unknown>) =>
-    void service.setFields(localId, patch).catch((e) => console.warn('Changing the note failed', e));
+    void saveOrTell('Note not changed', () => service.setFields(localId, patch), { key: `fields:${localId}` });
   const place = head.extra.collection === 'health' && typeof head.extra.section === 'string' ? head.extra.section : 'none';
   usePageActions(what.charAt(0).toUpperCase() + what.slice(1), [
     {
@@ -413,7 +412,7 @@ function Editor({
       setSelection({ start: r.cursor, end: r.cursor });
       setTimeout(() => setSelection(undefined), 0);
     } catch (e) {
-      console.warn('Linking the note failed', e);
+      tellFailed('Link not added', e);
     }
   };
   const pick = (n: IndexedNote) => {

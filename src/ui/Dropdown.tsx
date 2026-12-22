@@ -1,7 +1,8 @@
 // A pill that opens a short list under it (owner's Tasks mockup 2026-12-14: "All projects ▾",
 // "Any priority ▾"). The chosen item is ticked; picking one closes the list.
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { PLAIN_ON, PressScale, TextField } from './controls';
 import { useTheme } from './useTheme';
 

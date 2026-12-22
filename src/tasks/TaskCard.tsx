@@ -3,7 +3,6 @@
 // the area's name in its colour. A done task is struck through with a grey filled tick.
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { useRecords } from '../records/useRecords';
 import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
@@ -12,8 +11,9 @@ import { CheckCircle } from '../ui/FilterChip';
 import { useTheme } from '../ui/useTheme';
 import { OverdueIcon } from './taskIcons';
 import { whenLabel } from './TaskRow';
-import { isOverdue, withStatus, type Task } from './task';
+import { isOverdue, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
+import { tickTask } from './tickTask';
 
 /** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
 export function ProjectPill({ text }: { text: string }) {
@@ -68,10 +68,7 @@ export function TaskCard({
   const when = task.due ?? task.planned;
   const area = AREAS.find((a) => a.id === task.area);
 
-  const toggle = () =>
-    void records
-      .update(task.id, (f) => withStatus(f, done ? 'open' : 'done', dayKey(now)))
-      .catch((e) => console.warn('Saving the task failed', e));
+  const toggle = () => tickTask(records, task, now);
 
   return (
     <View style={{ gap: 8 }}>
@@ -203,10 +200,7 @@ export function TaskListRow({
   const areaColor = area ? (calendarAreaColor(area.id) ?? t.mute) : t.mute;
   const status = STATUS_PILL[task.status];
 
-  const toggle = () =>
-    void records
-      .update(task.id, (f) => withStatus(f, done ? 'open' : 'done', dayKey(now)))
-      .catch((e) => console.warn('Saving the task failed', e));
+  const toggle = () => tickTask(records, task, now);
 
   const project = <View style={wide ? styles.colProject : undefined}>{projectName ? <ProjectPill text={projectName} /> : null}</View>;
   const pillItems = [

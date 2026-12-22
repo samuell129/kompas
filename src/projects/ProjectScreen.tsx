@@ -51,6 +51,7 @@ import { Timeline } from './Timeline';
 import { timelineRows } from './timelineData';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -138,7 +139,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   }, [deleting]);
   useEffect(
     () => () => {
-      if (deletingRef.current) void removeProject().catch(() => undefined);
+      if (deletingRef.current) void saveOrTell('Project not deleted', removeProject);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, when the screen closes
     [records, p.id],
@@ -284,9 +285,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           onDone={() => {
             setDeleting(false);
             deletingRef.current = false;
-            void removeProject()
-              .catch((e) => console.warn('Deleting failed', e))
-              .finally(onBack);
+            void saveOrTell('Project not deleted', removeProject).then(onBack);
           }}
         />
       )}

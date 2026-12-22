@@ -9,7 +9,7 @@ import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { withValue, type RecordFields } from '../records/records';
 import { useRecordById, useRecords } from '../records/useRecords';
-import { confirmDelete } from '../ui/confirm';
+import { removeWithUndo } from '../records/removeWithUndo';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { LinksIn } from '../ui/LinksIn';
@@ -22,6 +22,7 @@ import { Cover, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
 const PAUSE_MS = 400;
@@ -46,12 +47,9 @@ function useSaver(id: string) {
     const text = body.current;
     pending.current.clear();
     body.current = null;
-    try {
-      if (entries.length) await records.update(id, (f) => entries.reduce((acc, [k, v]) => withValue(acc, k, v), f));
-      if (text !== null) await records.setBody(id, text);
-    } catch (e) {
-      console.warn('Saving failed', e);
-    }
+    const write = (job: () => Promise<void>) => saveOrTell('Changes not saved', job, { key: id });
+    if (entries.length) await write(() => records.update(id, (f) => entries.reduce((acc, [k, v]) => withValue(acc, k, v), f)));
+    if (text !== null) await write(() => records.setBody(id, text));
   }, [id, records]);
   const wait = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -66,12 +64,13 @@ function useSaver(id: string) {
     },
     now: async (fn: (f: RecordFields) => RecordFields) => {
       await flush();
-      await records.update(id, fn).catch((e) => console.warn('Saving failed', e));
+      await saveOrTell('Changes not saved', () => records.update(id, fn), { key: id });
     },
     body: (text: string) => {
       body.current = text;
       wait();
     },
+    flush,
   };
 }
 
@@ -101,10 +100,11 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
   };
   const name = valueOf('name');
 
-  const remove = () =>
-    confirmDelete(`Delete this ${layout.what}? This can't be undone.`, () => {
-      void records.remove(id).then(onBack);
-    });
+  // What was typed is saved first, so Undo brings back all of it.
+  const remove = async () => {
+    await save.flush();
+    if (await removeWithUndo(layout.what, () => records.remove(id), records.restore)) onBack();
+  };
 
   const control = (c: Control, i: number) => {
     switch (c.kind) {
@@ -347,7 +347,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       </GlassCard>
       {layout.sections.map(section)}
       <View style={styles.wrap}>
-        <Button label={`Delete ${layout.what}`} variant="danger" onPress={remove} />
+        <Button label={`Delete ${layout.what}`} variant="danger" onPress={() => void remove()} />
       </View>
     </PageScroll>
   );

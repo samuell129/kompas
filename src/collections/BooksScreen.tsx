@@ -22,9 +22,11 @@ import {
   withBookState,
   type Book,
   type BookState,
+  practiceOf,
 } from './collectionsModel';
 import { Cover, CoverTiles, Hub, StatTiles, Stars, itemHref, newestFirst, useCollection } from './collectionsUi';
 import { Tick } from './ItemScreen';
+import { offerUndo, saveOrTell } from '../ui/notice';
 
 const STATE_WORD: Record<BookState, string> = { want: 'want to read', reading: 'reading', read: 'read' };
 const FILTERS = [
@@ -69,8 +71,15 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     { label: 'New book…', icon: ['add', 'plus'], onPress: () => setAdding(true) },
   ]);
 
-  const tick = (b: Book, i: number) =>
-    void records.update(b.id, (f) => ({ ...f, practice: b.practice.map((p, j) => (j === i ? { ...p, done: true } : p)) }));
+  const tick = (b: Book, i: number) => {
+    const set = (done: boolean) =>
+      saveOrTell(
+        'Book not saved',
+        () => records.update(b.id, (f) => ({ ...f, practice: practiceOf(f.practice).map((p, j) => (j === i ? { ...p, done } : p)) })),
+        { key: b.id },
+      );
+    void set(true).then((ok) => ok && offerUndo(`Done: ${b.practice[i].text}`, () => void set(false)));
+  };
 
   const create = async (v: Record<string, string>) => {
     setAdding(false);

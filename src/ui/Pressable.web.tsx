@@ -24,10 +24,37 @@ function boxStyle(h: number | Insets): ViewStyle {
   } as unknown as ViewStyle;
 }
 
+type State = NonNullable<PressableProps['accessibilityState']>;
+
+// react-native-web drops accessibilityState too, so a screen reader never heard what is ticked, chosen or
+// open. The attribute depends on the role: "chosen" is checked for a radio, selected for a tab, pressed
+// for a button; a menu line with a tick is a menuitemcheckbox.
+function ariaState(role: PressableProps['accessibilityRole'], s: State): Partial<PressableProps> {
+  const out: Record<string, unknown> = {};
+  const checked = s.checked ?? (role === 'radio' ? s.selected : undefined);
+  if (checked !== undefined) {
+    out['aria-checked'] = checked;
+    if (role === 'menuitem') out.role = 'menuitemcheckbox';
+  } else if (!role) {
+    if (s.selected) out['aria-current'] = true; // a calendar day: it holds a button, so it can't be one
+  } else if (s.selected !== undefined) out[role === 'tab' ? 'aria-selected' : 'aria-pressed'] = s.selected;
+  if (s.expanded !== undefined) out['aria-expanded'] = s.expanded;
+  return out;
+}
+
 // Without its own layer, so the box can lie under what is beside the control and not only inside it.
 const NO_LAYER = { zIndex: 'auto' } as unknown as ViewStyle;
 
-export function Pressable({ hitSlop, style, children, ...rest }: PressableProps & { ref?: Ref<ComponentRef<typeof Base>> }) {
+export function Pressable({
+  hitSlop,
+  style,
+  children,
+  accessibilityState,
+  ...props
+}: PressableProps & { ref?: Ref<ComponentRef<typeof Base>> }) {
+  const rest = accessibilityState
+    ? { ...ariaState(props.accessibilityRole, accessibilityState), disabled: accessibilityState.disabled, ...props }
+    : props;
   if (!hitSlop) {
     return (
       <Base {...rest} style={style}>

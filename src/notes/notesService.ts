@@ -6,6 +6,7 @@ import { extractTitle, newUlid, parseNote, serializeNote } from '../model/note';
 import { inboxFileName, slugify, uniqueName } from '../model/naming';
 import { makeConflictCopy } from '../sync/decide';
 import { cleanTag, cleanTags } from './noteTags';
+import { restoreFile } from '../model/restoreFile';
 
 export type SaveResult =
   | { kind: 'saved' }
@@ -145,13 +146,14 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     retrying.set(localId, timer);
   }
 
-  async function deleteUnlocked(localId: string): Promise<void> {
+  async function deleteUnlocked(localId: string): Promise<FileRecord> {
     const r = await mustGet(localId);
     const pending = retrying.get(localId); // a retried save of a deleted note is dropped
     if (pending) clearTimeout(pending);
     retrying.delete(localId);
     if (r.driveItemId === null) await store.remove(localId);
     else await store.put({ ...r, deleted: true });
+    return r;
   }
 
   // The live record whose frontmatter id is the copy's conflictOf, or null when it is gone.
@@ -316,7 +318,11 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     /** Make an Inbox idea a note that belongs to a project (its `project` field is the project's id). */
     moveTo: (localId: string, to: { project: string }): Promise<void> => locked(() => toNotes(localId, { project: to.project })),
 
-    deleteFile: (localId: string): Promise<void> => locked(() => deleteUnlocked(localId)),
+    /** Returns the file as it was, for `restore`. */
+    deleteFile: (localId: string): Promise<FileRecord> => locked(() => deleteUnlocked(localId)),
+
+    /** Undo of `deleteFile`. */
+    restore: (gone: FileRecord): Promise<void> => locked(() => restoreFile(store, gone)),
 
     /** Conflict copies (live records with conflictOf), each with its original or null if gone. */
     async listConflicts(): Promise<{ copy: FileRecord; original: FileRecord | null }[]> {

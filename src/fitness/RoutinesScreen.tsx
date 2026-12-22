@@ -15,6 +15,7 @@ import { routineUse } from './fitnessStats';
 import { estimateMinutes, toRoutine, type Routine } from './routine';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { tellFailed } from '../ui/notice';
 
 export function useRoutines(): Routine[] {
   const entries = useRecordList('routines');
@@ -97,7 +98,7 @@ function NewRoutine({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     try {
       onCreated(await records.create('routines', 'routine', clean, { name: clean }));
     } catch (e) {
-      console.warn('Creating the routine failed', e);
+      tellFailed('Routine not created', e);
       setSaving(false);
     }
   };

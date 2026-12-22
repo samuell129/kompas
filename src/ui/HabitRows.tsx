@@ -1,6 +1,7 @@
 // One row per active habit: a tick circle in the habit's colour, its icon and name. Tapping saves
 // at once into that day's file (habit-<id>: true, or the field removed).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import Svg, { Path } from 'react-native-svg';
 import { activeHabits, habitKey, isDone } from '../days/dayFields';
 import { useDayFields, useDayWriter } from '../days/useDay';

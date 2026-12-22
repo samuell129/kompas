@@ -3,7 +3,8 @@
 // Same look as the ⋮ page menu. Commands write Markdown marks (src/notes/mdFormat.ts).
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useTheme } from '../ui/useTheme';
 import { COLORS, setColor, type ColorKind, type ColorName } from './noteColors';
 import {
@@ -169,7 +170,7 @@ export function FormatMenu({
       key={r.label}
       accessibilityRole="menuitem"
       accessibilityLabel={r.a11y ?? r.label}
-      accessibilityState={{ checked: r.checked ?? false, expanded: r.open ? sub?.which === r.open : undefined }}
+      accessibilityState={{ checked: r.checked, expanded: r.open ? sub?.which === r.open : undefined }}
       onPress={r.onPress ?? (r.cmd ? () => pick(r.cmd!) : undefined)}
       style={({ hovered, pressed }: { hovered?: boolean; pressed: boolean }) => [
         styles.item,

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePageHide } from '../ui/usePageHide';
 import { withField } from '../days/dayFields';
+import { saveOrTell } from '../ui/notice';
 
 type Fields = Record<string, unknown>;
 type Update = (key: string, change: (fields: Fields) => Fields) => Promise<void>;
@@ -25,7 +26,10 @@ export function useFixedWriter(update: Update, key: string, what: string): Fixed
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const write = useCallback(
-    (k: string, fn: (fields: Fields) => Fields) => update(k, fn).catch((e) => console.warn(`Saving the ${what} failed`, e)),
+    (k: string, fn: (fields: Fields) => Fields) =>
+      saveOrTell(`${what.charAt(0).toUpperCase()}${what.slice(1)} not saved`, () => update(k, fn), { key: `${what}:${k}` }).then(
+        () => undefined,
+      ),
     [update, what],
   );
 

@@ -31,6 +31,7 @@ import { useTheme } from '../ui/useTheme';
 import { goalProgress, KR_KEYS, toGoal, withGoalStatus, type Goal } from './goal';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -69,7 +70,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
   }, [deleting]);
   useEffect(
     () => () => {
-      if (deletingRef.current) void records.remove(g.id).catch(() => undefined);
+      if (deletingRef.current) void saveOrTell('Goal not deleted', () => records.remove(g.id));
     },
     [records, g.id],
   );
@@ -298,10 +299,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
           onDone={() => {
             setDeleting(false);
             deletingRef.current = false;
-            void records
-              .remove(g.id)
-              .catch((e) => console.warn('Deleting failed', e))
-              .finally(onBack);
+            void saveOrTell('Goal not deleted', () => records.remove(g.id)).then(onBack);
           }}
         />
       )}

@@ -23,6 +23,7 @@ import { FocusPill } from '@/src/focus/FocusPill';
 import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
 import { ShortcutsSheet } from '@/src/ui/ShortcutsSheet';
 import { SearchSheet } from '@/src/search/SearchSheet';
+import { NoticeHost } from '@/src/ui/NoticeHost';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -167,6 +168,8 @@ function ThemedStack() {
                   {(!bar || focusOpen) && <FocusPill docked={bar} onOpen={(id) => router.push(`/task/${id}` as Href)} />}
                   {/* The running workout too, except on its own timer screen. */}
                   <SessionPill hidden={bar || pathname === '/workout'} onOpen={() => router.push('/workout' as Href)} />
+                  {/* "Not saved, Try again" and "Deleted, Undo", over every page. */}
+                  <NoticeHost />
                 </NewTaskProvider>
               </EventsProvider>
             </SessionProvider>

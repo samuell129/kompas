@@ -10,6 +10,7 @@ import { Offline } from '../graph/GraphClient';
 import { newUlid } from '../model/note';
 import type { RecordFields } from '../records/records';
 import { Card } from '../ui/Card';
+import { saveOrTell } from '../ui/notice';
 import { UndoToast } from '../ui/UndoToast';
 import { Button } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
@@ -53,7 +54,7 @@ export function uploadReason(e: unknown): string {
 /** After a task or project is deleted for good: its files folder goes too (to the OneDrive recycle bin). */
 export async function forgetFiles(client: FilesClient, owner: 'tasks' | 'projects', id: string, fields: RecordFields): Promise<void> {
   if (filesOf(fields).length === 0) return;
-  await client.remove(filesFolder(owner, id)).catch((e) => console.warn('Deleting the files failed', e));
+  await saveOrTell('Its files not deleted', () => client.remove(filesFolder(owner, id)), { key: `files:${id}` });
 }
 
 const isIOS = () =>

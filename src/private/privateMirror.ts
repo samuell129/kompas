@@ -10,6 +10,7 @@ import { createNotesService } from '../notes/notesService';
 import { createMemoryStore } from '../store';
 import type { Store } from '../store/types';
 import { PRIVATE_DIR, decryptText, encryptText, makePrivateFile, readPrivateFile } from './vaultCrypto';
+import { saveOrTell } from '../ui/notice';
 
 export type PrivateMirror = Awaited<ReturnType<typeof openPrivateMirror>>;
 
@@ -92,10 +93,14 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
       const content = makePrivateFile(typeof folder === 'string' ? folder : '', await encryptText(key, c.content));
       const r = await real.get(c.localId);
       const rec =
-        r && !r.deleted ? { ...r, content, dirty: true } : { ...blank(c.localId, `${PRIVATE_DIR}/${c.localId}.md`), content, dirty: true };
+        // A deleted one whose text is back (Undo) is the same file again, not a second one.
+        r
+          ? { ...r, content, dirty: true, deleted: false }
+          : { ...blank(c.localId, `${PRIVATE_DIR}/${c.localId}.md`), content, dirty: true };
+      await real.put(rec);
+      // Only once written: a save that failed is tried again.
       seenCopy.set(c.localId, c.content);
       seenReal.set(c.localId, content);
-      await real.put(rec);
     }
     // Removed from the copy outright (a note never synced): remove it for real.
     for (const id of [...seenCopy.keys()]) {
@@ -111,7 +116,7 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
     if (open) void run(pull);
   });
   const offCopy = copy.subscribe(() => {
-    if (open) void run(push);
+    if (open) void run(() => saveOrTell('Private note not saved', push).then(() => undefined));
   });
 
   const service = createNotesService(copy, deviceTag);

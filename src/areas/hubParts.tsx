@@ -13,11 +13,12 @@ import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useRecords } from '../records/useRecords';
 import { whenLabel } from '../tasks/TaskRow';
-import { dateOf, isOverdue, listGroup, withStatus, type ListGroup, type Task } from '../tasks/task';
+import { dateOf, isOverdue, listGroup, type ListGroup, type Task } from '../tasks/task';
 import { CheckCircle } from '../ui/FilterChip';
 import { Card } from '../ui/Card';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
+import { tickTask } from '../tasks/tickTask';
 
 /** An area's tasks in groups (owner's mockup 2026-12-14): a dot and "Overdue, 12" over plain rows
  * with the tick on the left and the date on the right; with `max`, the rest is "+N more". */
@@ -56,10 +57,7 @@ export function TaskGroups({
     const before = shown.slice(0, i).reduce((n, x) => n + x.items.length, 0);
     return { ...g, rows: g.items.slice(0, Math.max(0, (max ?? Infinity) - before)) };
   });
-  const toggle = (x: Task) =>
-    void records
-      .update(x.id, (f) => withStatus(f, x.status === 'done' ? 'open' : 'done', dayKey(now)))
-      .catch((e) => console.warn('Saving the task failed', e));
+  const toggle = (x: Task) => tickTask(records, x, now);
   return (
     <Card
       title={title}

@@ -2,7 +2,8 @@
 // can't take more items, so the menu's commands sit in a row while a note is edited. ＋ shows a
 // second row with the rest (Insert, highlight, code, web link); the palette there shows text and highlight colours.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useTheme } from '../ui/useTheme';
 import type { FormatCmd } from './FormatMenu';
 import type { LineStyle } from './mdFormat';

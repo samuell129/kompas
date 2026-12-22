@@ -2,7 +2,8 @@
 // page to read and to write, in the notes' own editor. Around the text: its title, one line with its
 // details (press to change them), and the text size and Mark read (reflections) beside Rich text | Markdown.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { NoteEditor } from '../notes/NoteEditor';

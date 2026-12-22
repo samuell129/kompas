@@ -93,3 +93,12 @@ test('the routines list shows each routine with its details and how often it was
   expect(screen.getByText('Strength, 40 min, Medium')).toBeTruthy();
   expect(screen.getByText('1× done')).toBeTruthy();
 });
+
+test('deleting an exercise leaves "removed, Undo" for a while, with no question first', async () => {
+  const { store } = await withRecords(seedLegs, <Screen />);
+  await fireEvent.press(await screen.findByLabelText('Delete Squat'));
+  expect(screen.getByText('Squat removed')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Undo removing Squat' }));
+  expect(screen.getByLabelText('Delete Squat')).toBeTruthy();
+  expect(JSON.stringify(await fieldsOf(store, holder.id))).toContain('Squat');
+});

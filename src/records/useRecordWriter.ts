@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { usePageHide } from '../ui/usePageHide';
 import { withValue, type RecordFields } from './records';
 import { useRecords } from './useRecords';
+import { saveOrTell } from '../ui/notice';
 
 const TYPING_PAUSE_MS = 400;
 
@@ -33,12 +34,9 @@ export function useRecordWriter(id: string): RecordWriter {
       const text = body.current;
       fields.current.clear();
       body.current = null;
-      try {
-        if (entries.length) await records.update(recordId, (f) => entries.reduce((acc, [k, v]) => withValue(acc, k, v), f));
-        if (text !== null) await records.setBody(recordId, text);
-      } catch (e) {
-        console.warn('Saving failed', e);
-      }
+      const save = (job: () => Promise<void>) => saveOrTell('Changes not saved', job, { key: recordId });
+      if (entries.length) await save(() => records.update(recordId, (f) => entries.reduce((acc, [k, v]) => withValue(acc, k, v), f)));
+      if (text !== null) await save(() => records.setBody(recordId, text));
     },
     [records],
   );
@@ -55,7 +53,7 @@ export function useRecordWriter(id: string): RecordWriter {
     return {
       change: async (fn) => {
         await flushTo(id);
-        await records.update(id, fn).catch((e) => console.warn('Saving failed', e));
+        await saveOrTell('Changes not saved', () => records.update(id, fn), { key: id });
       },
       type: (field, value) => {
         fields.current.set(field, value);

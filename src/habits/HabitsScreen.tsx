@@ -4,7 +4,8 @@
 // Percentages of days count started days only.
 import { PageHeader } from '../ui/PageHeader';
 import { useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { addDays, dayKey, monthGrid, parseKey } from '../days/dates';
 import { activeHabits, dayScore, habitKey, isDone, withField, type DayFields } from '../days/dayFields';
 import { daysByKey, periodPercent, shade } from '../days/habitStats';
@@ -22,6 +23,7 @@ import { HabitRows } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { saveOrTell } from '../ui/notice';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -96,7 +98,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const pct = periodPercent(week, byKey, habits);
 
   const toggle = (key: string, h: Habit, done: boolean) => {
-    days.update(key, (f) => withField(f, habitKey(h.id), !done)).catch((e) => console.warn('Saving the tick failed', e));
+    void saveOrTell(`${h.name} not saved`, () => days.update(key, (f) => withField(f, habitKey(h.id), !done)), { key: `day:${key}` });
   };
 
   return (

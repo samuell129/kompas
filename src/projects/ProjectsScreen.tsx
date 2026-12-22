@@ -24,6 +24,7 @@ import { nextUp, projectProgress, tasksOf, toProject, type Project } from './pro
 import { EmptyState } from '../ui/EmptyState';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { tellFailed } from '../ui/notice';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -154,7 +155,7 @@ function NewProject({ today, onCancel, onCreated }: { today: string; onCancel: (
       const id = await records.create('projects', 'project', clean, { name: clean, status: 'active', area, start: today });
       onCreated(id);
     } catch (e) {
-      console.warn('Creating the project failed', e);
+      tellFailed('Project not created', e);
       setSaving(false);
     }
   };

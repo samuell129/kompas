@@ -10,6 +10,7 @@ import { useRecords } from '../records/useRecords';
 import { deviceStorage } from '../ui/deviceStorage';
 import { withStatus } from '../tasks/task';
 import { minutesToAdd, pause, remaining, resume, shift, start, type FocusState } from './focus';
+import { saveOrTell } from '../ui/notice';
 
 const KEY = 'kompas.focus';
 
@@ -85,16 +86,20 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
       const today = dayKey(new Date(at));
       // The day it last ran: a timer that ran out unnoticed (the app closed) counts on the day it ended.
       const lastDay = dayKey(new Date(s.endsAt !== null ? Math.min(at, s.endsAt) : at));
-      records
-        .update(s.taskId, (f) => {
-          let next = f;
-          if (minutes > 0) {
-            next = withValue(next, 'focusMinutes', (Number(f.focusMinutes) || 0) + minutes);
-            next = withValue(next, 'focusLast', lastDay);
-          }
-          return done ? withStatus(next, 'done', today) : next;
-        })
-        .catch((e) => console.warn('Saving the focus time failed', e));
+      const taskId = s.taskId;
+      void saveOrTell(
+        'Focus time not saved',
+        () =>
+          records.update(taskId, (f) => {
+            let next = f;
+            if (minutes > 0) {
+              next = withValue(next, 'focusMinutes', (Number(f.focusMinutes) || 0) + minutes);
+              next = withValue(next, 'focusLast', lastDay);
+            }
+            return done ? withStatus(next, 'done', today) : next;
+          }),
+        { key: taskId },
+      );
     },
     [now, records, set],
   );

@@ -8,7 +8,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { IndexEntry } from '../data/fileIndex';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';
-import { confirmDelete } from '../ui/confirm';
+import { removeWithUndo } from '../records/removeWithUndo';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
@@ -163,10 +163,11 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
     } else if (f.key !== 'name' || v.trim()) writer.type(f.key, v.trim());
   };
 
-  const remove = () =>
-    confirmDelete(`Delete this ${schema.what}? This can't be undone.`, () => {
-      void records.remove(id).then(onBack);
-    });
+  // What was typed is saved first, so Undo brings back all of it.
+  const remove = async () => {
+    await writer.flush();
+    if (await removeWithUndo(schema.what, () => records.remove(id), records.restore)) onBack();
+  };
 
   const field = (f: FieldSpec, inRow = false) =>
     f.kind === 'choice' ? (
@@ -250,7 +251,7 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
       </GlassCard>
 
       <View style={styles.chips}>
-        <Button label={`Delete ${schema.what}`} variant="danger" onPress={remove} />
+        <Button label={`Delete ${schema.what}`} variant="danger" onPress={() => void remove()} />
       </View>
     </PageScroll>
   );

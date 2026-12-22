@@ -1,7 +1,8 @@
 // Inside a Health & Fitness note: which of your sections it sits in (plan 2026-12-16-health-sections).
 // Only for notes of a section that has a page; picking writes the note's `group` field.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { healthSection } from '../fitness/healthSections';
 import { parseNote } from '../model/note';
 import { useSharedSettings } from '../settings/useSharedSettings';

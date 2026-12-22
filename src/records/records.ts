@@ -11,6 +11,7 @@ import { findByPath } from '../model/fixedFile';
 import { withStoreLock } from '../store/lock';
 import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/note';
 import { slugify, uniqueName } from '../model/naming';
+import { restoreFile } from '../model/restoreFile';
 
 export type RecordFields = Record<string, unknown>;
 export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder | MoneyFolder;
@@ -153,12 +154,16 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
       }),
 
     /** Never-uploaded files go at once; uploaded ones are marked deleted for the sync engine. */
-    remove: (id: string): Promise<void> =>
+    remove: (id: string): Promise<FileRecord> =>
       locked(async () => {
         const r = await find(id);
         if (r.driveItemId === null) await store.remove(r.localId);
         else await store.put({ ...r, deleted: true });
+        return r;
       }),
+
+    /** Undo of `remove`, with the file it returned. */
+    restore: (gone: FileRecord): Promise<void> => locked(() => restoreFile(store, gone)),
   };
 }
 
