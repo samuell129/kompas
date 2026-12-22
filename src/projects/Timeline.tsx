@@ -27,6 +27,9 @@ export function dayColumns(from: string, count: number): Date[] {
 
 const daysBetween = (a: string, b: string) => Math.round((parseKey(b).getTime() - parseKey(a).getTime()) / 86_400_000);
 
+/** Room for a few letters of a title; with less, the title may start out of view. */
+const MIN_TITLE = 60;
+
 /** A rough text width, enough to choose where a title goes. */
 const textWidth = (title: string, fontSize: number) => title.length * fontSize * 0.56 + 12;
 
@@ -98,6 +101,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
   const months = new Set(monthLabelColumns(days));
   const dueX = data.dueDay ? x(data.dueDay) + DAY_W : null;
   const todayX = x(today) + DAY_W / 2;
+  const opensAt = viewport > 0 ? firstScroll(todayX, viewport, width) : 0;
   // Close together, their names stand on the outer sides of the two lines instead of over each other.
   const near = todayIn && dueX !== null && Math.abs(dueX - todayX) < 40 * scale;
   const dueFirst = near && dueX < todayX;
@@ -245,7 +249,10 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
             const barW = (daysBetween(r.from, r.to) + 1) * DAY_W - 4;
             const side = labelSide(barX, barW, r.title, label, width);
             const tw = textWidth(r.title, label);
-            const left = side === 'before' ? Math.max(0, barX - GAP - tw) : barX;
+            // A title before its bar starts where the timeline opens, so its end is cut and not its start.
+            const space = barX - GAP - opensAt;
+            const left =
+              side === 'before' ? (space >= MIN_TITLE ? Math.max(opensAt, barX - GAP - tw) : Math.max(0, barX - GAP - tw)) : barX;
             const afterW = Math.max(0, Math.min(tw, width - (barX + barW + GAP)));
             const right = side === 'after' ? barX + barW + GAP + afterW : barX + barW;
             const boxW = Math.max(right - left, 44);
@@ -289,7 +296,7 @@ export function Timeline({ data, now, onOpenTask }: { data: TimelineData; now: D
                       ? { left: barX - left + 6, width: barW - 8 }
                       : side === 'after'
                         ? { left: barX - left + barW + GAP, width: afterW }
-                        : { right: boxW - (barX - left - GAP), textAlign: 'right' as const }),
+                        : { left: 0, width: barX - left - GAP, textAlign: 'right' as const }),
                   }}
                 >
                   {r.title}

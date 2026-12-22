@@ -1,6 +1,7 @@
 // Web addresses in a field's text, shown under it as links you can tap (owner, 20 Dec: "make websites
 // clickable"). A text field can't hold a link itself, so the addresses it holds are repeated here.
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 
 /** The http(s) addresses in a text, in order, each once; a full stop, comma or bracket after one is not part of it. */

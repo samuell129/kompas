@@ -1,7 +1,8 @@
 // Pieces the Personal and Work hubs share: an area's tasks grouped by when they're due, its active
 // projects with progress, and the next 7 days of its calendars' events.
 import type { Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { longDay } from '../calendar/DayPanel';

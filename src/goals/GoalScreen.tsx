@@ -3,7 +3,8 @@
 // projects). Choices save at once, typed text after a short pause; key results are keyed field pairs,
 // so ticking on two devices merges.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { newUlid } from '../model/note';
 import { DateText } from '../projects/ProjectScreen';

@@ -1,6 +1,7 @@
 // A checklist card for Quick tasks or To buy: add with Enter, tick, remove (with 5 s Undo). Saves at once.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useIndex } from '../data/useIndex';
 import { updateFixedFile } from '../model/fixedFile';
 import { useNotesStore } from '../notes/NotesContext';

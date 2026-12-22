@@ -5,7 +5,8 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { healthSection } from '../fitness/healthSections';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';

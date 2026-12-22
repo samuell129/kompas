@@ -6,7 +6,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { IndexEntry } from '../data/fileIndex';
 import { recordTitle } from '../records/RecordPicker';
 import { UndoToast } from '../ui/UndoToast';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey, isRealDate } from '../days/dates';
 import { newUlid } from '../model/note';
 import { useRecordWriter } from '../records/useRecordWriter';
@@ -28,6 +29,7 @@ import { ProgressRing } from '../ui/ProgressRing';
 import { useNow } from '../ui/useNow';
 import { usePageHide } from '../ui/usePageHide';
 import { MissingRecord } from '../ui/MissingRecord';
+import { useGrowingField } from '../ui/useGrowingField';
 import { useTheme } from '../ui/useTheme';
 import {
   budgetOf,
@@ -107,6 +109,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   const progress = projectProgress(p, all);
 
   const [name, setName, nameGuard] = useTyped(p.name);
+  const grow = useGrowingField(name);
   const [goal, setGoal, goalGuard] = useTyped(p.goal ?? '');
   const [notes, setNotes, notesGuard] = useTyped(p.body);
 
@@ -149,7 +152,11 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           <TextField
             accessibilityLabel="Name"
             value={name}
-            onChangeText={(v) => {
+            // A long name wraps; it stays one line of text, as a task's title does.
+            multiline
+            submitBehavior="blurAndSubmit"
+            onChangeText={(raw) => {
+              const v = raw.replace(/\s*\r?\n\s*/g, ' ');
               setName(v);
               if (v.trim()) writer.type('name', v.trim()); // an emptied name is not saved
             }}
@@ -158,6 +165,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
               nameGuard.onBlur();
               setName(name.trim() || p.name);
             }}
+            {...grow}
             containerStyle={{ flex: 1 }}
             style={styles.name}
           />

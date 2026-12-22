@@ -4,7 +4,8 @@
 import * as Clipboard from 'expo-clipboard';
 import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { withValue } from '../records/records';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';

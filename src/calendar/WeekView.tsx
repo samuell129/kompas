@@ -3,7 +3,8 @@
 // of the seven days, then a card per day like the day panel; tapping a day in the strip scrolls to it.
 import { router, type Href } from 'expo-router';
 import { useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useDayFields } from '../days/useDay';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { TaskRow } from '../tasks/TaskRow';

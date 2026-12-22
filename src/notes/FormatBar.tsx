@@ -4,7 +4,8 @@
 // only a native app can take it away.
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { BodyPortal } from '../ui/BodyPortal';
 import { useTheme } from '../ui/useTheme';
 import type { FormatCmd } from './FormatMenu';

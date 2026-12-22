@@ -5,7 +5,8 @@
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
 import { useNotesService, useNotesStore, useSettings } from '../notes/NotesContext';

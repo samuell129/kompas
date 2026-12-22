@@ -69,7 +69,8 @@ export async function addWall(store: Store, dataUri: string, now: () => Date = (
 /** Removes a picture from every device: the next sync deletes the file in OneDrive. */
 export function removeWall(store: Store, id: string): Promise<void> {
   return withStoreLock(store, async () => {
-    const r = (await store.getAll()).find((x) => !x.deleted && isWallPath(x.path) && idOf(x.path) === id);
+    const hit = (await store.getAll()).find((x) => !x.deleted && isWallPath(x.path) && idOf(x.path) === id);
+    const r = hit && (await store.get(hit.localId));
     if (!r) return;
     if (r.driveItemId === null) await store.remove(r.localId);
     else await store.put({ ...r, deleted: true });

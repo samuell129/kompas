@@ -4,7 +4,8 @@
 import { router, type Href } from 'expo-router';
 import { useSession } from '../fitness/SessionProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { habitKey, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
 import type { DayWriter } from '../days/useDay';
 import { CALENDAR_AREAS, areaOfCalendar, type Habit, type JournalQuestion } from '../settings/sharedSettings';
@@ -22,6 +23,7 @@ import { Button, TextField } from '../ui/controls';
 import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
+import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/appearance';
 import { SmallButton, TimedRows } from '../calendar/DayPanel';
 import { STRIP, tintFill } from '../calendar/tint';
@@ -274,15 +276,19 @@ export function AgendaCard({
           <Text style={{ color: t.ink, fontWeight: '700', fontSize: 14 }}>{g.title}</Text>
           <Text style={{ color: t.mute, fontSize: 13 }}>{list.length}</Text>
         </View>
-        {list.map((task) => (
-          <TaskRow
-            key={task.id}
-            task={task}
-            now={now}
-            projectName={task.project ? projects.get(task.project) : undefined}
-            onOpen={onOpenTask}
-          />
-        ))}
+        <LongList
+          what={g.title}
+          items={list}
+          row={(task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              now={now}
+              projectName={task.project ? projects.get(task.project) : undefined}
+              onOpen={onOpenTask}
+            />
+          )}
+        />
       </View>
     );
   });

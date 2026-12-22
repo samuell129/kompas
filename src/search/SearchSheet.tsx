@@ -3,7 +3,8 @@
 // opens, Esc closes. Mounted once in the root layout; it listens on the shortcut bus.
 import type { Href } from 'expo-router';
 import { useContext, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useMonthEvents } from '../calendar/EventsProvider';

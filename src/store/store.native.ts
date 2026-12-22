@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import type { FileRecord } from '../model/types';
+import { createRecordCache } from './recordCache';
 import { createEmitter, type MetaKey, type Store } from './types';
 
 interface Row {
@@ -36,10 +37,9 @@ export async function createNativeStore(dbName = 'kompas.db'): Promise<Store> {
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY NOT NULL, value TEXT);
   `);
   const ev = createEmitter();
+  const cache = createRecordCache(async () => (await db.getAllAsync<Row>('SELECT * FROM files')).map(fromRow));
   return {
-    async getAll() {
-      return (await db.getAllAsync<Row>('SELECT * FROM files')).map(fromRow);
-    },
+    getAll: cache.all,
     async get(id) {
       const r = await db.getFirstAsync<Row>('SELECT * FROM files WHERE localId = ?', id);
       return r ? fromRow(r) : null;
@@ -48,18 +48,29 @@ export async function createNativeStore(dbName = 'kompas.db'): Promise<Store> {
       const r = await db.getFirstAsync<Row>('SELECT * FROM files WHERE driveItemId = ?', id);
       return r ? fromRow(r) : null;
     },
-    async put(r) {
+    async put(rec) {
+      const r = { ...rec };
       await db.runAsync(
         `INSERT OR REPLACE INTO files
          (localId, driveItemId, path, content, baseContent, remoteETag, remoteCTag, dirty, pendingRename, deleted)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        r.localId, r.driveItemId, r.path, r.content, r.baseContent, r.remoteETag, r.remoteCTag,
-        r.dirty ? 1 : 0, r.pendingRename, r.deleted ? 1 : 0,
+        r.localId,
+        r.driveItemId,
+        r.path,
+        r.content,
+        r.baseContent,
+        r.remoteETag,
+        r.remoteCTag,
+        r.dirty ? 1 : 0,
+        r.pendingRename,
+        r.deleted ? 1 : 0,
       );
+      cache.changed(r.localId, r);
       ev.emit();
     },
     async remove(id) {
       await db.runAsync('DELETE FROM files WHERE localId = ?', id);
+      cache.changed(id, null);
       ev.emit();
     },
     async getMeta(key: MetaKey) {

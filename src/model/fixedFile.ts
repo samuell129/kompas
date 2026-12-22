@@ -10,7 +10,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** The live record at `path` (case-insensitive), or null. */
 export async function findByPath(store: Store, path: string): Promise<FileRecord | null> {
   const key = path.toLowerCase();
-  return (await store.getAll()).find((r) => !r.deleted && r.path.toLowerCase() === key) ?? null;
+  const hit = (await store.getAll()).find((r) => !r.deleted && r.path.toLowerCase() === key);
+  return hit ? store.get(hit.localId) : null; // as the database has it now (another window may have written)
 }
 
 /**
@@ -52,8 +53,16 @@ export function updateFixedFile(
       return;
     }
     await store.put({
-      localId: newUlid(), driveItemId: null, path, content, baseContent: null,
-      remoteETag: null, remoteCTag: null, dirty: true, pendingRename: null, deleted: false,
+      localId: newUlid(),
+      driveItemId: null,
+      path,
+      content,
+      baseContent: null,
+      remoteETag: null,
+      remoteCTag: null,
+      dirty: true,
+      pendingRename: null,
+      deleted: false,
     });
   });
 }

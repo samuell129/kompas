@@ -4,7 +4,8 @@
 // the date and greeting change at midnight without a reload.
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey, greeting, isoWeek } from '../days/dates';
 import { emitShortcut } from '../ui/shortcuts';
 import { Button } from '../ui/controls';

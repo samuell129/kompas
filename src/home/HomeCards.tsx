@@ -4,7 +4,8 @@
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayScore } from '../days/dayFields';
 import { dayPath } from '../days/days';
 import type { IndexEntry } from '../data/fileIndex';

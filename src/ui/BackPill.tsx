@@ -1,7 +1,8 @@
 // The floating back button: a round glass button with only the chevron, as in iOS 26 (owner's pick B,
 // 20 Dec, docs/mockups/back-apple.png; before it was a "‹ Tasks" pill, docs/mockups/back-phone.png).
 // Where it goes is in its screen-reader label, "Back to Tasks".
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Pressable } from './Pressable';
 import { SymbolView } from 'expo-symbols';
 import { useTheme } from './appearance';
 import { GlassCard } from './glass';

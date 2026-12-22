@@ -3,7 +3,7 @@
 // region's page: only its places, the map zoomed to them.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -28,6 +28,7 @@ import { TravelMap } from './TravelMap';
 
 export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowDimensions().width < 600; // one region per row, as wide as the card
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.places, toPlace);
   const here = region ? all.filter((p) => p.region === region.toUpperCase()) : all;
@@ -87,7 +88,12 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
                     accessibilityRole="link"
                     accessibilityLabel={`${regionName(r.name)}, ${plural(r.places, 'place')}, ${r.visited} visited`}
                     onPress={() => onOpen({ pathname: '/travel', params: { region: r.name } } as unknown as Href)}
-                    style={({ pressed }) => [styles.region, { backgroundColor: t.glass, borderColor: t.line }, pressed && { opacity: 0.7 }]}
+                    style={({ pressed }) => [
+                      styles.region,
+                      phone && { maxWidth: '100%' },
+                      { backgroundColor: t.glass, borderColor: t.line },
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
                       {regionName(r.name)}

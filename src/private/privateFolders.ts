@@ -24,7 +24,9 @@ export function privateCounts(records: FileRecord[]): Record<string, number> {
 /** Encrypts every plain note of the folder; returns how many. */
 export async function makeFolderPrivate(store: Store, service: NotesService, key: CryptoKey, folder: string): Promise<number> {
   const notes = (await live(store)).filter((r) => r.path.startsWith('notes/') && parseNote(r.content).extra.folder === folder);
-  for (const r of notes) {
+  for (const seen of notes) {
+    const r = await store.get(seen.localId); // as the database has it now (a sync may have written it)
+    if (!r || r.deleted) continue;
     const localId = newUlid();
     await store.put({
       localId,
@@ -52,7 +54,9 @@ export async function folderNotesToPlain(
   keepFolder: boolean,
 ): Promise<number> {
   const files = (await live(store)).filter((r) => r.path.startsWith(`${PRIVATE_DIR}/`) && readPrivateFile(r.content)?.folder === folder);
-  for (const r of files) {
+  for (const { localId } of files) {
+    const r = await store.get(localId); // as the database has it now (a sync may have written it)
+    if (!r || r.deleted || !readPrivateFile(r.content)) continue;
     const p = parseNote(await decryptText(key, readPrivateFile(r.content)!.data));
     if (!keepFolder) delete p.extra.folder;
     const rec = await service.createNote();

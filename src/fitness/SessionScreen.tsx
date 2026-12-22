@@ -4,7 +4,8 @@
 // orange over time), one main button (Start set N / Done set N / Skip rest), and the Sets list with a
 // pill per set. AMRAP: the time-cap ring, "Round N done", this round's exercises to tick and every
 // round's time. Stop after a set ends the workout so it can be saved; Finish saves once.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import Svg, { Circle } from 'react-native-svg';
 import { confirmAction } from '../ui/confirm';
 import { Button } from '../ui/controls';

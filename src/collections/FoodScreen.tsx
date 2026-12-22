@@ -3,7 +3,7 @@
 // opens one from the category being looked at.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -33,6 +33,7 @@ function pick<T>(list: T[]): T {
 
 export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowDimensions().width < 600; // a card alone in its row is as wide as the row
   const records = useRecords();
   const recipes = useCollection(COLLECTION_FOLDERS.recipes, toRecipe);
   const tips = useCollection(COLLECTION_FOLDERS.tips, toTip);
@@ -95,13 +96,18 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   accessibilityRole="link"
                   accessibilityLabel={r.name}
                   onPress={() => open(r.id)}
-                  style={({ pressed }) => [styles.recipe, { backgroundColor: t.glass, borderColor: t.line }, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [
+                    styles.recipe,
+                    phone && { maxWidth: '100%' },
+                    { backgroundColor: t.glass, borderColor: t.line },
+                    pressed && { opacity: 0.7 },
+                  ]}
                 >
                   <View>
                     <Cover title="" url={r.cover} ratio={16 / 10} radius={0} />
                     <View style={styles.pills}>
                       {r.categories.slice(0, 3).map((c) => (
-                        <Text key={c} style={styles.pill}>
+                        <Text key={c} numberOfLines={1} style={styles.pill}>
                           {c}
                         </Text>
                       ))}
@@ -213,8 +219,9 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   recipe: { width: 190, flexGrow: 1, maxWidth: 260, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  pills: { position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
+  pills: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   pill: {
+    maxWidth: '100%',
     backgroundColor: '#ffffff',
     color: '#1d1d1f',
     fontSize: 11,

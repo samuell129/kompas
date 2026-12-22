@@ -1,6 +1,7 @@
 // The running focus timer, floating above the tab bar on every screen (bottom of the window on a PC
 // with the sidebar): the task's title (tap to open it), mm:ss, Pause/Resume, −5, +5, Stop, Mark done.
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { recordTitle } from '../records/RecordPicker';
 import { useRecordById } from '../records/useRecords';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';

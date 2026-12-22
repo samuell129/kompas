@@ -1,8 +1,10 @@
 // Tags on a note (owner's pick A, 17 Dec, docs/mockups/note-tags.png): small grey tags under the title,
 // ✕ removes one, + Tag opens a field that suggests tags already in use. Saved in the note's header.
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
+import { fieldSize } from '../ui/touch';
 import { useTheme } from '../ui/useTheme';
 import { useNotesService } from './NotesContext';
 import type { IndexedNote } from './noteIndex';
@@ -109,5 +111,5 @@ const styles = StyleSheet.create({
   text: { fontSize: 13, flexShrink: 1 },
   x: { fontSize: 11 },
   add: { borderWidth: 1, backgroundColor: 'transparent' },
-  field: { borderWidth: 1.5, fontSize: 13, minWidth: 110, paddingVertical: 2 },
+  field: { borderWidth: 1.5, fontSize: fieldSize(13), minWidth: 110, paddingVertical: 2 },
 });

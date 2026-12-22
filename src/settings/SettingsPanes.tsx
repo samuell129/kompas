@@ -3,7 +3,8 @@
 // list on the left and one pane on the right; phones show the list as grouped rows, and a row opens
 // its pane with an "‹ All settings" button back, as the system Settings app does.
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { deviceStorage } from '../ui/deviceStorage';
 import { GlassCard } from '../ui/glass';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';

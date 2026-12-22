@@ -1,7 +1,8 @@
 // One task on the board (owner's mockup 2026-12-14): its project and priority as small pills with
 // the tick circle on the right, the title, then the date (red when overdue), checklist progress and
 // the area's name in its colour. A done task is struck through with a grey filled tick.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { useRecords } from '../records/useRecords';

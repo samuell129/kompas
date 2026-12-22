@@ -1,7 +1,8 @@
 import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { InputAccessoryView, Linking, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { InputAccessoryView, Linking, Platform, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Segmented } from '../ui/controls';
@@ -835,7 +836,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   away: { display: 'none' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
   trash: { padding: 6 },
   viewOnly: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },

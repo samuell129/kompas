@@ -2,7 +2,8 @@
 // exercises (edited in place, moved, deleted after a confirm, + Add exercise), the last 8 sessions,
 // and Delete routine. Each exercise is its own keyed field, so two devices editing merge.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecords } from '../records/useRecords';

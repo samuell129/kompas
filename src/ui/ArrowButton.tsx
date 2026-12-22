@@ -1,6 +1,7 @@
 // The round ‹ › button used everywhere: the chevron is drawn, so it sits dead centre in its circle
 // (a typed "‹" rides on the font's baseline and lands low and off to one side).
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Pressable } from './Pressable';
 import { hoverStyle } from './controls';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from './useTheme';

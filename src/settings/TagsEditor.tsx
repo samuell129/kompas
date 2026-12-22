@@ -1,12 +1,14 @@
 // Settings › Tags (owner's pick A, 17 Dec, docs/mockups/note-tags.png): every tag on notes with how many
 // notes have it. Rename one (every note follows; renaming to a tag in use merges them) or delete it.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useNotesService } from '../notes/NotesContext';
 import { useNoteIndex } from '../notes/noteIndex';
 import { cleanTag, tagCounts } from '../notes/noteTags';
 import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
+import { fieldSize } from '../ui/touch';
 import { useTheme } from '../ui/useTheme';
 
 const notes = (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`;
@@ -77,5 +79,5 @@ const styles = StyleSheet.create({
   card: { gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
   tag: { flex: 1, fontSize: 15 },
-  field: { flex: 1, fontSize: 15, borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
+  field: { flex: 1, fontSize: fieldSize(15), borderWidth: 1.5, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
 });

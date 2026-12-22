@@ -2,7 +2,8 @@
 // overdue), checklist progress and area picture. Ticking marks it done (or open again).
 import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey, parseKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { useRecords } from '../records/useRecords';
@@ -114,14 +115,19 @@ export function TaskRow({
           </Text>
         </View>
         {bits.length > 0 && (
-          <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
+          // A long project name is cut; the date after it always shows.
+          <View style={styles.bits}>
             {bits.map((b, i) => (
-              <Text key={i} style={b.color ? { color: b.color } : undefined}>
+              <Text
+                key={i}
+                numberOfLines={1}
+                style={[t.type.small, { color: b.color ?? t.mute, flexShrink: i === 0 && projectName ? 1 : 0 }]}
+              >
                 {i > 0 ? ', ' : ''}
                 {b.text}
               </Text>
             ))}
-          </Text>
+          </View>
         )}
       </Pressable>
       <AreaPicture area={task.area} />
@@ -145,5 +151,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 4 },
   main: { flex: 1, gap: 2 },
   titleLine: { flexDirection: 'row', gap: 4 },
+  bits: { flexDirection: 'row' },
   struck: { textDecorationLine: 'line-through' },
 });

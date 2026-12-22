@@ -4,7 +4,7 @@
 // decrypted into the copy. The real store, and so OneDrive, never holds readable text. close() saves
 // what is still waiting and empties the copy.
 import { createFileIndex } from '../data/fileIndex';
-import { parseNote } from '../model/note';
+import { forgetHeaders, parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
 import { createNotesService } from '../notes/notesService';
 import { createMemoryStore } from '../store';
@@ -136,6 +136,7 @@ export async function openPrivateMirror(real: Store, key: CryptoKey, deviceTag: 
       for (const r of await copy.getAll()) await copy.remove(r.localId);
       seenCopy.clear();
       seenReal.clear();
+      forgetHeaders();
     },
   };
 }

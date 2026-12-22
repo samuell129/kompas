@@ -1,6 +1,7 @@
 // The Money forms (Stage 8): add or change a trade, a planned bill, a budget line, a child's account,
 // a rule or a payment typed by hand. Each one saves into its own data file through useMoney.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import {
   CATEGORIES,

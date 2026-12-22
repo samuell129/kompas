@@ -2,7 +2,8 @@
 // recovery key, shown once), or unlock with the password or the recovery key. One unlock opens every
 // private folder until Lock now, 5 minutes without use, or the app going to the background.
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useSettings } from '../notes/NotesContext';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Button, TextField } from '../ui/controls';

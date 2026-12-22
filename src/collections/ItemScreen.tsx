@@ -3,7 +3,8 @@
 // typed text saves after a short pause and when the page closes.
 import type { Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { withValue, type RecordFields } from '../records/records';

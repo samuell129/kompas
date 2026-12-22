@@ -3,7 +3,9 @@
 // holding the card about 0.3 s, so a quick swipe still scrolls. Every card also offers
 // "Move to …" actions (screen readers, and a way to move a card without dragging).
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Animated, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, PanResponder, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
+import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/useTheme';
 import { COLUMNS, columnAt, DragState, type ColumnRect } from './drag';
 import { TaskCard } from './TaskCard';
@@ -230,9 +232,11 @@ export function Board(props: Props) {
               </Pressable>
             )}
           </View>
-          {items.map((task) => (
-            <Card key={task.id} task={task} column={c.key} props={props} measure={measure} onDragging={setScrollLocked} />
-          ))}
+          <LongList
+            what={c.title}
+            items={items}
+            row={(task) => <Card key={task.id} task={task} column={c.key} props={props} measure={measure} onDragging={setScrollLocked} />}
+          />
           {items.length === 0 && <View style={[styles.empty, { borderColor: t.line }]} />}
         </View>
       </View>

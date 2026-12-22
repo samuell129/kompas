@@ -15,6 +15,7 @@ import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { GlassCard } from '../ui/glass';
 import { useNow } from '../ui/useNow';
 import { usePersistentFlag } from '../ui/usePersistentFlag';
+import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/useTheme';
 import { Board } from './Board';
 import { statusForColumn } from './drag';
@@ -226,7 +227,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
               <View key={g.key} testID={`group-${g.key}`}>
                 <GlassCard style={styles.group}>
                   <GroupHead title={g.title} count={items.length} color={g.color ?? t.mute} />
-                  {items.map(row)}
+                  <LongList items={items} row={row} what={g.title} />
                 </GlassCard>
               </View>
             );
@@ -242,7 +243,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
               >
                 <GroupHead title="Done in the last two weeks" count={done.length} color={t.mute} chevron={showDone ? '▾' : '▸'} />
               </Pressable>
-              {showDone && done.map(row)}
+              {showDone && <LongList items={done} row={row} what="Done" />}
             </GlassCard>
           )}
         </>

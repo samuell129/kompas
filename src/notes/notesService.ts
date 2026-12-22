@@ -85,8 +85,14 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
       const prev = r ? parseNote(r.content) : null;
       const path = uniqueName('notes', slugify(extractTitle(body)), await takenPaths());
       const content = serializeNote({
-        id: null, type: 'note', created: prev?.created ?? iso, updated: iso,
-        tags: prev?.tags ?? [], extra: prev?.extra ?? {}, body, hadFrontmatter: true,
+        id: null,
+        type: 'note',
+        created: prev?.created ?? iso,
+        updated: iso,
+        tags: prev?.tags ?? [],
+        extra: prev?.extra ?? {},
+        body,
+        hadFrontmatter: true,
       });
       return { kind: 'recreated', localId: (await create(path, content)).localId };
     }
@@ -153,7 +159,8 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     const of = parseNote(copy.content).extra.conflictOf;
     if (of == null) return null;
     const all = await store.getAll();
-    return all.find((r) => !r.deleted && r.localId !== copy.localId && parseNote(r.content).id === String(of)) ?? null;
+    const hit = all.find((r) => !r.deleted && r.localId !== copy.localId && parseNote(r.content).id === String(of));
+    return hit ? store.get(hit.localId) : null; // as the database has it now (another window may have written)
   }
 
   // An Inbox idea becomes a note: type note, moved to notes/ under a name from its first line,
@@ -188,10 +195,11 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
   async function retag(from: string, to: string | null): Promise<void> {
     if (!from || from === to) return;
     const iso = now().toISOString();
-    for (const r of await store.getAll()) {
-      if (r.deleted || folderOf(r.path) !== 'notes') continue;
+    for (const seen of await store.getAll()) {
+      if (seen.deleted || folderOf(seen.path) !== 'notes' || !noteOf(seen).tags.includes(from)) continue;
+      const r = await store.get(seen.localId); // as the database has it now (another window may have written)
+      if (!r || r.deleted) continue;
       const p = noteOf(r);
-      if (!p.tags.includes(from)) continue;
       p.tags = cleanTags(p.tags.flatMap((t) => (t === from ? (to ? [to] : []) : [t])));
       p.updated = iso;
       await store.put({ ...r, content: serializeNote(p), dirty: true });
@@ -200,52 +208,63 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
 
   return {
     /** An Inbox idea; a pasted link also saves `url` (the link stays the body, spec 8.6). */
-    createIdea: (text: string, extra?: { url?: string }): Promise<FileRecord> => locked(async () => {
-      const at = now();
-      const iso = at.toISOString();
-      const full = inboxFileName(at, deviceTag);
-      const base = fileNameOf(full).replace(/\.md$/, '');
-      const path = uniqueName('inbox', base, await takenPaths());
-      const content = serializeNote({
-        id: null, type: 'idea', created: iso, updated: iso, tags: [], extra: extra?.url ? { url: extra.url } : {}, body: text, hadFrontmatter: true,
-      });
-      return create(path, content);
-    }),
+    createIdea: (text: string, extra?: { url?: string }): Promise<FileRecord> =>
+      locked(async () => {
+        const at = now();
+        const iso = at.toISOString();
+        const full = inboxFileName(at, deviceTag);
+        const base = fileNameOf(full).replace(/\.md$/, '');
+        const path = uniqueName('inbox', base, await takenPaths());
+        const content = serializeNote({
+          id: null,
+          type: 'idea',
+          created: iso,
+          updated: iso,
+          tags: [],
+          extra: extra?.url ? { url: extra.url } : {},
+          body: text,
+          hadFrontmatter: true,
+        });
+        return create(path, content);
+      }),
 
     /** Sets fields on a note's frontmatter; null removes the field (a note's section: `group`). */
-    setFields: (localId: string, patch: Record<string, unknown>): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
-      if (r.deleted) return;
-      const p = noteOf(r);
-      for (const [k, v] of Object.entries(patch)) {
-        if (v === null || v === undefined) delete p.extra[k];
-        else p.extra[k] = v;
-      }
-      p.updated = now().toISOString();
-      await store.put({ ...r, content: serializeNote(p), dirty: true });
-    }),
+    setFields: (localId: string, patch: Record<string, unknown>): Promise<void> =>
+      locked(async () => {
+        const r = await mustGet(localId);
+        if (r.deleted) return;
+        const p = noteOf(r);
+        for (const [k, v] of Object.entries(patch)) {
+          if (v === null || v === undefined) delete p.extra[k];
+          else p.extra[k] = v;
+        }
+        p.updated = now().toISOString();
+        await store.put({ ...r, content: serializeNote(p), dirty: true });
+      }),
 
     /** Sets a note's tags (clean and unique) in its header. */
-    setTags: (localId: string, tags: string[]): Promise<void> => locked(async () => {
-      const r = await mustGet(localId);
-      if (r.deleted) return;
-      const p = noteOf(r);
-      const next = cleanTags(tags);
-      if (next.join('\n') === p.tags.join('\n')) return;
-      p.tags = next;
-      p.updated = now().toISOString();
-      await store.put({ ...r, content: serializeNote(p), dirty: true });
-    }),
+    setTags: (localId: string, tags: string[]): Promise<void> =>
+      locked(async () => {
+        const r = await mustGet(localId);
+        if (r.deleted) return;
+        const p = noteOf(r);
+        const next = cleanTags(tags);
+        if (next.join('\n') === p.tags.join('\n')) return;
+        p.tags = next;
+        p.updated = now().toISOString();
+        await store.put({ ...r, content: serializeNote(p), dirty: true });
+      }),
 
     /** The note's id for links to it, given once the first time something links to the note. */
-    ensureId: (localId: string): Promise<string> => locked(async () => {
-      const r = await mustGet(localId);
-      const p = noteOf(r);
-      if (p.id) return p.id;
-      p.id = newUlid();
-      await store.put({ ...r, content: serializeNote(p), dirty: true });
-      return p.id;
-    }),
+    ensureId: (localId: string): Promise<string> =>
+      locked(async () => {
+        const r = await mustGet(localId);
+        const p = noteOf(r);
+        if (p.id) return p.id;
+        p.id = newUlid();
+        await store.put({ ...r, content: serializeNote(p), dirty: true });
+        return p.id;
+      }),
 
     /** Renames a tag in every note (Settings › Tags); a note that has both keeps one. */
     renameTag: (from: string, to: string): Promise<void> => locked(() => retag(cleanTag(from), cleanTag(to))),
@@ -258,14 +277,22 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
     unarchive: (localId: string): Promise<void> => locked(() => setArchived(localId, false)),
 
     /** A new empty note; `extra` goes into its frontmatter (a Health section's collection and section). */
-    createNote: (extra: Record<string, unknown> = {}): Promise<FileRecord> => locked(async () => {
-      const iso = now().toISOString();
-      const path = uniqueName('notes', 'untitled', await takenPaths());
-      const content = serializeNote({
-        id: null, type: 'note', created: iso, updated: iso, tags: [], extra: { ...extra }, body: '', hadFrontmatter: true,
-      });
-      return create(path, content);
-    }),
+    createNote: (extra: Record<string, unknown> = {}): Promise<FileRecord> =>
+      locked(async () => {
+        const iso = now().toISOString();
+        const path = uniqueName('notes', 'untitled', await takenPaths());
+        const content = serializeNote({
+          id: null,
+          type: 'note',
+          created: iso,
+          updated: iso,
+          tags: [],
+          extra: { ...extra },
+          body: '',
+          hadFrontmatter: true,
+        });
+        return create(path, content);
+      }),
 
     /**
      * Saves the editor's body. `baseBody` is the body the editor last loaded or saved; when given
@@ -307,30 +334,33 @@ export function createNotesService(store: Store, deviceTag: string, now: () => D
      * day file's values live in fields, not the body). The original keeps its id and created date.
      * Then the copy is deleted.
      */
-    resolveConflictKeepMine: (copyId: string): Promise<void> => locked(async () => {
-      const copy = await store.get(copyId);
-      if (!copy || copy.deleted) return;
-      const original = await originalOf(copy);
-      if (!original) return dropConflictOf(copy); // nothing to merge into: keep the text as a note
-      const o = parseNote(original.content);
-      const c = parseNote(copy.content);
-      const { conflictOf: _drop, ...extra } = c.extra;
-      const content = serializeNote({ ...o, type: c.type, tags: c.tags, extra, body: c.body, updated: now().toISOString() });
-      if (content !== original.content) await store.put({ ...original, content, dirty: true });
-      await deleteUnlocked(copyId);
-    }),
+    resolveConflictKeepMine: (copyId: string): Promise<void> =>
+      locked(async () => {
+        const copy = await store.get(copyId);
+        if (!copy || copy.deleted) return;
+        const original = await originalOf(copy);
+        if (!original) return dropConflictOf(copy); // nothing to merge into: keep the text as a note
+        const o = parseNote(original.content);
+        const c = parseNote(copy.content);
+        const { conflictOf: _drop, ...extra } = c.extra;
+        const content = serializeNote({ ...o, type: c.type, tags: c.tags, extra, body: c.body, updated: now().toISOString() });
+        if (content !== original.content) await store.put({ ...original, content, dirty: true });
+        await deleteUnlocked(copyId);
+      }),
 
-    resolveConflictKeepTheirs: (copyId: string): Promise<void> => locked(async () => {
-      const copy = await store.get(copyId);
-      if (!copy || copy.deleted) return;
-      await deleteUnlocked(copyId);
-    }),
+    resolveConflictKeepTheirs: (copyId: string): Promise<void> =>
+      locked(async () => {
+        const copy = await store.get(copyId);
+        if (!copy || copy.deleted) return;
+        await deleteUnlocked(copyId);
+      }),
 
-    resolveConflictKeepBoth: (copyId: string): Promise<void> => locked(async () => {
-      const copy = await store.get(copyId);
-      if (!copy || copy.deleted) return;
-      await dropConflictOf(copy);
-    }),
+    resolveConflictKeepBoth: (copyId: string): Promise<void> =>
+      locked(async () => {
+        const copy = await store.get(copyId);
+        if (!copy || copy.deleted) return;
+        await dropConflictOf(copy);
+      }),
 
     async list(folder: Folder): Promise<FileRecord[]> {
       const all = await store.getAll();

@@ -2,7 +2,8 @@
 // turns into "<label> removed, Undo" for 5 s, and only then is the remove saved. Leaving the screen
 // saves it at once. Several rows can wait at the same time.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { registerUndo } from './shortcuts';
 

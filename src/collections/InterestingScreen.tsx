@@ -2,7 +2,7 @@
 // tags and an optional group. Search (also #tag), group tiles that filter, and all notes newest first.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
@@ -14,6 +14,7 @@ import { Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsU
 
 export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowDimensions().width < 600; // a card alone in its row is as wide as the row
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.interesting, toInteresting);
   const [query, setQuery] = useState('');
@@ -56,6 +57,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                       onPress={() => setGroup(on ? null : g.name)}
                       style={({ pressed }) => [
                         styles.group,
+                        phone && { maxWidth: '100%' },
                         { backgroundColor: on ? t.link : t.glass, borderColor: t.line },
                         pressed && { opacity: 0.7 },
                       ]}
@@ -80,7 +82,12 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
                   accessibilityRole="link"
                   accessibilityLabel={n.name}
                   onPress={() => onOpen(itemHref(n.id))}
-                  style={({ pressed }) => [styles.note, { backgroundColor: t.glass, borderColor: t.line }, pressed && { opacity: 0.7 }]}
+                  style={({ pressed }) => [
+                    styles.note,
+                    phone && { maxWidth: '100%' },
+                    { backgroundColor: t.glass, borderColor: t.line },
+                    pressed && { opacity: 0.7 },
+                  ]}
                 >
                   <Cover title={n.name} url={n.cover} ratio={16 / 9} radius={0} />
                   <View style={{ padding: 9, gap: 2 }}>

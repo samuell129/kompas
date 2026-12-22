@@ -3,7 +3,7 @@
 // app uses OneDrive's viewer), and Download / Open in OneDrive / Remove file (with Undo) from its menu.
 // The files live in OneDrive; the record keeps only their list.
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Unauthorized } from '../auth/types';
 import { Offline } from '../graph/GraphClient';
@@ -15,7 +15,7 @@ import { Button } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
 import { fileKind, filesFolder, filesOf, openWay, sizeLabel, withFile, withoutFile, type Attachment } from './attachments';
 import type { FilesClient, NamedBlob } from './filesClient';
-import { FileViewer } from './FileViewer';
+import { FileViewer } from './fileViewerLoader';
 import { refusedUpload, safeName, viewKind } from './viewKind';
 
 type Change = (fn: (f: RecordFields) => RecordFields) => Promise<void>;
@@ -317,15 +317,17 @@ export function FilesSection({
         </View>
       </Card>
       {viewing !== null && shown[viewing] && (
-        <FileViewer
-          files={shown}
-          index={viewing}
-          client={client}
-          onIndex={setViewing}
-          onClose={() => setViewing(null)}
-          onRemove={remove}
-          onOneDrive={(a) => void open(a, 'onedrive')}
-        />
+        <Suspense fallback={null}>
+          <FileViewer
+            files={shown}
+            index={viewing}
+            client={client}
+            onIndex={setViewing}
+            onClose={() => setViewing(null)}
+            onRemove={remove}
+            onOneDrive={(a) => void open(a, 'onedrive')}
+          />
+        </Suspense>
       )}
       {removing && (
         <View pointerEvents="box-none" style={[styles.toastLayer, { position: (web ? 'fixed' : 'absolute') as 'absolute' }]}>

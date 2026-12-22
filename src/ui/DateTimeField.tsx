@@ -30,7 +30,17 @@ function WebDatePicker({ value, label, onPick }: { value: string; label: string;
     type: 'date',
     'aria-label': label,
     defaultValue: value,
-    style: { position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 0, padding: 0 },
+    style: {
+      position: 'absolute',
+      inset: 0,
+      width: '100%',
+      height: '100%',
+      opacity: 0,
+      fontSize: 16,
+      cursor: 'pointer',
+      border: 0,
+      padding: 0,
+    },
   });
 }
 

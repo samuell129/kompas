@@ -17,6 +17,40 @@ export const newUlid = monotonicFactory(prng);
 const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const KNOWN = ['id', 'type', 'created', 'updated', 'tags'];
 
+// Reading YAML is the slow part of opening a file, and the same headers are asked for again and again
+// (the index, the conflict count, finding a record by its id): each header text is read once.
+const headers = new Map<string, unknown>();
+const MAX_HEADERS = 20_000; // far more than the files; edits leave old headers behind, so start over then
+const UNREADABLE = Symbol('unreadable');
+
+const copyOf = (v: unknown): unknown => {
+  if (Array.isArray(v)) return v.map(copyOf);
+  if (v instanceof Date) return new Date(v);
+  if (v === null || typeof v !== 'object') return v;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(v)) out[k] = copyOf((v as Record<string, unknown>)[k]);
+  return out;
+};
+
+/** The header's fields, the caller's own copy; null when it can't be read or is not a list of fields. */
+function readHeader(text: string): Record<string, unknown> | null {
+  let data = headers.get(text);
+  if (data === undefined) {
+    try {
+      data = parse(text) ?? {};
+      if (typeof data !== 'object' || Array.isArray(data)) data = UNREADABLE;
+    } catch {
+      data = UNREADABLE;
+    }
+    if (headers.size >= MAX_HEADERS) headers.clear();
+    headers.set(text, data);
+  }
+  return data === UNREADABLE ? null : (copyOf(data) as Record<string, unknown>);
+}
+
+/** Forgets every header read so far: closing Private leaves nothing readable behind. */
+export const forgetHeaders = () => headers.clear();
+
 function str(v: unknown): string | null {
   if (typeof v === 'string') return v;
   if (v instanceof Date) return v.toISOString();
@@ -36,15 +70,8 @@ export function parseNote(text: string): ParsedNote {
   };
   const m = FRONTMATTER.exec(text);
   if (!m) return plain;
-  let data: unknown;
-  try {
-    data = parse(m[1]);
-  } catch {
-    return plain;
-  }
-  if (data === null || data === undefined) data = {};
-  if (typeof data !== 'object' || Array.isArray(data)) return plain;
-  const d = data as Record<string, unknown>;
+  const d = readHeader(m[1]);
+  if (!d) return plain;
   const extra: Record<string, unknown> = {};
   for (const k of Object.keys(d)) if (!KNOWN.includes(k)) extra[k] = d[k];
   return {
@@ -78,15 +105,8 @@ export function serializeNote(n: ParsedNote): string {
 export function splitFrontmatter(text: string): { fields: Record<string, unknown>; body: string } | null {
   const m = FRONTMATTER.exec(text);
   if (!m) return null;
-  let data: unknown;
-  try {
-    data = parse(m[1]);
-  } catch {
-    return null;
-  }
-  if (data === null || data === undefined) data = {};
-  if (typeof data !== 'object' || Array.isArray(data)) return null;
-  return { fields: data as Record<string, unknown>, body: text.slice(m[0].length) };
+  const fields = readHeader(m[1]);
+  return fields && { fields, body: text.slice(m[0].length) };
 }
 
 /** The first line with text; a heading's #s go (only a heading: "# Title", not "#hashtag"). */

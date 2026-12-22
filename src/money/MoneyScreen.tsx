@@ -3,7 +3,8 @@
 // newest payments and the money notes. Each card's › opens its own page. Kompas starts empty.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { Hub } from '../collections/collectionsUi';
 import { Empty, GodRow } from '../god/godUi';

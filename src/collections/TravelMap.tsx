@@ -2,7 +2,8 @@
 // the places as pins from their GPS (green = visited, orange = want to go). With places abroad it shows
 // Europe, fitted to all the pins, countries you've been to tinted (owner 21 Dec, travel-europe.png).
 // On a region page it zooms to that region's pins. Tapping a pin opens the place.
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import Svg, { Circle, Polygon, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../ui/useTheme';
 import type { Place } from './collectionsModel';

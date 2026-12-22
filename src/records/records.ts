@@ -7,6 +7,7 @@ import type { GodFolder } from '../god/godModel';
 import type { MoneyFolder } from '../money/moneyModel';
 import type { Store } from '../store/types';
 import type { FileRecord } from '../model/types';
+import { findByPath } from '../model/fixedFile';
 import { withStoreLock } from '../store/lock';
 import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/note';
 import { slugify, uniqueName } from '../model/naming';
@@ -32,8 +33,9 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
   const locked = <T>(fn: () => Promise<T>) => withStoreLock(store, fn);
 
   async function find(id: string): Promise<FileRecord> {
-    const r = (await store.getAll()).find((x) => !x.deleted && splitFrontmatter(x.content)?.fields.id === id);
-    if (!r) throw new Error(`Record not found: ${id}`);
+    const hit = (await store.getAll()).find((x) => !x.deleted && splitFrontmatter(x.content)?.fields.id === id);
+    const r = hit && (await store.get(hit.localId)); // as the database has it now (another window may have written)
+    if (!r || r.deleted) throw new Error(`Record not found: ${id}`);
     return r;
   }
 
@@ -82,7 +84,7 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
     ensure: (folder: RecordFolder, type: string, name: string, fields: RecordFields): Promise<string> =>
       locked(async () => {
         const path = `${folder}/${slugify(name)}.md`.toLowerCase();
-        const r = (await store.getAll()).find((x) => !x.deleted && x.path.toLowerCase() === path);
+        const r = await findByPath(store, path);
         if (r) {
           const p = parseNote(r.content);
           if (p.id) return p.id;

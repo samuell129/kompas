@@ -3,7 +3,8 @@
 // a stale copy) and saves it through settings.update; a failed save says so under the card. Text
 // saves when the field loses focus.
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { sameVitaminAs, slug, uniqueId } from '../days/dayFields';
 import { newUlid } from '../model/note';
 import { useSettings } from '../notes/NotesContext';

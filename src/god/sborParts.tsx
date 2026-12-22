@@ -2,7 +2,8 @@
 // coloured bar of minutes and an editable list of steps, and a KD event's teams. Both are lists of
 // small rows kept in one field; typed text saves after a short pause.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useRecords } from '../records/useRecords';
 import { Button, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';

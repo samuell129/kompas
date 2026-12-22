@@ -4,7 +4,8 @@
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { newUlid } from '../model/note';
 import { addItem, keyedItems, removeItem, renameItem, tickItem } from '../tasks/lists';
 import { ChecklistText, Section, useTyped } from '../tasks/TaskScreen';

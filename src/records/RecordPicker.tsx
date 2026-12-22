@@ -1,7 +1,8 @@
 // Choose one record (a note, an Inbox item, a task or a project) by typing part of its title.
 // The choice is stored by the record's id; a note or idea that has no id yet gets one when chosen.
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
 import { TextField } from '../ui/controls';
@@ -14,7 +15,10 @@ const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 export function recordTitle(e: IndexEntry): string {
   if (e.folder === 'tasks' && e.fields.title) return String(e.fields.title);
   if (e.folder === 'projects' && e.fields.name) return String(e.fields.name);
-  const line = e.body.split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).find(Boolean);
+  const line = e.body
+    .split('\n')
+    .map((l) => l.replace(/^#+\s*/, '').trim())
+    .find(Boolean);
   return line ?? String(e.fields.url ?? e.path);
 }
 
@@ -38,9 +42,7 @@ export function RecordPicker({
   const [query, setQuery] = useState('');
   const candidates = useMemo(
     () =>
-      all.filter(
-        (e) => folders.includes(e.folder) && e.fields.archived !== true && e.fields.conflictOf == null && (!filter || filter(e)),
-      ),
+      all.filter((e) => folders.includes(e.folder) && e.fields.archived !== true && e.fields.conflictOf == null && (!filter || filter(e))),
     [all, folders, filter],
   );
   const chosen = value ? all.find((e) => e.fields.id === value) : undefined;
@@ -65,7 +67,12 @@ export function RecordPicker({
           </Pressable>
         </View>
       ) : (
-        <TextField accessibilityLabel={`Search ${label}`} placeholder={`Search ${label.toLowerCase()}`} value={query} onChangeText={setQuery} />
+        <TextField
+          accessibilityLabel={`Search ${label}`}
+          placeholder={`Search ${label.toLowerCase()}`}
+          value={query}
+          onChangeText={setQuery}
+        />
       )}
       {results.map((e) => (
         <Pressable
@@ -73,7 +80,8 @@ export function RecordPicker({
           accessibilityRole="button"
           accessibilityLabel={`Choose ${recordTitle(e)}`}
           onPress={() => void choose(e).catch((err) => console.warn('Choosing failed', err))}
-          style={({ pressed }) => [styles.result, pressed && { opacity: 0.6 }]}>
+          style={({ pressed }) => [styles.result, pressed && { opacity: 0.6 }]}
+        >
           <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
             {recordTitle(e)}
           </Text>

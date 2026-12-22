@@ -74,7 +74,11 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
     // create. A local never-uploaded record with the same path and text is our own upload whose
     // result was never saved (crash): adopt it instead of making a duplicate.
     const key = item.path.toLowerCase();
-    const samePath = (await store.getAll()).filter((r) => !r.deleted && !r.driveItemId && r.path.toLowerCase() === key);
+    const seen = (await store.getAll()).filter((r) => r.path.toLowerCase() === key);
+    // As the database has them now: another window may just have written one.
+    const samePath = (await Promise.all(seen.map((r) => store.get(r.localId)))).filter(
+      (r): r is FileRecord => !!r && !r.deleted && !r.driveItemId && r.path.toLowerCase() === key,
+    );
     const twin = samePath.find((r) => r.content === text);
     // A day or settings file this device also created, with other content: one file, merged (spec 5.1).
     if (!twin && samePath.length > 0 && isFixedPath(item.path)) {
@@ -82,8 +86,16 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
       return;
     }
     const base: FileRecord = twin ?? {
-      localId: newUlid(), driveItemId: null, path: item.path, content: text, baseContent: null,
-      remoteETag: null, remoteCTag: null, dirty: false, pendingRename: null, deleted: false,
+      localId: newUlid(),
+      driveItemId: null,
+      path: item.path,
+      content: text,
+      baseContent: null,
+      remoteETag: null,
+      remoteCTag: null,
+      dirty: false,
+      pendingRename: null,
+      deleted: false,
     };
     await store.put({ ...takeRemote(base, item, text), path: base.path, driveItemId: item.id });
     return;
@@ -108,8 +120,13 @@ async function writePull(ctx: Ctx, kind: PullAction['kind'], cur: FileRecord | n
       return;
     case 'reuploadAsNew': // edit beats remote delete
       await store.put({
-        ...cur, driveItemId: null, remoteETag: null, remoteCTag: null, baseContent: null,
-        pendingRename: null, dirty: true,
+        ...cur,
+        driveItemId: null,
+        remoteETag: null,
+        remoteCTag: null,
+        baseContent: null,
+        pendingRename: null,
+        dirty: true,
       });
       return;
     case 'restoreLocal': // remote edit beats local delete

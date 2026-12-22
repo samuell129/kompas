@@ -2,7 +2,8 @@
 // wallpaper or one of the owner's photos). The photos sync to every device; the choice is per device.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { useAppearance, useTheme } from './appearance';
 import { CUSTOM_WALL, THEME_MODES, wallpapersFor, type BuiltInWallId, type Scheme, type WallId } from './theme';
 import { WALL_IMAGES } from './wallImages';

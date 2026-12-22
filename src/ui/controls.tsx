@@ -15,6 +15,7 @@ import {
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
+  useWindowDimensions,
 } from 'react-native';
 import { useReducedMotion, useTheme } from './appearance';
 
@@ -169,6 +170,7 @@ export function Segmented<T extends string>({
   const t = useTheme();
   const plain = tone === 'plain';
   const stacked = PixelRatio.getFontScale() > 1.35;
+  const narrow = useWindowDimensions().width < 360; // four options fit the smallest phones
   return (
     <View
       accessibilityRole="radiogroup"
@@ -195,6 +197,7 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               styles.segItem,
+              narrow && styles.segItemNarrow,
               size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
               on && { backgroundColor: plain ? PLAIN_ON : t.fill },
@@ -344,6 +347,7 @@ const styles = StyleSheet.create({
   segment: { flexDirection: 'row', padding: 3, borderWidth: StyleSheet.hairlineWidth, alignSelf: 'flex-start' },
   segmentStacked: { flexDirection: 'column', alignSelf: 'stretch' },
   segItem: { paddingVertical: 8, paddingHorizontal: 18, minHeight: 38, justifyContent: 'center', alignItems: 'center' },
+  segItemNarrow: { paddingHorizontal: 9 },
   segItemSmall: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 30 },
   segTextSmall: { fontSize: 13 },
   segText: { fontSize: 15, fontWeight: '600' },

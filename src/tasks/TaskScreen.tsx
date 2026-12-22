@@ -2,7 +2,8 @@
 // the description; Planned and Due with a duration and its end time; the checklist; what it
 // depends on (loops refused) and what it blocks; Delete with Undo. Everything saves as you go.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
@@ -21,6 +22,7 @@ import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
 import { usePageHide } from '../ui/usePageHide';
 import { MissingRecord } from '../ui/MissingRecord';
+import { useGrowingField } from '../ui/useGrowingField';
 import { useTheme } from '../ui/useTheme';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { MakeEvent } from './MakeEvent';
@@ -125,6 +127,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   const removeTask = () => records.remove(task.id).then(() => forgetFiles(files, 'tasks', task.id, fieldsRef.current));
 
   const [title, setTitle, titleGuard] = useTyped(task.title);
+  const grow = useGrowingField(title);
   const [description, setDescription, descriptionGuard] = useTyped(task.body);
   const [newItem, setNewItem] = useState('');
   const [loopError, setLoopError] = useState(false);
@@ -199,6 +202,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
               titleGuard.onBlur();
               setTitle(title.trim() || task.title);
             }}
+            {...grow}
             containerStyle={{ flex: 1 }}
             style={styles.title}
           />

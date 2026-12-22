@@ -1,7 +1,8 @@
 // A toast at the bottom with an Undo button. After `ms` (5 s) it ends by itself and calls onDone;
 // Undo calls onUndo instead. Either way it calls exactly one of them, once.
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { useFocus } from '../focus/FocusProvider';
 import { TOAST_ABOVE_PILL } from '../focus/FocusPill';

@@ -219,6 +219,6 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
   },
-  bottomItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 6 },
+  bottomItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, minHeight: 54, paddingHorizontal: 2 },
   bottomLabel: { fontSize: 10, fontWeight: '600', letterSpacing: -0.1 }, // iOS tab bar size: room for "Collections"
 });

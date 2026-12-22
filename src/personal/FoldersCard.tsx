@@ -4,7 +4,8 @@
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, StyleSheet, Switch, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import { useSettings } from '../notes/NotesContext';
 import { useNotes } from '../notes/useNotes';

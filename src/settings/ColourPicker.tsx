@@ -3,7 +3,8 @@
 // itself, an invisible <input type="color"> laid over it, so a tap opens it on iOS too.
 // Native: the custom swatch opens a colour-code box (#RRGGBB).
 import { createElement, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { useTheme } from '../ui/useTheme';
 import { EditText } from './ListEditor';
 
@@ -87,7 +88,8 @@ export function ColourPicker({ value, name, onChange }: { value: string; name: s
             styles.custom,
             custom ? { backgroundColor: current } : { backgroundColor: t.glass2, borderColor: t.line, borderWidth: 1 },
             custom && ring,
-          ]}>
+          ]}
+        >
           {!custom && <Text style={[styles.plus, { color: t.ink }]}>+</Text>}
           {Platform.OS === 'web' && <WebColourInput key={current} value={value} label={`Pick a colour for ${name}`} onPick={save} />}
         </Pressable>

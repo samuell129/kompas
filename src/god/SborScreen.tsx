@@ -2,7 +2,8 @@
 // church tasks (tasks in the God area), Školka lessons and KD events. New lesson and New KD event.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { AreaHeader } from '../areas/hubTiles';
 import { addDays, dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';

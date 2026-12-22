@@ -46,6 +46,25 @@
       [data-own-focus]:focus-visible {
         outline: none;
       }
+      /* A long press on a button is not a text selection, as in a native app. Text to read stays selectable. */
+      @media (pointer: coarse) {
+        [role='button'],
+        [role='checkbox'],
+        [role='radio'],
+        [role='tab'],
+        [role='switch'],
+        [role^='menuitem'] {
+          -webkit-user-select: none;
+          user-select: none;
+          -webkit-touch-callout: none;
+        }
+        input,
+        textarea,
+        [contenteditable='true'] {
+          -webkit-user-select: text;
+          user-select: text;
+        }
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;

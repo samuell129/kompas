@@ -2,7 +2,8 @@
 // retired habits fold away with Restore; Add habit. A habit's id is made once from its name
 // (read, read-2…) and never changes, so renaming keeps every past tick.
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { slug, uniqueId } from '../days/dayFields';
 import { Button } from '../ui/controls';
 import { Surface } from '../ui/glass';

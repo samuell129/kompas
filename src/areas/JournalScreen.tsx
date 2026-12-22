@@ -4,7 +4,8 @@
 // months with their habit percent and whether their review is written.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { longDay } from '../calendar/DayPanel';
 import { addDays, dayKey } from '../days/dates';
 import { dayScore, dayStarted } from '../days/dayFields';

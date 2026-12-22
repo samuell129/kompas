@@ -1,7 +1,8 @@
 // The glass card of the Home mockup: a title row (with an optional right-hand part) over its content.
 // With foldKey, a round chevron folds it on narrow windows (any width with foldAnyWidth); the choice is remembered on this device.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable } from './Pressable';
 import { SymbolView } from 'expo-symbols';
 import { GlassCard } from './glass';
 import { useTheme } from './appearance';

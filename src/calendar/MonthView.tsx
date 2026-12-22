@@ -6,7 +6,8 @@
 // shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
 // (owner, 18 Dec).
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { opticalCentre } from '../ui/opticalCentre';
 import { useTheme } from '../ui/useTheme';

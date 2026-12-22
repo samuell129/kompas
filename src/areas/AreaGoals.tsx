@@ -2,7 +2,8 @@
 // right, and when there are none "No goals for <year> yet. Start in Goals."
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import { goalsOfYear } from '../goals/goal';
 import { GoalCard, NewGoal, useGoals } from '../goals/GoalsScreen';
 import { Card } from '../ui/Card';
