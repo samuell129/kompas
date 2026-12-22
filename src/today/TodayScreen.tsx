@@ -13,6 +13,7 @@ import { Button } from '../ui/controls';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { useNow } from '../ui/useNow';
 import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard, WorkoutCard } from './cards';
+import { OnThisDayCard } from './OnThisDayCard';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 
@@ -64,6 +65,7 @@ export function TodayScreen({
   const agenda = (
     <AgendaCard key="agenda" dateKey={dateKey} title={isToday ? 'Today' : 'Agenda'} onOpenTask={onOpenTask} onOpenEvent={onOpenEvent} />
   );
+  const past = isToday ? <OnThisDayCard todayKey={todayKey} /> : null;
   const workout = byId('workout') ? <WorkoutCard key="workout" {...d} habit={byId('workout')} fill={wide} /> : null;
   const others = activeHabits(habits)
     .filter((h) => !OWN_CARDS.has(h.id))
@@ -103,6 +105,7 @@ export function TodayScreen({
               <View style={[styles.column, { flex: 2 }, gap]}>
                 {verse}
                 {agenda}
+                {past}
               </View>
             </View>
             <View style={styles.grid}>
@@ -119,6 +122,7 @@ export function TodayScreen({
             {habitsCard}
             {verse}
             {agenda}
+            {past}
             {workout}
             {others}
             {vitaminsCard}
