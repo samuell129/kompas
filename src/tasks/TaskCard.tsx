@@ -11,7 +11,7 @@ import { TaskTick } from '../ui/FilterChip';
 import { useTheme } from '../ui/useTheme';
 import { OverdueIcon } from './taskIcons';
 import { whenLabel } from './TaskRow';
-import { isOverdue, type Task } from './task';
+import { isOverdue, repeatText, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
 import { shrink } from '../ui/press';
@@ -39,6 +39,18 @@ export function Pill({ text, color, dot }: { text: string; color: string; dot?: 
         {text}
       </Text>
     </View>
+  );
+}
+
+/** "↻ Every Thursday" of a task that repeats. */
+function Repeats({ task, size = 12 }: { task: Task; size?: number }) {
+  const t = useTheme();
+  const text = repeatText(task);
+  if (!text) return null;
+  return (
+    <Text numberOfLines={1} accessibilityLabel={`Repeats: ${text}`} style={{ color: t.mute, fontSize: size, flexShrink: 1 }}>
+      {`↻ ${text}`}
+    </Text>
   );
 }
 
@@ -103,6 +115,7 @@ export function TaskCard({
             <Text style={[{ color: overdue ? t.danger : t.mute, fontSize: 12 }, done && styles.struck]}>{whenLabel(when, now)}</Text>
           </View>
         ) : null}
+        <Repeats task={task} />
         {task.checklist.length > 0 && (
           <View style={styles.when}>
             <View style={[styles.track, { backgroundColor: t.line }]}>
@@ -282,7 +295,8 @@ export function TaskListRow({
         <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }, done && styles.struck]}>
           {task.title}
         </Text>
-        {!wide && (projectName || when || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
+        {wide && <Repeats task={task} />}
+        {!wide && (projectName || when || task.repeat || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
           <View style={styles.line2}>
             {projectName ? <ProjectPill text={projectName} /> : null}
             {pillItems}
@@ -292,6 +306,7 @@ export function TaskListRow({
                 <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 12 }}>{whenLabel(when, now)}</Text>
               </View>
             ) : null}
+            <Repeats task={task} />
             {task.checklist.length > 0 ? <Text style={{ color: t.mute, fontSize: 12 }}>{`${ticked}/${task.checklist.length}`}</Text> : null}
           </View>
         ) : null}

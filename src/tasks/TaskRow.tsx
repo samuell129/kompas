@@ -10,7 +10,7 @@ import { useRecords } from '../records/useRecords';
 import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
-import { dateOf, isOverdue, timeOf, type Task } from './task';
+import { dateOf, isOverdue, repeatText, timeOf, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
 import { shrink } from '../ui/press';
@@ -79,6 +79,8 @@ export function TaskRow({
   if (projectName) bits.push({ text: projectName });
   if (task.due) bits.push({ text: `Due ${whenLabel(task.due, now)}`, color: overdue ? t.danger : undefined });
   else if (task.planned) bits.push({ text: whenLabel(task.planned, now) });
+  const repeats = repeatText(task);
+  if (repeats) bits.push({ text: `↻ ${repeats}` });
   if (task.checklist.length) bits.push({ text: `${ticked}/${task.checklist.length}` });
 
   return (

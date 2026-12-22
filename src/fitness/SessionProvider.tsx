@@ -11,7 +11,7 @@ import { habitKey, withField } from '../days/dayFields';
 import { useDays, useFileIndex } from '../notes/NotesContext';
 import { withValue, type RecordFields } from '../records/records';
 import { isConflictCopy, useRecords } from '../records/useRecords';
-import { toTask, withStatus } from '../tasks/task';
+import { toTask } from '../tasks/task';
 import { deviceStorage } from '../ui/deviceStorage';
 import { beep, buzz, keepAwake, unlockAudio } from './cues';
 import { WORKOUT_HABIT } from './fitnessStats';
@@ -146,15 +146,14 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
       const s = p.s;
       const r = result(finishSession(s, p.at), p.at);
       const apply = (f: RecordFields): RecordFields => {
-        let next = withStatus(f, 'done', s.day);
-        next = withValue(next, 'minutes', r.minutes);
+        let next = withValue(f, 'minutes', r.minutes);
         if (r.setsLog) next = withValue(next, 'setsLog', r.setsLog);
         if (r.done !== undefined) next = withValue(next, 'done', r.done);
         if (r.rounds !== undefined) next = withValue(next, 'rounds', r.rounds);
         return next;
       };
       let id = p.taskId;
-      if (id) await records.update(id, apply);
+      if (id) await records.setTaskStatus(id, 'done', s.day, apply);
       else {
         await ix.ready();
         const all = ix
@@ -166,7 +165,7 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
         const target = own ?? (planned && planned.status !== 'done' && planned.routine === s.routineId ? planned : undefined);
         if (target) {
           id = target.id;
-          await records.update(id, apply);
+          await records.setTaskStatus(id, 'done', s.day, apply);
         } else
           id = await records.create(
             'tasks',
@@ -174,6 +173,8 @@ export function SessionProvider({ children, now = Date.now }: { children: ReactN
             s.name,
             apply({
               title: s.name,
+              status: 'done',
+              completed: s.day,
               routine: s.routineId,
               planned: s.day,
               priority: 'normal',

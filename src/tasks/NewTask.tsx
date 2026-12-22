@@ -10,6 +10,9 @@ import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { DateTimeField } from '../ui/DateTimeField';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
+import { dayKey } from '../days/dates';
+import { firstDate, parseRepeat } from '../days/repeat';
+import { followDate, RepeatField, type RepeatValue } from './RepeatField';
 import { DURATIONS, durationLabel, type Priority } from './task';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
@@ -66,20 +69,40 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
   const [priority, setPriority] = useState<Priority>(prefill.priority ?? 'normal');
   const [planned, setPlanned] = useState(prefill.planned);
   const [due, setDue] = useState(prefill.due);
+  const [repeats, setRepeats] = useState<RepeatValue>({});
   const [duration, setDuration] = useState<number | undefined>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = title.trim();
 
+  const today = dayKey(new Date());
+  const date = due ?? planned;
+  /** A weekly or monthly rule goes with the date it was made from. */
+  const follow = (after: string | undefined) => setRepeats((r) => ({ ...r, repeat: followDate(r.repeat, date, after) }));
+
   const create = async () => {
     if (!name || saving) return;
     setSaving(true);
+    const rule = parseRepeat(repeats.repeat);
+    const starts = rule && !date ? firstDate(rule, today) : due; // a repeating task needs a date to go on from
     try {
       const id = await records.create(
         'tasks',
         'task',
         name,
-        { title: name, status: 'open', priority, area, project, linked, planned, due, duration, source: prefill.source },
+        {
+          title: name,
+          status: 'open',
+          priority,
+          area,
+          project,
+          linked,
+          planned,
+          due: starts,
+          duration,
+          ...repeats,
+          source: prefill.source,
+        },
         prefill.body ?? '',
       );
       onClose();
@@ -116,10 +139,27 @@ function Dialog({ prefill, onClose, onCreated }: { prefill: NewTaskPrefill; onCl
               <Segmented size="small" accessibilityLabel="Priority" options={PRIORITIES} value={priority} onChange={setPriority} />
             </Field>
             <Field label="Planned">
-              <DateTimeField label="Planned" value={planned} onChange={setPlanned} />
+              <DateTimeField
+                label="Planned"
+                value={planned}
+                onChange={(v) => {
+                  setPlanned(v);
+                  follow(due ?? v);
+                }}
+              />
             </Field>
             <Field label="Due">
-              <DateTimeField label="Due" value={due} onChange={setDue} />
+              <DateTimeField
+                label="Due"
+                value={due}
+                onChange={(v) => {
+                  setDue(v);
+                  follow(v ?? planned);
+                }}
+              />
+            </Field>
+            <Field label="Repeats">
+              <RepeatField value={repeats} date={date?.slice(0, 10) ?? today} onChange={setRepeats} />
             </Field>
             <Field label="Duration">
               <View style={styles.chips}>

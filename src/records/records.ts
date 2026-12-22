@@ -13,6 +13,8 @@ import { newUlid, parseNote, serializeNote, splitFrontmatter } from '../model/no
 import { slugify, uniqueName } from '../model/naming';
 import { restoreFile } from '../model/restoreFile';
 import { writeTyped, type TypedEdit } from '../model/typedSave';
+import { withStatus, type TaskStatus } from '../tasks/task';
+import { nextDate, nextFields, nextId, skipped } from '../tasks/repeating';
 
 export type RecordFields = Record<string, unknown>;
 export type RecordFolder = 'tasks' | 'projects' | 'goals' | 'routines' | GodFolder | CollectionFolder | MoneyFolder;
@@ -49,7 +51,81 @@ export function createRecordService(store: Store, now: () => Date = () => new Da
     await store.put({ ...r, content: serializeNote(p), dirty: true });
   }
 
+  /** The next one of a repeating task, as its own file. Its dates come from the day, not the clock: see nextId. */
+  async function addNext(from: ReturnType<typeof parseNote>, date: string, today: string): Promise<void> {
+    const files = (await store.getAll()).filter((r) => !r.deleted);
+    const id = nextId(String(from.id), date);
+    if (files.some((r) => splitFrontmatter(r.content)?.fields.id === id)) return;
+    const iso = `${today}T00:00:00.000Z`;
+    const extra = clean({ ...nextFields(from.extra, date), repeatOf: from.id });
+    const path = uniqueName('tasks', slugify(String(extra.title ?? 'task')), new Set(files.map((r) => r.path)));
+    await store.put({
+      localId: newUlid(),
+      driveItemId: null,
+      path,
+      content: serializeNote({ ...from, id, created: iso, updated: iso, extra, hadFrontmatter: true }),
+      baseContent: null,
+      remoteETag: null,
+      remoteCTag: null,
+      dirty: true,
+      pendingRename: null,
+      deleted: false,
+    });
+  }
+
+  /** Takes back the next one, if nobody wrote in it yet. True when there is none left. */
+  async function dropNext(id: string): Promise<boolean> {
+    for (const r of await store.getAll()) {
+      if (r.deleted || splitFrontmatter(r.content)?.fields.repeatOf !== id) continue;
+      const p = parseNote(r.content);
+      if (p.updated !== p.created || p.extra.status !== 'open') return false;
+      if (r.driveItemId === null) await store.remove(r.localId);
+      else await store.put({ ...r, deleted: true });
+    }
+    return true;
+  }
+
   return {
+    /**
+     * A task's status; `change` adds more to the same save. A repeating task that gets done makes its
+     * next one (`next`: that one's date); one that is not done after all takes it back.
+     */
+    setTaskStatus: (
+      id: string,
+      status: TaskStatus,
+      today: string,
+      change: (fields: RecordFields) => RecordFields = (f) => f,
+    ): Promise<{ next?: string }> =>
+      locked(async () => {
+        const before = parseNote((await find(id)).content);
+        const wasDone = before.extra.status === 'done';
+        const next = status === 'done' && !wasDone ? nextDate(before.extra, today) : undefined;
+        // The next one first: a save that fails half way is tried again and finds it there.
+        if (next) await addNext(before, next, today);
+        const moved = wasDone && status !== 'done' && !!before.extra.repeat && !(await dropNext(id));
+        await rewrite(id, (p) => {
+          const after = clean(change(withStatus({ ...p.extra }, status, today)));
+          if (moved) delete after.repeat; // the one that follows carries the repeat now
+          if (same(after, p.extra)) return false;
+          p.extra = after;
+          return true;
+        });
+        return next ? { next } : {};
+      }),
+
+    /** Leaves out this one of a repeating task: the task moves to its next date, which is returned. */
+    skipTask: (id: string, today: string): Promise<string | undefined> =>
+      locked(async () => {
+        let date: string | undefined;
+        await rewrite(id, (p) => {
+          date = nextDate(p.extra, today);
+          if (!date) return false;
+          p.extra = clean(skipped(p.extra, date));
+          return true;
+        });
+        return date;
+      }),
+
     /** A new task or project; `name` gives the file name. Returns its id. */
     create: (folder: RecordFolder, type: string, name: string, fields: RecordFields, body = ''): Promise<string> =>
       locked(async () => {

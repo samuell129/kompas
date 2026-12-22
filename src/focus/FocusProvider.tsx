@@ -8,7 +8,7 @@ import { dayKey } from '../days/dates';
 import { withValue } from '../records/records';
 import { useRecords } from '../records/useRecords';
 import { deviceStorage } from '../ui/deviceStorage';
-import { withStatus } from '../tasks/task';
+import type { RecordFields } from '../records/records';
 import { minutesToAdd, pause, remaining, resume, shift, start, type FocusState } from './focus';
 import { saveOrTell } from '../ui/notice';
 
@@ -89,15 +89,17 @@ export function FocusProvider({ children, now = Date.now }: { children: ReactNod
       const taskId = s.taskId;
       void saveOrTell(
         'Focus time not saved',
-        () =>
-          records.update(taskId, (f) => {
+        (): Promise<unknown> => {
+          const add = (f: RecordFields) => {
             let next = f;
             if (minutes > 0) {
               next = withValue(next, 'focusMinutes', (Number(f.focusMinutes) || 0) + minutes);
               next = withValue(next, 'focusLast', lastDay);
             }
-            return done ? withStatus(next, 'done', today) : next;
-          }),
+            return next;
+          };
+          return done ? records.setTaskStatus(taskId, 'done', today, add) : records.update(taskId, add);
+        },
         { key: taskId },
       );
     },

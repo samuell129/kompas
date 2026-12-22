@@ -26,17 +26,21 @@ import { useGrowingField } from '../ui/useGrowingField';
 import { useTyped } from '../ui/useTyped';
 import { useTheme } from '../ui/useTheme';
 import { useEventsActions } from '../calendar/EventsProvider';
+import { firstDate, parseRepeat } from '../days/repeat';
 import { MakeEvent } from './MakeEvent';
+import { followDate, RepeatField } from './RepeatField';
+import { nextLabel, setStatus } from './tickTask';
+import { nextDate } from './repeating';
 import { FilesSection } from '../files/FilesSection';
 import { forgetFiles } from '../files/owedFolders';
 import { useNotesStore } from '../notes/NotesContext';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
-import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, withStatus, wouldLoop, type Task } from './task';
+import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, wouldLoop, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
 import { PageScroll } from '../ui/PageScroll';
-import { saveOrTell } from '../ui/notice';
+import { offerUndo, saveOrTell } from '../ui/notice';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -109,6 +113,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   const [newItem, setNewItem] = useState('');
   const [loopError, setLoopError] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   // Leaving the screen while the Undo toast is up deletes the task then, as the Inbox does.
   const deletingRef = useRef(false);
@@ -124,6 +129,37 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   );
 
   const done = task.status === 'done';
+  const date = task.due ?? task.planned;
+  const changeStatus = (s: Task['status']) => void writer.flush().then(() => setStatus(records, task, s, now));
+  /** A changed date takes along a weekly or monthly rule that was made from it. */
+  const changeDates = (dates: { planned?: string; due?: string }) => {
+    const after = 'due' in dates ? (dates.due ?? task.planned) : (task.due ?? dates.planned);
+    void writer.change((f) => ({ ...f, ...dates, repeat: task.repeat ? followDate(task.repeat, date, after) : f.repeat }));
+  };
+  // "Only this one": the task goes to its next date, and Undo gives it back as it was.
+  const skip = async () => {
+    setAsking(false);
+    await writer.flush();
+    await saveOrTell(
+      'Task not moved',
+      async () => {
+        const next = await records.skipTask(task.id, today);
+        if (!next) return;
+        const back = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(checked-|status$|due$|planned$|event)/.test(k)));
+        offerUndo(
+          `Left out. Next one: ${nextLabel(next, now)}`,
+          () =>
+            void saveOrTell(
+              'Task not moved',
+              () => records.update(task.id, (f) => ({ ...f, due: undefined, planned: undefined, ...back })),
+              { key: task.id },
+            ),
+        );
+      },
+      { key: task.id },
+    );
+  };
+  const nextOne = !done && task.repeat ? nextDate(fields, today) : undefined;
   // Each checklist item is its own pair of fields, changed by its key, so two devices (or two quick
   // taps) never overwrite each other's items.
   const removals = usePendingRemove();
@@ -157,7 +193,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             accessibilityRole="checkbox"
             accessibilityLabel={done ? 'Mark not done' : 'Mark done'}
             accessibilityState={{ checked: done }}
-            onPress={() => void writer.change((f) => withStatus(f, done ? 'open' : 'done', today))}
+            onPress={() => changeStatus(done ? 'open' : 'done')}
             hitSlop={6}
           >
             <TickCircle color={t.fill} checked={done} size={34} />
@@ -185,12 +221,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           />
         </View>
 
-        <Segmented
-          accessibilityLabel="Status"
-          options={STATUSES}
-          value={task.status}
-          onChange={(s) => void writer.change((f) => withStatus(f, s, today))}
-        />
+        <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={changeStatus} />
         <View style={{ gap: 6 }}>
           <Text style={[t.type.small, { color: t.mute }]}>Priority</Text>
           <Segmented
@@ -276,9 +307,26 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
         <Section title="When">
           <Text style={[t.type.small, { color: t.mute }]}>Planned</Text>
-          <DateTimeField label="Planned" value={task.planned} onChange={(v) => void writer.change((f) => ({ ...f, planned: v }))} />
+          <DateTimeField label="Planned" value={task.planned} onChange={(v) => changeDates({ planned: v })} />
           <Text style={[t.type.small, { color: t.mute }]}>Due</Text>
-          <DateTimeField label="Due" value={task.due} onChange={(v) => void writer.change((f) => ({ ...f, due: v }))} />
+          <DateTimeField label="Due" value={task.due} onChange={(v) => changeDates({ due: v })} />
+          {!done && (
+            <>
+              <Text style={[t.type.small, { color: t.mute }]}>Repeats</Text>
+              <RepeatField
+                value={task}
+                date={date?.slice(0, 10) ?? today}
+                onChange={({ repeat, repeatFrom }) =>
+                  void writer.change((f) => {
+                    const rule = parseRepeat(repeat);
+                    // A repeating task needs a date to go on from.
+                    return { ...f, repeat, repeatFrom, due: rule && !f.due && !f.planned ? firstDate(rule, today) : f.due };
+                  })
+                }
+              />
+              {nextOne && <Text style={[t.type.small, { color: t.mute }]}>{`After this one: ${nextLabel(nextOne, now)}`}</Text>}
+            </>
+          )}
           <Text style={[t.type.small, { color: t.mute }]}>Duration</Text>
           <View style={styles.chips}>
             {DURATIONS.map((m) => (
@@ -409,7 +457,30 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
         <FilesSection owner="tasks" id={task.id} fields={fields} client={files} onChange={(fn) => records.update(task.id, fn)} />
 
         {task.source && <Text style={[t.type.small, { color: t.mute }]}>{`From ${task.source}`}</Text>}
-        <Button label="Delete task" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
+        {asking && nextOne ? (
+          <Card title="This task repeats">
+            <View style={{ gap: 8 }}>
+              <Button label={`Only this one, next is ${nextLabel(nextOne, now)}`} variant="secondary" onPress={() => void skip()} />
+              <Button
+                label="Delete and stop repeating"
+                variant="danger"
+                disabled={deleting}
+                onPress={() => {
+                  setAsking(false);
+                  setDeleting(true);
+                }}
+              />
+              <Button label="Cancel" variant="secondary" onPress={() => setAsking(false)} />
+            </View>
+          </Card>
+        ) : (
+          <Button
+            label="Delete task"
+            variant="danger"
+            disabled={deleting}
+            onPress={() => (nextOne ? setAsking(true) : setDeleting(true))}
+          />
+        )}
       </PageScroll>
       {deleting && (
         <UndoToast

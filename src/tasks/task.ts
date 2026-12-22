@@ -7,12 +7,14 @@
 //   completed: "YYYY-MM-DD" (set when done), project (id), linked (id of any record)
 //   dependsOn (list of task ids), checklist: one field per item, check-<ulid>: text and checked-<ulid>: true
 //     (like the To buy list, so two devices ticking or adding items merge instead of conflicting)
+//   repeat, repeatFrom, repeatOf: a repeating task (repeating.ts)
 //   focusMinutes, focusLast ("YYYY-MM-DD"), source (URL, when made from the Inbox)
 // The description is the file's body. Empty values are not written.
 // Derived, never stored: overdue, blocked, the board column, the list group.
 import type { IndexEntry } from '../data/fileIndex';
 import { CHECK_KEYS, keyedItems, type ListItem } from './lists';
 import { addDays, dayKey, weekDays } from '../days/dates';
+import { parseRepeat, repeatLabel } from '../days/repeat';
 import type { RecordFields } from '../records/records';
 
 export type TaskStatus = 'open' | 'active' | 'waiting' | 'done';
@@ -47,6 +49,9 @@ export interface Task {
   minutes?: number;
   rounds?: number;
   setsLog: string[];
+  /** The rule it repeats by, when it can be read, and "done" when the next one counts from the day it was done. */
+  repeat?: string;
+  repeatFrom?: string;
   body: string;
   path: string;
 }
@@ -96,6 +101,8 @@ export function toTask(e: IndexEntry): Task {
     minutes: num(f.minutes),
     rounds: num(f.rounds),
     setsLog: Array.isArray(f.setsLog) ? f.setsLog.map(String) : [],
+    repeat: parseRepeat(f.repeat) ? str(f.repeat) : undefined,
+    repeatFrom: str(f.repeatFrom),
     body: e.body,
     path: e.path,
   };
@@ -217,10 +224,20 @@ export function endTime(planned: string, duration?: number): string | null {
 
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** "Every Thursday" for an open task that repeats; a done one no longer does (its next one goes on). */
+export function repeatText(t: Task): string | undefined {
+  const r = t.status === 'done' ? undefined : parseRepeat(t.repeat);
+  return r && repeatLabel(r, (t.due ?? t.planned)?.slice(0, 10), t.repeatFrom === 'done');
+}
+
 /** The Tasks area filter "All but Work" (the same value as the Calendar's). */
 export const NOT_WORK = 'not-work';
 
-export function matches(t: Task, filter: { area?: string; project?: string; priority?: string; text?: string }): boolean {
+export function matches(
+  t: Task,
+  filter: { area?: string; project?: string; priority?: string; text?: string; repeating?: boolean },
+): boolean {
+  if (filter.repeating && !t.repeat) return false;
   if (filter.area === NOT_WORK ? t.area === 'work' : filter.area && t.area !== filter.area) return false;
   if (filter.project && t.project !== filter.project) return false;
   if (filter.priority && t.priority !== filter.priority) return false;

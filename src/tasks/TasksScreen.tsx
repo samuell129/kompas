@@ -5,7 +5,6 @@ import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { dayKey } from '../days/dates';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { Segmented, TextField } from '../ui/controls';
@@ -24,10 +23,10 @@ import { ListCard } from './ListCard';
 import { useNewTask } from './NewTask';
 import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
-import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, withStatus, type Column, type ListGroup, type Task } from './task';
+import { setStatus } from './tickTask';
+import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, type Column, type ListGroup, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
-import { saveOrTell } from '../ui/notice';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -85,6 +84,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const [pickedProject, setProject] = useState<string | undefined>();
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');
+  const [onlyRepeating, setOnlyRepeating] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const records = useRecords();
   const newTask = useNewTask();
@@ -101,21 +101,21 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const activeProjects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active');
   // A picked project that is done, on hold or deleted (here or on another device) filters nothing.
   const project = activeProjects.some((e) => String(e.fields.id) === pickedProject) ? pickedProject : undefined;
+  // The filter is there only when some task repeats.
+  const anyRepeating = tasks.some((x) => x.status !== 'done' && x.repeat);
   const filter = {
     area,
     project,
     priority: priority === 'any' ? undefined : priority,
     text,
+    repeating: onlyRepeating && anyRepeating,
   };
   const shown = tasks.filter((x) => matches(x, filter));
   const open = shown.filter((x) => x.status !== 'done');
   const done = doneRecently(shown, now);
 
   const byId = useMemo(() => new Map(tasks.map((x) => [x.id, x])), [tasks]);
-  const move = (task: Task, col: Column) =>
-    void saveOrTell('Task not moved', () => records.update(task.id, (f) => withStatus(f, statusForColumn(col), dayKey(now))), {
-      key: task.id,
-    });
+  const move = (task: Task, col: Column) => void setStatus(records, task, statusForColumn(col), now, { message: 'Task not moved' });
 
   // A new task takes the filtered area and project (not "All but Work", which is no area).
   const addNew = () => newTask({ area: area === NOT_WORK ? undefined : area, project }, onOpenTask);
@@ -200,6 +200,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
           onChange={setPriority}
           items={PRIORITIES.map((x) => ({ value: x.value, label: x.label }))}
         />
+        {anyRepeating && <FilterChip label="↻ Repeating" selected={onlyRepeating} onPress={() => setOnlyRepeating(!onlyRepeating)} />}
         <View style={styles.search}>
           <TextField accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
         </View>
