@@ -362,7 +362,7 @@ export default function RichEditor({ ref, ...props }: Props) {
   }, [hold]);
 
   return (
-    <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto' }}>
+    <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
       <style>{css(props.palette, props.dark) + (props.textSize ? readingCss(props.textSize) : '')}</style>
       {askLink && (
         <div className="kr-ask">
@@ -386,7 +386,8 @@ export default function RichEditor({ ref, ...props }: Props) {
           />
         </div>
       )}
-      <div ref={host} />
+      {/* The text fills the page, so a click anywhere under a short note starts writing. */}
+      <div ref={host} className="kr-page" />
     </div>
   );
 }
@@ -407,7 +408,8 @@ function css(p: RichPalette, dark: boolean): string {
   return `
 html,body{margin:0;background:transparent}
 .kr{color:${p.ink};font-family:-apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
-.kr .ProseMirror{outline:none;padding:4px 16px 40px;min-height:100%;white-space:pre-wrap;word-wrap:break-word;caret-color:${p.accent}}
+.kr-page{flex:1 0 auto;display:flex;flex-direction:column}
+.kr .ProseMirror{outline:none;padding:4px 16px 40px;flex:1 0 auto;white-space:pre-wrap;word-wrap:break-word;caret-color:${p.accent}}
 .kr .ProseMirror.kr-empty>p:first-child::before{content:"Start writing…";color:${p.mute};pointer-events:none;float:left;height:0}
 .kr p{margin:0 0 8px}
 .kr h1{font-size:28px;font-weight:700;letter-spacing:-.01em;margin:10px 0 6px;line-height:1.2}
