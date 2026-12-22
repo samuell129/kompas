@@ -38,7 +38,8 @@
         overflow: clip;
       }
       /* One visible ring for keyboard focus, shown at once (the browser's own was a thin orange). */
-      :focus-visible {
+      /* :where: a field that shows its focus itself (NO_OUTLINE in controls.tsx) goes without this one. */
+      :where(:focus-visible) {
         outline: 2px solid var(--k-focus);
         outline-offset: 2px;
       }
@@ -85,6 +86,6 @@
     <noscript> You need to enable JavaScript to run this app. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-6cc021643bb7a635654a8c1b1a50bc70.js" defer></script><script src="/kompas/_expo/static/js/web/entry-d8fa501b738cd62e07c1621950b3a468.js" defer></script>
+  <script src="/kompas/_expo/static/js/web/__expo-metro-runtime-58e8f654586b3f72ac39054d221562bd.js" defer></script><script src="/kompas/_expo/static/js/web/__common-e00ef4968e193966cd63d3bbaff94d5c.js" defer></script><script src="/kompas/_expo/static/js/web/entry-c7194ddb23b6340bb967a0bfefaac5a5.js" defer></script>
 </body>
 </html>
