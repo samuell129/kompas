@@ -5,6 +5,7 @@ import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { OnCard, useControlFill } from './glass';
 import { PressScale, TextField } from './controls';
+import { tapSlop } from './tapSlop';
 import { useTheme } from './useTheme';
 import { rowPress } from './press';
 import { useGrowFrom } from './motion';
@@ -79,11 +80,9 @@ export function Dropdown<V extends string>({
         accessibilityRole="button"
         accessibilityLabel={`${label} ▾`}
         accessibilityState={{ selected: active, expanded: open }}
+        hitSlop={tapSlop(32)}
         onPress={toggle}
-        style={[
-          styles.pill,
-          { backgroundColor: active ? t.fill : fill, borderColor: active ? 'transparent' : t.line },
-        ]}
+        style={[styles.pill, { backgroundColor: active ? t.fill : fill, borderColor: active ? 'transparent' : t.line }]}
       >
         <Text numberOfLines={1} style={[styles.pillText, { color: active ? t.onFill : t.ink }]}>
           {label}
@@ -173,5 +172,13 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   inline: { marginTop: 6, borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, paddingVertical: 6, minWidth: 240 },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: ITEM, paddingHorizontal: 12, marginHorizontal: 4, borderRadius: 6 },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: ITEM,
+    paddingHorizontal: 12,
+    marginHorizontal: 4,
+    borderRadius: 6,
+  },
 });

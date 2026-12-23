@@ -17,6 +17,7 @@ import { whenLabel } from '../tasks/TaskRow';
 import { dateOf, isOverdue, listGroup, type ListGroup, type Task } from '../tasks/task';
 import { TaskTick } from '../ui/FilterChip';
 import { Card } from '../ui/Card';
+import { tapSlop } from '../ui/tapSlop';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
 import { tickTask } from '../tasks/tickTask';
@@ -111,6 +112,7 @@ export function TaskGroups({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Open ${x.title}`}
+                      hitSlop={tapSlop(23)}
                       onPress={() => open(x.id)}
                       style={({ pressed }) => [{ flex: 1, minWidth: 0 }, shrink(pressed)]}
                     >
@@ -216,7 +218,13 @@ export function AreaProjects({
                 rowPress(pressed),
               ]}
             >
-              <View style={phone ? { flex: 1, minWidth: 0, paddingVertical: 6 } : { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
+              <View
+                style={
+                  phone
+                    ? { flex: 1, minWidth: 0, paddingVertical: 6 }
+                    : { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: t.space.md }
+                }
+              >
                 <Text numberOfLines={1} style={[t.type.body, { color: t.ink }, !phone && { flex: 1 }]}>
                   {p.name}
                 </Text>

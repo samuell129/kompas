@@ -57,8 +57,8 @@ export function FilterStrip({
   );
 }
 
-/** Keeps a pill's shadow and focus ring from being cut. */
-const PAD = 4;
+/** Keeps a pill's shadow, focus ring and tap area (44 px round a pill of 32) from being cut. */
+const PAD = 6;
 
 const styles = StyleSheet.create({
   strip: { flexGrow: 0, zIndex: 20, marginTop: -PAD },

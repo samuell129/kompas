@@ -44,6 +44,19 @@ describe('home', () => {
     expect(screen.queryByText('Habits')).toBeNull();
   });
 
+  test('the Tasks picture says how many are overdue', async () => {
+    const { store } = await setup();
+    const r = createRecordService(store);
+    await act(async () => {
+      await r.create('tasks', 'task', 'Bill', { title: 'Bill', status: 'open', due: '2026-12-05' });
+      await r.create('tasks', 'task', 'Paid', { title: 'Paid', status: 'done', due: '2026-12-05' });
+    });
+    await waitFor(() => expect(screen.getByText('1 open, 1 overdue')).toBeTruthy());
+    await act(async () => void (await r.create('tasks', 'task', 'Report', { title: 'Report', status: 'open', due: '2026-12-09' })));
+    await waitFor(() => expect(screen.getByText('2 open, 1 overdue')).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Tasks' }).props.accessibilityHint).toBe('2 open, 1 overdue');
+  });
+
   test('greets with the shared name and shows the week', async () => {
     await setup('Sam');
     await waitFor(() => expect(screen.getByText('Good morning, Sam.')).toBeTruthy());

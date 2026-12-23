@@ -13,7 +13,7 @@ import { toGoal } from '../goals/goal';
 import { areaCounts } from '../areas/areaStats';
 import { toProject } from '../projects/project';
 import { isConflictCopy, useRecordList } from '../records/useRecords';
-import { toTask } from '../tasks/task';
+import { listGroup, toTask } from '../tasks/task';
 import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
 import { useTheme } from '../ui/appearance';
 import { FoldButton, useFold } from '../ui/Card';
@@ -94,7 +94,10 @@ function Shelf({ title, foldKey, items, inRow }: { title: string; foldKey: strin
 
 /** What Ongoing counts: open tasks, active and on-hold projects, this year's active goals. */
 export function useOngoingCounts(year: number) {
-  const tasks = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e)).length;
+  const open = useIndex((ix) => ix.inFolder('tasks')).filter((e) => isOpen(e) && !isConflictCopy(e));
+  const tasks = open.length;
+  const now = new Date();
+  const overdue = open.filter((e) => listGroup(toTask(e), now) === 'overdue').length; // as the Tasks page counts them
   // Active and on-hold projects are counted apart; done ones not at all.
   const projectEntries = useIndex((ix) => ix.inFolder('projects')).filter((e) => !isConflictCopy(e));
   const projects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active').length;
@@ -103,11 +106,11 @@ export function useOngoingCounts(year: number) {
   const goals = useIndex((ix) => ix.inFolder('goals')).filter(
     (e) => !isConflictCopy(e) && (e.fields.status ?? 'active') === 'active' && toGoal(e).year === year,
   ).length;
-  return { tasks, projects, onHold, goals, empty: tasks + projects + onHold + goals === 0 };
+  return { tasks, overdue, projects, onHold, goals, empty: tasks + projects + onHold + goals === 0 };
 }
 
 export function OngoingShelf({ year, onOpen }: { year: number; onOpen: Open }) {
-  const { tasks, projects, onHold, goals } = useOngoingCounts(year);
+  const { tasks, overdue, projects, onHold, goals } = useOngoingCounts(year);
   const go = (path: string) => () => onOpen(path as Href);
   return (
     <Shelf
@@ -115,7 +118,13 @@ export function OngoingShelf({ year, onOpen }: { year: number; onOpen: Open }) {
       foldKey="home.ongoing"
       inRow={3}
       items={[
-        { picture: 'TO-DO.webp', name: 'Tasks', line: `${tasks} open`, onPress: go('/tasks') },
+        {
+          picture: 'TO-DO.webp',
+          name: 'Tasks',
+          line: `${tasks} open`,
+          warn: overdue ? `${overdue} overdue` : undefined,
+          onPress: go('/tasks'),
+        },
         {
           picture: 'PROJECTS.webp',
           name: 'Projects',

@@ -3,11 +3,13 @@
 // opens one from the category being looked at.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useWindowSize } from '../ui/useWindowSize';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
+import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from '../ui/useTheme';
 import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
 import {
@@ -105,16 +107,18 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                     shrink(pressed),
                   ]}
                 >
-                  <View>
-                    <Cover title="" url={r.cover} ratio={16 / 10} radius={0} />
-                    <View style={styles.pills}>
-                      {r.categories.slice(0, 3).map((c) => (
-                        <Text key={c} numberOfLines={1} style={styles.pill}>
-                          {c}
-                        </Text>
-                      ))}
+                  {r.cover ? (
+                    <View>
+                      <Cover title="" url={r.cover} ratio={16 / 10} radius={0} />
+                      <Categories names={r.categories} style={styles.onPhoto} />
                     </View>
-                  </View>
+                  ) : (
+                    // Quiet, and low on the phone, where each recipe has the whole width.
+                    <View testID="no-photo" style={[styles.noPhoto, !phone && { aspectRatio: 16 / 10 }]}>
+                      <Image accessibilityLabel="" source={homePicture('FOOD.webp')} style={styles.noPhotoIcon} contentFit="cover" />
+                      <Categories names={r.categories} />
+                    </View>
+                  )}
                   <View style={{ padding: 9 }}>
                     <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
                       {r.name}
@@ -218,10 +222,26 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   );
 }
 
+/** A recipe's first three categories as labels. */
+function Categories({ names, style }: { names: string[]; style?: ViewStyle }) {
+  return (
+    <View style={[styles.pills, style]}>
+      {names.slice(0, 3).map((c) => (
+        <Text key={c} numberOfLines={1} style={styles.pill}>
+          {c}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   recipe: { width: 190, flexGrow: 1, maxWidth: 260, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  pills: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
+  noPhoto: { padding: 8, paddingBottom: 0, gap: 8, justifyContent: 'space-between' },
+  noPhotoIcon: { width: 44, height: 44, borderRadius: 11 },
+  onPhoto: { position: 'absolute', left: 8, right: 8, bottom: 8 },
+  pills: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
   pill: {
     maxWidth: '100%',
     backgroundColor: '#ffffff',

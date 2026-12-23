@@ -5,10 +5,10 @@ const fs = jest.requireActual('fs') as {
   readdirSync(path: string, options: { recursive: true }): string[];
 };
 
-const files = fs
-  .readdirSync('src', { recursive: true })
+const screens = ['src', 'app'].flatMap((dir) => fs.readdirSync(dir, { recursive: true }).map((f) => `${dir}/${f}`));
+const files = screens
   .filter((f) => f.endsWith('.tsx') && !/ui[\\/]Pressable/.test(f))
-  .map((f) => ({ f, text: fs.readFileSync(`src/${f}`, 'utf8') }))
+  .map((f) => ({ f, text: fs.readFileSync(f, 'utf8') }))
   .filter((x) => x.text.includes('hitSlop'));
 
 test('every file with a hitSlop uses the Pressable that keeps it', () => {
@@ -19,10 +19,9 @@ test('every file with a hitSlop uses the Pressable that keeps it', () => {
 
 // The same for accessibilityState (ticked, chosen, open): React Native's Pressable drops it on the web.
 test('every file that gives a state uses the Pressable that tells it to screen readers', () => {
-  const stated = fs
-    .readdirSync('src', { recursive: true })
+  const stated = screens
     .filter((f) => f.endsWith('.tsx') && !/ui[\\/]Pressable/.test(f))
-    .map((f) => ({ f, text: fs.readFileSync(`src/${f}`, 'utf8') }))
+    .map((f) => ({ f, text: fs.readFileSync(f, 'utf8') }))
     .filter((x) => x.text.includes('accessibilityState='));
   expect(stated.length).toBeGreaterThan(40);
   const wrong = stated.filter((x) => /import \{[^}]*\bPressable\b[^}]*\} from 'react-native'/.test(x.text));

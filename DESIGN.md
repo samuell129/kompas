@@ -44,7 +44,8 @@ on an all-black or all-white photo.
 
 ## Shape
 
-Cards 22 px, radii and spacing from `theme.ts`. Touch targets at least 44 by 44 px on the phone.
+Cards 22 px, radii and spacing from `theme.ts`. Touch targets at least 44 by 44 px on the phone. A control that looks lower
+gets the rest as an invisible area: `hitSlop={tapSlop(height)}` with our own `Pressable`.
 
 ## Menu strip (PC, from 861 px)
 

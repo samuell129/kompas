@@ -118,3 +118,15 @@ test('iCal events show in the agenda', async () => {
   await open('2026-12-10', true);
   expect(await screen.findByText('Picnic')).toBeTruthy();
 });
+
+test('an overdue task planned for today is Overdue, not Planned', async () => {
+  await withRecords(
+    async (r) => {
+      await addTask(r, 'Pay the bill', { due: '2026-12-05', planned: '2026-12-08' });
+      await addTask(r, 'Read', { planned: '2026-12-08' });
+    },
+    <AgendaCard dateKey="2026-12-08" onOpenTask={() => undefined} />,
+  );
+  expect(within(await screen.findByTestId('agenda-overdue')).getByText('Pay the bill')).toBeTruthy();
+  expect(within(screen.getByTestId('agenda-planned')).queryByText('Pay the bill')).toBeNull();
+});

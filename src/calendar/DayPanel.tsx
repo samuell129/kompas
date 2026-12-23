@@ -3,7 +3,8 @@
 // with its time and length, a coloured strip, place and area; the tasks due that day without a time;
 // and the day's habit ring, which opens the daily note.
 import { router, type Href } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Pressable } from '../ui/Pressable';
 import Svg, { Path } from 'react-native-svg';
 import { useDayFields } from '../days/useDay';
 import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
@@ -12,6 +13,7 @@ import { TaskRow } from '../tasks/TaskRow';
 import { withAlpha } from '../ui/controls';
 import { GlassCard, useControlFill } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
+import { tapSlop } from '../ui/tapSlop';
 import { useTheme } from '../ui/useTheme';
 import { holidayOn } from './holidays';
 import { durationLabel, type DayItem } from './layout';
@@ -47,6 +49,7 @@ export function SmallButton({ label, accessibilityLabel, onPress }: { label: str
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      hitSlop={tapSlop(32)}
       onPress={onPress}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.small,

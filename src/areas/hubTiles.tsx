@@ -13,7 +13,13 @@ import { shrink } from '../ui/press';
 /** Below this window width the tiles go two to a row (the page header's phone width). */
 const PHONE_MAX = 600;
 
-export type Quick = { label: string; value: string; href: string };
+export type Quick = {
+  label: string;
+  value: string;
+  /** What the value belongs to (a deadline's project), in place of "Open". */
+  of?: string;
+  href: string;
+};
 export type Part = { label: string; picture: string; sub: string; href: string };
 
 export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: Href) => void }) {
@@ -29,7 +35,7 @@ export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: H
                 key={q.label}
                 accessibilityRole="button"
                 accessibilityLabel={q.label}
-                accessibilityHint={q.value}
+                accessibilityHint={q.of ? `${q.value}, ${q.of}` : q.value}
                 onPress={() => onOpen(q.href as Href)}
                 style={({ pressed }) => [styles.cell, shrink(pressed)]}
               >
@@ -38,7 +44,9 @@ export function QuickTiles({ tiles, onOpen }: { tiles: Quick[]; onOpen: (href: H
                   <Text style={[t.type.section, { color: t.ink }]} numberOfLines={1}>
                     {q.value}
                   </Text>
-                  <Text style={[t.type.small, { color: t.link }]}>Open</Text>
+                  <Text style={[t.type.small, { color: t.link }]} numberOfLines={1}>
+                    {q.of ?? 'Open'}
+                  </Text>
                 </GlassCard>
               </Pressable>
             ) : (
@@ -59,7 +67,13 @@ export function PartPictures({ parts, onOpen }: { parts: Part[]; onOpen: (href: 
   return (
     <View style={{ marginVertical: 8 }}>
       <Pictures
-        items={parts.map((p) => ({ picture: p.picture, name: p.label, line: p.sub, testID: 'part-tile', onPress: () => onOpen(p.href as Href) }))}
+        items={parts.map((p) => ({
+          picture: p.picture,
+          name: p.label,
+          line: p.sub,
+          testID: 'part-tile',
+          onPress: () => onOpen(p.href as Href),
+        }))}
         inRow={inRow}
         size={size}
         gap={18}
@@ -92,7 +106,13 @@ export function StatBox({ value, label, a11y }: { value: string; label: string; 
   const t = useTheme();
   const phone = useWindowSize().width < PHONE_MAX; // two in a row: four broke "month" in the middle
   return (
-    <View style={[styles.statBox, phone && { flexGrow: 1, flexShrink: 0, flexBasis: '40%' }, { backgroundColor: t.glass2, borderColor: t.edge }]}>
+    <View
+      style={[
+        styles.statBox,
+        phone && { flexGrow: 1, flexShrink: 0, flexBasis: '40%' },
+        { backgroundColor: t.glass2, borderColor: t.edge },
+      ]}
+    >
       <Stat value={value} label={label} a11y={a11y} />
     </View>
   );

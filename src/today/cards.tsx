@@ -173,8 +173,9 @@ const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
 function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
   if (task.status === 'done' || task.eventId) return null; // a task made into an event shows as the event
   if (task.due && dateOf(task.due) === dateKey) return 'due';
-  if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
+  // Before "Planned": an overdue task planned for today must not hide at the bottom.
   if (dateKey === dayKey(now) && listGroup(task, now) === 'overdue') return 'overdue';
+  if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
   return null;
 }
 

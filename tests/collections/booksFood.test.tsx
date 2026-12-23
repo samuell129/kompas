@@ -133,6 +133,19 @@ test('Food shows counts, category chips in order, recipe cards, Ready in 30 minu
   ).toEqual(['Svíčková']);
 });
 
+test('a recipe without a photo has a quiet cover, one with a photo shows it', async () => {
+  await withRecords(
+    async (r) => {
+      await r.create('food/recipes', 'recipe', 'Toast', { name: 'Toast' });
+      await r.create('food/recipes', 'recipe', 'Soup', { name: 'Soup', cover: 'https://example.com/soup.jpg' });
+    },
+    <FoodScreen onOpen={() => undefined} />,
+  );
+  const cards = within(screen.getByTestId('recipes'));
+  expect(within(cards.getByRole('link', { name: 'Toast' })).getByTestId('no-photo')).toBeTruthy();
+  expect(within(cards.getByRole('link', { name: 'Soup' })).queryByTestId('no-photo')).toBeNull();
+});
+
 test('New recipe with categories, and New tip with its text', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seedFood, <FoodScreen onOpen={(h) => opened.push(h)} />);

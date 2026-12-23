@@ -26,6 +26,7 @@ import { Card } from '../ui/Card';
 import { CardGrid, Span } from '../ui/CardGrid';
 import { GlassCard } from '../ui/glass';
 import { useNow } from '../ui/useNow';
+import { tapSlop } from '../ui/tapSlop';
 import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import {
@@ -204,6 +205,7 @@ function ReadingCard({ today }: { today: string }) {
             accessibilityLabel={`Read the Bible on ${longDay(d.key)}`}
             accessibilityState={{ checked: d.done, disabled: d.key > today }}
             disabled={d.key > today}
+            hitSlop={tapSlop(34)}
             onPress={() => tick(d.key, d.done)}
             style={({ pressed }) => [
               styles.dayPill,

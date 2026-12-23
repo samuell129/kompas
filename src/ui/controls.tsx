@@ -20,6 +20,7 @@ import { Pressable } from './Pressable';
 import { useControlFill } from './glass';
 import { useReducedMotion, useTheme } from './appearance';
 import { rowPress } from './press';
+import { tapSlop } from './tapSlop';
 import { useGlide } from './useGlide';
 
 /** Adds the press feedback to any pressable. */
@@ -100,6 +101,7 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
+      hitSlop={tapSlop(38)}
       onPress={onPress}
       style={[
         styles.button,
@@ -136,6 +138,7 @@ export function Chip({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: !!selected }}
+      hitSlop={tapSlop(32)}
       onPress={onPress}
       style={[
         styles.chip,
@@ -200,6 +203,7 @@ export function Segmented<T extends string>({
             accessibilityRole="radio"
             accessibilityState={{ selected: on, checked: on }}
             accessibilityLabel={o.label}
+            hitSlop={tapSlop(size === 'small' ? 30 : 38)}
             onPress={() => onChange(o.value)}
             style={[
               styles.segItem,
@@ -209,7 +213,10 @@ export function Segmented<T extends string>({
               on && !gliding && { backgroundColor: t.fill },
             ]}
           >
-            <Text numberOfLines={1} style={[styles.segText, styles.segEase, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.segText, styles.segEase, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}
+            >
               {o.label}
             </Text>
           </Pressable>

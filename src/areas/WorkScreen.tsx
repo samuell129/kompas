@@ -65,7 +65,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const quick: Quick[] = [
     { label: 'Due this week', value: plural(week.dueThisWeek, 'task'), href: `/tasks?area=${AREA}` },
     deadline
-      ? { label: 'Next deadline', value: `${deadline.name}, ${shortDay(deadline.due ?? '')}`, href: `/project/${deadline.id}` }
+      ? { label: 'Next deadline', value: shortDay(deadline.due ?? ''), of: deadline.name, href: `/project/${deadline.id}` }
       : { label: 'Next deadline', value: 'None', href: `/projects?area=${AREA}` },
     { label: 'Next 7 days', value: plural(meetings, 'meeting'), href: `/calendar?area=${AREA}` },
     { label: 'Done this week', value: plural(week.doneThisWeek, 'task'), href: `/tasks?area=${AREA}` },

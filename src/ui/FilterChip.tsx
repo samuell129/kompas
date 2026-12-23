@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { PressScale } from './controls';
 import { useControlFill } from './glass';
+import { tapSlop } from './tapSlop';
 import { useTheme } from './useTheme';
 import { usePop } from './motion';
 
@@ -60,6 +61,7 @@ export function FilterChip({
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={role === 'radio' ? { checked: selected, selected } : { selected }}
+      hitSlop={tapSlop(32)}
       onPress={onPress}
       style={[
         styles.chip,

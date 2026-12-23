@@ -14,6 +14,8 @@ export interface Picture {
   name: string;
   /** A count under the name. */
   line?: string;
+  /** After the line, in the warning colour: "2 overdue". */
+  warn?: string;
   onPress: () => void;
   testID?: string;
 }
@@ -30,7 +32,17 @@ const whole = (line: string) =>
         .join(', ')
     : line;
 
-export function Pictures({ items, inRow, size, gap }: { items: Picture[]; inRow: number; size: number; /** Between rows. */ gap?: number }) {
+export function Pictures({
+  items,
+  inRow,
+  size,
+  gap,
+}: {
+  items: Picture[];
+  inRow: number;
+  size: number;
+  /** Between rows. */ gap?: number;
+}) {
   const t = useTheme();
   const { width } = useWindowSize();
   return (
@@ -41,7 +53,7 @@ export function Pictures({ items, inRow, size, gap }: { items: Picture[]; inRow:
           testID={p.testID}
           accessibilityRole="button"
           accessibilityLabel={p.name}
-          accessibilityHint={p.line}
+          accessibilityHint={[p.line, p.warn].filter(Boolean).join(', ') || undefined}
           onPress={p.onPress}
           style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
             styles.item,
@@ -50,9 +62,7 @@ export function Pictures({ items, inRow, size, gap }: { items: Picture[]; inRow:
             shrink(pressed),
           ]}
         >
-          <View
-            style={{ borderRadius: size * 0.24, boxShadow: t.dark ? '0 6px 16px rgba(0,0,0,0.4)' : '0 6px 16px rgba(0,0,0,0.14)' }}
-          >
+          <View style={{ borderRadius: size * 0.24, boxShadow: t.dark ? '0 6px 16px rgba(0,0,0,0.4)' : '0 6px 16px rgba(0,0,0,0.14)' }}>
             <Image
               accessibilityLabel=""
               source={homePicture(p.picture)}
@@ -75,7 +85,8 @@ export function Pictures({ items, inRow, size, gap }: { items: Picture[]; inRow:
             </Text>
             {p.line && (
               <Text style={[styles.line, { color: t.onWall2 }]} numberOfLines={2}>
-                {whole(p.line)}
+                {whole(p.warn ? `${p.line}, ` : p.line)}
+                {p.warn && <Text style={{ color: t.onWallDanger }}>{p.warn.replace(/ /g, '\u00a0')}</Text>}
               </Text>
             )}
           </View>

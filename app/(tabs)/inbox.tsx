@@ -6,9 +6,10 @@
 // day it was captured); Make event makes that event at once and archives the item (with Undo), and Make
 // task opens filled with the day, time and area. The capture box can make them straight away too.
 import { PageHeader } from '@/src/ui/PageHeader';
+import { Pressable } from '@/src/ui/Pressable';
 import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';

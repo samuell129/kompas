@@ -6,6 +6,7 @@ import { NO_OUTLINE } from '../ui/controls';
 import { Pressable } from '../ui/Pressable';
 import { parseNote } from '../model/note';
 import { fieldSize } from '../ui/touch';
+import { tapSlop } from '../ui/tapSlop';
 import { useTheme } from '../ui/useTheme';
 import { useNotesService } from './NotesContext';
 import type { IndexedNote } from './noteIndex';
@@ -80,6 +81,7 @@ export function TagRow({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add tag"
+            hitSlop={tapSlop(26)}
             onPress={() => setAdding(true)}
             style={({ hovered }: { hovered?: boolean }) => [styles.chip, styles.add, { borderColor: t.link }, hovered && { opacity: 0.75 }]}
           >
