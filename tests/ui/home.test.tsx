@@ -37,6 +37,13 @@ describe('home', () => {
     return { store, service };
   }
 
+  test('no Today and no Habits card (owner, 23 Dec 2026)', async () => {
+    await setup();
+    expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy(); // the calendar
+    expect(screen.queryByText('Today')).toBeNull();
+    expect(screen.queryByText('Habits')).toBeNull();
+  });
+
   test('greets with the shared name and shows the week', async () => {
     await setup('Sam');
     await waitFor(() => expect(screen.getByText('Good morning, Sam.')).toBeTruthy());
@@ -114,22 +121,22 @@ describe('home', () => {
 
   test('Edit Home gives each card Move earlier, Move later and Hide; Done ends it', async () => {
     await setup();
-    expect(screen.queryByRole('button', { name: 'Hide Habits' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide Calendar' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
-    for (const name of ['Today', 'Calendar', 'Habits', 'Ongoing', 'Areas', 'Collections']) {
+    for (const name of ['Calendar', 'Ongoing', 'Areas', 'Collections']) {
       expect(screen.getByRole('button', { name: `Hide ${name}` })).toBeTruthy();
       expect(screen.getByRole('button', { name: `Move ${name} earlier` })).toBeTruthy();
       expect(screen.getByRole('button', { name: `Move ${name} later` })).toBeTruthy();
     }
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.queryByRole('button', { name: 'Hide Habits' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide Calendar' })).toBeNull();
   });
 
   test('moving a card saves the order for both devices', async () => {
     const { store } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Move Habits earlier' }));
-    await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['habits', 'today']));
+    await fireEvent.press(screen.getByRole('button', { name: 'Move Areas earlier' }));
+    await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['areas', 'ongoing']));
   });
 
   test('a hidden card leaves Home; while editing it waits as a row with Show', async () => {
@@ -164,14 +171,6 @@ describe('home', () => {
     );
     expect(await screen.findByRole('button', { name: 'Tasks' })).toBeTruthy();
     expect(screen.queryByText('Nothing open.')).toBeNull();
-  });
-
-  test('with no habits, Habits is one line with Add a habit (to Settings)', async () => {
-    const { store } = await setup();
-    await createSettingsService(store).update({ habits: [] });
-    expect(await screen.findByText('No habits yet.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Add a habit' }));
-    expect(mockPush).toHaveBeenCalledWith('/settings');
   });
 });
 

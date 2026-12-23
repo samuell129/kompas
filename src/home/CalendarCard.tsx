@@ -1,6 +1,6 @@
 // Home's calendar (spec 8.2): a Monday-first month with ISO week numbers, today in a red circle,
 // started days in bold (no event marks: owner, 2026-12-14). Every tap goes through onOpen, with a route the
-// caller pushes. The last seven days are in the Habits card.
+// caller pushes. Rows of 48 px: a finger's size, and on the PC the card ends near the pictures beside it.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Href } from 'expo-router';
@@ -123,9 +123,9 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 36, textAlign: 'center' },
-  head: { fontSize: 12, fontWeight: '500', textAlign: 'center' },
+  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center' },
+  head: { minHeight: 28, fontSize: 12, fontWeight: '500', textAlign: 'center' },
   week: { fontSize: 11, fontWeight: '600' },
-  dayDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  day: { fontSize: 15 },
+  dayDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  day: { fontSize: 16 },
 });

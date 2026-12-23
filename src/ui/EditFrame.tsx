@@ -19,7 +19,8 @@ export function EditFrame({
   fill?: boolean;
   /** One column: earlier is up, later is down. */
   vertical: boolean;
-  onMove: (by: -1 | 1) => void;
+  /** Left out when the card has nowhere to go: no arrows. */
+  onMove?: (by: -1 | 1) => void;
   onHide: () => void;
   children: ReactNode;
 }) {
@@ -38,9 +39,13 @@ export function EditFrame({
   return (
     <View style={[styles.frame, { borderColor: t.fill, gap: t.space.sm }, fill && { flex: 1 }]}>
       <View style={[styles.bar, { gap: t.space.sm }]}>
-        {icon(vertical ? 'arrow.up' : 'arrow.left', vertical ? 'arrow_upward' : 'arrow_back', `Move ${name} earlier`, () => onMove(-1))}
-        {icon(vertical ? 'arrow.down' : 'arrow.right', vertical ? 'arrow_downward' : 'arrow_forward', `Move ${name} later`, () =>
-          onMove(1),
+        {onMove && (
+          <>
+            {icon(vertical ? 'arrow.up' : 'arrow.left', vertical ? 'arrow_upward' : 'arrow_back', `Move ${name} earlier`, () => onMove(-1))}
+            {icon(vertical ? 'arrow.down' : 'arrow.right', vertical ? 'arrow_downward' : 'arrow_forward', `Move ${name} later`, () =>
+              onMove(1),
+            )}
+          </>
         )}
         <View style={{ flex: 1 }} />
         <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={6} onPress={onHide}>
@@ -67,7 +72,7 @@ export function HiddenCard({ name, onShow }: { name: string; onShow: () => void 
 
 const styles = StyleSheet.create({
   frame: { borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 26, padding: 6 },
-  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingTop: 2 },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 34, paddingHorizontal: 6, paddingTop: 2 },
   icon: {
     width: 32,
     height: 32,

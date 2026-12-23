@@ -72,14 +72,12 @@ A dialog opened from a sheet opens after the sheet has gone, otherwise its field
 
 ## Home
 
-- Phone and up to 1060 px: one column in the saved order. From 1060 px two columns (5 to 7): Today and Habits on the
-  left; Ongoing, Areas, Collections and the calendar on the right. A card stays on its side; its arrows move it there.
-- **Today** first: all-day events, the timeline with "now", overdue tasks, then today's. At most six tasks, the rest wait
-  in Tasks. Nothing planned: one line.
+- No Today and no Habits card (owner, 23 December 2026): the Calendar page and the habit tracker have them.
+- Phone and up to 1060 px: one column in the saved order. From 1060 px two columns (7 to 5): Ongoing, Areas and
+  Collections on the left, the calendar on the right, both about as high. The arrows of Edit Home move the left ones.
+- **Calendar**: rows of 48 px, so a day is easy to tap and the card ends near the pictures beside it.
 - **Pictures** (`Shelf`): 68 px with a name and a count, on the wallpaper without a card, so `onWall…` colours. Ongoing
   and Areas stand side by side when they follow each other and there is room.
-- **Habits**: one table. A dot in the habit's colour is done, a ring is not done, nothing is "not added yet". The last
-  column is today's tick; the whole row ticks it. Earlier weeks only show.
 
 ## Pictures on pages
 

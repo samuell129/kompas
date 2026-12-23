@@ -170,7 +170,7 @@ const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
 ];
 
 /** Where an open task shows in the agenda of `dateKey`, or null. Overdue shows only on today's page. */
-export function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
+function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
   if (task.status === 'done' || task.eventId) return null; // a task made into an event shows as the event
   if (task.due && dateOf(task.due) === dateKey) return 'due';
   if (task.planned && dateOf(task.planned) === dateKey) return 'planned';
@@ -179,7 +179,7 @@ export function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup
 }
 
 /** An all-day event as a tinted strip. */
-export function AllDayEvent({ item, onOpen }: { item: DayItem; onOpen: (item: DayItem) => void }) {
+function AllDayEvent({ item, onOpen }: { item: DayItem; onOpen: (item: DayItem) => void }) {
   const t = useTheme();
   const c = item.color ?? t.fill;
   return (

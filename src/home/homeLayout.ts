@@ -1,20 +1,18 @@
 // Which of Home's cards show and in what order, saved in the shared settings so both devices agree. One
-// column on the phone, in that order. On a PC two columns (A3 Gallery, 22 Dec 2026): what to do today on the
-// left, where to go on the right, each side in the saved order.
+// column on the phone, in that order. On a PC two columns: the pictures on the left in the saved order, the
+// calendar on the right. Today and Habits left Home on 23 Dec 2026 (owner); a saved order may still name them.
 import { readCardLayout, type CardLayout } from '../ui/cardLayout';
 
-export type HomeCardId = 'today' | 'calendar' | 'habits' | 'ongoing' | 'areas' | 'collections';
+export type HomeCardId = 'calendar' | 'ongoing' | 'areas' | 'collections';
 
 export const HOME_CARD_NAMES: Record<HomeCardId, string> = {
-  today: 'Today',
-  habits: 'Habits',
   ongoing: 'Ongoing',
   areas: 'Areas',
   collections: 'Collections',
   calendar: 'Calendar',
 };
 const ALL = Object.keys(HOME_CARD_NAMES) as HomeCardId[];
-const LEFT = new Set<HomeCardId>(['today', 'habits']);
+const LEFT = new Set<HomeCardId>(['ongoing', 'areas', 'collections']);
 
 /** On a PC a card stays on its side; Move earlier and later go past the cards of the other one. */
 export const sameSide = (a: HomeCardId, b: HomeCardId): boolean => LEFT.has(a) === LEFT.has(b);
@@ -23,12 +21,7 @@ export type HomeLayout = CardLayout<HomeCardId>;
 
 export const DEFAULT_HOME_LAYOUT: HomeLayout = { order: [...ALL], hidden: [] };
 
-/** An order saved before the Today card came (22 Dec 2026) gets it first, not last like other new cards. */
-export function readHomeLayout(v: unknown): HomeLayout {
-  const saved = typeof v === 'object' && v !== null ? (v as { order?: unknown }) : {};
-  const old = Array.isArray(saved.order) && !saved.order.includes('today');
-  return readCardLayout(ALL, old ? { ...saved, order: ['today', ...(saved.order as unknown[])] } : v);
-}
+export const readHomeLayout = (v: unknown): HomeLayout => readCardLayout(ALL, v);
 
 /**
  * Home's columns, each a list of rows. `pair`: there is room for Ongoing and Areas beside each other when one
