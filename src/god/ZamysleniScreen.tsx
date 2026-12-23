@@ -62,7 +62,11 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="ZAMYSLENI.webp"
         title="Reflections"
         sub={`${all.length} ${all.length === 1 ? 'reflection' : 'reflections'}, ${unread} not read`}
-        action={{ label: 'New reflection', onPress: () => setAdding(true) }}
+        action={{
+          label: 'New reflection',
+          onPress: () => setAdding(true),
+          phone: { in: 'new', name: 'Reflection', icon: ['edit_note', 'square.and.pencil'] },
+        }}
       />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>
@@ -110,7 +114,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 onPress={() => onOpen(itemHref(r.id))}
               />
             ))}
-            {!shown.length && <Empty text={all.length ? 'Nothing here.' : 'No reflections yet. Add one with New reflection.'} />}
+            {!shown.length && <Empty text={all.length ? 'Nothing here.' : 'No reflections yet. The first one you add shows up here.'} />}
           </Card>
         </Span>
       </CardGrid>

@@ -50,6 +50,7 @@ import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
 import { underWhite } from '../ui/readable';
+import { homeLink } from '../ui/PageHeader';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** "Wednesday 17 December" (built by hand: engines differ on the comma). */
@@ -111,8 +112,12 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="GOD.webp"
         title="God"
         sub={longDay(today)}
-        action={{ label: 'Open Bible ↗', onPress: () => void Linking.openURL('https://www.bible.com/') }}
-        links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
+        action={{
+          label: 'Open Bible ↗',
+          onPress: () => void Linking.openURL('https://www.bible.com/'),
+          phone: { in: 'top', icon: ['menu_book', 'book'] },
+        }}
+        links={[homeLink(() => onOpen('/' as Href))]}
       />
       <CardGrid>
         <Span s={8}>

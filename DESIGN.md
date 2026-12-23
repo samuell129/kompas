@@ -63,13 +63,27 @@ never breaks in the middle.
 ## Phone bar and "+"
 
 The bar with the five tabs and, 8 px beside it, the round "+": both 62 px high. The "+" is solid blue with a white icon.
-It opens one sheet: Task, Event or Note. On Personal and Work a new task already has that area. It hides while the
-keyboard is open; pages without the bar (a note, a task) have no "+".
+It opens one sheet: what the open page makes first (Recipe, Tip; the first one in blue), then Task, Event and Note. On
+Personal and Work a new task already has that area. It hides while the keyboard is open.
+
+Every page with a list or tiles has the bar; which tab is lit is in `phoneTabFor` (`src/ui/sidebarRules.ts`). A page for
+one thing (a note, a task, a project) has neither the bar nor the "+".
 
 Below 360 px (or with large text) the "+" sits above the bar. Whatever floats at the bottom adds `usePhoneLift()`, and
 `PageScroll` leaves that much more room at the foot.
 
 A dialog opened from a sheet opens after the sheet has gone, otherwise its field loses the cursor (`NewButton`).
+
+## The top of a page on the phone
+
+Option A, owner 23 December 2026 (`docs/mockups/phone-tops`, `src/ui/phoneTop.tsx`): the title with its facts, then one
+row at most. The PC keeps its buttons.
+
+- No blue main button and no Home button. A header action says where it goes with `phone`: `new` (the "+" sheet), `top` (a
+  round button by the title, for what is used often), `menu` (under the round "⋯", for what is rare), `none`.
+- The round buttons stand in the back button's row, else beside the title, below 360 px over it.
+- One button for one thing: what a tile or a card on the page already does has no button at the top.
+- Filters are one row that swipes; a choice of view is the first pill in it.
 
 ## Home
 
@@ -102,7 +116,7 @@ A dialog opened from a sheet opens after the sheet has gone, otherwise its field
 - By area: the picture and name on the wallpaper, a card of tasks by date under it. Two side by side from 1000 px, a third
   group under the shorter one. An area without open tasks is not drawn; tasks without an area come last.
 - The date is at the row's end on the PC and first under the title on the phone.
-- The phone's filters are one row that swipes (`FilterStrip`); the search has its own line. A pill with a list inside it
+- The phone's filters are one row that swipes (`FilterStrip`), the view first; the search opens from its round button. A pill with a list inside it
   must be a `Dropdown`, which asks the row for room, or its list is cut off.
 - `GlassCard` sets its padding inline: another padding must be inline too, a style sheet loses on the web.
 

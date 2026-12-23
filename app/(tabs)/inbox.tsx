@@ -32,6 +32,7 @@ import { useRecordList, useRecords } from '@/src/records/useRecords';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
 import { shrink } from '@/src/ui/press';
+import { TOUCH } from '@/src/ui/touch';
 
 interface Pending {
   key: number;
@@ -95,7 +96,6 @@ function IdeaRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={a11y}
-      hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [styles.action, shrink(pressed)]}
     >
@@ -315,14 +315,15 @@ const styles = StyleSheet.create({
   sub: { fontSize: 15, fontWeight: '600' },
   list: { paddingVertical: 4 },
   row: { gap: 4, paddingVertical: 10 },
-  rowMain: { gap: 2 },
+  rowMain: { gap: 2, minHeight: TOUCH ? 44 : undefined },
   rowTitle: { fontSize: 16 },
   rowTime: { fontSize: 13 },
   meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   pill: { fontSize: 12, fontWeight: '600', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 },
   projects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 },
-  action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: 32, justifyContent: 'center' },
+  // Their rows wrap, so each needs its own 44 px to a finger; an area reaching past the word would cover the next row.
+  action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: TOUCH ? 44 : 32, justifyContent: 'center' },
   actionText: { fontSize: 14, fontWeight: '600' },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },
   emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },

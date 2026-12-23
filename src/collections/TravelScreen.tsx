@@ -70,7 +70,7 @@ export function TravelScreen({ region, onOpen }: { region?: string; onOpen: (hre
           ? `${plural(here.length, 'place')}, ${visited} visited`
           : `${plural(regions.length, 'region')}, ${plural(all.length, 'place')}, ${visited} visited`
       }
-      action={{ label: 'New place', onPress: () => setAdding(true) }}
+      action={{ label: 'New place', onPress: () => setAdding(true), phone: { in: 'new', name: 'Place', icon: ['location_on', 'mappin'] } }}
     >
       {types.length > 0 && (
         <FilterChips

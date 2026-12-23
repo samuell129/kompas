@@ -41,7 +41,7 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
       picture="INTERESTING.webp"
       title="Interesting"
       sub={`${plural(all.length, 'note')}, ${plural(groups.length, 'group')}`}
-      action={{ label: 'New item', onPress: () => setAdding(true) }}
+      action={{ label: 'New item', onPress: () => setAdding(true), phone: { in: 'new', name: 'Item', icon: ['star', 'sparkles'] } }}
     >
       <TextField accessibilityLabel="Search notes" placeholder="Search, or #tag" value={query} onChangeText={setQuery} />
       <CardGrid>

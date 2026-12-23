@@ -11,6 +11,7 @@ import {
   isCollectionHub,
   sidebarTabFor,
   tabHref,
+  phoneTabFor,
 } from '../../src/ui/sidebarRules';
 
 test('the sidebar lights the section a screen belongs to, else the tab it was opened from', () => {
@@ -135,4 +136,22 @@ test('a page with its own title keeps a back button on the PC when opened from a
   expect(ownTitleBack({ name: 'personal' })).toBe(true);
   expect(ownTitleBack({ name: '(tabs)', tab: 'index' })).toBe(false);
   expect(ownTitleBack(undefined)).toBe(false);
+});
+
+test('which tab of the phone bar is lit on a page, and which pages have no bar', () => {
+  expect(['personal', 'tasks', 'goals', 'habits', 'journal', 'money', 'worship', 'day/[date]'].map((x) => phoneTabFor(x))).toEqual([
+    'personal',
+    'index',
+    'index',
+    'personal',
+    'personal',
+    'collections',
+    'collections',
+    'calendar',
+  ]);
+  expect(phoneTabFor('tasks', { area: 'work' })).toBe('work');
+  expect(phoneTabFor('projects', { area: 'personal' })).toBe('personal');
+  expect(phoneTabFor('folder/[id]', undefined, 'work')).toBe('work');
+  expect(phoneTabFor('folder/[id]')).toBe('personal');
+  for (const x of ['note/[localId]', 'task/[id]', 'event/new', 'workout', 'item/[id]', 'conflicts']) expect(phoneTabFor(x)).toBeNull();
 });

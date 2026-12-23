@@ -1,5 +1,6 @@
 // The phone's round "+" (A3 Gallery, 22 Dec 2026): one sheet, Task, Event or Note. Each opens what the app
-// already has: the New task dialog, the New event page, a new note.
+// already has: the New task dialog, the New event page, a new note. What the open page makes (a recipe, a book)
+// stands first, in blue (option A, 23 Dec; phoneTop.tsx).
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import { SECTION_HEADING } from './heading';
 import { useKeyboardInset } from './keyboardInset';
 import { useGrowFrom } from './motion';
 import { NEW_SIZE, usePhoneLift } from './phoneRoom';
+import { symbol, type Made } from './phoneTop';
 import { rowPress, shrink } from './press';
 import { Pressable } from './Pressable';
 import { useWebAppInsets } from './webAppInsets';
@@ -26,7 +28,7 @@ const SHEET_MAX = 480;
 const icon = (ios: string, web: string) => ({ ios, android: web, web }) as never;
 
 /** `area`: the open page's area, so a task made on Work is a work task, as with that page's own button. */
-export function NewButton({ area }: { area?: string }) {
+export function NewButton({ area, made }: { area?: string; made?: Made }) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState(false);
@@ -62,17 +64,19 @@ export function NewButton({ area }: { area?: string }) {
           <SymbolView name={icon('plus', 'add')} tintColor={t.onFill} size={28} />
         </Pressable>
       )}
-      {grow.there && !picked && <NewSheet area={area} onClose={close} grow={grow} />}
+      {grow.there && !picked && <NewSheet area={area} made={made} onClose={close} grow={grow} />}
     </View>
   );
 }
 
 function NewSheet({
   area,
+  made,
   onClose,
   grow,
 }: {
   area?: string;
+  made?: Made;
   onClose: (make?: () => void) => void;
   grow: ReturnType<typeof useGrowFrom>;
 }) {
@@ -87,11 +91,15 @@ function NewSheet({
   const newTask = useNewTask();
   const notes = useNotesService();
   const go = (href: string) => router.push(href as Href);
-  const kinds = [
+  // Read once: the page may change what it makes while the sheet closes.
+  const [own] = useState(() => made?.read() ?? []);
+  const general = [
     { label: 'Task', icon: icon('checkmark.circle', 'task_alt'), make: () => newTask({ area }, (id) => go(`/task/${id}`)) },
     { label: 'Event', icon: icon('calendar', 'calendar_month'), make: () => go(`/event/new?date=${dayKey(new Date())}`) },
     { label: 'Note', icon: icon('doc.text', 'description'), make: () => void notes.createNote().then((r) => go(`/note/${r.localId}`)) },
-  ];
+  ].filter((k) => !own.some((o) => o.name === k.label));
+  const kinds = [...own.flatMap((o) => (o.onPress ? [{ label: o.name, icon: symbol(o.icon), make: o.onPress }] : [])), ...general];
+  const first = own.some((o) => o.onPress);
   return (
     <Modal transparent animationType="none" visible onRequestClose={() => onClose()}>
       <Pressable
@@ -105,16 +113,19 @@ function NewSheet({
             <Text {...SECTION_HEADING} style={[t.type.section, styles.heading, { color: t.ink }]}>
               New
             </Text>
-            {kinds.map((k) => (
+            {kinds.map((k, i) => (
               <Pressable
                 key={k.label}
                 accessibilityRole="button"
                 accessibilityLabel={k.label}
                 onPress={() => onClose(k.make)}
-                style={({ pressed }) => [styles.row, rowPress(pressed, 0)]}
+                style={({ pressed }) => [
+                  styles.row,
+                  first && i === 0 ? [{ backgroundColor: t.fill }, shrink(pressed)] : rowPress(pressed, 0),
+                ]}
               >
-                <SymbolView name={k.icon} tintColor={t.link} size={24} />
-                <Text style={[styles.rowText, { color: t.ink }]}>{k.label}</Text>
+                <SymbolView name={k.icon} tintColor={first && i === 0 ? t.onFill : t.link} size={24} />
+                <Text style={[styles.rowText, { color: first && i === 0 ? t.onFill : t.ink }]}>{k.label}</Text>
               </Pressable>
             ))}
             <Button label="Cancel" variant="secondary" onPress={() => onClose()} />
@@ -142,6 +153,6 @@ const styles = StyleSheet.create({
   sheetWrap: { width: '100%', maxWidth: SHEET_MAX },
   sheet: { padding: 16, gap: 4 },
   heading: { marginBottom: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 8, borderRadius: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 52, paddingHorizontal: 12, borderRadius: 14 },
   rowText: { fontSize: 17, fontWeight: '600' },
 });

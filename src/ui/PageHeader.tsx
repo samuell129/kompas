@@ -1,22 +1,34 @@
 // One header for every page (phase 2, layout A, owner's pick 17 Dec; docs/mockups/page-kit.png):
 // picture, large title, one line of facts, ONE blue main action, then a second row for the page's
 // own links and switches. On the phone the main action spans the width under the title.
+// Above the phone's bar (option A, 23 Dec) the buttons move to the "+" and a round menu button: phoneTop.tsx.
 // The ⋮ page menu keeps its own corner (PcFrame/TabScreen leave a gutter for it).
 import { Image } from 'expo-image';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useWindowSize } from './useWindowSize';
 import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
 import { Button } from './controls';
 import { useBarName } from './PageScroll';
+import { PhoneMenu, RoundButton, usePhoneNew, usePhoneTop, type Glyph } from './phoneTop';
 import { TitleRow } from './TitleRow';
 
 export interface PageAction {
   label: string;
   onPress: () => void;
   icon?: ReactNode;
+  /** Where it goes on a page above the phone's bar (option A, 23 Dec); by default under the round menu button.
+   *  new: in the "+" sheet under this name; top: a round button by the title; none: the bar or the page has it already. */
+  phone?: { in: 'new'; name: string; icon: Glyph } | { in: 'top' | 'menu'; icon: Glyph } | { in: 'none' };
+  /** The page takes the general one of this name out of the "+" sheet and offers none itself. */
+  off?: boolean;
+  /** Only there: on the PC the page has it elsewhere. */
+  phoneOnly?: boolean;
 }
+
+/** The phone's place for a button that leads Home: the bar has it. */
+export const homeLink = (onPress: () => void): PageAction => ({ label: 'Home', onPress, phone: { in: 'none' } });
 
 /** One part of the facts line; `warn` parts (overdue…) are red. */
 export interface Fact {
@@ -42,6 +54,11 @@ export function facts(parts: [count: number, label: string | [string, string], w
 /** Below this width the page is the phone's: the main action goes full width under the title. */
 const PHONE_MAX = 600;
 
+/** Below this the round buttons stand over the title: "Entertainment" needs the whole width. */
+const TOOLS_OVER = 360;
+/** For an action that names no icon. */
+const PLAIN: Glyph = ['chevron_right', 'chevron.right'];
+
 /** The page's picture beside its title. */
 export function TitlePicture({ picture }: { picture: string }) {
   const phone = useWindowSize().width < PHONE_MAX;
@@ -50,14 +67,18 @@ export function TitlePicture({ picture }: { picture: string }) {
 
 export function PageHeader({
   title,
+  barName,
   picture,
   facts: line,
   action,
   action2,
-  links,
+  links: allLinks,
+  tools,
   children,
 }: {
   title: string;
+  /** The name in the top bar once the title has scrolled away, when it says more than the title. */
+  barName?: string;
   /** A home picture's file name (PERSONAL.webp…). */
   picture?: string;
   facts?: string | Fact[];
@@ -66,13 +87,22 @@ export function PageHeader({
   action2?: PageAction;
   /** Secondary buttons, first on the second row. */
   links?: PageAction[];
+  /** On the phone, before the round buttons by the title (the calendar's arrows). */
+  tools?: ReactNode;
   /** The rest of the second row: view switches and the like. */
   children?: ReactNode;
 }) {
   const t = useTheme();
   const { width } = useWindowSize();
   const phone = width < PHONE_MAX;
-  useBarName(title);
+  useBarName(barName ?? title);
+  const slot = usePhoneTop();
+  const all = [action, action2, ...(allLinks ?? [])].filter((a) => a !== undefined);
+  usePhoneNew(
+    all.flatMap((a) => (a.phone?.in === 'new' ? [{ name: a.phone.name, icon: a.phone.icon, onPress: a.off ? undefined : a.onPress }] : [])),
+  );
+  const [menuOpen, setMenuOpen] = useState(false);
+  const links = allLinks?.filter((l) => !l.phoneOnly);
   const parts = typeof line === 'string' ? [{ text: line }] : (line ?? []);
   const first = action && (
     <Button
@@ -91,27 +121,62 @@ export function PageHeader({
   ) : (
     first
   );
+  const words = (
+    <View style={{ flexShrink: 1 }}>
+      <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
+        {title}
+      </Text>
+      {parts.length > 0 && (
+        <Text style={[styles.facts, { color: t.onWall2 }]}>
+          {parts.map((p, i) => (
+            <Text key={i}>
+              {i > 0 ? ', ' : ''}
+              <Text style={p.warn ? { color: t.onWallDanger } : undefined}>{p.text}</Text>
+            </Text>
+          ))}
+        </Text>
+      )}
+    </View>
+  );
+  if (slot) {
+    const top = all.flatMap((a) => (a.phone?.in === 'top' ? [{ ...a, glyph: a.phone.icon }] : []));
+    const menu = all.flatMap((a) =>
+      !a.phone || a.phone.in === 'menu' ? [{ label: a.label, onPress: a.onPress, icon: a.phone?.icon ?? PLAIN }] : [],
+    );
+    const buttons = (tools || top.length > 0 || menu.length > 0) && (
+      <View style={styles.tools}>
+        {tools}
+        {top.map((a) => (
+          <RoundButton key={a.label} label={a.label} icon={a.glyph} onPress={a.onPress} />
+        ))}
+        {menu.length > 0 && <PhoneMenu page={title} items={menu} onOpen={setMenuOpen} />}
+      </View>
+    );
+    // By the back button; else by the title, or over it where the window is too narrow for both.
+    const over = width < TOOLS_OVER;
+    return (
+      // Over the page while the menu hangs out of it.
+      <View testID="phone-top" style={[{ gap: t.space.sm }, menuOpen && { zIndex: 60 }]}>
+        {slot.pill && buttons ? <View style={styles.byPill}>{buttons}</View> : null}
+        {!slot.pill && over && buttons ? <View style={styles.over}>{buttons}</View> : null}
+        <View style={[styles.top, { gap: t.space.md }, menuOpen && { zIndex: 60 }]}>
+          <View style={[styles.title, { gap: t.space.md }]}>
+            {picture && <TitlePicture picture={picture} />}
+            {words}
+          </View>
+          {!slot.pill && !over && buttons}
+        </View>
+        {children && <View style={styles.second}>{children}</View>}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: t.space.sm }}>
       <View testID="page-top" style={[styles.top, { gap: t.space.md }]}>
         <TitleRow>
           <View style={[styles.title, { gap: t.space.md }]}>
             {picture && <TitlePicture picture={picture} />}
-            <View style={{ flexShrink: 1 }}>
-              <Text accessibilityRole="header" style={[t.type.largeTitle, { color: t.onWall }]}>
-                {title}
-              </Text>
-              {parts.length > 0 && (
-                <Text style={[styles.facts, { color: t.onWall2 }]}>
-                  {parts.map((p, i) => (
-                    <Text key={i}>
-                      {i > 0 ? ', ' : ''}
-                      <Text style={p.warn ? { color: t.onWallDanger } : undefined}>{p.text}</Text>
-                    </Text>
-                  ))}
-                </Text>
-              )}
-            </View>
+            {words}
           </View>
         </TitleRow>
         {!phone && main}
@@ -136,5 +201,9 @@ const styles = StyleSheet.create({
   picPhone: { width: 48, height: 48, borderRadius: 12 },
   facts: { fontSize: 15, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  // The back button's row: it ends 8 px above the page's first line (PageScroll).
+  byPill: { position: 'absolute', top: -52, right: 0, zIndex: 60 },
+  over: { alignItems: 'flex-end', zIndex: 60 },
   second: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
 });

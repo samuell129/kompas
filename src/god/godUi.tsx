@@ -17,6 +17,8 @@ import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
 import { useReturnFocus } from '../ui/useReturnFocus';
 import { readable } from '../ui/readable';
+import { FilterStrip } from '../ui/FilterStrip';
+import { usePhoneTop } from '../ui/phoneTop';
 
 export const itemHref = (id: string): Href => `/god-item/${id}` as Href;
 
@@ -83,16 +85,22 @@ export function FilterChips<V extends string>({
   options,
   value,
   onChange,
+  inCard,
 }: {
   options: readonly { value: V; label: string }[];
   value: V;
   onChange: (v: V) => void;
+  inCard?: boolean;
 }) {
+  const phone = usePhoneTop() !== null;
+  const chips = options.map((o) => (
+    <Chip key={o.value} label={o.label} accessibilityLabel={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />
+  ));
+  // On a phone page one row that swipes (option A, 23 Dec); inside a card it wraps, as on the PC.
+  if (phone && !inCard) return <FilterStrip chosen={value}>{chips}</FilterStrip>;
   return (
     <View style={styles.chips} accessibilityRole="radiogroup">
-      {options.map((o) => (
-        <Chip key={o.value} label={o.label} accessibilityLabel={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />
-      ))}
+      {chips}
     </View>
   );
 }

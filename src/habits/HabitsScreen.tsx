@@ -2,7 +2,7 @@
 // habit × day grid (any shown day can be ticked: none is in the future), a month of rings with the
 // day inside, and the year as a heat map with each habit's share of the year's days.
 // Percentages of days count started days only.
-import { PageHeader } from '../ui/PageHeader';
+import { PageHeader, homeLink } from '../ui/PageHeader';
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useWindowSize } from '../ui/useWindowSize';
@@ -186,9 +186,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               </Pressable>
             );
           });
-          const total = (
-            <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{of ? `${count}/${of}` : '–'}</Text>
-          );
+          const total = <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{of ? `${count}/${of}` : '–'}</Text>;
           return narrow ? (
             <View key={h.id} style={{ paddingTop: 6 }}>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -446,8 +444,8 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
         facts={longDay(todayKey)}
         links={
           onGo && [
-            { label: 'Home', onPress: () => onGo('/') },
-            { label: 'Personal journal', onPress: () => onGo('/journal') },
+            homeLink(() => onGo('/')),
+            { label: 'Personal journal', onPress: () => onGo('/journal'), phone: { in: 'menu', icon: ['auto_stories', 'book'] } },
           ]
         }
       />

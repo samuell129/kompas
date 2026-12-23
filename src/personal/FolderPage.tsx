@@ -230,8 +230,17 @@ export function FolderPage({
         facts={[{ text: isPrivate && !open ? `${plural(count)}, locked` : plural(count) }]}
         action={canWrite && !empty ? { label: '+ New note', onPress: () => void newNote() } : undefined}
         links={[
+          // On the phone the "+" writes into this folder; a locked one offers no note at all, or it would be readable.
+          {
+            label: 'Note',
+            onPress: () => void newNote(),
+            off: !canWrite,
+            phoneOnly: true,
+            phone: { in: 'new', name: 'Note', icon: ['description', 'doc.text'] },
+          },
           {
             label: areaName,
+            phone: { in: 'none' },
             onPress: () => (onArea ? onArea(area) : area === 'personal' && onPersonal ? onPersonal() : onOpen(`/${area}` as Href)),
           },
         ]}

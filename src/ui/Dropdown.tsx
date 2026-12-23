@@ -6,6 +6,7 @@ import { Pressable } from './Pressable';
 import { OnCard, useControlFill } from './glass';
 import { PressScale, TextField } from './controls';
 import { tapSlop } from './tapSlop';
+import { TOUCH } from './touch';
 import { useTheme } from './useTheme';
 import { rowPress } from './press';
 import { useGrowFrom } from './motion';
@@ -16,7 +17,8 @@ import { pageZoom, useWindowSize } from './useWindowSize';
 /** Room kept between an open list and the window's edge. */
 const EDGE = 16;
 /** One row of the list. */
-const ITEM = 34;
+/** A line of the list; a finger needs 44. */
+const itemHeight = () => (TOUCH ? 44 : 34);
 
 export interface DropdownItem<V extends string> {
   value: V;
@@ -71,7 +73,7 @@ export function Dropdown<V extends string>({
     }
   };
   useCloseOnLeave(open, box, close);
-  useStripRoom((open || grow.there) && !search ? items.length * ITEM + 32 : 0);
+  useStripRoom((open || grow.there) && !search ? items.length * itemHeight() + 32 : 0);
   const q = query.trim().toLocaleLowerCase();
   const shown = q ? items.filter((it) => it.label.toLocaleLowerCase().includes(q)) : items;
   return (
@@ -129,6 +131,7 @@ export function Dropdown<V extends string>({
                   }}
                   style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                     styles.item,
+                    { minHeight: itemHeight() },
                     chosen && { backgroundColor: t.fill },
                     !chosen && hovered && { backgroundColor: t.glass2 },
                     rowPress(pressed, 0),
@@ -176,7 +179,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: ITEM,
     paddingHorizontal: 12,
     marginHorizontal: 4,
     borderRadius: 6,

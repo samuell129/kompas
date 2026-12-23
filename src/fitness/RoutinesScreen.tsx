@@ -36,7 +36,15 @@ export function RoutinesScreen({ onOpen }: { onOpen: (id: string) => void }) {
         picture="ROUTINES.webp"
         title="Routines"
         facts={routines.length === 1 ? '1 routine' : `${routines.length} routines`}
-        action={adding ? undefined : { label: 'New routine', onPress: () => setAdding(true) }}
+        action={
+          adding
+            ? undefined
+            : {
+                label: 'New routine',
+                onPress: () => setAdding(true),
+                phone: { in: 'new', name: 'Routine', icon: ['fitness_center', 'dumbbell'] },
+              }
+        }
       />
       <ConflictBanner />
       {adding && <NewRoutine onCancel={() => setAdding(false)} onCreated={onOpen} />}

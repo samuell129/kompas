@@ -37,6 +37,48 @@ export const PHONE_ITEMS = [
   { name: 'calendar', title: 'Calendar' },
 ] as const;
 
+type PhoneTab = (typeof PHONE_ITEMS)[number]['name'];
+
+/** The pages that keep the phone's bar (owner, 23 Dec: hubs and lists), and the tab lit on them. */
+const PHONE_LIT: Record<string, PhoneTab> = {
+  personal: 'personal',
+  work: 'work',
+  tasks: 'index', // opened from Home; one area's list lights that area
+  projects: 'index',
+  goals: 'index',
+  habits: 'personal',
+  journal: 'personal',
+  'review/[period]': 'personal',
+  'folder/[id]': 'personal',
+  'day/[date]': 'calendar',
+  god: 'collections',
+  bible: 'collections',
+  zamysleni: 'collections',
+  worship: 'collections',
+  sbor: 'collections',
+  books: 'collections',
+  food: 'collections',
+  entertainment: 'collections',
+  travel: 'collections',
+  tools: 'collections',
+  interesting: 'collections',
+  money: 'collections',
+  'money-page/[page]': 'collections',
+  health: 'collections',
+  'section/[id]': 'collections',
+  routines: 'collections',
+};
+
+/** The tab lit in the phone's bar on a pushed page; null on a page for one thing (a note, a task), which has no bar.
+ *  `from`: the page under it (a folder belongs to Personal or to Work). */
+export function phoneTabFor(screen: string, params?: object, from?: string): PhoneTab | null {
+  const lit = PHONE_LIT[screen] ?? null;
+  const area = (params as { area?: unknown } | undefined)?.area;
+  if (lit === 'index' && (area === 'personal' || area === 'work')) return area;
+  if (screen === 'folder/[id]' && from === 'work') return 'work';
+  return lit;
+}
+
 export type SidebarTab = (typeof SIDEBAR_ITEMS)[number]['name'];
 
 /** The section each pushed screen belongs to (the route name up to its first slash). */

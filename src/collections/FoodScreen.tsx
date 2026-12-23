@@ -29,6 +29,7 @@ import {
 import { FoodCategoriesSheet, useFoodCategories } from './FoodCategories';
 import { Bars, Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
 import { shrink } from '../ui/press';
+import type { Glyph } from '../ui/phoneTop';
 
 /** One recipe at random from the list (outside the component: Math.random is not pure). */
 function pick<T>(list: T[]): T {
@@ -76,11 +77,23 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="FOOD.webp"
       title="Food"
       sub={`${plural(recipes.length, 'recipe')}, ${plural(tips.length, 'tip')}, ${quick.length} ready in 30 minutes`}
-      action={{ label: 'New recipe', onPress: () => setAdding('recipe') }}
+      action={{
+        label: 'New recipe',
+        onPress: () => setAdding('recipe'),
+        phone: { in: 'new', name: 'Recipe', icon: ['restaurant', 'fork.knife'] },
+      }}
       links={[
-        ...(recipes.length ? [{ label: 'Random recipe', onPress: () => open(pick(shown.length ? shown : recipes).id) }] : []),
-        { label: 'New tip', onPress: () => setAdding('tip') },
-        { label: 'Categories', onPress: () => setEditingCats(true) },
+        ...(recipes.length
+          ? [
+              {
+                label: 'Random recipe',
+                onPress: () => open(pick(shown.length ? shown : recipes).id),
+                phone: { in: 'menu' as const, icon: ['shuffle', 'shuffle'] as Glyph },
+              },
+            ]
+          : []),
+        { label: 'New tip', onPress: () => setAdding('tip'), phone: { in: 'new', name: 'Tip', icon: ['lightbulb', 'lightbulb'] } },
+        { label: 'Categories', onPress: () => setEditingCats(true), phone: { in: 'menu', icon: ['sell', 'tag'] } },
       ]}
     >
       {cats.length > 0 && (

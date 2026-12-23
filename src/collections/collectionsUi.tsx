@@ -15,6 +15,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { gradientOf, type CollectionFolder } from './collectionsModel';
 import { PageScroll } from '../ui/PageScroll';
 import { shrink } from '../ui/press';
+import { homeLink } from '../ui/PageHeader';
 
 export const itemHref = (id: string): Href => `/item/${id}` as Href;
 
@@ -203,7 +204,7 @@ export function Hub({
         sub={sub}
         action={action}
         // Collections go Home, not back (owner, 20 Dec).
-        links={[{ label: 'Home', onPress: () => router.navigate('/') }, ...(links ?? [])]}
+        links={[homeLink(() => router.navigate('/')), ...(links ?? [])]}
       />
       {children}
     </PageScroll>
@@ -213,7 +214,15 @@ export function Hub({
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   cover: { width: '100%', overflow: 'hidden', backgroundColor: '#8e8e93' },
-  coverText: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 6, paddingHorizontal: 5, backgroundColor: 'rgba(0,0,0,0.5)' }, // white reads on every gradient,
+  coverText: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingVertical: 6,
+    paddingHorizontal: 5,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  }, // white reads on every gradient,
   coverTitle: { color: '#ffffff', fontWeight: '700', fontSize: 11, lineHeight: 14, letterSpacing: -0.2 },
   coverSub: { color: '#ffffff', fontSize: 11 },
   stars: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },

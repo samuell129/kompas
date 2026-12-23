@@ -10,7 +10,8 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useReducedMotion, useTheme } from './appearance';
 import { PAGE_MAX } from './pageWidth';
 import { Wallpaper } from './Wallpaper';
-import { usePhoneLift } from './phoneRoom';
+import { PHONE_BAR_ROOM, usePhoneLift } from './phoneRoom';
+import { usePhoneTop } from './phoneTop';
 import { useWebAppInsets } from './webAppInsets';
 
 const ROW = 44; // the back button's height
@@ -52,7 +53,9 @@ export function PageScroll({
   const slot = useContext(PageBarSlot);
   const lift = usePhoneLift();
   // The "+" above the bar: the page's last row scrolls clear of it too.
-  const foot = lift > 0 && { paddingBottom: footPadding(StyleSheet.flatten(contentContainerStyle)) + lift };
+  const own = footPadding(StyleSheet.flatten(contentContainerStyle));
+  const room = Math.max(own, usePhoneTop() ? PHONE_BAR_ROOM : 0) + lift;
+  const foot = room > own && { paddingBottom: room };
   const attach = slot?.attach;
   useLayoutEffect(() => attach?.(), [attach]);
   useBarName(title);

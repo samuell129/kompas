@@ -6,6 +6,8 @@ import { useWindowSize } from './useWindowSize';
 /** The "+" and the bar are equally high. */
 export const NEW_SIZE = 62;
 export const NEW_GAP = 8;
+/** Room a page leaves at its foot on the phone so its last row scrolls clear of the floating bar. */
+export const PHONE_BAR_ROOM = 120;
 /** Below this width the "+" sits above the bar. */
 const STACKED_BELOW = 360;
 

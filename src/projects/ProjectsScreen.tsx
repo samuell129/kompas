@@ -2,7 +2,7 @@
 // project with its progress ring, the next 3 tasks and Add task.
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
@@ -29,6 +29,8 @@ import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
 import { rowPress, shrink } from '../ui/press';
 import { readable } from '../ui/readable';
+import { FilterStrip } from '../ui/FilterStrip';
+import { usePhoneTop } from '../ui/phoneTop';
 
 type StatusFilter = 'active' | 'done' | 'all';
 const STATUS_FILTERS = [
@@ -47,6 +49,7 @@ type Nav = { onOpenProject: (id: string) => void; onOpenTask: (id: string) => vo
 
 export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) {
   const t = useTheme();
+  const phone = usePhoneTop() !== null;
   const now = useNow(60_000);
   const { width } = useWindowSize();
   const projects = useProjects();
@@ -82,7 +85,11 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
           ],
           'No active projects',
         )}
-        action={adding ? undefined : { label: 'New project', onPress: () => setAdding(true) }}
+        action={
+          adding
+            ? undefined
+            : { label: 'New project', onPress: () => setAdding(true), phone: { in: 'new', name: 'Project', icon: ['folder', 'folder'] } }
+        }
       />
 
       <ConflictBanner />
@@ -98,18 +105,18 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
         />
       )}
 
-      <View style={styles.chips}>
+      <Filters strip={phone} chosen={`${area} ${status}`}>
         <FilterChip label="All areas" selected={!area} onPress={() => setArea(undefined)} />
         {AREAS.map((a) => (
           <FilterChip key={a.id} label={a.name} selected={area === a.id} onPress={() => setArea(area === a.id ? undefined : a.id)} />
         ))}
         <View style={[styles.divider, { backgroundColor: t.line }]} />
-        <View accessibilityRole="radiogroup" accessibilityLabel="Show" style={styles.chips}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Show" style={[styles.chips, phone && styles.oneLine]}>
           {STATUS_FILTERS.map((f) => (
             <FilterChip key={f.value} role="radio" label={f.label} selected={status === f.value} onPress={() => setStatus(f.value)} />
           ))}
         </View>
-      </View>
+      </Filters>
 
       {shown.length === 0 && !adding && (
         <EmptyState
@@ -127,6 +134,11 @@ export function ProjectsScreen({ onOpenProject, onOpenTask, initialArea }: Nav) 
       </View>
     </PageScroll>
   );
+}
+
+/** On a phone page one row that swipes, else rows that wrap. */
+function Filters({ strip, chosen, children }: { strip: boolean; chosen: string; children: ReactNode }) {
+  return strip ? <FilterStrip chosen={chosen}>{children}</FilterStrip> : <View style={styles.chips}>{children}</View>;
 }
 
 /** A text-only action in the link colour (New project, Add task). */
@@ -293,6 +305,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
 }
 
 const styles = StyleSheet.create({
+  oneLine: { flexWrap: 'nowrap' },
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   sub: { fontSize: 15, fontWeight: '500' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between' },

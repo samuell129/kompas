@@ -87,7 +87,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
     <Card title="Music to listen to" right={<Count n={listen.length} />} style={{ flex: 1 }}>
       <View testID="music">
         <CoverTiles items={listen.slice(0, 12).map((x) => tile(x, x.artist ?? ''))} onOpen={open} />
-        {!listen.length && <Empty text="Albums with the status “Want to listen” collect here. Use New → Music (album)." />}
+        {!listen.length && <Empty text="Albums with the status “Want to listen” collect here." />}
       </View>
     </Card>
   );
@@ -97,7 +97,7 @@ export function EntertainmentScreen({ onOpen }: { onOpen: (href: Href) => void }
       picture="ENTERTAINMENT.webp"
       title="Entertainment"
       sub={`${plural(count('film'), 'film')}, ${plural(count('series'), 'series', 'series')}, ${plural(count('album'), 'album')}`}
-      action={{ label: 'New title', onPress: () => setAdding(true) }}
+      action={{ label: 'New title', onPress: () => setAdding(true), phone: { in: 'new', name: 'Title', icon: ['movie', 'film'] } }}
     >
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>

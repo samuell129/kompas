@@ -30,6 +30,7 @@ import { rowPress } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
 import { useReturnFocus } from '../ui/useReturnFocus';
+import { usePhoneTop } from '../ui/phoneTop';
 
 const COLLECTION = 'health';
 const SHOWN = 3;
@@ -47,6 +48,7 @@ type Row = { rec: FileRecord; title: string; snippet: string; when: string; at: 
 
 export function SectionPage({ section, onOpen }: { section: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = usePhoneTop() !== null;
   const { width } = useWindowSize();
   const service = useNotesService();
   const settingsService = useSettings();
@@ -128,7 +130,20 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <PageHeader picture={info?.picture} title={label} facts={sub} />
+      <PageHeader
+        picture={info?.picture}
+        title={label}
+        facts={sub}
+        links={[
+          {
+            label: 'New note',
+            onPress: () => void newNote(focus || undefined),
+            phone: { in: 'new', name: 'Note', icon: ['description', 'doc.text'] },
+            phoneOnly: true,
+          },
+          { label: 'Add section', onPress: () => setAdding(true), phone: { in: 'menu', icon: ['add', 'plus'] }, phoneOnly: true },
+        ]}
+      />
 
       <View style={[styles.row, styles.wrap, { gap: 8 }]}>
         <View style={[styles.row, { flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: 8 }]}>
@@ -145,8 +160,12 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
             </Pressable>
           )}
         </View>
-        <Button label="+ New note" onPress={() => newNote(focus || undefined)} />
-        <Button label="Add section" variant="secondary" onPress={() => setAdding(true)} />
+        {!phone && (
+          <>
+            <Button label="+ New note" onPress={() => newNote(focus || undefined)} />
+            <Button label="Add section" variant="secondary" onPress={() => setAdding(true)} />
+          </>
+        )}
       </View>
 
       {focus !== null && (
@@ -371,12 +390,7 @@ function AddSection({
       <Pressable accessibilityLabel="Close" onPress={onCancel} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
-          style={[
-            styles.sheet,
-            grow,
-            bottom ? styles.sheetBottom : styles.sheetCenter,
-            { backgroundColor: t.paper },
-          ]}
+          style={[styles.sheet, grow, bottom ? styles.sheetBottom : styles.sheetCenter, { backgroundColor: t.paper }]}
         >
           <OnCard>
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>{`New section in ${where}`}</Text>

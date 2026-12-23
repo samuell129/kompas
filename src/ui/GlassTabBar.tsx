@@ -13,6 +13,7 @@ import { useTheme } from './appearance';
 import { GlassCard } from './glass';
 import { NewButton } from './NewButton';
 import { NEW_GAP, usePhoneLift } from './phoneRoom';
+import type { Made } from './phoneTop';
 import { toggleSidebar } from './useGlobalShortcuts';
 import { useGlide } from './useGlide';
 import { useWebAppInsets } from './webAppInsets';
@@ -25,9 +26,6 @@ export const SIDEBAR_WIDTH = 92 + 28;
 export const THREE_COLUMNS = 1060;
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
-
-/** Room a page leaves at its foot on the phone so its last row scrolls clear of the floating bar. */
-export const PHONE_BAR_ROOM = 120;
 
 /** The phone bar's pages (owner, 2026-12-17); Inbox, Notes and Settings open from Home. */
 export const PHONE_TABS: string[] = PHONE_ITEMS.map((x) => x.name);
@@ -53,7 +51,18 @@ function Icon({ route, color, size }: { route: string; color: string; size: numb
   return <SymbolView name={{ ios: i.ios, android: i.web, web: i.web } as never} tintColor={color} size={size} />;
 }
 
-export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }: TabBarProps & { wide: boolean }) {
+export function GlassTabBar({
+  state,
+  descriptors,
+  emitter,
+  navigateToTab,
+  wide,
+  madeOn,
+}: TabBarProps & {
+  wide: boolean;
+  /** What a tab's page makes, by the tab's name. */
+  madeOn?: (tab: string) => Made;
+}) {
   const tabs = state.routes.map((route, index): SidebarItem => {
     const focused = state.index === index;
     const label = descriptors[route.key].options.title ?? route.name;
@@ -76,12 +85,12 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, wide }
   );
 
   if (wide) return <Sidebar items={items} />;
-  return <PhoneBar items={items} />;
+  return <PhoneBar items={items} made={madeOn?.(state.routes[state.index].name)} />;
 }
 
 /** Narrow windows (the phone): a floating glass capsule like iOS 26's own tab bar; the current tab sits on a lighter rounded highlight.
  * The "+" sits beside it, on the narrowest phones above it. */
-export function PhoneBar({ items }: { items: SidebarItem[] }) {
+export function PhoneBar({ items, made }: { items: SidebarItem[]; made?: Made }) {
   const t = useTheme();
   const on = t.dark ? t.link : t.fill; // the fill was 2.5:1 on the dark bar
   const insets = useSafeAreaInsets();
@@ -125,7 +134,7 @@ export function PhoneBar({ items }: { items: SidebarItem[] }) {
           ))}
         </GlassCard>
       </View>
-      <NewButton area={page === 'work' || page === 'personal' ? page : undefined} />
+      <NewButton area={page === 'work' || page === 'personal' ? page : undefined} made={made} />
     </View>
   );
 }

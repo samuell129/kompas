@@ -35,6 +35,7 @@ import { dayKey } from '../days/dates';
 import { NOT_WORK, doneRecently, listGroup, matches, taskCounts, toTask, type Column, type ListGroup, type Task } from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { usePhoneTop } from '../ui/phoneTop';
 
 const GROUPS: { key: ListGroup; title: string; color?: string }[] = [
   { key: 'overdue', title: 'Overdue', color: '#FF3B30' },
@@ -102,6 +103,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   const [pickedProject, setProject] = useState<string | undefined>();
   const [priority, setPriority] = useState<(typeof PRIORITIES)[number]['value']>('any');
   const [text, setText] = useState('');
+  const [searching, setSearching] = useState(false); // the phone's field, opened by its button
   const [onlyRepeating, setOnlyRepeating] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const records = useRecords();
@@ -232,7 +234,19 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
       {anyRepeating && <FilterChip label="↻ Repeating" selected={onlyRepeating} onPress={() => setOnlyRepeating(!onlyRepeating)} />}
     </>
   );
-  const search = <TextField accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />;
+  const phone = usePhoneTop() !== null;
+  const views = [
+    { value: 'area', label: 'By area' },
+    { value: 'list', label: 'List' },
+    { value: 'board', label: 'Board' },
+  ] as const;
+  const toggleSearch = () => {
+    setSearching(!searching);
+    setText(''); // no filter that cannot be seen
+  };
+  const search = (
+    <TextField autoFocus={phone} accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
+  );
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -243,23 +257,19 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
             [counts.open, 'open'],
             [counts.overdue, 'overdue', true],
             [counts.dueThisWeek, 'due this week'],
-            [counts.doneThisWeek, 'done this week'],
+            [phone ? 0 : counts.doneThisWeek, 'done this week'],
           ],
           'No open tasks',
         )}
-        action={{ label: 'New task', icon: <CheckCircle color="#ffffff" />, onPress: addNew }}
+        action={{
+          label: 'New task',
+          icon: <CheckCircle color="#ffffff" />,
+          onPress: addNew,
+          phone: { in: 'new', name: 'Task', icon: ['task_alt', 'checkmark.circle'] },
+        }}
+        links={[{ label: 'Search', onPress: toggleSearch, phone: { in: 'top', icon: ['search', 'magnifyingglass'] }, phoneOnly: true }]}
       >
-        <Segmented
-          size="small"
-          accessibilityLabel="View"
-          options={[
-            { value: 'area', label: 'By area' },
-            { value: 'list', label: 'List' },
-            { value: 'board', label: 'Board' },
-          ]}
-          value={view}
-          onChange={setView}
-        />
+        {!phone && <Segmented size="small" accessibilityLabel="View" options={views} value={view} onChange={setView} />}
       </PageHeader>
 
       <ConflictBanner />
@@ -273,8 +283,24 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
         </View>
       ) : (
         <>
-          <FilterStrip chosen={area}>{filters}</FilterStrip>
-          {search}
+          <FilterStrip chosen={area}>
+            {phone && (
+              <>
+                <Dropdown
+                  label={views.find((v) => v.value === view)!.label}
+                  active={false}
+                  role="radio"
+                  width={150}
+                  value={view}
+                  onChange={setView}
+                  items={[...views]}
+                />
+                <View style={[styles.divider, { backgroundColor: t.line }]} />
+              </>
+            )}
+            {filters}
+          </FilterStrip>
+          {(!phone || searching) && search}
         </>
       )}
 
@@ -340,6 +366,7 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
 }
 
 const styles = StyleSheet.create({
+  divider: { width: StyleSheet.hairlineWidth * 2, height: 24, marginTop: 4 },
   content: {
     padding: 16,
     paddingBottom: 120,

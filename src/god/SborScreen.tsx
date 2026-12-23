@@ -74,8 +74,16 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="SBOR.webp"
         title="Church"
         sub={`${plural(lessons.length, 'lesson')}, ${plural(kds.length, 'KD event')}, ${plural(tasks.length, 'open task')}`}
-        action={{ label: 'New lesson', onPress: () => setAdding('lesson') }}
-        action2={{ label: 'New KD event', onPress: () => setAdding('kd') }}
+        action={{
+          label: 'New lesson',
+          onPress: () => setAdding('lesson'),
+          phone: { in: 'new', name: 'Lesson', icon: ['school', 'graduationcap'] },
+        }}
+        action2={{
+          label: 'New KD event',
+          onPress: () => setAdding('kd'),
+          phone: { in: 'new', name: 'KD event', icon: ['event', 'calendar'] },
+        }}
       />
       <CardGrid>
         <Span s={8}>
@@ -102,7 +110,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   {!!next.materials && <Text style={[t.type.small, { color: t.mute }]}>{`Materials: ${next.materials}`}</Text>}
                 </>
               ) : (
-                <Empty text="No lesson planned. Add one with New lesson." />
+                <Empty text="No lesson planned. The first one you add shows up here." />
               )}
             </View>
           </Card>

@@ -1,7 +1,7 @@
 // Personal (spec 8.8; owner's mockup 2026-12-14): the one page header, its facts line (open tasks, overdue, goals, projects, streak; phase 2); quick
 // links to this week's, month's and quarter's reviews; tiles to the Personal parts; and cards for
 // goals, the journal, tasks, the next 7 days and projects. Cards fold on the phone.
-import { facts } from '../ui/PageHeader';
+import { facts, homeLink } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { longDay } from '../calendar/DayPanel';
@@ -113,8 +113,9 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           ],
           'Nothing open yet',
         )}
-        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
-        links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
+        // On the phone its tile, right below, opens it.
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href), phone: { in: 'none' } }}
+        links={[homeLink(() => onOpen('/' as Href))]}
       />
 
       <QuickTiles tiles={quick} onOpen={onOpen} />

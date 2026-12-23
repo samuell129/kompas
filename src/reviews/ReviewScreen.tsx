@@ -30,6 +30,7 @@ import { MonthBody } from './MonthBody';
 import { WeekBody } from './WeekBody';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { usePhoneTop } from '../ui/phoneTop';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
 
@@ -74,6 +75,7 @@ const fullDay = (d: string, year = false) =>
 
 function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: number) => void; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = usePhoneTop() !== null;
   const fields = useReview(p.key);
   const writer = useReviewWriter(p.key);
   const today = dayKey(useNow(60_000));
@@ -88,7 +90,24 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
         : null;
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <PageHeader title={title} facts={sub ?? undefined}>
+      <PageHeader
+        title={title}
+        facts={sub ?? undefined}
+        links={[
+          {
+            label: 'Habit tracker',
+            onPress: () => onOpen('/habits' as Href),
+            phone: { in: 'menu', icon: ['checklist', 'checklist'] },
+            phoneOnly: true,
+          },
+          {
+            label: 'Personal journal',
+            onPress: () => onOpen('/journal' as Href),
+            phone: { in: 'menu', icon: ['auto_stories', 'book'] },
+            phoneOnly: true,
+          },
+        ]}
+      >
         <View testID="review-nav" style={[styles.row, styles.nav]}>
           <ArrowButton dir="left" label="Previous" size={38} onPress={() => onMove(-1)} />
           <Button
@@ -98,9 +117,13 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
             disabled={current.key === p.key}
           />
           <ArrowButton dir="right" label="Next" size={38} onPress={() => onMove(1)} />
-          <Button label="Habit tracker" variant="secondary" onPress={() => onOpen('/habits' as Href)} />
-          <Button label="Personal journal" variant="secondary" onPress={() => onOpen('/journal' as Href)} />
-          <Button label="Home" variant="secondary" onPress={() => onOpen('/' as Href)} />
+          {!phone && (
+            <>
+              <Button label="Habit tracker" variant="secondary" onPress={() => onOpen('/habits' as Href)} />
+              <Button label="Personal journal" variant="secondary" onPress={() => onOpen('/journal' as Href)} />
+              <Button label="Home" variant="secondary" onPress={() => onOpen('/' as Href)} />
+            </>
+          )}
         </View>
       </PageHeader>
 

@@ -97,7 +97,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="BOOKS.webp"
       title="Books"
       sub={`${reading.length} reading, ${readThisYear.length} read in ${year}, ${want.length} on the list`}
-      action={{ label: 'New book', onPress: () => setAdding(true) }}
+      action={{ label: 'New book', onPress: () => setAdding(true), phone: { in: 'new', name: 'Book', icon: ['menu_book', 'book'] } }}
     >
       <CardGrid>
         <Span s={8}>
@@ -225,7 +225,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         </Span>
         <Span s={12}>
           <Card title="All books" right={<Count n={shown.length} />}>
-            <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
+            <FilterChips inCard options={FILTERS} value={filter} onChange={setFilter} />
             <View testID="all-books">
               {shown.map((b) => (
                 <GodRow

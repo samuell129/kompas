@@ -56,8 +56,16 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="WORSHIP.webp"
         title="Worship"
         sub={`${plural(songs.length, 'song')}, ${plural(setlists.length, 'setlist')}`}
-        action={{ label: 'New song', onPress: () => setAdding('song') }}
-        action2={{ label: 'New setlist', onPress: () => setAdding('setlist') }}
+        action={{
+          label: 'New song',
+          onPress: () => setAdding('song'),
+          phone: { in: 'new', name: 'Song', icon: ['music_note', 'music.note'] },
+        }}
+        action2={{
+          label: 'New setlist',
+          onPress: () => setAdding('setlist'),
+          phone: { in: 'new', name: 'Setlist', icon: ['queue_music', 'music.note.list'] },
+        }}
       />
       <View style={[styles.tools, { gap: t.space.sm }]}>
         <TextField
@@ -90,7 +98,7 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 <Text style={[t.type.small, { color: t.link, fontWeight: '600', marginTop: 6 }]}>{`${shown.length - PAGE} more`}</Text>
               </Pressable>
             )}
-            {!shown.length && <Empty text={songs.length ? 'No song matches.' : 'No songs yet. Add one with New song.'} />}
+            {!shown.length && <Empty text={songs.length ? 'No song matches.' : 'No songs yet. The first one you add shows up here.'} />}
           </Card>
         </Span>
         <Span s={5}>
@@ -101,7 +109,13 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   <GodRow
                     title={s.name}
                     line={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(', ')}
-                    right={<Tag text={s === next ? 'next' : shortDate(s.date) || 'no date'} color={s === next ? t.link : undefined} bg={s === next ? t.solidCard : undefined} />}
+                    right={
+                      <Tag
+                        text={s === next ? 'next' : shortDate(s.date) || 'no date'}
+                        color={s === next ? t.link : undefined}
+                        bg={s === next ? t.solidCard : undefined}
+                      />
+                    }
                     onPress={() => onOpen(itemHref(s.id))}
                   />
                 </View>

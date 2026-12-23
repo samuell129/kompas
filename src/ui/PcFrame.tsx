@@ -20,6 +20,7 @@ import {
   frameTitle,
   hasOwnTitle,
   isCollectionHub,
+  phoneTabFor,
   sidebarTabFor,
   stackHolding,
   tabHref,
@@ -32,6 +33,7 @@ import { PillSlot } from './TitleRow';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PageBarProvider, usePageBar } from './PageScroll';
 import { PAGE_MAX } from './pageWidth';
+import { PhoneTopSlot, usePhonePage } from './phoneTop';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
 
@@ -75,7 +77,8 @@ export function PcFrame({
   const section = backSection(screen, lit);
   const back = () => (navigation.canGoBack() && !freshBack(prevInfo) ? navigation.goBack() : router.navigate(tabHref(section) as Href));
   const title = frameTitle(screen);
-  // On the phone, Personal and Work are in the bottom bar: they keep it and need no way back.
+  // Hubs and lists keep the phone's bar (owner, 23 Dec); Personal and Work are in it, so they need no way back.
+  const tab = wide ? null : phoneTabFor(screen, routes[at]?.params, prev?.name);
   const phoneTab = !wide && PHONE_ITEMS.some((x) => x.name === screen);
   const pill =
     (wide && hasOwnTitle(screen) && !ownTitleBack(prevInfo)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
@@ -86,6 +89,7 @@ export function PcFrame({
       {title}
     </Text>
   );
+  const phone = usePhonePage(!!pill);
   const top = usePageBar({ wide, pill, name: SCREEN_TITLES[screen] ?? '', lead: heading });
   if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
   const page = (
@@ -134,8 +138,8 @@ export function PcFrame({
   if (!wide)
     return (
       <WallpaperScene>
-        {page}
-        {phoneTab && <PhoneBar items={nav(PHONE_ITEMS, screen)} />}
+        <PhoneTopSlot.Provider value={tab ? phone.slot : null}>{page}</PhoneTopSlot.Provider>
+        {tab && <PhoneBar items={nav(PHONE_ITEMS, tab)} made={phone.made} />}
       </WallpaperScene>
     );
 

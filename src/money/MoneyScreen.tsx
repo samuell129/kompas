@@ -44,18 +44,7 @@ import {
 } from './moneyModel';
 import { Cashflow, SpendingRing } from './charts';
 import { CsvImportSheet } from './moneySheets';
-import {
-  AccountIcon,
-  CategoryPicker,
-  TxRight,
-  Initial,
-  LegendRow,
-  Progress,
-  Signed,
-  Ticker,
-  moneyHref,
-  type MoneyPage,
-} from './moneyUi';
+import { AccountIcon, CategoryPicker, TxRight, Initial, LegendRow, Progress, Signed, Ticker, moneyHref, type MoneyPage } from './moneyUi';
 import { payOrTell, TradeSheet, PlannedTick } from './moneyForms';
 import { accountLine, accountTotals, type BankAccount } from './accounts';
 import { AccountSheet, BalanceSheet } from './accountForms';
@@ -239,11 +228,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         style={styles.tile}
         right={<Open page="transactions" label="Transactions" onOpen={onOpen} />}
       >
-        {money.txs.length ? (
-          <Cashflow txs={money.txs} month={month} />
-        ) : (
-          <Empty text="No payments yet: import a bank statement." />
-        )}
+        {money.txs.length ? <Cashflow txs={money.txs} month={month} /> : <Empty text="No payments yet: import a bank statement." />}
       </Card>
     ),
     stocks: (
@@ -357,11 +342,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         style={styles.tile}
         right={<Open page="rules" label="Rules" onOpen={onOpen} text="Rules" />}
       >
-        {spending.length ? (
-          <SpendingRing spending={spending} />
-        ) : (
-          <Empty text={`Nothing spent in ${monthName(month)} yet.`} />
-        )}
+        {spending.length ? <SpendingRing spending={spending} /> : <Empty text={`Nothing spent in ${monthName(month)} yet.`} />}
       </Card>
     ),
     planned: (
@@ -413,18 +394,18 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         }
       >
         {money.txs.length ? (
-          money.txs.slice(0, 6).map((x) => (
-            <GodRow
-              key={x.id}
-              title={x.payee || x.note || '–'}
-              line={`${Number(x.date.slice(8))} ${monthName(x.date.slice(0, 7)).slice(0, 3)}`}
-              left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
-              right={
-                <TxRight tx={x} stacked onPick={() => setPicking(x)} />
-              }
-              onPress={() => onOpen(moneyHref('transactions'))}
-            />
-          ))
+          money.txs
+            .slice(0, 6)
+            .map((x) => (
+              <GodRow
+                key={x.id}
+                title={x.payee || x.note || '–'}
+                line={`${Number(x.date.slice(8))} ${monthName(x.date.slice(0, 7)).slice(0, 3)}`}
+                left={<Initial text={x.payee || x.note} color={colorOf(x.category)} />}
+                right={<TxRight tx={x} stacked onPick={() => setPicking(x)} />}
+                onPress={() => onOpen(moneyHref('transactions'))}
+              />
+            ))
         ) : (
           <Empty text="No payments yet." />
         )}
@@ -452,15 +433,33 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       picture="MONEY.webp"
       title="Money"
       sub={sub}
-      action={{ label: 'Import bank CSV', onPress: () => setImporting(true) }}
+      action={{
+        label: 'Import bank CSV',
+        onPress: () => setImporting(true),
+        phone: { in: 'menu', icon: ['upload', 'square.and.arrow.up'] },
+      }}
       links={[
-        { label: 'Add account', onPress: () => setAccount({ sheet: 'add' }) },
-        { label: prices.status === 'loading' ? 'Updating…' : 'Update prices', onPress: () => void prices.refresh() },
-        { label: editing ? 'Done' : 'Rearrange', onPress: () => setEditing(!editing) },
+        {
+          label: 'Add account',
+          onPress: () => setAccount({ sheet: 'add' }),
+          phone: { in: 'new', name: 'Account', icon: ['account_balance', 'building.columns'] },
+        },
+        {
+          label: prices.status === 'loading' ? 'Updating…' : 'Update prices',
+          onPress: () => void prices.refresh(),
+          phone: { in: 'menu', icon: ['sync', 'arrow.triangle.2.circlepath'] },
+        },
+        {
+          label: editing ? 'Done' : 'Rearrange',
+          onPress: () => setEditing(!editing),
+          // While it is on, its end is in sight.
+          phone: editing ? { in: 'top', icon: ['check', 'checkmark'] } : { in: 'menu', icon: ['swap_vert', 'arrow.up.arrow.down'] },
+        },
         {
           label: 'New note',
           onPress: () =>
             void saveOrTell('Note not saved', async () => onOpen(`/note/${await money.newNote()}` as Href), { key: 'money:note' }),
+          phone: { in: 'new', name: 'Money note', icon: ['description', 'doc.text'] },
         },
       ]}
     >

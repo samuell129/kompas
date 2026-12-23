@@ -23,6 +23,7 @@ import { MetricCard, RecentWorkoutsCard, RoutinesCard, SectionsCard, TrainingEve
 import { useRoutines } from './RoutinesScreen';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { homeLink } from '../ui/PageHeader';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -65,10 +66,10 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
         sub={`${plural(stats.month, 'workout')} this month, ${streakText(stats.streak)}`}
-        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href), phone: { in: 'top', icon: ['today', 'calendar'] } }}
         links={[
-          { label: 'Home', onPress: () => onOpen('/' as Href) },
-          { label: 'Habits', onPress: () => onOpen('/habits' as Href) },
+          homeLink(() => onOpen('/' as Href)),
+          { label: 'Habits', onPress: () => onOpen('/habits' as Href), phone: { in: 'menu', icon: ['checklist', 'checklist'] } },
         ]}
       />
       <CardGrid>

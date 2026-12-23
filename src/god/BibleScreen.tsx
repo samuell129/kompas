@@ -58,7 +58,7 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         picture="BIBLE VERSES.webp"
         title="Bible verses"
         sub={`${plural(studies.length, 'study passage')}, ${saved.length} saved`}
-        action={{ label: 'New study', onPress: () => setAdding(true) }}
+        action={{ label: 'New study', onPress: () => setAdding(true), phone: { in: 'new', name: 'Study', icon: ['menu_book', 'book'] } }}
       />
       <FilterChips options={FILTERS} value={filter} onChange={setFilter} />
       <CardGrid>
@@ -74,7 +74,7 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   onPress={() => onOpen(itemHref(s.id))}
                 />
               ))}
-              {!studies.length && <Empty text="No study passages yet. Add one with New study." />}
+              {!studies.length && <Empty text="No study passages yet. The first one you add shows up here." />}
             </Card>
           </Span>
         )}

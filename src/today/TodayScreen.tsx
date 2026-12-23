@@ -17,6 +17,7 @@ import { AgendaCard, HabitCard, HabitsCard, JournalCard, VerseCard, VitaminsCard
 import { OnThisDayCard } from './OnThisDayCard';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
+import { usePhoneTop } from '../ui/phoneTop';
 
 const OWN_CARDS = new Set(['workout', 'vitamins', 'journal']);
 
@@ -47,6 +48,7 @@ export function TodayScreen({
   onNav?: (href: '/' | '/journal') => void;
 }) {
   const t = useTheme();
+  const phone = usePhoneTop() !== null;
   const { width } = useWindowSize();
   const todayKey = dayKey(useNow(60_000));
   const { habits, vitamins, journalQuestions } = useSharedSettings();
@@ -75,7 +77,13 @@ export function TodayScreen({
     <VitaminsCard key="vitamins" {...d} habit={byId('vitamins')} vitamins={vitamins} fill={wide} />
   ) : null;
   const journal = byId('journal') ? (
-    <JournalCard key="journal" {...d} habit={byId('journal')} questions={journalQuestions} columns={width >= THREE_COLUMNS ? 3 : wide ? 2 : 1} />
+    <JournalCard
+      key="journal"
+      {...d}
+      habit={byId('journal')}
+      questions={journalQuestions}
+      columns={width >= THREE_COLUMNS ? 3 : wide ? 2 : 1}
+    />
   ) : null;
   // The habit cards three to a row on a wide window, each row as tall as its tallest card.
   const habitCards = [workout, ...others, vitaminsCard].filter(Boolean);
@@ -83,12 +91,25 @@ export function TodayScreen({
 
   return (
     <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
-      <PageHeader title="Daily note" facts={sub}>
+      <PageHeader
+        title="Daily note"
+        facts={sub}
+        links={
+          onNav && [
+            {
+              label: 'Personal journal',
+              onPress: () => onNav('/journal'),
+              phone: { in: 'menu', icon: ['auto_stories', 'book'] },
+              phoneOnly: true,
+            },
+          ]
+        }
+      >
         <View testID="day-nav" style={[styles.nav, { gap: t.space.xs }]}>
           <ArrowButton dir="left" label="Previous day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, -1))} />
           <Button label="Today" variant="secondary" onPress={() => onGo(todayKey)} />
           <ArrowButton dir="right" label="Next day" size={NAV_SIZE} onPress={() => onGo(addDays(dateKey, 1))} />
-          {onNav && (
+          {onNav && !phone && (
             <>
               <Button label="Home" variant="secondary" onPress={() => onNav('/')} />
               <Button label="Personal journal" variant="secondary" onPress={() => onNav('/journal')} />

@@ -3,7 +3,7 @@
 // Next deadline, Meetings this week and Done this week; tiles to the Work parts; then Projects (with
 // what's next) beside Goals, and the Work tasks beside the next 7 days of Work calendars.
 // No offers, orders or contacts (spec 13).
-import { facts } from '../ui/PageHeader';
+import { facts, homeLink } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
@@ -103,8 +103,8 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
           ],
           'Nothing open yet',
         )}
-        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href) }}
-        links={[{ label: 'Home', onPress: () => onOpen('/' as Href) }]}
+        action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href), phone: { in: 'top', icon: ['today', 'calendar'] } }}
+        links={[homeLink(() => onOpen('/' as Href))]}
       />
 
       <QuickTiles tiles={quick} onOpen={onOpen} />

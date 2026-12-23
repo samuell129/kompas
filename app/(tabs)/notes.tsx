@@ -2,8 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useWindowSize } from '@/src/ui/useWindowSize';
-import { PHONE_BAR_ROOM, SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
-import { usePhoneLift } from '@/src/ui/phoneRoom';
+import { SIDEBAR_MIN_WIDTH } from '@/src/ui/GlassTabBar';
+import { PHONE_BAR_ROOM, usePhoneLift } from '@/src/ui/phoneRoom';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HEALTH_SECTIONS } from '@/src/fitness/healthCards';
 import { NoteEditor } from '@/src/notes/NoteEditor';
@@ -19,6 +19,7 @@ import { GlassCard } from '@/src/ui/glass';
 import { Chip, ListRow, PressScale, TextField } from '@/src/ui/controls';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { searchParts, tagCounts } from '@/src/notes/noteTags';
+import { usePhoneNew, usePhoneTop } from '@/src/ui/phoneTop';
 
 export default function NotesScreen() {
   const t = useTheme();
@@ -63,6 +64,9 @@ export default function NotesScreen() {
     open(rec.localId);
   };
 
+  const phone = usePhoneTop() !== null;
+  usePhoneNew([{ name: 'Note', icon: ['description', 'doc.text'], onPress: () => void add() }]);
+
   const list = (
     <View style={[styles.list, wide ? styles.listWide : styles.listNarrow]}>
       <View style={styles.bar}>
@@ -83,14 +87,16 @@ export default function NotesScreen() {
           <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.onWall} size={18} />
           <Text style={[t.type.body, { color: t.onWall, fontWeight: '600' }]}>Inbox</Text>
         </PressScale>
-        <PressScale
-          accessibilityRole="button"
-          accessibilityLabel="New note"
-          onPress={add}
-          style={[styles.plus, { backgroundColor: t.fill }]}
-        >
-          <Text style={styles.plusText}>+</Text>
-        </PressScale>
+        {!phone && (
+          <PressScale
+            accessibilityRole="button"
+            accessibilityLabel="New note"
+            onPress={add}
+            style={[styles.plus, { backgroundColor: t.fill }]}
+          >
+            <Text style={styles.plusText}>+</Text>
+          </PressScale>
+        )}
       </View>
       {collection && (
         <View style={styles.bar}>

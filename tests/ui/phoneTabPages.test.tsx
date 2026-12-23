@@ -54,8 +54,21 @@ test('on the phone, Personal and Work are tabs: the bar stays, with no back pill
   expect(mockNavigate).toHaveBeenLastCalledWith('/');
 });
 
-test('other pushed pages on the phone keep the back pill and no tab bar', async () => {
+test('a list page keeps the bar and its way back; the bar shows where it belongs', async () => {
   await render(frame('tasks'));
+  expect(screen.getAllByRole('link')).toHaveLength(5);
+  expect(screen.getByRole('link', { name: 'Home' }).props.accessibilityState).toEqual({ selected: true });
+  expect(screen.getByRole('button', { name: /^Back to/ })).toBeTruthy();
+});
+
+test('a collection has the bar, with Collections lit, and no back pill', async () => {
+  await render(frame('food'));
+  expect(screen.getByRole('link', { name: 'Collections' }).props.accessibilityState).toEqual({ selected: true });
+  expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
+});
+
+test('a page for one thing (a task) keeps the back pill and no tab bar', async () => {
+  await render(frame('task/[id]'));
   expect(screen.queryAllByRole('link')).toHaveLength(0);
   expect(screen.getByRole('button', { name: /^Back to/ })).toBeTruthy();
 });

@@ -25,6 +25,8 @@ import { PageScroll } from '../ui/PageScroll';
 import { tellFailed } from '../ui/notice';
 import { shrink } from '../ui/press';
 import { SECTION_HEADING } from '../ui/heading';
+import type { PageAction } from '../ui/PageHeader';
+import { usePhoneTop } from '../ui/phoneTop';
 
 export const GOAL_STATUS_LABELS: Record<Goal['status'], string> = { active: 'Active', done: 'Done', dropped: 'Dropped' };
 const SECTIONS = [
@@ -43,6 +45,7 @@ export function useGoals(): Goal[] {
 
 export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string; onOpenGoal: (id: string) => void }) {
   const t = useTheme();
+  const phone = usePhoneTop() !== null;
   const now = useNow(60_000);
   const goals = useGoals();
   const [area, setArea] = useAreaParam(initialArea);
@@ -55,6 +58,22 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
   const activeGoals = shown.filter((g) => g.status === 'active');
   const average = activeGoals.length ? Math.round(activeGoals.reduce((sum, g) => sum + goalProgress(g), 0) / activeGoals.length) : 0;
   const overdue = activeGoals.filter((g) => !!g.deadline && g.deadline.slice(0, 10) < dayKey(now)).length;
+
+  const newGoal: PageAction = {
+    label: 'New goal',
+    onPress: () => setAdding(true),
+    phone: { in: 'new', name: 'Goal', icon: ['target', 'target'] },
+  };
+
+  const years = (
+    <View style={[styles.row, { gap: t.space.sm }]}>
+      <ArrowButton dir="left" label="Previous year" size={phone ? 44 : 36} onPress={() => setYear(year - 1)} />
+      <Text {...(phone ? {} : SECTION_HEADING)} style={[t.type.section, { color: t.onWall }]}>
+        {String(year)}
+      </Text>
+      <ArrowButton dir="right" label="Next year" size={phone ? 44 : 36} onPress={() => setYear(year + 1)} />
+    </View>
+  );
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -69,7 +88,9 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
           `No goals in ${year}`,
         )}
         // Nothing here yet: the empty page below holds the one New goal button.
-        action={adding || shown.length === 0 ? undefined : { label: 'New goal', onPress: () => setAdding(true) }}
+        action={adding || shown.length === 0 ? undefined : newGoal}
+        tools={years}
+        links={!adding && shown.length === 0 ? [{ ...newGoal, phoneOnly: true }] : undefined}
       />
 
       <ConflictBanner />
@@ -86,13 +107,7 @@ export function GoalsScreen({ initialArea, onOpenGoal }: { initialArea?: string;
         />
       )}
 
-      <View style={[styles.row, { gap: t.space.sm }]}>
-        <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(year - 1)} />
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall }]}>
-          {String(year)}
-        </Text>
-        <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(year + 1)} />
-      </View>
+      {!phone && years}
 
       <View style={styles.chips}>
         <Chip label="All" selected={!area} onPress={() => setArea(undefined)} />
