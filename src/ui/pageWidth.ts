@@ -23,6 +23,7 @@ const listeners = new Set<() => void>();
 function apply() {
   if (!web || typeof document === 'undefined') return;
   const s = document.documentElement.style;
+  s.setProperty('--kompas-column', stretched ? 'none' : '824px');
   s.setProperty('--kompas-page', stretched ? 'none' : `${PAGE_WIDTH}px`);
   s.setProperty('--kompas-page-inner', stretched ? 'none' : `${PAGE_WIDTH - 2 * PAD}px`);
 }

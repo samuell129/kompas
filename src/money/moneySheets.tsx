@@ -1,7 +1,8 @@
 // The Money sheets (Stage 8): one form sheet for adding or changing a row (a trade, a bill, a budget
 // line, a child's account, a rule, a payment), and the bank CSV import.
 import { useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';

@@ -12,7 +12,7 @@ import { rowPress } from './press';
 import { useGrowFrom } from './motion';
 import { useStripRoom } from './FilterStrip';
 import { useCloseOnLeave } from './useCloseOnLeave';
-import { pageZoom, useWindowSize } from './useWindowSize';
+import { pageZoom, useRealWindowSize } from './useWindowSize';
 
 /** Room kept between an open list and the window's edge. */
 const EDGE = 16;
@@ -56,7 +56,7 @@ export function Dropdown<V extends string>({
   const [query, setQuery] = useState('');
   const grow = useGrowFrom(open && !search);
   const box = useRef<ComponentRef<typeof View>>(null);
-  const win = useWindowSize();
+  const win = useRealWindowSize();
   const [left, setLeft] = useState(0);
   // A pill near the right edge: its list moves left as far as it takes to stay in the window.
   const toggle = () => {

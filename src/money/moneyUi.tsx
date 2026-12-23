@@ -5,7 +5,8 @@ import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ACCOUNT_TYPES, type AccountType } from './accounts';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { Button, Chip } from '../ui/controls';
 import { GlassCard, useControlFill } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
@@ -31,7 +32,17 @@ export const MONEY_PAGES = [
 export type MoneyPage = (typeof MONEY_PAGES)[number]['value'];
 export const isMoneyPage = (p: unknown): p is MoneyPage => MONEY_PAGES.some((x) => x.value === p);
 
-export function Kpi({ n, label, color, dot }: { n: string; label: string; color?: string; /** The colour its bars have in the chart below. */ dot?: string }) {
+export function Kpi({
+  n,
+  label,
+  color,
+  dot,
+}: {
+  n: string;
+  label: string;
+  color?: string;
+  /** The colour its bars have in the chart below. */ dot?: string;
+}) {
   const t = useTheme();
   const fill = useControlFill();
   return (
@@ -191,7 +202,13 @@ export function MoneyPills({ page, onOpen }: { page: MoneyPage; onOpen: (href: H
 export function TxRight({ tx, stacked, onPick }: { tx: { category: string; amount: number }; stacked: boolean; onPick: () => void }) {
   const t = useTheme();
   return (
-    <View style={stacked ? { flexDirection: 'column-reverse', alignItems: 'flex-end', gap: 3 } : { flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View
+      style={
+        stacked
+          ? { flexDirection: 'column-reverse', alignItems: 'flex-end', gap: 3 }
+          : { flexDirection: 'row', alignItems: 'center', gap: 8 }
+      }
+    >
       <CategoryPill category={tx.category} onPress={onPick} />
       <Text style={[t.type.small, { color: tx.amount > 0 ? t.gain : t.ink, fontWeight: '600', minWidth: 96, textAlign: 'right' }]}>
         {`${tx.amount > 0 ? '+' : ''}${kc(tx.amount, 2)}`}

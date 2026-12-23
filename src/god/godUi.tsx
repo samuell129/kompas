@@ -3,7 +3,8 @@
 import { EmptyState } from '../ui/EmptyState';
 import type { Href } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { Image } from 'expo-image';
 import type { IndexEntry } from '../data/fileIndex';
 import { useRecordList } from '../records/useRecords';

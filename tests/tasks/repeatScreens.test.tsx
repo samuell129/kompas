@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
+import { usePageGroup } from '../../src/ui/pageActions';
 import { TaskScreen } from '../../src/tasks/TaskScreen';
 import { followDate } from '../../src/tasks/RepeatField';
 import { useNewTask } from '../../src/tasks/NewTask';
@@ -59,8 +60,19 @@ test('the Repeating filter shows only those, and is not there when nothing repea
   expect(screen.getByText('Water the plants')).toBeTruthy();
 });
 
+/** Page actions are in the ⋯ menu, outside the page itself. */
+function DeleteFromMenu() {
+  const del = usePageGroup()?.actions.find((a) => a.label === 'Delete task');
+  return del ? (
+    <Text accessibilityRole="button" onPress={del.onPress}>
+      Delete task
+    </Text>
+  ) : null;
+}
+
 const page = (id: string) => (
   <>
+    <DeleteFromMenu />
     <TaskScreen id={id} onBack={jest.fn()} onOpenTask={jest.fn()} onOpenRecord={jest.fn()} />
     <NoticeHost />
   </>
@@ -75,7 +87,8 @@ test('the task page: choosing a rule on a task without a date gives it one', asy
     },
     <Ui />,
   );
-  await fireEvent.press(await screen.findByRole('button', { name: 'Every day' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Repeats: Never' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Every day' }));
   await waitFor(async () => expect(await fieldsOf(store, id)).toMatchObject({ repeat: '1 day', due: today }));
   await fireEvent.press(screen.getByRole('button', { name: 'Custom' }));
   await waitFor(async () => expect((await fieldsOf(store, id)).repeat).toBe('2 day'));

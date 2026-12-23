@@ -1,6 +1,7 @@
 // "This event or all events?" for a repeating event (spec 8.10). An in-app dialog: the browser's
 // confirm() has only two buttons.
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { Button } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';

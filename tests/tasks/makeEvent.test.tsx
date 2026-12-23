@@ -52,6 +52,7 @@ async function open(fields: RecordFields, client = fakeClient(), body = '') {
     </EventsProvider>,
   );
   await screen.findByLabelText('Title');
+  await fireEvent.press(await screen.findByRole('button', { name: /^Calendar: / }));
   return { ...out, id, client };
 }
 function ById({ getId }: { getId: () => string }) {

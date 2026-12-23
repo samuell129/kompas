@@ -1,6 +1,7 @@
 // "Only this one, or all?" when a repeating task is swiped away in the list. The task's own page asks the same
 // in place; here there is no page, so it is a dialog.
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { dayKey } from '../days/dates';
 import { useNotesStore } from '../notes/NotesContext';
 import { useRecordById, useRecords } from '../records/useRecords';

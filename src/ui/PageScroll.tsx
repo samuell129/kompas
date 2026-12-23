@@ -5,9 +5,9 @@
 // Pages that do not scroll as a whole (a note, Notes' two columns) keep the back button on a row of its own.
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { useWindowSize } from './useWindowSize';
+import { usePane, useWindowSize } from './useWindowSize';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { useReducedMotion, useTheme } from './appearance';
+import { OnSheetContext, useReducedMotion, useTheme } from './appearance';
 import { PAGE_MAX } from './pageWidth';
 import { Wallpaper } from './Wallpaper';
 import { PHONE_BAR_ROOM, usePhoneLift } from './phoneRoom';
@@ -66,6 +66,18 @@ export function PageScroll({
   const attach = slot?.attach;
   useLayoutEffect(() => attach?.(), [attach]);
   useBarName(title);
+  const pane = usePane();
+  if (pane)
+    return (
+      <ScrollView
+        {...rest}
+        style={[style, { scrollbarGutter: 'stable' } as object]}
+        contentContainerStyle={[contentContainerStyle, pane.kind === 'list' ? styles.listPane : styles.detailPane]}
+        onScroll={onScroll}
+      >
+        {children}
+      </ScrollView>
+    );
   if (!slot)
     return (
       <ScrollView {...rest} style={style} contentContainerStyle={[contentContainerStyle, foot]} onScroll={onScroll}>
@@ -124,6 +136,8 @@ export function usePageBar({ wide, pill, name, lead }: { wide: boolean; pill: Re
   const slot = useMemo<Slot>(() => ({ inset, wide, lead: lead ?? null, attach, rename: setOwn, move }), [inset, wide, lead, attach, move]);
   return {
     attached,
+    /** Where the back button's row starts. */
+    rowTop,
     slot: Platform.OS === 'web' ? slot : null,
     bar: attached ? <TopBar rowTop={rowTop} pill={pill} title={own.trim() || name} under={under} gone={gone} wide={wide} /> : null,
   };
@@ -153,6 +167,7 @@ function TopBar({
 }) {
   const t = useTheme();
   const { height } = useWindowSize();
+  const onSheet = useContext(OnSheetContext);
   const ease = { transitionProperty: 'opacity', transitionDuration: useReducedMotion() ? '0ms' : '200ms' } as object;
   const fade = [styles.fade, { height: rowTop + ROW + (t.solid ? 4 : FADE) }, !t.solid && masked, ease];
   return (
@@ -162,8 +177,8 @@ function TopBar({
       {!t.solid && <View testID="bar-blur" pointerEvents="none" style={[fade, blur, { opacity: under ? 1 : 0 }]} />}
       <View testID="bar-fade" pointerEvents="none" style={[fade, { opacity: under ? 1 : 0 }]}>
         {/* As tall as the window, so the picture lines up with the one behind the page. */}
-        <View style={{ height, opacity: t.solid ? 1 : 0.85 }}>
-          <Wallpaper />
+        <View style={[{ height, opacity: t.solid ? 1 : 0.85 }, onSheet && { backgroundColor: t.solidCard }]}>
+          {!onSheet && <Wallpaper />}
         </View>
       </View>
       <View style={[styles.row, { marginTop: rowTop }]}>
@@ -185,6 +200,16 @@ function TopBar({
 }
 
 const styles = StyleSheet.create({
+  // The columns of the PC's sheet. The detail starts under the ⋯ button's row and keeps a line's length readable.
+  listPane: { paddingTop: 16, paddingLeft: 16, paddingRight: 16 - SCROLL_BAR / 2, paddingBottom: 32 },
+  detailPane: {
+    paddingTop: 56,
+    paddingHorizontal: 52,
+    paddingBottom: 48,
+    maxWidth: 'var(--kompas-column, 824px)' as never,
+    width: '100%',
+    alignSelf: 'center',
+  },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 50, pointerEvents: 'box-none' },
   fade: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
   row: {

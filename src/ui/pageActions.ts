@@ -8,6 +8,8 @@ export interface PageAction {
   /** [web/Android Material name, iOS SF Symbol name] */
   icon: [string, string];
   onPress?: () => void;
+  /** On the phone a button of its own beside the ⋯, for what is used often. */
+  top?: boolean;
   /** An option that is on gets a tick. */
   checked?: boolean;
   /** Red and last, for a delete. */

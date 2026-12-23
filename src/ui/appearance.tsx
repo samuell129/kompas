@@ -14,6 +14,7 @@ import {
   parseMode,
   resolveScheme,
   resolveWall,
+  sheetTheme,
   type Scheme,
   type Theme,
   type ThemeMode,
@@ -317,11 +318,16 @@ const DEFAULTS: AppearanceState = {
   removePhoto: () => undefined,
 };
 
+/** Inside the PC's white sheet (src/ui/Sheet.tsx). */
+export const OnSheetContext = createContext(false);
+
 /** The resolved tokens. Outside an AppearanceProvider (tests, error screens) it uses the defaults. */
 export function useTheme(): Theme {
   const ctx = useContext(AppearanceContext);
   const fallback = useResolved(DEFAULT_CHOICES);
-  return ctx ? ctx.theme : fallback;
+  const onSheet = useContext(OnSheetContext);
+  const theme = ctx ? ctx.theme : fallback;
+  return useMemo(() => (onSheet ? sheetTheme(theme) : theme), [onSheet, theme]);
 }
 
 export function useAppearance(): AppearanceState {

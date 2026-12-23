@@ -64,17 +64,27 @@ export function usePhoneNew(items: PhoneNew[]) {
 
 export const symbol = ([web, ios]: Glyph) => ({ ios, android: web, web }) as never;
 
+/** Buttons that share one capsule (the phone) or stand on the sheet (a list column of the PC) draw no circle of their own. */
+export const QuietButtons = createContext<'capsule' | 'column' | null>(null);
+
 /** A round 44 px button at the top of a phone page. */
 export function RoundButton({ label, icon, onPress, expanded }: { label: string; icon: Glyph; onPress: () => void; expanded?: boolean }) {
   const t = useTheme();
   const fill = useControlFill();
+  const quiet = useContext(QuietButtons);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, { backgroundColor: fill, borderColor: t.edge }, shrink(pressed)]}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.round,
+        quiet ? styles.quiet : { backgroundColor: fill, borderColor: t.edge },
+        quiet === 'column' && styles.small,
+        quiet === 'column' && hovered && { backgroundColor: t.glass2 },
+        shrink(pressed),
+      ]}
     >
       <SymbolView name={symbol(icon)} tintColor={t.ink} size={22} />
     </Pressable>
@@ -85,10 +95,40 @@ export interface PhoneMenuItem {
   label: string;
   icon: Glyph;
   onPress: () => void;
+  danger?: boolean;
+  checked?: boolean;
+}
+
+/** The blue "+" of a list column: the one filled button of the page. */
+export function PlusButton({ label, onPress, expanded }: { label: string; onPress: () => void; expanded?: boolean }) {
+  const t = useTheme();
+  return (
+    <Pressable
+      testID="page-action"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      style={({ pressed }) => [styles.round, styles.small, styles.quiet, { backgroundColor: t.fill }, shrink(pressed)]}
+    >
+      <SymbolView name={symbol(['add', 'plus'])} tintColor={t.onFill} size={22} />
+    </Pressable>
+  );
 }
 
 /** The page's rare actions, in a list under a round button. */
-export function PhoneMenu({ page, items, onOpen }: { page: string; items: PhoneMenuItem[]; onOpen: (open: boolean) => void }) {
+export function PhoneMenu({
+  page,
+  items,
+  onOpen,
+  plus,
+}: {
+  page: string;
+  items: PhoneMenuItem[];
+  onOpen: (open: boolean) => void;
+  /** Opened by the blue "+" instead: what the page makes, when it makes more than one thing. */
+  plus?: boolean;
+}) {
   const t = useTheme();
   const [open, setOpen] = useState(false);
   const grow = useGrowFrom(open);
@@ -100,7 +140,11 @@ export function PhoneMenu({ page, items, onOpen }: { page: string; items: PhoneM
   useCloseOnLeave(open, box, () => show(false));
   return (
     <View ref={box}>
-      <RoundButton label={`More for ${page}`} icon={['more_horiz', 'ellipsis']} expanded={open} onPress={() => show(!open)} />
+      {plus ? (
+        <PlusButton label={`New in ${page}`} expanded={open} onPress={() => show(!open)} />
+      ) : (
+        <RoundButton label={`More for ${page}`} icon={['more_horiz', 'ellipsis']} expanded={open} onPress={() => show(!open)} />
+      )}
       {grow.there && (
         <View
           accessibilityRole="menu"
@@ -123,8 +167,9 @@ export function PhoneMenu({ page, items, onOpen }: { page: string; items: PhoneM
               }}
               style={({ pressed }) => [styles.item, rowPress(pressed, 0)]}
             >
-              <SymbolView name={symbol(x.icon)} tintColor={t.link} size={20} />
-              <Text style={[styles.itemText, { color: t.ink }]}>{x.label}</Text>
+              <SymbolView name={symbol(x.icon)} tintColor={x.danger ? t.danger : t.link} size={20} />
+              <Text style={[styles.itemText, { color: x.danger ? t.danger : t.ink }]}>{x.label}</Text>
+              {x.checked && <SymbolView name={symbol(['check', 'checkmark'])} tintColor={t.link} size={18} />}
             </Pressable>
           ))}
         </View>
@@ -135,6 +180,8 @@ export function PhoneMenu({ page, items, onOpen }: { page: string; items: PhoneM
 
 const styles = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
+  quiet: { borderWidth: 0 },
+  small: { width: 36, height: 36, borderRadius: 999 },
   menu: {
     position: 'absolute',
     top: 50,
@@ -147,6 +194,8 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
+    maxHeight: 'calc(100dvh - 140px)' as never,
+    overflowY: 'auto' as never,
   },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingHorizontal: 12, borderRadius: 12 },
   itemText: { fontSize: 16, flexShrink: 1 },

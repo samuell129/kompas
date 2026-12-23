@@ -6,12 +6,13 @@
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useWindowSize } from './useWindowSize';
+import { usePane, useWindowSize } from './useWindowSize';
 import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from './appearance';
 import { Button } from './controls';
 import { useBarName } from './PageScroll';
-import { PhoneMenu, RoundButton, usePhoneNew, usePhoneTop, type Glyph } from './phoneTop';
+import { useControlFill } from './glass';
+import { PhoneMenu, PlusButton, QuietButtons, RoundButton, usePhoneNew, usePhoneTop, type Glyph } from './phoneTop';
 import { TitleRow } from './TitleRow';
 
 export interface PageAction {
@@ -97,6 +98,9 @@ export function PageHeader({
   const phone = width < PHONE_MAX;
   useBarName(barName ?? title);
   const slot = usePhoneTop();
+  const column = usePane()?.kind === 'list';
+  const [newOpen, setNewOpen] = useState(false);
+  const fill = useControlFill();
   const all = [action, action2, ...(allLinks ?? [])].filter((a) => a !== undefined);
   usePhoneNew(
     all.flatMap((a) => (a.phone?.in === 'new' ? [{ name: a.phone.name, icon: a.phone.icon, onPress: a.off ? undefined : a.onPress }] : [])),
@@ -138,20 +142,43 @@ export function PageHeader({
       )}
     </View>
   );
-  if (slot) {
+  if (slot || column) {
     const top = all.flatMap((a) => (a.phone?.in === 'top' ? [{ ...a, glyph: a.phone.icon }] : []));
     const menu = all.flatMap((a) =>
       !a.phone || a.phone.in === 'menu' ? [{ label: a.label, onPress: a.onPress, icon: a.phone?.icon ?? PLAIN }] : [],
     );
     const buttons = (tools || top.length > 0 || menu.length > 0) && (
-      <View style={styles.tools}>
-        {tools}
-        {top.map((a) => (
-          <RoundButton key={a.label} label={a.label} icon={a.glyph} onPress={a.onPress} />
-        ))}
-        {menu.length > 0 && <PhoneMenu page={title} items={menu} onOpen={setMenuOpen} />}
-      </View>
+      <QuietButtons.Provider value={column ? 'column' : 'capsule'}>
+        <View testID="page-tools" style={[styles.tools, !column && [styles.capsule, { backgroundColor: fill, borderColor: t.edge }]]}>
+          {tools}
+          {top.map((a) => (
+            <RoundButton key={a.label} label={a.label} icon={a.glyph} onPress={a.onPress} />
+          ))}
+          {menu.length > 0 && <PhoneMenu page={title} items={menu} onOpen={setMenuOpen} />}
+        </View>
+      </QuietButtons.Provider>
     );
+    if (!slot) {
+      const made = all.flatMap((a) =>
+        a.phone?.in === 'new' && !a.off ? [{ label: a.label, icon: a.phone.icon, onPress: a.onPress }] : [],
+      );
+      const over = (menuOpen || newOpen) && { zIndex: 60 };
+      return (
+        <View testID="column-top" style={[{ gap: t.space.sm }, over]}>
+          <View style={[styles.top, styles.columnTop, over]}>
+            <View style={{ flexShrink: 1 }}>
+              <TitleRow>{words}</TitleRow>
+            </View>
+            <View style={styles.tools}>
+              {buttons}
+              {made.length === 1 && <PlusButton label={made[0].label} onPress={made[0].onPress} />}
+              {made.length > 1 && <PhoneMenu plus page={title} items={made} onOpen={setNewOpen} />}
+            </View>
+          </View>
+          {children && <View style={styles.second}>{children}</View>}
+        </View>
+      );
+    }
     // By the back button; else by the title, or over it where the window is too narrow for both.
     const over = width < TOOLS_OVER;
     return (
@@ -160,10 +187,7 @@ export function PageHeader({
         {slot.pill && buttons ? <View style={styles.byPill}>{buttons}</View> : null}
         {!slot.pill && over && buttons ? <View style={styles.over}>{buttons}</View> : null}
         <View style={[styles.top, { gap: t.space.md }, menuOpen && { zIndex: 60 }]}>
-          <View style={[styles.title, { gap: t.space.md }]}>
-            {picture && <TitlePicture picture={picture} />}
-            {words}
-          </View>
+          <View style={[styles.title, { gap: t.space.md }]}>{words}</View>
           {!slot.pill && !over && buttons}
         </View>
         {children && <View style={styles.second}>{children}</View>}
@@ -202,6 +226,8 @@ const styles = StyleSheet.create({
   facts: { fontSize: 15, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  capsule: { gap: 0, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth },
+  columnTop: { alignItems: 'flex-start', gap: 8 },
   // The back button's row: it ends 8 px above the page's first line (PageScroll).
   byPill: { position: 'absolute', top: -52, right: 0, zIndex: 60 },
   over: { alignItems: 'flex-end', zIndex: 60 },

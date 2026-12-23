@@ -11,7 +11,7 @@ const look = (text: string) => ({
   ink: StyleSheet.flatten(screen.getByText(text).props.style).color,
 });
 
-test('chips, filter pills, dropdowns and switches share one chosen look', async () => {
+test('chips, filter pills and dropdowns share one chosen look; a switch is a light plate, as on the iPhone (24 Dec)', async () => {
   const none = jest.fn();
   await render(
     <>
@@ -26,7 +26,8 @@ test('chips, filter pills, dropdowns and switches share one chosen look', async 
   expect(chip).toEqual({ bg: '#0066cc', ink: '#ffffff' });
   expect(look('Work')).toEqual(chip);
   expect(look('High')).toEqual(chip);
-  expect(look('Month')).toEqual(chip);
+  expect(look('Month').bg).not.toBe(chip.bg);
+  expect(look('Month').ink).not.toBe(chip.ink);
   expect(look('Home').bg).not.toBe(chip.bg);
 });
 

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
-import { dayKey } from '../days/dates';
+import { dayKey, parseKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { newUlid } from '../model/note';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
@@ -15,6 +15,11 @@ import { useRecordWriter } from '../records/useRecordWriter';
 import { useRecordById, useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
 import { Card } from '../ui/Card';
+import { FieldGroup, FieldRow } from '../ui/FieldRow';
+import { GlassCard } from '../ui/glass';
+import { usePageActions } from '../ui/pageActions';
+import { SectionTitle, TextButton } from '../ui/SectionTitle';
+import { usePane } from '../ui/useWindowSize';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
 import { DateTimeField } from '../ui/DateTimeField';
 import { TickCircle } from '../ui/HabitRows';
@@ -28,6 +33,8 @@ import { useTheme } from '../ui/useTheme';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { firstDate, parseRepeat } from '../days/repeat';
 import { MakeEvent } from './MakeEvent';
+import { ProjectPill } from './TaskCard';
+import { whenLabel } from './TaskRow';
 import { followDate, RepeatField } from './RepeatField';
 import { nextLabel, setStatus, skipOnce } from './tickTask';
 import { nextDate } from './repeating';
@@ -36,7 +43,20 @@ import { forgetFiles } from '../files/owedFolders';
 import { useNotesStore } from '../notes/NotesContext';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
-import { blocks, dependsOnOf, DURATIONS, durationLabel, endTime, toTask, warnings, wouldLoop, type Task } from './task';
+import {
+  blocks,
+  dependsOnOf,
+  DURATIONS,
+  dateOf,
+  durationLabel,
+  endTime,
+  isOverdue,
+  repeatText,
+  toTask,
+  warnings,
+  wouldLoop,
+  type Task,
+} from './task';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
 import { PageScroll } from '../ui/PageScroll';
@@ -54,6 +74,8 @@ const PRIORITIES = [
   { value: 'normal', label: 'Normal' },
   { value: 'low', label: 'Low' },
 ] as const;
+
+const AREA_OPTIONS = AREAS.map((a) => ({ value: a.id as string, label: a.name }));
 
 type Nav = {
   onBack: () => void;
@@ -109,7 +131,9 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
   const [title, setTitle, titleGuard, titleBase] = useTyped(task.title);
   const grow = useGrowingField(title);
+  const [naming, setNaming] = useState(false);
   const [description, setDescription, descriptionGuard, descriptionBase] = useTyped(task.body);
+  const growText = useGrowingField(description);
   const [newItem, setNewItem] = useState('');
   const [loopError, setLoopError] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -166,19 +190,72 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   const ticked = task.checklist.filter((c) => c.done).length;
   const end = task.planned ? endTime(task.planned, task.duration) : null;
   const blocked = blocks(task, all);
+  /** Deleted ones no longer block anything. */
+  const waitsFor = task.dependsOn.flatMap((d) => byId.get(d) ?? []);
+
+  const project = useRecordById(task.project);
+  const pane = usePane();
+  const [linking, setLinking] = useState(false);
+  const canFocus = !!focus && !done && focus.state?.taskId !== task.id;
+  const startFocus = () => focus?.start(task.id, task.title);
+  usePageActions('Task', [
+    ...(canFocus ? [{ label: 'Focus 25 min', icon: ['play_arrow', 'play'] as [string, string], onPress: startFocus, top: true }] : []),
+    {
+      label: 'Delete task',
+      icon: ['delete', 'trash'],
+      danger: true,
+      onPress: () => (deleting ? undefined : nextOne ? setAsking(true) : setDeleting(true)),
+    },
+  ]);
+  const late = (when?: string) => !!when && !done && dateOf(when) < today;
+  const shownDate = (when?: string) => {
+    if (!when) return 'None';
+    const days = Math.round((parseKey(today).getTime() - parseKey(dateOf(when)).getTime()) / 86_400_000);
+    return late(when) && days > 1 ? `${whenLabel(when, now)}, ${days} days ago` : whenLabel(when, now);
+  };
+
+  const describe = (
+    <>
+      {!pane && <SectionTitle title="Description" />}
+      <GlassCard style={pane ? styles.under : styles.text}>
+        <TextField
+          accessibilityLabel="Description"
+          placeholder="Add a description"
+          multiline
+          value={description}
+          onFocus={descriptionGuard.onFocus}
+          onBlur={descriptionGuard.onBlur}
+          onChangeText={(v) => {
+            setDescription(v);
+            writer.typeBody(v, descriptionBase);
+          }}
+          {...growText}
+          style={[{ minHeight: pane ? 44 : 90, textAlignVertical: 'top' }, !!pane && styles.plain, !!pane && styles.flush]}
+        />
+        <LinksIn text={description} />
+      </GlassCard>
+    </>
+  );
 
   return (
     <View style={styles.fill}>
       <PageScroll title={title} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-        <View style={[styles.titleRow, { gap: t.space.sm }]}>
+        {/* The phone has it at the top right (PhonePageMenu). */}
+        {pane && canFocus ? (
+          <View style={styles.focus}>
+            <TextButton label="Focus 25 min" accessibilityLabel={`Focus on ${task.title}`} onPress={startFocus} />
+          </View>
+        ) : null}
+        <View style={[styles.titleRow, { gap: 8 }, !!pane && styles.hang]}>
           <Pressable
             accessibilityRole="checkbox"
             accessibilityLabel={done ? 'Mark not done' : 'Mark done'}
             accessibilityState={{ checked: done }}
             onPress={() => changeStatus(done ? 'open' : 'done')}
-            hitSlop={6}
+            hitSlop={8}
+            style={{ marginTop: 6 }}
           >
-            <TickCircle color={t.fill} checked={done} size={34} />
+            <TickCircle color={isOverdue(task, now) ? t.danger : t.mute} checked={done} size={28} />
           </Pressable>
           <TextField
             accessibilityLabel="Title"
@@ -192,109 +269,77 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
               setTitle(v);
               if (v.trim()) writer.type('title', v.trim(), titleBase); // an emptied title is not saved
             }}
-            onFocus={titleGuard.onFocus}
+            onFocus={() => {
+              titleGuard.onFocus();
+              setNaming(true);
+            }}
             onBlur={() => {
               titleGuard.onBlur();
+              setNaming(false);
               setTitle(title.trim() || task.title);
             }}
             {...grow}
             containerStyle={{ flex: 1 }}
-            style={styles.title}
+            style={[styles.title, { color: t.onWall }, !naming && styles.plain, !!pane && styles.flush]}
           />
         </View>
 
-        <Segmented accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={changeStatus} />
-        <View style={{ gap: 6 }}>
-          <Text style={[t.type.small, { color: t.onWall2 }]}>Priority</Text>
-          <Segmented
-            size="small"
-            accessibilityLabel="Priority"
-            options={PRIORITIES}
-            value={task.priority}
-            onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))}
-          />
-        </View>
-        {focus && (!done || task.focusMinutes > 0) ? (
-          <View style={[styles.focusRow, { gap: t.space.sm }]}>
-            {!done && focus.state?.taskId !== task.id ? (
+        {pane && describe}
+
+        {asking && nextOne ? (
+          <Card title="This task repeats">
+            <View style={{ gap: 8 }}>
+              <Button label={`Only this one, next is ${nextLabel(nextOne, now)}`} variant="secondary" onPress={() => void skip()} />
               <Button
-                variant="secondary"
-                label="▶ Focus 25 min"
-                accessibilityLabel={`Focus on ${task.title}`}
-                onPress={() => focus.start(task.id, task.title)}
+                label="Delete and stop repeating"
+                variant="danger"
+                disabled={deleting}
+                onPress={() => {
+                  setAsking(false);
+                  setDeleting(true);
+                }}
               />
-            ) : null}
-            {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.onWall2 }]}>Focused {task.focusMinutes} min</Text> : null}
-          </View>
+              <Button label="Cancel" variant="secondary" onPress={() => setAsking(false)} />
+            </View>
+          </Card>
         ) : null}
-        <View style={{ gap: 6 }}>
-          <Text style={[t.type.small, { color: t.onWall2 }]}>Area</Text>
-          <View style={styles.chips}>
-            {AREAS.map((a) => (
-              <Chip
-                key={a.id}
-                label={a.name}
-                selected={task.area === a.id}
-                onPress={() => void writer.change((f) => ({ ...f, area: task.area === a.id ? undefined : a.id }))}
+
+        <GlassCard style={styles.switches}>
+          <Labelled label="Status">
+            <Segmented stretch accessibilityLabel="Status" options={STATUSES} value={task.status} onChange={changeStatus} />
+          </Labelled>
+          <View style={pane ? styles.pair : styles.stack}>
+            <Labelled label="Priority">
+              <Segmented
+                stretch
+                accessibilityLabel="Priority"
+                options={PRIORITIES}
+                value={task.priority}
+                onChange={(p) => void writer.change((f) => ({ ...f, priority: p }))}
               />
-            ))}
+            </Labelled>
+            <Labelled label="Area">
+              <Segmented
+                stretch
+                accessibilityLabel="Area"
+                options={AREA_OPTIONS}
+                value={task.area ?? ''}
+                // Tapped again it is taken away: a task may have no area.
+                onChange={(id) => void writer.change((f) => ({ ...f, area: task.area === id ? undefined : id }))}
+              />
+            </Labelled>
           </View>
-        </View>
+        </GlassCard>
 
-        <Section title="Project">
-          <RecordPicker
-            label="Project"
-            value={task.project}
-            onChange={(p) => void writer.change((f) => ({ ...f, project: p }))}
-            folders={['projects']}
-          />
-        </Section>
-        <Section
-          title="Linked"
-          right={
-            linked ? (
-              <Button
-                label="Open"
-                variant="secondary"
-                accessibilityLabel={`Open ${recordTitle(linked)}`}
-                onPress={() => onOpenRecord(linked)}
-              />
-            ) : undefined
-          }
-        >
-          <RecordPicker
-            label="Linked"
-            value={linked ? task.linked : undefined}
-            onChange={(l) => void writer.change((f) => ({ ...f, linked: l }))}
-            folders={['notes', 'inbox', 'tasks', 'projects']}
-          />
-        </Section>
-
-        <Section title="Description">
-          <TextField
-            accessibilityLabel="Description"
-            placeholder="Details, links, notes"
-            multiline
-            value={description}
-            onFocus={descriptionGuard.onFocus}
-            onBlur={descriptionGuard.onBlur}
-            onChangeText={(v) => {
-              setDescription(v);
-              writer.typeBody(v, descriptionBase);
-            }}
-            style={{ minHeight: 90, textAlignVertical: 'top' }}
-          />
-          <LinksIn text={description} />
-        </Section>
-
-        <Section title="When">
-          <Text style={[t.type.small, { color: t.mute }]}>Planned</Text>
-          <DateTimeField label="Planned" value={task.planned} onChange={(v) => changeDates({ planned: v })} />
-          <Text style={[t.type.small, { color: t.mute }]}>Due</Text>
-          <DateTimeField label="Due" value={task.due} onChange={(v) => changeDates({ due: v })} />
+        <FieldGroup testID="task-when">
+          <FieldRow label="Planned" value={shownDate(task.planned)} warn={!task.due && late(task.planned)}>
+            <DateTimeField label="Planned" value={task.planned} onChange={(v) => changeDates({ planned: v })} />
+          </FieldRow>
+          <FieldRow label="Deadline" value={shownDate(task.due)} warn={isOverdue(task, now)}>
+            <DateTimeField label="Due" value={task.due} onChange={(v) => changeDates({ due: v })} />
+          </FieldRow>
           {!done && (
-            <>
-              <Text style={[t.type.small, { color: t.mute }]}>Repeats</Text>
+            <FieldRow label="Repeats" value={repeatText(task) ?? 'Never'}>
               <RepeatField
                 value={task}
                 date={date?.slice(0, 10) ?? today}
@@ -307,44 +352,34 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
                 }
               />
               {nextOne && <Text style={[t.type.small, { color: t.mute }]}>{`After this one: ${nextLabel(nextOne, now)}`}</Text>}
-            </>
+            </FieldRow>
           )}
-          <Text style={[t.type.small, { color: t.mute }]}>Duration</Text>
-          <View style={styles.chips}>
-            {DURATIONS.map((m) => (
-              <Chip
-                key={m}
-                label={durationLabel(m)}
-                selected={task.duration === m}
-                onPress={() => void writer.change((f) => ({ ...f, duration: task.duration === m ? undefined : m }))}
-              />
-            ))}
-          </View>
-          {end && <Text style={[t.type.small, { color: t.mute }]}>{`Ends at ${end}`}</Text>}
-        </Section>
-
-        {(helper || task.eventId) && (
-          <Section title="Calendar">
-            <MakeEvent
-              task={task}
-              body={description}
-              onOpenEvent={onOpenEvent}
-              onMade={async (eventCalendar, eventId) => {
-                await writer.flush();
-                await records.update(task.id, (f) => ({ ...f, eventId, eventCalendar })); // a failure reaches Make event
-              }}
+          <FieldRow label="Duration" value={task.duration ? `${durationLabel(task.duration)}${end ? `, ends at ${end}` : ''}` : 'None'}>
+            <View style={styles.chips}>
+              {DURATIONS.map((m) => (
+                <Chip
+                  key={m}
+                  label={durationLabel(m)}
+                  selected={task.duration === m}
+                  onPress={() => void writer.change((f) => ({ ...f, duration: task.duration === m ? undefined : m }))}
+                />
+              ))}
+            </View>
+          </FieldRow>
+          <FieldRow label="Project" value={project ? <ProjectPill text={recordTitle(project)} /> : 'None'}>
+            <RecordPicker
+              label="Project"
+              value={project ? task.project : undefined}
+              onChange={(p) => void writer.change((f) => ({ ...f, project: p }))}
+              folders={['projects']}
             />
-          </Section>
-        )}
+          </FieldRow>
+        </FieldGroup>
 
-        <Section
-          title="Checklist"
-          right={
-            task.checklist.length ? (
-              <Text style={[t.type.small, { color: t.mute }]}>{`${ticked} of ${task.checklist.length}`}</Text>
-            ) : undefined
-          }
-        >
+        {!pane && describe}
+
+        <SectionTitle title="Checklist" note={task.checklist.length ? `${ticked} of ${task.checklist.length}` : undefined} />
+        <GlassCard style={styles.text}>
           {task.checklist.map((item) =>
             removals.removing(item.key) ? (
               <RemovedRow key={item.key} label={item.text} onUndo={() => removals.undo(item.key)} />
@@ -379,14 +414,58 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             onSubmitEditing={addItem}
             blurOnSubmit={false}
           />
-        </Section>
+        </GlassCard>
 
-        <Section title="Depends on">
-          {task.dependsOn.map((depId) => {
-            const dep = byId.get(depId);
-            if (!dep) return null; // deleted: it no longer blocks anything
-            return (
-              <View key={depId} style={styles.item}>
+        <SectionTitle
+          title="Linked"
+          right={!linked && <TextButton label={linking ? 'Cancel' : 'New link'} onPress={() => setLinking(!linking)} />}
+        />
+        <GlassCard style={styles.text}>
+          {linked ? (
+            <View style={styles.item}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${recordTitle(linked)}`}
+                onPress={() => onOpenRecord(linked)}
+                style={styles.linked}
+              >
+                <Text numberOfLines={2} style={[t.type.body, { color: t.link }]}>
+                  {recordTitle(linked)}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear Linked"
+                hitSlop={8}
+                onPress={() => void writer.change((f) => ({ ...f, linked: undefined }))}
+              >
+                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+              </Pressable>
+            </View>
+          ) : linking ? (
+            <RecordPicker
+              label="Linked"
+              value={undefined}
+              onChange={(l) => {
+                setLinking(false);
+                void writer.change((f) => ({ ...f, linked: l }));
+              }}
+              folders={['notes', 'inbox', 'tasks', 'projects']}
+            />
+          ) : (
+            <Text style={[t.type.body, { color: t.mute }]}>Nothing linked yet.</Text>
+          )}
+        </GlassCard>
+
+        {warnings(task, byId).map((w) => (
+          <Text key={w} style={[t.type.small, { color: t.onWallDanger }]}>
+            {w}
+          </Text>
+        ))}
+        <FieldGroup testID="task-more">
+          <FieldRow label="Depends on" value={waitsFor.length ? waitsFor.map((d) => d.title).join(', ') : 'Nothing'}>
+            {waitsFor.map((dep) => (
+              <View key={dep.id} style={styles.item}>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Open ${dep.title}`}
@@ -399,32 +478,40 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
                   accessibilityRole="button"
                   accessibilityLabel={`Remove ${dep.title}`}
                   hitSlop={8}
-                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: dependsOnOf(f.dependsOn).filter((x) => x !== depId) }))}
+                  onPress={() => void writer.change((f) => ({ ...f, dependsOn: dependsOnOf(f.dependsOn).filter((x) => x !== dep.id) }))}
                 >
                   <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
                 </Pressable>
               </View>
-            );
-          })}
-          <RecordPicker
-            label="Depends on"
-            value={undefined}
-            onChange={addDependency}
-            folders={['tasks']}
-            filter={(e) =>
-              e.fields.id !== task.id &&
-              e.fields.status !== 'done' &&
-              !task.dependsOn.includes(String(e.fields.id)) &&
-              (!task.project || e.fields.project === task.project)
-            }
-          />
-          {loopError && <Text style={[t.type.small, { color: t.danger }]}>That would make a loop</Text>}
-          {warnings(task, byId).map((w) => (
-            <Text key={w} style={[t.type.small, { color: t.danger }]}>
-              {w}
-            </Text>
-          ))}
-        </Section>
+            ))}
+            <RecordPicker
+              label="Depends on"
+              value={undefined}
+              onChange={addDependency}
+              folders={['tasks']}
+              filter={(e) =>
+                e.fields.id !== task.id &&
+                e.fields.status !== 'done' &&
+                !task.dependsOn.includes(String(e.fields.id)) &&
+                (!task.project || e.fields.project === task.project)
+              }
+            />
+            {loopError && <Text style={[t.type.small, { color: t.danger }]}>That would make a loop</Text>}
+          </FieldRow>
+          {(helper || task.eventId) && (
+            <FieldRow label="Calendar" value={task.eventId ? 'Has an event' : 'No event'}>
+              <MakeEvent
+                task={task}
+                body={description}
+                onOpenEvent={onOpenEvent}
+                onMade={async (eventCalendar, eventId) => {
+                  await writer.flush();
+                  await records.update(task.id, (f) => ({ ...f, eventId, eventCalendar })); // a failure reaches Make event
+                }}
+              />
+            </FieldRow>
+          )}
+        </FieldGroup>
 
         {blocked.length > 0 && (
           <Section title="Blocks">
@@ -438,31 +525,8 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
 
         <FilesSection owner="tasks" id={task.id} fields={fields} client={files} onChange={(fn) => records.update(task.id, fn)} />
 
+        {task.focusMinutes > 0 ? <Text style={[t.type.small, { color: t.onWall2 }]}>Focused {task.focusMinutes} min</Text> : null}
         {task.source && <Text style={[t.type.small, { color: t.onWall2 }]}>{`From ${task.source}`}</Text>}
-        {asking && nextOne ? (
-          <Card title="This task repeats">
-            <View style={{ gap: 8 }}>
-              <Button label={`Only this one, next is ${nextLabel(nextOne, now)}`} variant="secondary" onPress={() => void skip()} />
-              <Button
-                label="Delete and stop repeating"
-                variant="danger"
-                disabled={deleting}
-                onPress={() => {
-                  setAsking(false);
-                  setDeleting(true);
-                }}
-              />
-              <Button label="Cancel" variant="secondary" onPress={() => setAsking(false)} />
-            </View>
-          </Card>
-        ) : (
-          <Button
-            label="Delete task"
-            variant="danger"
-            disabled={deleting}
-            onPress={() => (nextOne ? setAsking(true) : setDeleting(true))}
-          />
-        )}
       </PageScroll>
       {deleting && (
         <UndoToast
@@ -475,6 +539,17 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           }}
         />
       )}
+    </View>
+  );
+}
+
+/** A switch under its name. */
+function Labelled({ label, children }: { label: string; children: React.ReactNode }) {
+  const t = useTheme();
+  return (
+    <View style={styles.labelled}>
+      <Text style={[t.type.small, { color: t.mute }]}>{label}</Text>
+      {children}
     </View>
   );
 }
@@ -508,11 +583,24 @@ export function ChecklistText({ value, onSave }: { value: string; onSave: (text:
 }
 
 const styles = StyleSheet.create({
-  focusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  // On the ⋯ button's row, over the title.
+  focus: { position: 'absolute', top: 12, left: 48 },
+  switches: { paddingHorizontal: 16, paddingVertical: 14, gap: 14 },
+  labelled: { gap: 6, flex: 1, minWidth: 0 },
+  pair: { flexDirection: 'row', gap: 24 },
+  stack: { gap: 14 },
+  text: { paddingHorizontal: 16, paddingVertical: 14, gap: 8 },
+  linked: { flex: 1, minHeight: 44, justifyContent: 'center' },
   fill: { flex: 1 },
   content: { padding: 16, paddingBottom: 140, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  titleRow: { flexDirection: 'row', alignItems: 'center' },
-  title: { fontSize: 20, fontWeight: '700' },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.5, paddingVertical: 3, paddingHorizontal: 8, minHeight: 40 },
+  // The PC: the circle hangs left of the column, the words line up with the fields.
+  hang: { marginLeft: -36 },
+  flush: { paddingHorizontal: 0 },
+  under: { paddingVertical: 0, marginTop: -8, gap: 4 },
+  // A heading until it is being changed.
+  plain: { backgroundColor: 'transparent', borderColor: 'transparent' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });

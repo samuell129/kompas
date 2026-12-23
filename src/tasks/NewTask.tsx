@@ -2,7 +2,8 @@
 // title, linked record, project, area, priority, planned, due (date + time) and duration.
 // A prefill (from the Inbox, a project, a day) fills what is already known.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { RecordPicker } from '../records/RecordPicker';
 import { useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';

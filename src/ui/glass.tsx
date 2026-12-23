@@ -5,7 +5,7 @@
 import { BlurView } from 'expo-blur';
 import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
-import { useTheme } from './appearance';
+import { OnSheetContext, useTheme } from './appearance';
 
 type Props = ViewProps & { children?: ReactNode; style?: StyleProp<ViewStyle> };
 type CardProps = Props & { floating?: boolean };
@@ -24,6 +24,8 @@ export function useControlFill(): string {
 export function GlassCard({ children, style, floating, ...rest }: CardProps) {
   const t = useTheme();
   const glass = floating && !t.solid;
+  // On the PC's sheet a card is only a group of its lines: no box in a box.
+  const flat = useContext(OnSheetContext) && !floating;
   return (
     <View
       {...rest}
@@ -31,7 +33,9 @@ export function GlassCard({ children, style, floating, ...rest }: CardProps) {
         styles.card,
         { borderRadius: t.radii.card, padding: t.space.lg, borderColor: t.solid ? t.line : t.edge },
         !glass && { backgroundColor: t.solidCard },
+        flat && styles.flat,
         style,
+        flat && styles.noBox,
       ]}
     >
       {glass && (
@@ -72,5 +76,7 @@ export function Paper({ children, style, ...rest }: Props) {
 
 const styles = StyleSheet.create({
   card: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  flat: { padding: 0, paddingVertical: 8 },
+  noBox: { backgroundColor: 'transparent', borderWidth: 0, overflow: 'visible', paddingHorizontal: 0 },
   surface: { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
 });

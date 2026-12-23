@@ -1,7 +1,8 @@
 // Keyboard shortcuts: a small sheet listing them, opened from the page menu or with the ? key.
 // Mounted once in the root layout; it listens on the shortcut bus.
 import { useEffect, useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Modal } from './Modal';
 import { Button } from './controls';
 import { GlassCard } from './glass';
 import { onShortcut, SHORTCUT_LIST } from './shortcuts';

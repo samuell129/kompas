@@ -1,7 +1,8 @@
 // Phase 6 flow 4 of 4: delete → Undo. A task deleted from its page and brought back with Undo is
 // the same task: every field and its checklist, still on Tasks.
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
+import { usePageGroup } from '../../src/ui/pageActions';
 import { TaskScreen } from '../../src/tasks/TaskScreen';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
 import { fieldsOf, withRecords } from '../tasks/fixtures';
@@ -11,6 +12,16 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => undefined, navigate: () => undefined, back: () => undefined }),
   useLocalSearchParams: () => ({}),
 }));
+
+/** The page's ⋯ menu stands outside the page itself. */
+function DeleteFromMenu() {
+  const del = usePageGroup()?.actions.find((a) => a.label === 'Delete task');
+  return del ? (
+    <Text accessibilityRole="button" onPress={del.onPress}>
+      Delete task
+    </Text>
+  ) : null;
+}
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 18, 9, 0) }));
 afterEach(() => jest.useRealTimers());
@@ -25,6 +36,7 @@ test('deleted, then Undo: the same task, every field and its checklist, still on
       <View testID="tasks">
         <TasksScreen onOpenTask={() => undefined} />
       </View>
+      <DeleteFromMenu />
       {id ? <TaskScreen id={id} {...nav} /> : null}
     </View>
   );

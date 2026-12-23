@@ -151,6 +151,7 @@ const COLORS = {
     onInk: '#ffffff', // text on a circle filled with ink (today in a month grid)
     onLight: '#1d1d1f', // text on a pill that stays white in both schemes
     tile: '#ffffff', // a tile inside a glass card
+    plate: '#ffffff', // the chosen option of a switch
     menu: '#ffffff', // dropdowns, pickers, menus
     bar: '#f2f2f7', // the phone's format row
     shadow: '#000000',
@@ -191,6 +192,7 @@ const COLORS = {
     onInk: '#000000',
     onLight: '#1d1d1f',
     tile: 'rgba(255,255,255,0.08)',
+    plate: '#4a4e58',
     menu: '#2c2c2e',
     bar: '#1c1c1e',
     shadow: '#000000',
@@ -280,4 +282,17 @@ export function buildTheme({
     card: c.solidCard,
     tint: c.link,
   };
+}
+
+/** The same theme on the PC's white sheet: what stood on the wallpaper now stands on the card colour, and titles are smaller. */
+export function sheetTheme(t: Theme): Theme {
+  return {
+    ...t,
+    onWall: t.ink,
+    onWall2: t.mute,
+    onWallLink: t.link,
+    onWallDanger: t.danger,
+    control: t.dark ? '#2b2e36' : '#ebebec', // glass2 on the sheet, as one solid colour
+    type: { ...t.type, largeTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.6 } },
+  } as unknown as Theme;
 }

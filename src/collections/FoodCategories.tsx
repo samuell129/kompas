@@ -2,7 +2,8 @@
 // adds and removes them; the list is saved in the shared settings. Removing one leaves the recipes
 // that use it as they are (the recipe page still shows it there).
 import { useState } from 'react';
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { useSaveSettings } from '../settings/ListEditor';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Button, Chip, TextField } from '../ui/controls';

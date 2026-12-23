@@ -2,7 +2,8 @@
 // lyrics in its order with a large-text Stage view to sing from (chords on or off), and a setlist's
 // songs in order, each with its key and singer.
 import { useEffect, useRef, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import { Pressable } from '../ui/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRecordList, useRecords } from '../records/useRecords';

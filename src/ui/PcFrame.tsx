@@ -32,7 +32,9 @@ import { useWebAppInsets } from './webAppInsets';
 import { PillSlot } from './TitleRow';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PageBarProvider, usePageBar } from './PageScroll';
+import { BleedSlot, Sheet } from './Sheet';
 import { PAGE_MAX } from './pageWidth';
+import { PhonePageMenu } from './PhonePageMenu';
 import { PhoneTopSlot, usePhonePage } from './phoneTop';
 
 type Nav = { canGoBack: () => boolean; goBack: () => void };
@@ -56,7 +58,6 @@ export function PcFrame({
   children: ReactNode;
 }) {
   const { width } = useWindowSize();
-  const t = useTheme();
   const hidden = useSidebarHidden();
   const extra = useWebAppInsets();
   const root = useRootNavigationState() as NavState | undefined;
@@ -65,6 +66,13 @@ export function PcFrame({
   const claim = useCallback(() => {
     setClaimed(true);
     return () => setClaimed(false);
+  }, []);
+
+  // A page with columns of its own (Split) takes the whole sheet.
+  const [bleed, setBleed] = useState(false);
+  const claimAll = useCallback(() => {
+    setBleed(true);
+    return () => setBleed(false);
   }, []);
 
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -84,11 +92,7 @@ export function PcFrame({
     (wide && hasOwnTitle(screen) && !ownTitleBack(prevInfo)) || phoneTab || isCollectionHub(screen, routes[at]?.params) ? null : (
       <BackPill label={backTitle(prevInfo, section)} onPress={back} />
     );
-  const heading = title && (
-    <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
-      {title}
-    </Text>
-  );
+  const heading = title && <FrameTitle>{title}</FrameTitle>;
   const phone = usePhonePage(!!pill);
   const top = usePageBar({ wide, pill, name: SCREEN_TITLES[screen] ?? '', lead: heading });
   if (Platform.OS !== 'web') return <WallpaperScene>{children}</WallpaperScene>;
@@ -97,7 +101,12 @@ export function PcFrame({
       role="main"
       testID="page"
       edges={wide ? [] : top.attached ? ['left'] : ['top', 'left']}
-      style={{ flex: 1, minWidth: 0, paddingTop: top.attached ? 0 : extra.top, paddingRight: wide && !top.attached ? MENU_GUTTER : 0 }}
+      style={{
+        flex: 1,
+        minWidth: 0,
+        paddingTop: top.attached ? 0 : extra.top,
+        paddingRight: wide && !top.attached && !bleed ? MENU_GUTTER : 0,
+      }}
     >
       {(pill || title) && !claimed && !top.attached && (
         <View
@@ -119,10 +128,12 @@ export function PcFrame({
       )}
       <PageBarProvider value={top.slot}>
         <PillSlot.Provider value={pill && !top.attached ? { pill, claim } : null}>
-          <View style={{ flex: 1 }}>
-            {children}
-            {top.bar}
-          </View>
+          <BleedSlot.Provider value={claimAll}>
+            <View style={{ flex: 1 }}>
+              {children}
+              {top.bar}
+            </View>
+          </BleedSlot.Provider>
         </PillSlot.Provider>
       </PageBarProvider>
       {wide && <PageMenu />}
@@ -140,6 +151,7 @@ export function PcFrame({
     return (
       <WallpaperScene>
         <PhoneTopSlot.Provider value={tab ? phone.slot : null}>{page}</PhoneTopSlot.Provider>
+        {!tab && <PhonePageMenu top={top.rowTop} />}
         {tab && <PhoneBar items={nav(PHONE_ITEMS, tab)} made={phone.made} />}
       </WallpaperScene>
     );
@@ -149,8 +161,17 @@ export function PcFrame({
     <WallpaperScene>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {hidden ? <ShowSidebar /> : <Sidebar items={items} />}
-        {page}
+        <Sheet>{page}</Sheet>
       </View>
     </WallpaperScene>
+  );
+}
+
+function FrameTitle({ children }: { children: string }) {
+  const t = useTheme();
+  return (
+    <Text accessibilityRole="header" numberOfLines={1} style={[t.type.largeTitle, { color: t.onWall, flexShrink: 1 }]}>
+      {children}
+    </Text>
   );
 }

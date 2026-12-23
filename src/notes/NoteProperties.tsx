@@ -1,6 +1,7 @@
 // File properties (the note menu): where the note is in OneDrive, when it was made and changed, how
 // long it is, its tags and links, and whether it has reached OneDrive yet.
-import { Modal, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Modal } from '../ui/Modal';
 import type { FileRecord } from '../model/types';
 import { parseNote } from '../model/note';
 import { Button } from '../ui/controls';

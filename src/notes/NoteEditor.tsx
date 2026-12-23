@@ -2,7 +2,7 @@ import { SectionPicker } from './SectionPicker';
 import { usePageHide } from '../ui/usePageHide';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { InputAccessoryView, Linking, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
+import { usePane, useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
@@ -354,7 +354,29 @@ function Editor({
     }
   };
   const place = head.extra.collection === 'health' && typeof head.extra.section === 'string' ? head.extra.section : 'none';
+  const showAs = (m: 'rich' | 'markdown') => {
+    setRichQuery(null);
+    setTyping(false); // the editor that had the focus goes away
+    setPanel(null);
+    setMode(m);
+  };
   usePageActions(what.charAt(0).toUpperCase() + what.slice(1), [
+    ...(viewOnly
+      ? []
+      : [
+          {
+            label: 'Rich text',
+            icon: ['title', 'textformat'] as [string, string],
+            checked: mode === 'rich',
+            onPress: () => showAs('rich'),
+          },
+          {
+            label: 'Markdown',
+            icon: ['code', 'chevron.left.forwardslash.chevron.right'] as [string, string],
+            checked: mode === 'markdown',
+            onPress: () => showAs('markdown'),
+          },
+        ]),
     {
       label: 'Bookmark',
       icon: ['bookmark', 'bookmark'],
@@ -627,7 +649,8 @@ function Editor({
   // The column stands beside the text where the editor itself is wide enough (Notes shows it beside a list).
   // Until it is measured: a page of its own has the window's width, the one in Notes less.
   const [measured, setMeasured] = useState<number | null>(null);
-  const side = !page && (measured ?? windowWidth - (toolbarInHeader ? 100 : 480)) >= SIDE_MIN;
+  const inColumn = usePane() !== null; // beside a list there is no third column
+  const side = !page && !inColumn && (measured ?? windowWidth - (toolbarInHeader ? 100 : 480)) >= SIDE_MIN;
   const homeBar = useWebAppInsets().bottom;
   const [typing, setTyping] = useState(false);
   const [panel, setPanel] = useState<BarPanel | null>(null);
@@ -699,7 +722,9 @@ function Editor({
     return () => clearTimeout(timer);
   }, [room, showRich, panelText]);
 
-  const toolbar = (
+  // On the web Rich text, Markdown and Delete are in the page's menu (owner, 24 Dec); the phone app has none.
+  const web = Platform.OS === 'web';
+  const toolbar = (!web || viewOnly || page?.tools) && (
     <View style={styles.tools}>
       {viewOnly ? (
         <View style={styles.viewOnly}>
@@ -710,22 +735,11 @@ function Editor({
           />
           <Text style={[t.type.small, { color: t.mute }]}>{locked ? 'Editing locked' : 'Read only'}</Text>
         </View>
-      ) : (
-        <Segmented
-          size="small"
-          accessibilityLabel="Editor mode"
-          options={MODES}
-          value={mode}
-          onChange={(v) => {
-            setRichQuery(null);
-            setTyping(false); // the editor that had the focus goes away
-            setPanel(null);
-            setMode(v);
-          }}
-        />
+      ) : web ? null : (
+        <Segmented size="small" accessibilityLabel="Editor mode" options={MODES} value={mode} onChange={showAs} />
       )}
       {page?.tools}
-      {onDeleted && !locked && !page && (
+      {!web && onDeleted && !locked && !page && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Delete note"
@@ -748,9 +762,9 @@ function Editor({
       {/* The web has no header strip (a floating back pill instead): the toolbar keeps its own row there. */}
       {toolbarInHeader && Platform.OS !== 'web' ? (
         <Stack.Screen options={{ headerRight: () => toolbar }} />
-      ) : (
-        <View style={[styles.toolbarRow, { borderColor: t.line }]}>{toolbar}</View>
-      )}
+      ) : toolbar ? (
+        <View style={[styles.toolbarRow, { borderColor: t.line }, web && styles.quietRow]}>{toolbar}</View>
+      ) : null}
       {saveFailed && (
         <View style={[styles.banner, { backgroundColor: t.glass2, borderColor: t.danger }]}>
           <Text style={{ color: t.danger, fontWeight: '600' }}>Not saved</Text>
@@ -891,6 +905,7 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   toolbarRow: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  quietRow: { borderBottomWidth: 0, paddingBottom: 0 },
   trash: { padding: 6 },
   viewOnly: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   banner: {

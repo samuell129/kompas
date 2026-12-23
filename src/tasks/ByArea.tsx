@@ -10,7 +10,7 @@ import { AreaPicture } from './TaskRow';
 import { areaColumns, tasksByArea, type AreaGroup } from './areaGroups';
 import type { Task } from './task';
 
-const PICTURE = 40;
+const PICTURE = 28;
 /** Not in the style sheet: there the card's own padding, set inline, would win on the web. */
 const CARD = { paddingHorizontal: 14, paddingVertical: 6 };
 
@@ -20,7 +20,7 @@ function Heading({ group }: { group: AreaGroup }) {
     <View style={styles.head}>
       {group.id === 'none' ? (
         <View style={[styles.plain, { backgroundColor: t.control }]}>
-          <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.mute} size={22} />
+          <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.mute} size={18} />
         </View>
       ) : (
         <View aria-hidden>
@@ -30,7 +30,7 @@ function Heading({ group }: { group: AreaGroup }) {
       <Text {...SECTION_HEADING} style={[styles.name, { color: t.onWall }]}>
         {group.name}
       </Text>
-      <Text style={[t.type.small, { color: t.onWall2 }]}>{`${group.tasks.length} open`}</Text>
+      <Text style={[t.type.small, { color: t.onWall2 }]}>{group.tasks.length}</Text>
     </View>
   );
 }

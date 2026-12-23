@@ -16,6 +16,7 @@ import { isOverdue, repeatText, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { tickTask } from './tickTask';
 import { shrink } from '../ui/press';
+import { useSelected } from '../ui/selected';
 import { readable } from '../ui/readable';
 
 /** A project's name as a plain grey pill (owner, 2026-12-14: projects carry no colour). */
@@ -173,6 +174,9 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  slim: { alignItems: 'flex-start', paddingVertical: 8 },
+  // Wider than the row, so its text keeps its place.
+  selected: { borderRadius: 12, marginHorizontal: -8, paddingHorizontal: 8 },
   colProject: { width: 190, alignItems: 'flex-start' },
   colPills: { width: 150 },
   line2: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
@@ -223,6 +227,9 @@ export function TaskListRow({
   const area = AREAS.find((a) => a.id === task.area);
   const areaColor = area ? (calendarAreaColor(area.id) ?? t.mute) : t.mute;
   const status = STATUS_PILL[task.status];
+  const selected = useSelected(task.id);
+  // One quiet line under the title; the focus timer starts from the open task.
+  const slim = !wide && !side;
 
   const toggle = () => tickTask(records, task, now);
 
@@ -281,7 +288,15 @@ export function TaskListRow({
   );
 
   return (
-    <View style={[styles.listRow, { borderTopColor: noLine ? 'transparent' : t.line }]}>
+    <View
+      testID={selected ? 'open-row' : undefined}
+      style={[
+        styles.listRow,
+        slim && styles.slim,
+        { borderTopColor: noLine || selected ? 'transparent' : t.line },
+        selected && [styles.selected, { backgroundColor: t.glass2 }],
+      ]}
+    >
       <Pressable
         accessibilityRole="checkbox"
         accessibilityLabel={task.title}
@@ -289,11 +304,12 @@ export function TaskListRow({
         hitSlop={6}
         onPress={toggle}
       >
-        <TaskTick done={done} color={overdue ? t.danger : t.fill} />
+        <TaskTick done={done} color={overdue ? t.danger : slim ? t.mute : t.fill} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${task.title}`}
+        accessibilityState={{ selected }}
         onPress={() => onOpen(task.id)}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           { flex: 1, minWidth: 0, minHeight: 32, justifyContent: 'center', gap: 4, paddingVertical: 2 },
@@ -310,8 +326,7 @@ export function TaskListRow({
           <View style={styles.line2}>
             {when && !side ? (
               <View style={styles.when}>
-                <OverdueIcon color={overdue ? t.danger : t.mute} size={12} />
-                <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 12 }}>{whenLabel(when, now)}</Text>
+                <Text style={{ color: overdue ? t.danger : t.mute, fontSize: 14 }}>{whenLabel(when, now)}</Text>
               </View>
             ) : null}
             {projectName ? <ProjectPill text={projectName} /> : null}
@@ -330,7 +345,7 @@ export function TaskListRow({
         </>
       )}
       {side && !wide && date}
-      {play}
+      {!slim && play}
       {!noArea && areaPill}
     </View>
   );

@@ -166,6 +166,7 @@ export function Segmented<T extends string>({
   onChange,
   accessibilityLabel,
   size = 'regular',
+  stretch,
 }: {
   options: readonly { value: T; label: string }[];
   value: T;
@@ -173,14 +174,18 @@ export function Segmented<T extends string>({
   accessibilityLabel?: string;
   /** small: for a header or a toolbar */
   size?: 'regular' | 'small';
+  /** As wide as its place, the options sharing it (a task's status). */
+  stretch?: boolean;
 }) {
   const t = useTheme();
   const fill = useControlFill();
+  // The chosen one lies on the grey row as a light plate; on the wallpaper the row itself is light and the plate grey.
+  const plate = fill === t.glass2 ? t.plate : t.glass2;
   const stacked = PixelRatio.getFontScale() > 1.35;
   const narrow = useWindowSize().width < 360; // four options fit the smallest phones
   const { glide, gliding } = useGlide(
     options.findIndex((o) => o.value === value),
-    { borderRadius: stacked ? t.radii.field : t.radii.pill, backgroundColor: t.fill },
+    { borderRadius: stacked ? t.radii.field : t.radii.pill, backgroundColor: plate },
   );
   return (
     <View
@@ -189,6 +194,7 @@ export function Segmented<T extends string>({
       style={[
         styles.segment,
         stacked && styles.segmentStacked,
+        stretch && styles.stretch,
         {
           borderRadius: stacked ? t.radii.inner : t.radii.pill,
           backgroundColor: fill,
@@ -209,15 +215,16 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               styles.segItem,
-              narrow && styles.segItemNarrow,
+              (narrow || stretch) && styles.segItemNarrow,
+              stretch && !stacked && { flexGrow: 1 },
               size === 'small' && styles.segItemSmall,
               { borderRadius: stacked ? t.radii.field : t.radii.pill },
-              on && !gliding && { backgroundColor: t.fill },
+              on && !gliding && { backgroundColor: plate },
             ]}
           >
             <Text
               numberOfLines={1}
-              style={[styles.segText, styles.segEase, size === 'small' && styles.segTextSmall, { color: on ? t.onFill : t.ink }]}
+              style={[styles.segText, styles.segEase, size === 'small' && styles.segTextSmall, { color: t.ink }, on && styles.segOn]}
             >
               {o.label}
             </Text>
@@ -354,11 +361,13 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 14, fontWeight: '500' },
   segment: { flexDirection: 'row', padding: 3, borderWidth: StyleSheet.hairlineWidth, alignSelf: 'flex-start' },
   segmentStacked: { flexDirection: 'column', alignSelf: 'stretch' },
+  stretch: { alignSelf: 'stretch' },
+  segOn: { fontWeight: '700' },
   segItem: { paddingVertical: 8, paddingHorizontal: 18, minHeight: 38, justifyContent: 'center', alignItems: 'center' },
   segItemNarrow: { paddingHorizontal: 9 },
   segItemSmall: { paddingVertical: 4, paddingHorizontal: 12, minHeight: 30 },
   segTextSmall: { fontSize: 13 },
-  segText: { fontSize: 15, fontWeight: '600' },
+  segText: { fontSize: 15, fontWeight: '500' },
   segEase: (Platform.OS === 'web' ? { transitionProperty: 'color', transitionDuration: '160ms' } : {}) as object,
   field: {
     fontSize: 16,

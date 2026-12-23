@@ -1,4 +1,6 @@
+import { Text } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { usePageGroup } from '../../src/ui/pageActions';
 import { TaskScreen } from '../../src/tasks/TaskScreen';
 import { addTask, fieldsOf, withRecords, type Records } from './fixtures';
 
@@ -26,7 +28,22 @@ async function open(seed: (r: Records) => Promise<string>) {
   return { ...out, id };
 }
 function TaskScreenById({ getId }: { getId: () => string }) {
-  return <TaskScreen id={getId()} {...nav} />;
+  return (
+    <>
+      <DeleteFromMenu />
+      <TaskScreen id={getId()} {...nav} />
+    </>
+  );
+}
+
+/** Page actions are in the ⋯ menu, outside the page itself. */
+function DeleteFromMenu() {
+  const del = usePageGroup()?.actions.find((a) => a.label === 'Delete task');
+  return del ? (
+    <Text accessibilityRole="button" onPress={del.onPress}>
+      Delete task
+    </Text>
+  ) : null;
 }
 
 test('switching to Done sets completed; back to In progress removes it', async () => {
@@ -76,6 +93,7 @@ test('adding a dependency that makes a loop is refused with "That would make a l
     await r.update(a, (f) => f); // keep A as the opened task
     return a;
   });
+  await fireEvent.press(screen.getByRole('button', { name: 'Depends on: Nothing' }));
   await fireEvent.changeText(screen.getByLabelText('Search Depends on'), 'task b');
   await fireEvent.press(await screen.findByRole('button', { name: 'Choose Task B' }));
   expect(await screen.findByText('That would make a loop')).toBeTruthy();
@@ -104,7 +122,10 @@ test('a task whose project was deleted opens and shows no project', async () => 
     return id;
   });
   expect(screen.queryByText('Kitchen')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Project: None' }));
   expect(screen.getByLabelText('Search Project')).toBeTruthy();
+  expect(screen.getByText('Nothing linked yet.')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'New link' }));
   expect(screen.getByLabelText('Search Linked')).toBeTruthy();
 });
 

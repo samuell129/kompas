@@ -4,7 +4,7 @@ import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
+import { usePane, useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { useRecordList, useRecords } from '../records/useRecords';
 import { AREAS } from '../settings/sharedSettings';
@@ -16,7 +16,6 @@ import { ConflictBanner } from '../ui/ConflictBanner';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { GlassCard } from '../ui/glass';
 import { useNow } from '../ui/useNow';
-import { usePersistentFlag } from '../ui/usePersistentFlag';
 import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/useTheme';
 import { Board } from './Board';
@@ -28,6 +27,8 @@ import { AreaPicture } from './TaskRow';
 import { TaskListRow } from './TaskCard';
 import { DeleteRepeating } from './DeleteRepeating';
 import { nextDate } from './repeating';
+import { inWhen, TaskTiles, type When } from './TaskTiles';
+import { useTaskView } from './useTaskView';
 import { removeTask, setStatus } from './tickTask';
 import { SwipeRow } from '../ui/SwipeRow';
 import { useNotesStore } from '../notes/NotesContext';
@@ -91,7 +92,16 @@ function GroupHead({ title, count, color, chevron }: { title: string; count: num
   );
 }
 
-export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: string) => void; initialArea?: string }) {
+export function TasksScreen({
+  onOpenTask,
+  initialArea,
+  view: taskView,
+}: {
+  onOpenTask: (id: string) => void;
+  initialArea?: string;
+  /** From the page around it, which leaves the board the whole sheet. */
+  view?: ReturnType<typeof useTaskView>;
+}) {
   const t = useTheme();
   const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -111,17 +121,14 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
   /** A repeating task swiped to the left: only this one, or all? */
   const [asking, setAsking] = useState<string | null>(null);
   const newTask = useNewTask();
-  // The view, remembered on this device; By area until one is chosen. Before By area there were only the first two
-  // flags, so a Board or List chosen then stays.
-  const [chosen, setChosen] = usePersistentFlag('tasks.view.chosen');
-  const [boardFlag, setBoardFlag] = usePersistentFlag('tasks.view.board');
-  const [areaFlag, setAreaFlag] = usePersistentFlag('tasks.view.area');
-  const view = !chosen || areaFlag ? 'area' : boardFlag ? 'board' : 'list';
-  const setView = (v: 'area' | 'board' | 'list') => {
-    setChosen(true);
-    setBoardFlag(v === 'board');
-    setAreaFlag(v === 'area');
-  };
+  const [ownView, setOwnView] = useTaskView();
+  const [view, setView] = taskView ?? [ownView, setOwnView];
+  const phone = usePhoneTop() !== null;
+  const column = usePane()?.kind === 'list';
+  /** The phone and the list column: counters and round buttons instead of a facts line and rows of filters. */
+  const compact = phone || column;
+  const [when, setWhen] = useState<When>('all');
+  const [filtering, setFiltering] = useState(false);
 
   const counts = taskCounts(tasks, now, new Set(projectEntries.map((e) => String(e.fields.id))));
   const activeProjects = projectEntries.filter((e) => (e.fields.status ?? 'active') === 'active');
@@ -137,7 +144,11 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
     repeating: onlyRepeating && anyRepeating,
   };
   const shown = tasks.filter((x) => matches(x, filter));
-  const open = shown.filter((x) => x.status !== 'done');
+  // A filter that is on is always seen: the row stays while it holds one.
+  const filtered = !!area || !!project || priority !== 'any' || filter.repeating;
+  const openAll = shown.filter((x) => x.status !== 'done');
+  const tiles = compact && view !== 'board';
+  const open = tiles ? openAll.filter((x) => inWhen(x, when, now)) : openAll;
   const done = doneRecently(shown, now);
 
   const byId = useMemo(() => new Map(tasks.map((x) => [x.id, x])), [tasks]);
@@ -234,7 +245,6 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
       {anyRepeating && <FilterChip label="↻ Repeating" selected={onlyRepeating} onPress={() => setOnlyRepeating(!onlyRepeating)} />}
     </>
   );
-  const phone = usePhoneTop() !== null;
   const views = [
     { value: 'area', label: 'By area' },
     { value: 'list', label: 'List' },
@@ -245,34 +255,48 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
     setText(''); // no filter that cannot be seen
   };
   const search = (
-    <TextField autoFocus={phone} accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
+    <TextField autoFocus={compact} accessibilityLabel="Search tasks" placeholder="Filter tasks" value={text} onChangeText={setText} />
   );
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title="Tasks"
-        facts={facts(
-          [
-            [counts.open, 'open'],
-            [counts.overdue, 'overdue', true],
-            [counts.dueThisWeek, 'due this week'],
-            [phone ? 0 : counts.doneThisWeek, 'done this week'],
-          ],
-          'No open tasks',
-        )}
+        facts={
+          tiles
+            ? undefined
+            : facts(
+                [
+                  [counts.open, 'open'],
+                  [counts.overdue, 'overdue', true],
+                  [counts.dueThisWeek, 'due this week'],
+                  [phone ? 0 : counts.doneThisWeek, 'done this week'],
+                ],
+                'No open tasks',
+              )
+        }
         action={{
           label: 'New task',
           icon: <CheckCircle color="#ffffff" />,
           onPress: addNew,
           phone: { in: 'new', name: 'Task', icon: ['task_alt', 'checkmark.circle'] },
         }}
-        links={[{ label: 'Search', onPress: toggleSearch, phone: { in: 'top', icon: ['search', 'magnifyingglass'] }, phoneOnly: true }]}
+        links={[
+          { label: 'Search', onPress: toggleSearch, phone: { in: 'top', icon: ['search', 'magnifyingglass'] }, phoneOnly: true },
+          {
+            label: 'Filter',
+            onPress: () => setFiltering(!filtering),
+            phone: { in: 'top', icon: ['filter_list', 'line.3.horizontal.decrease'] },
+            phoneOnly: true,
+          },
+        ]}
       >
-        {!phone && <Segmented size="small" accessibilityLabel="View" options={views} value={view} onChange={setView} />}
+        {!compact && <Segmented size="small" accessibilityLabel="View" options={views} value={view} onChange={setView} />}
       </PageHeader>
 
       <ConflictBanner />
+
+      {tiles && <TaskTiles tasks={openAll} now={now} when={when} onChange={setWhen} />}
 
       {/* One row of filters (owner's mockup 2026-12-14): areas, a project list, priority, and search. On the phone
           the row swipes and the search has its own line. */}
@@ -283,24 +307,26 @@ export function TasksScreen({ onOpenTask, initialArea }: { onOpenTask: (id: stri
         </View>
       ) : (
         <>
-          <FilterStrip chosen={area}>
-            {phone && (
-              <>
-                <Dropdown
-                  label={views.find((v) => v.value === view)!.label}
-                  active={false}
-                  role="radio"
-                  width={150}
-                  value={view}
-                  onChange={setView}
-                  items={[...views]}
-                />
-                <View style={[styles.divider, { backgroundColor: t.line }]} />
-              </>
-            )}
-            {filters}
-          </FilterStrip>
-          {(!phone || searching) && search}
+          {(!compact || filtering || filtered || view === 'board') && (
+            <FilterStrip chosen={area}>
+              {compact && (
+                <>
+                  <Dropdown
+                    label={views.find((v) => v.value === view)!.label}
+                    active={false}
+                    role="radio"
+                    width={150}
+                    value={view}
+                    onChange={setView}
+                    items={[...views]}
+                  />
+                  <View style={[styles.divider, { backgroundColor: t.line }]} />
+                </>
+              )}
+              {filters}
+            </FilterStrip>
+          )}
+          {(!compact || searching) && search}
         </>
       )}
 

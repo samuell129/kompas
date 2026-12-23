@@ -4,7 +4,10 @@ import { NotePage } from '@/src/notes/NotePage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { NoteEditor } from '@/src/notes/NoteEditor';
+import { NoteAmongNotes } from '@/src/notes/NotesPage';
 import { useNoteRecord } from '@/src/notes/useNotes';
+import { parseNote } from '@/src/model/note';
+import { useSplit } from '@/src/ui/Sheet';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
 export default function NoteScreen() {
@@ -13,9 +16,15 @@ export default function NoteScreen() {
   // iPhone: the header is see-through and the screen starts under it; the editor starts below it.
   const headerHeight = useHeaderHeight();
   const extra = useWebAppInsets();
+  const split = useSplit();
   // A private note's file holds only scrambled text: it opens in Private, never here.
   const rec = useNoteRecord(localId);
   if (rec?.path.startsWith('private/')) return <Redirect href={`/private/${localId}` as Href} />;
+  if (split && rec?.path.startsWith('notes/')) {
+    const { collection, section } = parseNote(rec.content).extra;
+    const place = typeof collection === 'string' ? { collection, section: typeof section === 'string' ? section : undefined } : undefined;
+    return <NoteAmongNotes id={localId} place={place} />;
+  }
   return (
     <SafeAreaView
       edges={['left', 'right', 'bottom']}

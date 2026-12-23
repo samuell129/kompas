@@ -33,7 +33,15 @@ describe('groups', () => {
       task('due counts, not planned', { due: '2026-12-10', planned: '2026-12-02' }),
     ]);
     expect(titles(g.tasks)).toEqual([
-      'late', 'at 9:00', 'at 15:00', 'day, high', 'čaj', 'Žaluzie', 'day, low', 'due counts, not planned', 'no date',
+      'late',
+      'at 9:00',
+      'at 15:00',
+      'day, high',
+      'čaj',
+      'Žaluzie',
+      'day, low',
+      'due counts, not planned',
+      'no date',
     ]);
   });
 
@@ -74,13 +82,15 @@ describe('the view', () => {
       },
       <TasksScreen onOpenTask={() => undefined} initialArea={initialArea} />,
     );
-    await waitFor(() => expect(screen.getAllByText('Pay invoice').length + screen.queryAllByText('Call plumber').length).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(screen.getAllByText('Pay invoice').length + screen.queryAllByText('Call plumber').length).toBeGreaterThan(0),
+    );
   };
 
   test('nothing chosen yet: By area, each group with its count, and the done tasks folded', async () => {
     await show();
     const personal = within(screen.getByTestId('area-personal'));
-    expect(personal.getByText('1 open')).toBeTruthy();
+    expect(personal.getByText('1')).toBeTruthy();
     expect(personal.getByText('Call plumber')).toBeTruthy();
     expect(within(screen.getByTestId('area-none')).getByText('Read manual')).toBeTruthy();
     expect(screen.queryByText('Measure room')).toBeNull();

@@ -39,6 +39,8 @@ test("the note's group lists its actions in order", async () => {
   await setup();
   await openMenu();
   expect(labels()).toEqual([
+    'Rich text',
+    'Markdown',
     'Bookmark',
     'Read only',
     'Lock editing',
