@@ -1,6 +1,6 @@
 import { Redirect, Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { Platform, View } from 'react-native';
-import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { Platform } from 'react-native';
+import { NotePage } from '@/src/notes/NotePage';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { NoteEditor } from '@/src/notes/NoteEditor';
@@ -23,14 +23,14 @@ export default function NoteScreen() {
     >
       <Stack.Screen options={{ title: 'Note' }} />
       {/* The shared page width, like every other page (owner, 2026-12-17). */}
-      <View testID="note-page" style={{ flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
+      <NotePage>
         <NoteEditor
           localId={localId}
           onLocalIdChange={(id) => router.setParams({ localId: id })}
           onDeleted={() => (router.canGoBack() ? router.back() : router.replace('/notes'))}
           toolbarInHeader
         />
-      </View>
+      </NotePage>
     </SafeAreaView>
   );
 }

@@ -76,7 +76,6 @@ export default function NotesScreen() {
           placeholder="Filter titles or #tags…"
           accessibilityLabel="Filter titles or #tags"
           containerStyle={styles.filter}
-          style={{ backgroundColor: t.control }}
         />
         <PressScale
           accessibilityRole="button"

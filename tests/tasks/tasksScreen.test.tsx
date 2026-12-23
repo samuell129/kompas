@@ -34,7 +34,7 @@ async function seeded() {
     },
     <TasksScreen onOpenTask={onOpen} />,
   );
-  await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('! Pay invoice')).toBeTruthy());
   return { ...out, ids };
 }
 
@@ -49,7 +49,7 @@ test('one facts line in the header counts a fixture of tasks (the four tiles are
 
 test('List view groups tasks under Overdue, Today, This week, Later, No date', async () => {
   await seeded();
-  expect(group('overdue').getByText('Pay invoice')).toBeTruthy();
+  expect(group('overdue').getByText('! Pay invoice')).toBeTruthy();
   expect(group('today').getByText('Call plumber')).toBeTruthy();
   expect(group('week').getByText('Buy tiles')).toBeTruthy();
   expect(group('later').getByText('Paint walls')).toBeTruthy();
@@ -67,7 +67,7 @@ test('the Work chip shows only work tasks; the project, priority and text filter
   await fireEvent.press(screen.getByRole('button', { name: 'Any priority ▾' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'High' }));
   expect(screen.queryByText('Read manual')).toBeNull();
-  expect(screen.getByText('Pay invoice')).toBeTruthy();
+  expect(screen.getByText('! Pay invoice')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'All areas' }));
   await fireEvent.press(screen.getByRole('button', { name: 'High ▾' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Any priority' }));
@@ -119,9 +119,9 @@ test('a project filter is cleared when that project is no longer active', async 
   const { records, ids } = await seeded();
   await fireEvent.press(screen.getByRole('button', { name: 'All projects ▾' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Show only Kitchen' }));
-  expect(screen.queryByText('Pay invoice')).toBeNull();
+  expect(screen.queryByText('! Pay invoice')).toBeNull();
   await records.update(ids.kitchen, (f) => ({ ...f, status: 'done' }));
-  await waitFor(() => expect(screen.getByText('Pay invoice')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('! Pay invoice')).toBeTruthy());
   expect(screen.getByRole('button', { name: 'All projects ▾', selected: false })).toBeTruthy();
 });
 

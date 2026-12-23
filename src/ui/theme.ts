@@ -133,6 +133,8 @@ const COLORS = {
     glass: 'rgba(255,255,255,0.8)',
     glass2: 'rgba(60,60,67,0.1)', // a control, tile or hovered row on a card, a menu or a bar
     control: '#ffffff', // a control straight on the wallpaper
+    field: '#f7f7f9', // a text field, on a card or on the wallpaper, and its border
+    fieldLine: '#c4c4ca',
     edge: 'rgba(255,255,255,0.7)',
     paper: '#ffffff',
     solidCard: '#ffffff',
@@ -172,6 +174,8 @@ const COLORS = {
     glass: 'rgba(28,31,38,0.8)',
     glass2: 'rgba(255,255,255,0.08)',
     control: '#2b2e36',
+    field: '#24262c',
+    fieldLine: '#50545e',
     edge: 'rgba(255,255,255,0.14)',
     paper: '#1b1d22',
     solidCard: '#1b1d22',
@@ -208,8 +212,8 @@ const COLORS = {
 
 // Increase Contrast (obsidian_glass app.css, prefers-contrast: more): stronger secondary text and separators.
 const CONTRAST = {
-  light: { mute: '#48484a', line: '#aeaeb2' },
-  dark: { mute: '#d1d1d6', line: '#636366' },
+  light: { mute: '#48484a', line: '#aeaeb2', fieldLine: '#7c7c80' },
+  dark: { mute: '#d1d1d6', line: '#636366', fieldLine: '#98989d' },
 } as const;
 
 export const radii = { card: 22, inner: 14, field: 11, pill: 999 } as const;

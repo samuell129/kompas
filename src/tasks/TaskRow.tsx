@@ -1,5 +1,6 @@
 // One task in a list: tick circle, title, and a line with its project, due date (red when
 // overdue), checklist progress and area picture. Ticking marks it done (or open again).
+import { HighSign, tickColor } from './HighSign';
 import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
@@ -93,7 +94,7 @@ export function TaskRow({
         onPressIn={onControlPressIn}
         onPress={toggle}
       >
-        <TickCircle color={task.priority === 'high' ? t.danger : t.fill} checked={done} size={22} />
+        <TickCircle color={tickColor(overdue, t)} checked={done} size={22} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -106,12 +107,8 @@ export function TaskRow({
         ]}
       >
         <View style={styles.titleLine}>
-          {task.priority === 'high' && !done ? (
-            <Text accessibilityLabel="High priority" style={[t.type.body, { color: t.danger, fontWeight: '700' }]}>
-              !
-            </Text>
-          ) : null}
           <Text numberOfLines={2} style={[t.type.body, { color: done ? t.mute : t.ink, flexShrink: 1 }, done && styles.struck]}>
+            <HighSign task={task} />
             {task.title}
           </Text>
         </View>

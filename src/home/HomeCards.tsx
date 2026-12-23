@@ -1,6 +1,7 @@
 // Home's pictures (spec 8.2, A3 Gallery): Ongoing, Areas and Collections. God is a
 // collection (owner, 2026-12-14): its tile opens /god (src/god/GodScreen).
 // Links into later stages go to /later, which says which stage brings them.
+import { addText } from '../ui/addText';
 import { useMemo } from 'react';
 import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
@@ -153,7 +154,7 @@ export function OneLineCard({ title, text, action, onPress }: { title: string; t
         onPress={onPress}
         style={({ pressed }) => shrink(pressed)}
       >
-        <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>{action}</Text>
+        <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>{addText(action)}</Text>
       </Pressable>
     </GlassCard>
   );

@@ -100,7 +100,7 @@ function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () 
   const starts = groups.map((_, gi) => groups.slice(0, gi).reduce((n, g) => n + g.hits.length, 0));
   const body = (
     <>
-      <View style={[styles.fieldRow, { borderColor: t.fill, backgroundColor: t.glass2 }]}>
+      <View style={[styles.fieldRow, { borderColor: t.fill, backgroundColor: t.field }]}>
         <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' } as never} size={18} tintColor={t.mute} />
         <TextInput
           ref={input}
@@ -201,9 +201,7 @@ function Sheet({ onOpen, onClose }: { onOpen: (href: Href) => void; onClose: () 
       ) : (
         <Pressable accessibilityRole="none" onPress={onClose} style={[styles.backdrop, { backgroundColor: 'rgba(0,0,0,0.3)' }]}>
           <Pressable accessibilityRole="none" onPress={() => undefined} style={styles.boxWrap}>
-            <GlassCard style={styles.box}>
-              {body}
-            </GlassCard>
+            <GlassCard style={styles.box}>{body}</GlassCard>
           </Pressable>
         </Pressable>
       )}

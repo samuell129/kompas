@@ -1,5 +1,6 @@
 // Projects (spec 8.6): the header line, New project, area and status filters, and a card per
 // project with its progress ring, the next 3 tasks and Add task.
+import { HighSign } from '../tasks/HighSign';
 import { PageHeader, facts } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -219,7 +220,6 @@ function Pill({ label, color }: { label: string; color: string }) {
 }
 
 const GREY = '#8e8e93';
-const ORANGE = '#FF9500';
 
 function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { project: Project; tasks: Task[]; now: Date } & Nav) {
   const t = useTheme();
@@ -278,7 +278,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
               >
                 <View style={[styles.circle, { borderColor: late ? t.danger : t.fill }]} />
                 <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
-                  {x.priority === 'high' ? <Text style={{ color: readable(ORANGE, t.dark), fontWeight: '800' }}>{'! '}</Text> : null}
+                  <HighSign task={x} />
                   {x.title}
                 </Text>
                 {x.due ? (
@@ -294,7 +294,7 @@ function ProjectCard({ project: p, tasks, now, onOpenProject, onOpenTask }: { pr
         <Text style={[t.type.small, { color: t.mute }]}>{`${progress.done}/${progress.total} tasks`}</Text>
         {p.status !== 'done' && (
           <LinkButton
-            label="Add task"
+            label="+ Task"
             accessibilityLabel={`Add task to ${p.name}`}
             onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)}
           />

@@ -93,7 +93,7 @@ test("a plain folder lists its notes; Growth's tag chips filter, and a new note 
   await fireEvent.press(screen.getByLabelText('Only #character'));
   expect(screen.queryByText('Deep Work')).toBeNull();
   expect(screen.getByText('Patience')).toBeTruthy();
-  await fireEvent.press(screen.getByText('+ New note'));
+  await fireEvent.press(screen.getByText('+ Note'));
   await waitFor(() => expect(opened).toHaveLength(1));
   const made = (await store.get(String(opened[0]).replace('/note/', '')))!;
   expect(parseNote(made.content).extra.folder).toBe('growth');
@@ -114,7 +114,7 @@ test('a new, empty folder opens on its welcome card; its tags become the chips',
   const opened: Href[] = [];
   const { store } = await withRecords(seed, <FolderPage id="wishes" onOpen={(h) => opened.push(h)} onGone={() => undefined} />);
   expect(await screen.findByText('Wishes is empty')).toBeTruthy();
-  expect(screen.queryByText('+ New note')).toBeNull(); // one first step, not two
+  expect(screen.queryByText('+ Note')).toBeNull(); // one first step, not two
   await fireEvent.press(screen.getByLabelText('Tags for this folder'));
   await fireEvent.changeText(screen.getByLabelText('Tags, separated by spaces'), '#travel home');
   await fireEvent(screen.getByLabelText('Tags, separated by spaces'), 'submitEditing');

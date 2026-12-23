@@ -27,7 +27,7 @@ test('the sidebar lights the section a screen belongs to, else the tab it was op
   expect(sidebarTabFor('note/[localId]', 'index')).toBe('notes');
   expect(sidebarTabFor('conflicts', 'index')).toBe('settings');
   expect(sidebarTabFor('habits', 'areas')).toBe('areas');
-  expect(sidebarTabFor('habits', undefined)).toBe('index');
+  expect(sidebarTabFor('habits', 'index')).toBe('areas'); // Habits belongs to Personal (owner, 23 Dec)
 });
 
 test('section pages draw their own title, so on the PC they need no header strip', () => {

@@ -42,7 +42,7 @@ test('deleted, then Undo: the same task, every field and its checklist, still on
 
   expect(await fieldsOf(store, id)).toMatchObject(fields);
   expect((await store.getAll()).find((r) => !r.deleted && r.path.startsWith('tasks/'))!.content).toBe(before);
-  expect(within(screen.getByTestId('tasks')).getByText('Order parts')).toBeTruthy();
+  expect(within(screen.getByTestId('tasks')).getByText('! Order parts')).toBeTruthy();
   expect(nav.onBack).not.toHaveBeenCalled();
   void records;
 });

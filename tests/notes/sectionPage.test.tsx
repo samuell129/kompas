@@ -1,7 +1,7 @@
 // A Health & Fitness section's page (plan 2026-12-16-health-sections, Tasks 3-5).
 import type { Href } from 'expo-router';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { parseNote, serializeNote } from '../../src/model/note';
 import { SectionPage } from '../../src/notes/SectionPage';
 import { SectionPicker } from '../../src/notes/SectionPicker';
@@ -131,7 +131,7 @@ test('+ on a card makes a note in that section and opens it', async () => {
 test('Add section names a new, empty card at the end', async () => {
   await open();
   await screen.findByText('Blood test Nov');
-  await fireEvent.press(screen.getByText('Add section'));
+  await fireEvent.press(screen.getByRole('button', { name: 'Add section' }));
   await fireEvent.changeText(screen.getByLabelText('Section name'), 'Vaccinations');
   await fireEvent.press(screen.getByLabelText('Add'));
   await waitFor(() => expect(cardNames()).toEqual(['Blood tests', 'Teeth', 'Eyes', 'Vaccinations', 'Not in a section']));
@@ -196,7 +196,7 @@ test('a note opened from a section uses the shared page width, not the whole win
   const { PAGE_MAX } = require('../../src/ui/pageWidth');
   await withRecords(async () => undefined, <NoteScreen />);
   const box = screen.getByTestId('note-page');
-  expect(box.props.style).toEqual(expect.objectContaining({ maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }));
+  expect(StyleSheet.flatten(box.props.style)).toEqual(expect.objectContaining({ maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }));
 });
 
 test('#tag in the search picks notes by tag (owner, 17 Dec: tags on notes)', async () => {

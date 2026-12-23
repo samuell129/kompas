@@ -1,6 +1,7 @@
 // The God home (spec 8.14, owner's draft docs/mockups/stage6-god-home.png): the verse of the day with
 // "Save to Bible verses", Bible reading this week, the four sections, church events from the
 // calendars, and what's left to read or do.
+import { reflectionLine } from './reflectionLine';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -90,7 +91,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       label: 'Reflections',
       picture: 'ZAMYSLENI.webp',
       href: '/zamysleni',
-      sub: reflections.length ? `${reflections.length}, ${unread.length} not read` : 'No reflections yet',
+      sub: reflectionLine(reflections.length, unread.length),
     },
     {
       label: 'Worship',

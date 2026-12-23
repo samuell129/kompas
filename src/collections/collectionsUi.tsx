@@ -170,7 +170,12 @@ export function Bars({ rows }: { rows: { label: string; n: number; color: string
             {r.label}
           </Text>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ height: 10, borderRadius: 5, backgroundColor: r.color, width: `${Math.max(3, (r.n / max) * 85)}%` }} />
+            {r.n > 0 && (
+              <View
+                testID="bar"
+                style={{ height: 10, borderRadius: 5, backgroundColor: r.color, width: `${Math.max(3, (r.n / max) * 85)}%` }}
+              />
+            )}
             <Text style={[t.type.small, { color: t.mute }]}>{String(r.n)}</Text>
           </View>
         </View>

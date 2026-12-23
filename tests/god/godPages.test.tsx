@@ -91,7 +91,7 @@ test('the four section tiles count their records and open their pages', async ()
   const opened: Href[] = [];
   await openHome((h) => opened.push(h));
   expect(await screen.findByText('1 study passage, 1 saved')).toBeTruthy();
-  expect(screen.getByText('2, 1 not read')).toBeTruthy();
+  expect(screen.getByText('2 reflections, 1 not read yet')).toBeTruthy();
   expect(screen.getByText('1 song')).toBeTruthy();
   expect(screen.getByText('Kids’ class 20 Dec')).toBeTruthy();
   const icons = screen.getAllByTestId('god-section-icon');

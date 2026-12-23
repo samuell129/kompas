@@ -95,8 +95,9 @@ export function PcFrame({
   const page = (
     <SafeAreaView
       role="main"
+      testID="page"
       edges={wide ? [] : top.attached ? ['left'] : ['top', 'left']}
-      style={{ flex: 1, minWidth: 0, paddingTop: top.attached ? 0 : extra.top, paddingRight: wide ? MENU_GUTTER : 0 }}
+      style={{ flex: 1, minWidth: 0, paddingTop: top.attached ? 0 : extra.top, paddingRight: wide && !top.attached ? MENU_GUTTER : 0 }}
     >
       {(pill || title) && !claimed && !top.attached && (
         <View

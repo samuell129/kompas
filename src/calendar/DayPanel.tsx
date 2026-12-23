@@ -201,7 +201,7 @@ export function DayPanel({
         </View>
         <View style={styles.buttons}>
           <SmallButton label="+ Event" accessibilityLabel="New event" onPress={() => onNewEvent(day)} />
-          <SmallButton label="+ Add task" accessibilityLabel="Add task" onPress={() => onAddTask(day)} />
+          <SmallButton label="+ Task" accessibilityLabel="Add task" onPress={() => onAddTask(day)} />
         </View>
       </View>
 

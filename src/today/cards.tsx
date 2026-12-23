@@ -290,7 +290,7 @@ export function AgendaCard({
   return (
     <Card
       title={title}
-      right={<SmallButton label="+ Add task" accessibilityLabel="New task" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}
+      right={<SmallButton label="+ Task" accessibilityLabel="New task" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}
     >
       <View onLayout={(e) => setWide(e.nativeEvent.layout.width >= 620)}>
         <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.md }]}>

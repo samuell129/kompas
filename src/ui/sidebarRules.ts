@@ -107,6 +107,7 @@ const SECTION: Record<string, SidebarTab> = {
   money: 'collections',
   'money-page': 'collections',
   journal: 'areas',
+  habits: 'areas',
   health: 'collections',
   section: 'collections',
   folder: 'areas',

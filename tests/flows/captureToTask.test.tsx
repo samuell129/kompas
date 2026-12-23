@@ -41,7 +41,7 @@ test('typed into the Inbox, made into a task, gone from the Inbox, on Tasks with
 
   expect(await screen.findByText('Task created')).toBeTruthy();
   await waitFor(() => expect(inbox().queryByRole('button', { name: /^Make task of call Petr/ })).toBeNull());
-  expect(await within(screen.getByTestId('tasks')).findByText('call Petr')).toBeTruthy();
+  expect(await within(screen.getByTestId('tasks')).findByText('! call Petr')).toBeTruthy();
   const task = (await store.getAll()).find((r) => !r.deleted && r.path.startsWith('tasks/'))!;
   expect(splitFrontmatter(task.content)!.fields).toMatchObject({
     title: 'call Petr',

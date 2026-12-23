@@ -70,7 +70,7 @@ export function TabScreen({
       <SafeAreaView
         role="main"
         edges={top.attached ? ['left', 'right'] : ['top', 'left', 'right']}
-        style={[styles.fill, wide && { paddingRight: MENU_GUTTER }]}
+        style={[styles.fill, wide && !top.attached && { paddingRight: MENU_GUTTER }]}
       >
         {!top.attached && (
           <View style={[styles.head, { paddingTop: Platform.OS === 'web' ? 18 + extra.top : 8 }, wide && { paddingRight: 16 }]}>

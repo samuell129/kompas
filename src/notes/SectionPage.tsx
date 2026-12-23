@@ -162,7 +162,7 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
         </View>
         {!phone && (
           <>
-            <Button label="+ New note" onPress={() => newNote(focus || undefined)} />
+            <Button label="New note" onPress={() => newNote(focus || undefined)} />
             <Button label="Add section" variant="secondary" onPress={() => setAdding(true)} />
           </>
         )}

@@ -1,10 +1,10 @@
 // /template/<localId>: one note template, in the notes' own editor (stage 13).
 import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { Platform, Text, View } from 'react-native';
+import { Platform, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NoteEditor, type EditorPage } from '@/src/notes/NoteEditor';
-import { PAGE_MAX } from '@/src/ui/pageWidth';
+import { NotePage } from '@/src/notes/NotePage';
 import { useTheme } from '@/src/ui/useTheme';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
@@ -29,7 +29,7 @@ export default function TemplateScreen() {
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
       <Stack.Screen options={{ title: 'Template' }} />
-      <View testID="note-page" style={{ flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' }}>
+      <NotePage>
         <NoteEditor
           localId={localId}
           onLocalIdChange={(id) => router.replace(`/note/${id}` as Href)}
@@ -37,7 +37,7 @@ export default function TemplateScreen() {
           toolbarInHeader
           page={PAGE}
         />
-      </View>
+      </NotePage>
     </SafeAreaView>
   );
 }

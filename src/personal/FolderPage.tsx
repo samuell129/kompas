@@ -2,6 +2,7 @@
 // notes with `folder: <id>`); a private one shows only a lock and its count until Private is unlocked,
 // then its decrypted notes under the "Private unlocked" banner. Tag chips filter the list (and tag a new
 // note). The ⋯ holds Rename, Colour, Move earlier/later, Make private…/Make plain and Delete folder….
+import { onBadge } from '../ui/readable';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
@@ -228,7 +229,7 @@ export function FolderPage({
       <PageHeader
         title={folder.name}
         facts={[{ text: isPrivate && !open ? `${plural(count)}, locked` : plural(count) }]}
-        action={canWrite && !empty ? { label: '+ New note', onPress: () => void newNote() } : undefined}
+        action={canWrite && !empty ? { label: 'New note', onPress: () => void newNote() } : undefined}
         links={[
           // On the phone the "+" writes into this folder; a locked one offers no note at all, or it would be readable.
           {
@@ -343,7 +344,7 @@ export function FolderPage({
         <GlassCard style={{ gap: 14 }} testID="folder-locked">
           <View style={[styles.row, { gap: 12 }]}>
             <View style={[styles.lock, { backgroundColor: folder.color }]}>
-              <SymbolView name={{ ios: 'lock.fill', android: 'lock', web: 'lock' } as never} size={22} tintColor="#ffffff" />
+              <SymbolView name={{ ios: 'lock.fill', android: 'lock', web: 'lock' } as never} size={22} tintColor={onBadge(folder.color)} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
@@ -386,7 +387,7 @@ export function FolderPage({
                   : { ios: 'folder.fill', android: 'folder', web: 'folder' }) as never
               }
               size={22}
-              tintColor="#ffffff"
+              tintColor={onBadge(folder.color)}
             />
           </View>
           <Text style={[t.type.body, { color: t.ink, fontWeight: '700', textAlign: 'center' }]}>{`${folder.name} is empty`}</Text>

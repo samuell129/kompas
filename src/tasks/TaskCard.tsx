@@ -1,6 +1,7 @@
 // One task on the board (owner's mockup 2026-12-14): its project and priority as small pills with
 // the tick circle on the right, the title, then the date (red when overdue), checklist progress and
 // the area's name in its colour. A done task is struck through with a grey filled tick.
+import { HighSign } from './HighSign';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { useFocus } from '../focus/FocusProvider';
@@ -84,7 +85,6 @@ export function TaskCard({
       <View style={styles.top}>
         <View style={styles.pills}>
           {task.project && projectName ? <ProjectPill text={projectName} /> : null}
-          {task.priority === 'high' && !done ? <Pill text="High" color="#FF9500" /> : null}
           {task.priority === 'low' && !done ? <Text style={{ color: t.mute, fontSize: 11, fontWeight: '600' }}>Low</Text> : null}
         </View>
         <Pressable
@@ -105,6 +105,7 @@ export function TaskCard({
         style={({ pressed }) => [{ minHeight: 24, justifyContent: 'center' }, shrink(pressed)]}
       >
         <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }, done && styles.struck]}>
+          <HighSign task={task} />
           {task.title}
         </Text>
       </Pressable>
@@ -228,7 +229,6 @@ export function TaskListRow({
   const project = <View style={wide ? styles.colProject : undefined}>{projectName ? <ProjectPill text={projectName} /> : null}</View>;
   const pillItems = [
     status && !done ? <Pill key="s" text={status.text} color={status.color} /> : null,
-    task.priority === 'high' && !done ? <Pill key="h" text="High" color="#FF9500" /> : null,
     task.priority === 'low' && !done ? <Pill key="l" text="Low" color="#8E8E93" /> : null,
   ];
   const pills = <View style={[styles.pills, styles.colPills, { flex: undefined }]}>{pillItems}</View>;
@@ -302,10 +302,11 @@ export function TaskListRow({
         ]}
       >
         <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }, done && styles.struck]}>
+          <HighSign task={task} />
           {task.title}
         </Text>
         {wide && <Repeats task={task} />}
-        {!wide && (projectName || (when && !side) || task.repeat || status || task.priority !== 'normal' || task.checklist.length > 0) ? (
+        {!wide && (projectName || (when && !side) || task.repeat || status || task.priority === 'low' || task.checklist.length > 0) ? (
           <View style={styles.line2}>
             {when && !side ? (
               <View style={styles.when}>

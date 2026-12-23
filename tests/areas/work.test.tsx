@@ -13,7 +13,7 @@ async function open() {
     async (r) => {
       ids = {
         invoice: await addTask(r, 'Send invoice', { area: 'work', due: '2026-12-10' }),
-        report: await addTask(r, 'Write report', { area: 'work', due: '2026-12-16' }),
+        report: await addTask(r, 'Write report', { area: 'work', due: '2026-12-16', priority: 'high' }),
         someday: await addTask(r, 'Tidy desk', { area: 'work' }),
         plumber: await addTask(r, 'Call plumber', { area: 'personal', due: '2026-12-10' }),
       };
@@ -37,6 +37,11 @@ test('Work counts and lists only Work projects and tasks', async () => {
   expect(screen.queryByText('Old site')).toBeNull();
   expect(screen.queryByText('Call plumber')).toBeNull();
   expect(screen.queryByText(/offer|order|contact/i)).toBeNull();
+});
+
+test('a high-priority task has the orange "!" here too', async () => {
+  await open();
+  expect(screen.getAllByLabelText('High priority')).toHaveLength(1);
 });
 
 test('ticking a task on Work marks it done', async () => {

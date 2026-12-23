@@ -60,7 +60,7 @@ export function RecordPicker({
   return (
     <View style={{ gap: 4 }}>
       {chosen ? (
-        <View style={[styles.chosen, { borderColor: t.line }]}>
+        <View style={[styles.chosen, { borderColor: t.fieldLine, backgroundColor: t.field }]}>
           <Text numberOfLines={1} style={[t.type.body, { color: t.ink, flex: 1 }]}>
             {recordTitle(chosen)}
           </Text>
@@ -95,6 +95,6 @@ export function RecordPicker({
 }
 
 const styles = StyleSheet.create({
-  chosen: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, minHeight: 40 },
+  chosen: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, minHeight: 44 },
   result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 8, paddingHorizontal: 4 },
 });

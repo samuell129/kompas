@@ -51,3 +51,7 @@ export function underWhite(color: string): string {
   if (!HEX.test(color)) return color;
   return shift(`${color}|white`, color, [0, 0, 0], [255, 255, 255]);
 }
+
+/** An icon on a badge of `color`: white, or dark where white is hard to see (under 3:1, a yellow folder). */
+export const onBadge = (color: string): '#ffffff' | '#1d1d1f' =>
+  HEX.test(color) && contrastOf('#ffffff', color) < 3 ? '#1d1d1f' : '#ffffff';

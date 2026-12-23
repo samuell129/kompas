@@ -13,6 +13,7 @@ import { projectProgress, type Project } from '../projects/project';
 import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useRecords } from '../records/useRecords';
+import { HighSign } from '../tasks/HighSign';
 import { whenLabel } from '../tasks/TaskRow';
 import { dateOf, isOverdue, listGroup, type ListGroup, type Task } from '../tasks/task';
 import { TaskTick } from '../ui/FilterChip';
@@ -70,8 +71,8 @@ export function TaskGroups({
         <View style={[styles.row, { minHeight: 0, gap: 14 }]}>
           <Text style={{ color: t.mute, fontSize: 14 }}>{`${openCount} open`}</Text>
           {onNew && (
-            <Pressable accessibilityRole="button" onPress={onNew} hitSlop={6}>
-              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>New task</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="New task" onPress={onNew} hitSlop={6}>
+              <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>+ Task</Text>
             </Pressable>
           )}
         </View>
@@ -117,6 +118,7 @@ export function TaskGroups({
                       style={({ pressed }) => [{ flex: 1, minWidth: 0 }, shrink(pressed)]}
                     >
                       <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
+                        <HighSign task={x} />
                         {x.title}
                       </Text>
                     </Pressable>

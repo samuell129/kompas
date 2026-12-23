@@ -19,6 +19,7 @@ import { useWindowSize } from './useWindowSize';
 import { Pressable } from './Pressable';
 import { useControlFill } from './glass';
 import { useReducedMotion, useTheme } from './appearance';
+import { addText } from './addText';
 import { rowPress } from './press';
 import { tapSlop } from './tapSlop';
 import { useGlide } from './useGlide';
@@ -92,6 +93,7 @@ export function Button({
 }) {
   const t = useTheme();
   const fill = useControlFill();
+  const text = addText(label);
   const bg = variant === 'primary' ? t.fill : fill;
   const color = variant === 'primary' ? '#ffffff' : variant === 'danger' ? t.danger : t.ink;
   return (
@@ -114,8 +116,8 @@ export function Button({
         style,
       ]}
     >
-      {icon}
-      <Text style={[styles.buttonText, { color }]}>{label}</Text>
+      {text === label && icon}
+      <Text style={[styles.buttonText, { color }]}>{text}</Text>
     </PressScale>
   );
 }
@@ -226,10 +228,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Text input: glass fill, field radius, and a 3 px focus ring in the accent at 25 %. */
 /** Off: the browser's own frame around a field, where the field shows its focus itself. */
 export const NO_OUTLINE = { outlineStyle: 'none' } as object;
 
+/** Text input: the same pale fill and thin border everywhere (owner, 23 Dec); the grey fill is a button's. */
 export function TextField({
   style,
   containerStyle,
@@ -239,7 +241,6 @@ export function TextField({
   ...rest
 }: TextInputProps & { containerStyle?: StyleProp<ViewStyle>; ref?: Ref<ComponentRef<typeof TextInput>> }) {
   const t = useTheme();
-  const fill = useControlFill();
   const [focused, setFocused] = useState(false);
   return (
     <View style={containerStyle}>
@@ -260,8 +261,8 @@ export function TextField({
           {
             color: t.ink,
             borderRadius: t.radii.field,
-            backgroundColor: fill,
-            borderColor: focused ? t.fill : t.line,
+            backgroundColor: t.field,
+            borderColor: focused ? t.fill : t.fieldLine,
           },
           // Inside the field's edge: a page or dialog that scrolls would cut off a frame around it.
           focused && { boxShadow: `inset 0 0 0 1px ${t.fill}` },
@@ -364,7 +365,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     minHeight: 44,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     ...NO_OUTLINE,
   },
   row: {

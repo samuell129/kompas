@@ -143,7 +143,7 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
               />
             ),
           )}
-          <Button variant="secondary" label="+ Add exercise" accessibilityLabel="Add exercise" onPress={addExercise} />
+          <Button variant="secondary" label="Add exercise" onPress={addExercise} />
         </View>
       </Card>
 

@@ -13,6 +13,8 @@ import { Wallpaper } from './Wallpaper';
 import { PHONE_BAR_ROOM, usePhoneLift } from './phoneRoom';
 import { usePhoneTop } from './phoneTop';
 import { useWebAppInsets } from './webAppInsets';
+import { MENU_GUTTER } from './PageMenu';
+import { SCROLL_BAR } from './scrollBar';
 
 const ROW = 44; // the back button's height
 const FADE = 18; // how far below the button's row the blur runs out
@@ -22,6 +24,8 @@ const TITLE_GONE = 44;
 interface Slot {
   /** Room the page leaves at its top for the status bar and the back button. */
   inset: number;
+  /** PC: the page scrolls at the window's edge and leaves the ⋮ button's strip free itself. */
+  wide: boolean;
   /** Drawn first in the page: a title the page does not draw itself. */
   lead: ReactNode;
   attach: () => () => void;
@@ -40,6 +44,9 @@ export function useBarName(name: string | undefined) {
 
 const topPadding = (s: ViewStyle | null | undefined) => Number(s?.paddingTop ?? s?.paddingVertical ?? s?.padding ?? 0);
 const footPadding = (s: ViewStyle | null | undefined) => Number(s?.paddingBottom ?? s?.paddingVertical ?? s?.padding ?? 0);
+
+// The bar's room is always kept, so a long page and a short one are the same width (owner, 23 Dec).
+const atEdge = { paddingRight: MENU_GUTTER - SCROLL_BAR, scrollbarGutter: 'stable' } as object;
 
 /** The ScrollView of a whole page. `title`: the name of the thing shown, for a page without a PageHeader. */
 export function PageScroll({
@@ -69,7 +76,7 @@ export function PageScroll({
     <ScrollView
       {...rest}
       // Tab and "find on page" stop below the bar, not behind it.
-      style={[style, { scrollPaddingTop: slot.inset } as object]}
+      style={[style, { scrollPaddingTop: slot.inset } as object, slot.wide && atEdge]}
       contentContainerStyle={[
         contentContainerStyle,
         foot,
@@ -114,11 +121,11 @@ export function usePageBar({ wide, pill, name, lead }: { wide: boolean; pill: Re
   }, []);
   const rowTop = top + (wide ? 12 : 6);
   const inset = pill ? rowTop + ROW - 8 : top;
-  const slot = useMemo<Slot>(() => ({ inset, lead: lead ?? null, attach, rename: setOwn, move }), [inset, lead, attach, move]);
+  const slot = useMemo<Slot>(() => ({ inset, wide, lead: lead ?? null, attach, rename: setOwn, move }), [inset, wide, lead, attach, move]);
   return {
     attached,
     slot: Platform.OS === 'web' ? slot : null,
-    bar: attached ? <TopBar rowTop={rowTop} pill={pill} title={own.trim() || name} under={under} gone={gone} /> : null,
+    bar: attached ? <TopBar rowTop={rowTop} pill={pill} title={own.trim() || name} under={under} gone={gone} wide={wide} /> : null,
   };
 }
 
@@ -129,13 +136,27 @@ const MASK = 'linear-gradient(to bottom, #000 60%, transparent)';
 const masked = { maskImage: MASK, WebkitMaskImage: MASK } as object;
 const blur = { backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } as object;
 
-function TopBar({ rowTop, pill, title, under, gone }: { rowTop: number; pill: ReactNode; title: string; under: boolean; gone: boolean }) {
+function TopBar({
+  rowTop,
+  pill,
+  title,
+  under,
+  gone,
+  wide,
+}: {
+  rowTop: number;
+  pill: ReactNode;
+  title: string;
+  under: boolean;
+  gone: boolean;
+  wide: boolean;
+}) {
   const t = useTheme();
   const { height } = useWindowSize();
   const ease = { transitionProperty: 'opacity', transitionDuration: useReducedMotion() ? '0ms' : '200ms' } as object;
   const fade = [styles.fade, { height: rowTop + ROW + (t.solid ? 4 : FADE) }, !t.solid && masked, ease];
   return (
-    <View style={[styles.bar, { height: rowTop + ROW }]}>
+    <View style={[styles.bar, { height: rowTop + ROW, right: wide ? MENU_GUTTER : 0 }]}>
       {/* The page blurs, and the wallpaper itself covers most of it: a tint would show as a strip on a photo.
           Side by side, since a blur inside a masked view cannot see the page. Less transparency: no page behind. */}
       {!t.solid && <View testID="bar-blur" pointerEvents="none" style={[fade, blur, { opacity: under ? 1 : 0 }]} />}

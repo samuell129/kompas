@@ -1,5 +1,6 @@
 // A note's picture and facts (A3 Gallery, step 7): a column beside the text when there is room, one small
 // row above it on the phone.
+import { onBadge } from '../ui/readable';
 import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
@@ -26,7 +27,7 @@ function PlacePicture({ place, size }: { place: NotePlace; size: number }) {
     : { ios: 'folder.fill', android: 'folder', web: 'folder' };
   return (
     <View style={[box, styles.folder, { backgroundColor: place.color }]}>
-      <SymbolView name={icon as never} size={size * 0.46} tintColor="#ffffff" />
+      <SymbolView name={icon as never} size={size * 0.46} tintColor={onBadge(place.color ?? '')} />
     </View>
   );
 }

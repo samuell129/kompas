@@ -32,7 +32,7 @@ Your picture on the wall, solid cards hung on it.
 | Floating glass | `glass` | white, .80, blur | `#1c1f26`, .80, blur |
 
 - On a card use `mute`, `link`, `danger`. On the wallpaper use the `onWall…` colours. Mixing them is the usual fault.
-- Buttons, chips and fields ask where they are (`useControlFill`). `GlassCard`, `Surface` and `Paper` tell them. A view
+- Buttons and chips ask where they are (`useControlFill`). `GlassCard`, `Surface` and `Paper` tell them. A view
   that paints its own card colour wraps its content in `OnCard`.
 - Your own photo gets a veil over it, .80 in light and .70 in dark, so titles read on any picture.
 - Reduce transparency or Increase contrast: no picture, no blur, everything solid.
@@ -59,6 +59,16 @@ in the window are divided by `pageZoom()`.
 
 In a narrow place a name keeps its line and the facts go under it (payments, trades, projects, savings goals); a word
 never breaks in the middle.
+
+## Small rules (owner, 23 Dec 2026)
+
+- **Fields** (`TextField`, `RecordPicker`): `t.field` with a 1 px `t.fieldLine`, on a card and on the wallpaper. Grey is a button.
+- **High priority** (`HighSign`): an orange "!" before the title, everywhere. Red means overdue, also on the tick circle.
+- **Add buttons** (`addText`): "+" and the thing ("+ Goal"). Give a button its full name ("New goal"); a screen reader keeps it.
+- **Scroll bar**: thin, at the window's edge on the PC, its room always kept (`PageScroll`), so pages do not jump.
+- **An icon on a chosen colour** (`onBadge`): white, or dark on a light colour.
+- **A note on the PC** (`NotePage`) is a round card with room around it.
+- **Sizes**: from the theme, or one that `tests/ui/sizes.test.ts` keeps. The old sizes go when a page is changed anyway.
 
 ## Phone bar and "+"
 

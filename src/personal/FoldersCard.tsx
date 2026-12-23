@@ -1,6 +1,7 @@
 // The Folders block on Personal (owner 20 Dec 2026, docs/mockups/folders.png, 1A): your folders as tiles,
 // each with its colour and note count; a private one shows a lock and only its count. + New folder asks
 // for a name, a colour and whether it is private.
+import { onBadge } from '../ui/readable';
 import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useMemo, useState } from 'react';
@@ -63,7 +64,7 @@ export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href
       foldedRight={<Text style={[t.type.small, { color: t.mute }]}>{summary(folders)}</Text>}
       right={
         <Pressable accessibilityRole="button" accessibilityLabel="New folder" onPress={() => setAdding(true)} hitSlop={8}>
-          <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>+ New folder</Text>
+          <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>+ Folder</Text>
         </Pressable>
       }
     >
@@ -118,7 +119,7 @@ function FolderTile({
         style={[styles.tile, { borderColor: t.line, backgroundColor: t.glass2 }]}
       >
         <View style={[styles.badge, { backgroundColor: folder.color }]}>
-          <SymbolView name={icon as never} size={18} tintColor="#ffffff" />
+          <SymbolView name={icon as never} size={18} tintColor={onBadge(folder.color)} />
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
@@ -216,12 +217,7 @@ function NewFolderSheet({
       <Pressable accessibilityLabel="Close" onPress={onCancel} style={[styles.scrim, bottom ? styles.atBottom : styles.atCenter]}>
         <Pressable
           onPress={() => undefined}
-          style={[
-            styles.sheet,
-            grow,
-            bottom ? styles.sheetBottom : styles.sheetCenter,
-            { backgroundColor: t.paper },
-          ]}
+          style={[styles.sheet, grow, bottom ? styles.sheetBottom : styles.sheetCenter, { backgroundColor: t.paper }]}
         >
           <OnCard>
             <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>

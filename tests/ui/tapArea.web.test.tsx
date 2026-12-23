@@ -45,7 +45,7 @@ const boxes = (host: HTMLElement) =>
 
 test('on a touch screen each has a tap area of at least 44 px', async () => {
   const found = boxes(await controls(true));
-  expect(found.map((x) => x[0])).toEqual(['New task', 'Tag', 'Work', 'Any priority▼', 'List']);
+  expect(found.map((x) => x[0])).toEqual(['+ Task', 'Tag', 'Work', 'Any priority▼', 'List']);
   expect(found.map((x) => x[1])).toEqual(Array(5).fill('44px'));
 });
 

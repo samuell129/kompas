@@ -217,7 +217,7 @@ test('New note in Money: a failed save is told, and Try again opens the note', a
     </>,
   );
   const put = jest.spyOn(store, 'put').mockRejectedValue(new Error('disk full'));
-  await fireEvent.press((await screen.findAllByText('New note'))[0]);
+  await fireEvent.press((await screen.findAllByRole('button', { name: 'New note' }))[0]);
   expect(await screen.findByText('Note not saved')).toBeTruthy();
   put.mockRestore();
   await press('Try again');

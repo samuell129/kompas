@@ -21,8 +21,8 @@ export function AreaGoals({ area, now, onOpen }: { area: string; now: Date; onOp
       style={{ flex: 1 }}
       right={
         !adding ? (
-          <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setAdding(true)}>
-            <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>New goal</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="New goal" hitSlop={6} onPress={() => setAdding(true)}>
+            <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>+ Goal</Text>
           </Pressable>
         ) : undefined
       }

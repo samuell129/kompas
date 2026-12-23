@@ -20,8 +20,8 @@ import { rowPress } from './press';
 /** Room the page leaves on its right for the ⋮ button (36 wide, 16 from the edge) so it covers no page button. */
 /** The ⋯ button's size and its distance from the window's right edge. */
 export const MENU_BUTTON = 36;
-export const MENU_RIGHT = 8;
-/** The strip at the right the page leaves free for the button: the page's scroll bar stays left of it (owner, 21 Dec). */
+export const MENU_RIGHT = 12;
+/** The strip at the right the page leaves free for the button: the page's thin scroll bar runs right of it, at the window's edge (owner, 23 Dec). */
 export const MENU_GUTTER = 52;
 
 const icon = (web: string, ios: string) => ({ ios, android: web, web }) as never;
