@@ -8,7 +8,7 @@ import { onShortcut } from '../ui/shortcuts';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRealWindowSize, useWindowSize } from '../ui/useWindowSize';
 import { OnSheetContext } from '../ui/appearance';
-import { AROUND, Column, useBleed, useSplit } from '../ui/Sheet';
+import { AROUND, Column, useBleed, useSplit, useWideSheet } from '../ui/Sheet';
 import { TextButton } from '../ui/SectionTitle';
 import { isOverdue } from '../tasks/task';
 import { addDays, dayKey, isoWeek, monthGrid, parseKey, weekDays } from '../days/dates';
@@ -83,6 +83,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const split = useSplit();
   const bleed = onSheet && split;
   useBleed(bleed);
+  useWideSheet(bleed);
   const sheetW = useRealWindowSize().width - AROUND;
   const now = useNow(60_000);
   const today = dayKey(now);

@@ -18,11 +18,16 @@ export interface Pane {
 export const PaneContext = createContext<Pane | null>(null);
 export const usePane = () => useContext(PaneContext);
 
-/** The page's room: the window, or the column the page is in. */
+/** The widest window a page on the PC's sheet lays itself out for: the sheet is not wider than its content. */
+export const RoomContext = createContext<number | null>(null);
+
+/** The page's room: the window (or what the sheet gives of it), or the column the page is in. */
 export function useWindowSize() {
   const win = useRealWindowSize();
   const pane = usePane();
-  return pane ? { ...win, width: pane.width } : win;
+  const room = useContext(RoomContext);
+  if (pane) return { ...win, width: pane.width };
+  return room && room < win.width ? { ...win, width: room } : win;
 }
 
 /** The window itself, for menus and dialogs that are placed in it. */

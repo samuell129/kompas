@@ -47,6 +47,8 @@ on an all-black or all-white photo.
 
 - **PC sheet** (`Sheet`): a page is one white sheet beside the menu strip. A card on it has no box, only its title and lines;
   the wallpaper shows round the sheet. Home stays on the wallpaper. On the phone groups stay cards on the wallpaper.
+  Without Stretch the sheet is at most 1216 px (list 392, content 824) and stands in the middle; pages on it lay
+  themselves out for that width. The calendar takes the whole window (`useWideSheet`).
 - **List and open thing** (`Split`, `ListPage`, `useBeside`): from 1000 px a list is 320 to 392 px wide and what it opens
   stands beside it, kept in the address. Nothing open: the page's overview is there. Below 1000 px a thing is a page.
 - **Lines** (`RowGroup`, `NavRow`, `Lines`): picture, name, count, chevron, thin lines between. The open one is grey.

@@ -7,7 +7,8 @@ import { GlassCard } from '../../src/ui/glass';
 import { Modal } from '../../src/ui/Modal';
 import { PageHeader } from '../../src/ui/PageHeader';
 import { useSelected } from '../../src/ui/selected';
-import { Sheet, Split, useSplit } from '../../src/ui/Sheet';
+import { setStretched } from '../../src/ui/pageWidth';
+import { Sheet, Split, useSplit, useWideSheet } from '../../src/ui/Sheet';
 import { buildTheme, sheetTheme } from '../../src/ui/theme';
 import { useWindowSize } from '../../src/ui/useWindowSize';
 
@@ -17,6 +18,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockWidth, height: 900, scale: 1, fontScale: 1 }),
 }));
 beforeEach(() => (mockWidth = 1440));
+afterEach(() => setStretched(false));
 
 const card = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
@@ -74,6 +76,56 @@ test('a page in a column takes the column for its window; a dialog opened from i
   expect(width('list') + width('detail')).toBeLessThan(1440);
   expect(screen.getByTestId('dialog')).toHaveTextContent(/^1440/);
   expect(card('dialog-card').borderWidth).toBeGreaterThan(0);
+});
+
+// Owner, 24 Dec 2026 (B): without Stretch the sheet ends round its list and content, in the middle of what is left.
+describe('the sheet on a big window', () => {
+  const seen = (id: string) => Number(String(screen.getByTestId(id).props.children).split(' ')[0]);
+  const Page = () => (
+    <Sheet>
+      <Seen id="page" />
+      <Split list={<Seen id="list" />} detail={<Seen id="detail" />} />
+    </Sheet>
+  );
+  const Wide = () => {
+    useWideSheet();
+    return <Seen id="wide" />;
+  };
+  beforeEach(() => (mockWidth = 2048));
+
+  test('is as wide as its list and content, and centred', async () => {
+    await render(<Page />);
+    expect(card('sheet').maxWidth).toBe(1216);
+    expect(card('sheet-room')).toMatchObject({ flexDirection: 'row', justifyContent: 'center' });
+    expect([seen('list'), seen('detail')]).toEqual([392, 824]);
+  });
+
+  test('a page on it lays itself out for the sheet, not for the window', async () => {
+    await render(<Page />);
+    expect(seen('page')).toBe(1350);
+  });
+
+  test('Stretch gives the whole window back', async () => {
+    setStretched(true);
+    await render(<Page />);
+    expect(card('sheet').maxWidth).toBeUndefined();
+    expect([seen('page'), seen('list'), seen('detail')]).toEqual([2048, 392, 2048 - 134 - 392]);
+  });
+
+  test('a page that needs the room keeps it, and gives it back when it closes', async () => {
+    const Ui = ({ wide }: { wide: boolean }) => <Sheet>{wide ? <Wide /> : <Seen id="page" />}</Sheet>;
+    const r = await render(<Ui wide />);
+    expect(card('sheet').maxWidth).toBeUndefined();
+    expect(seen('wide')).toBe(2048);
+    await r.rerender(<Ui wide={false} />);
+    expect(card('sheet').maxWidth).toBe(1216);
+  });
+
+  test('a smaller window is as before', async () => {
+    mockWidth = 1200;
+    await render(<Page />);
+    expect([seen('page'), seen('list'), seen('detail')]).toEqual([1200, 324, 1200 - 134 - 324]);
+  });
 });
 
 test('two columns only where there is room', async () => {

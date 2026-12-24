@@ -1,31 +1,58 @@
 // The PC page (Apple redesign, 24 Dec 2026): a white sheet beside the menu strip. Cards on it lose their box
 // (glass.tsx) and the wallpaper's colours become the card's (sheetTheme). `Split` puts a list and the open thing side by side.
-import { createContext, useContext, useLayoutEffect, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { OnSheetContext, useTheme } from './appearance';
 import { OnCard } from './glass';
 import { PageBarProvider } from './PageScroll';
+import { useStretched } from './pageWidth';
 import { SelectedContext } from './selected';
 import { PillSlot } from './TitleRow';
-import { PaneContext, usePane, useRealWindowSize } from './useWindowSize';
+import { PaneContext, RoomContext, usePane, useRealWindowSize } from './useWindowSize';
 
 /** From this width there is room for two columns; below it a list opens its things as pages. */
 export const SPLIT_MIN = 1000;
 /** The strip (120) and the sheet's margin on the right. */
 export const AROUND = 134;
+/** A list (392) and its content (824). Without Stretch the sheet is not wider (owner, 24 Dec 2026). */
+export const SHEET_MAX = 1216;
 
 export const listWidth = (window: number) => Math.round(Math.min(392, Math.max(320, window * 0.27)));
 
 /** Whether a list opens its things beside itself. */
 export const useSplit = () => useRealWindowSize().width >= SPLIT_MIN;
 
+const WideSlot = createContext<(() => () => void) | null>(null);
+
+/** For a page that needs the whole window (the calendar's month). */
+export function useWideSheet(on = true) {
+  const claim = useContext(WideSlot);
+  useLayoutEffect(() => (on ? claim?.() : undefined), [claim, on]);
+}
+
 export function Sheet({ children }: { children: ReactNode }) {
   const t = useTheme();
+  const stretched = useStretched();
+  const [claimed, setClaimed] = useState(false);
+  const claim = useCallback(() => {
+    setClaimed(true);
+    return () => setClaimed(false);
+  }, []);
+  const whole = stretched || claimed;
   return (
-    <View testID="sheet" style={[styles.sheet, { backgroundColor: t.solidCard, borderColor: t.solid ? t.line : t.edge }]}>
-      <OnSheetContext.Provider value>
-        <OnCard>{children}</OnCard>
-      </OnSheetContext.Provider>
+    <View testID="sheet-room" style={styles.room}>
+      <View
+        testID="sheet"
+        style={[styles.sheet, !whole && styles.fit, { backgroundColor: t.solidCard, borderColor: t.solid ? t.line : t.edge }]}
+      >
+        <WideSlot.Provider value={claim}>
+          <RoomContext.Provider value={whole ? null : SHEET_MAX + AROUND}>
+            <OnSheetContext.Provider value>
+              <OnCard>{children}</OnCard>
+            </OnSheetContext.Provider>
+          </RoomContext.Provider>
+        </WideSlot.Provider>
+      </View>
     </View>
   );
 }
@@ -34,7 +61,9 @@ export function Sheet({ children }: { children: ReactNode }) {
 export function OffSheet({ children }: { children: ReactNode }) {
   return (
     <OnSheetContext.Provider value={false}>
-      <PaneContext.Provider value={null}>{children}</PaneContext.Provider>
+      <RoomContext.Provider value={null}>
+        <PaneContext.Provider value={null}>{children}</PaneContext.Provider>
+      </RoomContext.Provider>
     </OnSheetContext.Provider>
   );
 }
@@ -59,6 +88,7 @@ export function Column({ kind, width, children }: { kind: 'list' | 'detail'; wid
 export function Split({ list, detail, selected }: { list: ReactNode; detail: ReactNode; selected?: string | null }) {
   const t = useTheme();
   const { width } = useRealWindowSize();
+  const room = useContext(RoomContext) ?? width;
   const nested = usePane();
   useBleed(!nested);
   const left = listWidth(width);
@@ -73,7 +103,7 @@ export function Split({ list, detail, selected }: { list: ReactNode; detail: Rea
       </View>
       <View testID="split-detail" style={[styles.detail, { borderLeftColor: t.line }]}>
         <PillSlot.Provider value={null}>
-          <Column kind="detail" width={width - AROUND - left}>
+          <Column kind="detail" width={Math.min(width, room) - AROUND - left}>
             {detail}
           </Column>
         </PillSlot.Provider>
@@ -83,6 +113,8 @@ export function Split({ list, detail, selected }: { list: ReactNode; detail: Rea
 }
 
 const styles = StyleSheet.create({
+  room: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'center' },
+  fit: { maxWidth: SHEET_MAX },
   sheet: {
     flex: 1,
     minWidth: 0,

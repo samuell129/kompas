@@ -7,6 +7,7 @@ import { HelperError, type HelperClient } from '../../src/calendar/helperClient'
 import type { GoogleEvent } from '../../src/calendar/event';
 import { createDayService } from '../../src/days/days';
 import { createSettingsService } from '../../src/settings/sharedSettings';
+import { Sheet } from '../../src/ui/Sheet';
 import { addTask, withRecords } from '../tasks/fixtures';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ navigate: jest.fn(), push: jest.fn() }), useFocusEffect: () => undefined }));
@@ -331,4 +332,17 @@ test("today's list starts with the tasks still late, and only today's", async ()
   // On its own day it is there once, not twice.
   await fireEvent.press(screen.getByTestId('day-2026-12-05'));
   expect(panel().getAllByText('Pay the bill')).toHaveLength(1);
+});
+
+test('on a big window the calendar keeps the whole sheet', async () => {
+  mockWidth = 2048;
+  await withRecords(
+    async () => undefined,
+    <EventsProvider client={null}>
+      <Sheet>
+        <CalendarScreen {...nav} />
+      </Sheet>
+    </EventsProvider>,
+  );
+  expect(StyleSheet.flatten(screen.getByTestId('sheet').props.style).maxWidth).toBeUndefined();
 });
