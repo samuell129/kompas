@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text } from 'react-native';
 import { PageMenu } from '../../src/ui/PageMenu';
-import { usePageActions, type PageAction } from '../../src/ui/pageActions';
+import { PageActionsScope, usePageActions, type PageAction } from '../../src/ui/pageActions';
 import { deviceStorage } from '../../src/ui/deviceStorage';
 import { setStretched } from '../../src/ui/pageWidth';
 import { onShortcut } from '../../src/ui/shortcuts';
@@ -101,6 +101,23 @@ test("the page's own actions come first, under its name, and act on the page", a
   await openMenu();
   await fireEvent.press(item('New book…'));
   expect(onNew).toHaveBeenCalled();
+});
+
+// Home stays loaded under a page opened from it: its "Edit Home" stood in the Journal's menu (owner, 24 Dec 2026).
+test('a page open over another does not show the actions of the one under it', async () => {
+  await render(
+    <>
+      <PageActionsScope>
+        <Page onNew={() => undefined} />
+      </PageActionsScope>
+      <PageActionsScope>
+        <PageMenu />
+      </PageActionsScope>
+    </>,
+  );
+  await openMenu();
+  expect(screen.queryByTestId('page-group')).toBeNull();
+  expect(screen.queryByText('Books')).toBeNull();
 });
 
 test('leaving the page takes its actions out of the menu', async () => {

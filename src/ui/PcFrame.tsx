@@ -34,6 +34,7 @@ import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { PageBarProvider, usePageBar } from './PageScroll';
 import { BleedSlot, Sheet } from './Sheet';
 import { PAGE_MAX } from './pageWidth';
+import { PageActionsScope } from './pageActions';
 import { PhonePageMenu } from './PhonePageMenu';
 import { PhoneTopSlot, usePhonePage } from './phoneTop';
 
@@ -150,8 +151,10 @@ export function PcFrame({
   if (!wide)
     return (
       <WallpaperScene>
-        <PhoneTopSlot.Provider value={tab ? phone.slot : null}>{page}</PhoneTopSlot.Provider>
-        {!tab && <PhonePageMenu top={top.rowTop} />}
+        <PageActionsScope>
+          <PhoneTopSlot.Provider value={tab ? phone.slot : null}>{page}</PhoneTopSlot.Provider>
+          {!tab && <PhonePageMenu top={top.rowTop} />}
+        </PageActionsScope>
         {tab && <PhoneBar items={nav(PHONE_ITEMS, tab)} made={phone.made} />}
       </WallpaperScene>
     );
@@ -161,7 +164,9 @@ export function PcFrame({
     <WallpaperScene>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {hidden ? <ShowSidebar /> : <Sidebar items={items} />}
-        <Sheet>{page}</Sheet>
+        <PageActionsScope>
+          <Sheet>{page}</Sheet>
+        </PageActionsScope>
       </View>
     </WallpaperScene>
   );

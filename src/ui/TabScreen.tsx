@@ -12,6 +12,7 @@ import { WallpaperScene } from './WallpaperScene';
 import { useWebAppInsets } from './webAppInsets';
 import { TitlePicture } from './PageHeader';
 import { PillSlot } from './TitleRow';
+import { PageActionsScope } from './pageActions';
 import { MENU_GUTTER, PageMenu } from './PageMenu';
 import { BleedSlot, Sheet } from './Sheet';
 import { PAGE_MAX } from './pageWidth';
@@ -32,7 +33,11 @@ export function TabScreen(props: {
 }) {
   const wide = useWindowSize().width >= SIDEBAR_MIN_WIDTH;
   const page = <TabPage {...props} wide={wide} />;
-  return <WallpaperScene>{wide && !props.wall && Platform.OS === 'web' ? <Sheet>{page}</Sheet> : page}</WallpaperScene>;
+  return (
+    <WallpaperScene>
+      <PageActionsScope>{wide && !props.wall && Platform.OS === 'web' ? <Sheet>{page}</Sheet> : page}</PageActionsScope>
+    </WallpaperScene>
+  );
 }
 
 function TabPage({ title, picture, kicker, header, back, children, wide }: ComponentProps<typeof TabScreen> & { wide: boolean }) {
