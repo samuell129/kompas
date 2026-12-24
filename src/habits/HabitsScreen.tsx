@@ -29,6 +29,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { readable } from '../ui/readable';
+import { usePaper } from '../ui/paper';
 
 const HEAT = '#34C759';
 const HEAT_ALPHA = [0, 0.22, 0.4, 0.58, 0.76, 0.95];
@@ -417,8 +418,9 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
     </GlassCard>
   );
 
+  const paper = usePaper('whole');
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <PageScroll {...paper} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <PageHeader
         title="Habits"
         facts={longDay(todayKey)}

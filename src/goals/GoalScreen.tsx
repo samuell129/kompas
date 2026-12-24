@@ -38,6 +38,7 @@ import { NavRow, RowGroup } from '../ui/Rows';
 import { SectionTitle, TextButton } from '../ui/SectionTitle';
 import { PLAIN_FIELD, TitleField } from '../ui/TitleField';
 import { usePane } from '../ui/useWindowSize';
+import { NOT_PRINTED, usePaper } from '../ui/paper';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -125,7 +126,11 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
             </Pressable>
           ))}
         </View>
-        {pane && <Text style={[t.type.small, { color: t.mute }]}>Tap how far along you are.</Text>}
+        {pane && (
+          <Text {...NOT_PRINTED} style={[t.type.small, { color: t.mute }]}>
+            Tap how far along you are.
+          </Text>
+        )}
       </View>
     ) : null;
   const words = (label: string, placeholder: string, value: string, set: (v: string) => void, guard: typeof whyGuard) => (
@@ -143,9 +148,15 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
     </GlassCard>
   );
 
+  const paper = usePaper('content');
   return (
     <View style={styles.fill}>
-      <PageScroll title={g.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll
+        {...paper}
+        title={g.name}
+        contentContainerStyle={[styles.content, { gap: t.space.md }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {pane ? (
           <>
             <View style={[styles.row, { gap: t.space.lg }]}>
@@ -163,7 +174,9 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
             <GlassCard style={{ gap: t.space.sm }}>
               <View style={[styles.row, { gap: t.space.md }]}>
                 {ring}
-                <Text style={[t.type.body, { color: t.mute, flex: 1 }]}>{g.keyResults.length ? count : 'Tap how far along you are.'}</Text>
+                <Text {...(!g.keyResults.length && NOT_PRINTED)} style={[t.type.body, { color: t.mute, flex: 1 }]}>
+                  {g.keyResults.length ? count : 'Tap how far along you are.'}
+                </Text>
               </View>
               {steps}
             </GlassCard>

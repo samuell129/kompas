@@ -34,6 +34,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { FilterStrip } from '../ui/FilterStrip';
 import { RoundButton, usePhoneTop } from '../ui/phoneTop';
+import { usePaper } from '../ui/paper';
 
 export interface CalendarNav {
   onOpenTask: (id: string) => void;
@@ -74,6 +75,7 @@ export function statusNote(status: EventsStatus, loadedAt: number | null): strin
 }
 
 export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialArea }: CalendarNav & { initialArea?: string }) {
+  const paper = usePaper('whole');
   const t = useTheme();
   const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
@@ -339,7 +341,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
 
   if (bleed)
     return (
-      <View style={styles.whole}>
+      <View {...paper} style={styles.whole}>
         <View style={styles.month}>
           <Column kind="list" width={room}>
             <ScrollView ref={scroll} style={{ scrollbarGutter: 'stable' } as object}>
@@ -364,7 +366,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       </View>
     );
   return (
-    <PageScroll ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
+    <PageScroll {...paper} ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       {header}
       {noteLine}
       {filterRow}

@@ -32,6 +32,7 @@ import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 import { ToBuyPicker } from './ToBuyPicker';
 import { PageScroll } from '../ui/PageScroll';
+import { usePaper } from '../ui/paper';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
 
@@ -302,8 +303,10 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
     </View>
   );
 
+  const paper = usePaper('content');
   return (
     <PageScroll
+      {...paper}
       title={name}
       plain={layout.read}
       contentContainerStyle={[styles.content, { gap: t.space.md }]}

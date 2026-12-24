@@ -34,6 +34,7 @@ import { workoutOn } from './workoutTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { shrink } from '../ui/press';
+import { usePaper } from '../ui/paper';
 
 type Nav = { onBack: () => void; onStarted: () => void };
 
@@ -74,8 +75,9 @@ function RoutineForm({ routine: r, onBack, onStarted }: { routine: Routine } & N
     if (await removeWithUndo('routine', () => records.remove(r.id), records.restore)) onBack(); // its past workouts stay
   };
 
+  const paper = usePaper('content');
   return (
-    <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <GlassCard style={{ gap: t.space.md }}>
         <TextField
           accessibilityLabel="Routine name"

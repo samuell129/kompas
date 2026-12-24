@@ -122,6 +122,21 @@ row at most. The PC keeps its buttons.
 - **Pictures** (`Shelf`): 68 px with a name and a count, on the wallpaper without a card, so `onWall…` colours. Ongoing
   and Areas stand side by side when they follow each other and there is room.
 
+## Areas (owner, 24 Dec 2026)
+
+- From two columns' width: Personal and Work side by side. Each has its picture and counts, one highlighted card (the
+  daily note, the next deadline), up to 4 tasks, then up to 3 projects. The rest is behind "+N more".
+- Phone and narrow: a card per area with the next 3 tasks.
+
+## Export to PDF (owner, 24 Dec 2026)
+
+- A page says itself that it can be printed: `usePaper` in `paper.ts`. A page that says nothing has no Export to PDF in
+  its menu: Home, Inbox, Areas, Settings, search and every list. A private note never has it.
+- `content` (a recipe, a note, a task) prints alone, upright. `whole` (calendar, habits, money, health, a daily note, a
+  review) keeps its columns, on its side when it is wide. To buy has a menu item of its own.
+- Always light. Buttons, hints, empty fields and empty sections are left out (`NOT_PRINTED`); a heading never stands
+  alone at the end of a sheet.
+
 ## Pictures on pages
 
 - `Pictures` (`src/ui/Pictures.tsx`): a picture on the wallpaper, its name and one line under it, no card. Used by Home's

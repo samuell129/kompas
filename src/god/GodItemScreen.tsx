@@ -27,6 +27,7 @@ import { GodTextPage } from './GodTextPage';
 import { PageScroll } from '../ui/PageScroll';
 import './sborParts';
 import './worshipParts';
+import { usePaper } from '../ui/paper';
 
 export type FieldSpec = {
   key: string;
@@ -235,8 +236,15 @@ function ItemForm({ entry, schema, onBack, onOpen }: { entry: IndexEntry; schema
     </>
   );
 
+  const paper = usePaper('content');
   return (
-    <PageScroll title={name} plain={song} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll
+      {...paper}
+      title={name}
+      plain={song}
+      contentContainerStyle={[styles.content, { gap: t.space.md }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {words}
       <View>
         <TitleField name={name} label={schema.nameLabel} onType={(v, base) => writer.type('name', v, base, asText)} />

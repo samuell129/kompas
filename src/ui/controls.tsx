@@ -23,6 +23,7 @@ import { addText } from './addText';
 import { rowPress } from './press';
 import { tapSlop } from './tapSlop';
 import { useGlide } from './useGlide';
+import { NOT_PRINTED } from './paper';
 
 /** Adds the press feedback to any pressable. */
 /** PC: what the pointer over a control looks like (Apple: pointer feedback on everything interactive). */
@@ -98,6 +99,7 @@ export function Button({
   const color = variant === 'primary' ? '#ffffff' : variant === 'danger' ? t.danger : t.ink;
   return (
     <PressScale
+      {...NOT_PRINTED}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}

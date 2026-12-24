@@ -21,6 +21,7 @@ import { OnThisDayCard } from './OnThisDayCard';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { RoundButton, usePhoneTop } from '../ui/phoneTop';
+import { usePaper } from '../ui/paper';
 
 const say = (key: string, o: Intl.DateTimeFormatOptions) => parseKey(key).toLocaleDateString('en-GB', o).replace(',', '');
 
@@ -90,8 +91,9 @@ export function TodayScreen({
     { label: 'New event', onPress: onNewEvent, phone: { in: 'new', name: 'Event', icon: ['event', 'calendar'] }, phoneOnly: true },
   ];
 
+  const paper = usePaper('whole');
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title={say(dateKey, phone ? { weekday: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', ...year })}
         barName={say(dateKey, { weekday: 'long', day: 'numeric', month: 'long' })}

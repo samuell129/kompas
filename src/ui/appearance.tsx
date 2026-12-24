@@ -6,6 +6,7 @@ import { AccessibilityInfo, Appearance, Platform, useColorScheme } from 'react-n
 import * as ImagePicker from 'expo-image-picker';
 import type { MetaKey, Store } from '../store';
 import { pictureToDataUri, removeOldFile } from './customWall';
+import { usePrinting } from './paper';
 import { addWall, listWalls, removeWall, type WallPhoto } from './wallGallery';
 import {
   buildTheme,
@@ -101,7 +102,9 @@ function useResolved(c: Choices): Theme {
   const system = useColorScheme();
   const reduceTransparency = useSystemFlag('reduceTransparency');
   const highContrast = useSystemFlag('highContrast');
-  const scheme = resolveScheme(c.mode, system === 'dark' ? 'dark' : 'light');
+  // On paper: dark words on white, nothing see-through.
+  const printing = usePrinting();
+  const scheme = printing ? 'light' : resolveScheme(c.mode, system === 'dark' ? 'dark' : 'light');
   const { wallLight, wallDark, photoLight, photoDark } = c;
   return useMemo(
     () =>
@@ -111,10 +114,10 @@ function useResolved(c: Choices): Theme {
         wallDark,
         customLight: photoLight,
         customDark: photoDark,
-        reduceTransparency,
+        reduceTransparency: reduceTransparency || printing,
         highContrast,
       }),
-    [scheme, wallLight, wallDark, photoLight, photoDark, reduceTransparency, highContrast],
+    [scheme, wallLight, wallDark, photoLight, photoDark, reduceTransparency, highContrast, printing],
   );
 }
 

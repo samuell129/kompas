@@ -6,6 +6,7 @@ import { useTheme } from './appearance';
 import { SECTION_HEADING } from './heading';
 import { shrink } from './press';
 import { Pressable } from './Pressable';
+import { NOT_PRINTED } from './paper';
 
 /** A quiet blue button of words. */
 export function TextButton({
@@ -22,6 +23,7 @@ export function TextButton({
   const t = useTheme();
   return (
     <Pressable
+      {...NOT_PRINTED}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       hitSlop={6}

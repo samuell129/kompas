@@ -64,6 +64,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
+import { NOT_PRINTED, usePaper } from '../ui/paper';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
@@ -165,9 +166,15 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   const count = progress.total ? `${progress.done} of ${progress.total} tasks done` : 'No tasks yet';
   const title = <TitleField name={p.name} onType={(v, base) => writer.type('name', v, base)} />;
 
+  const paper = usePaper('content');
   return (
     <View style={styles.fill}>
-      <PageScroll title={p.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll
+        {...paper}
+        title={p.name}
+        contentContainerStyle={[styles.content, { gap: t.space.md }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {pane ? (
           <View style={[styles.top, { gap: t.space.lg }]}>
             <ProgressRing percent={progress.percent} size={72} stroke={7} color={color} />
@@ -191,7 +198,9 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           </View>
         )}
         <GlassCard style={pane ? styles.flat : styles.goal}>
-          <Text style={[t.type.small, { color: t.mute }]}>Done means</Text>
+          <Text {...(goal.trim() ? {} : NOT_PRINTED)} style={[t.type.small, { color: t.mute }]}>
+            Done means
+          </Text>
           <TextField
             accessibilityLabel="Goal"
             placeholder="What does done look like?"
@@ -381,7 +390,11 @@ function Milestones({ items, change }: { items: Milestone[]; change: (fn: (items
 
   return (
     <Section title="Milestones">
-      {items.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No milestones yet</Text>}
+      {items.length === 0 && (
+        <Text {...NOT_PRINTED} style={[t.type.small, { color: t.mute }]}>
+          No milestones yet
+        </Text>
+      )}
       {items.map((m, i) => {
         const rowId = rowKey(m, i);
         const edit = (fn: (x: Milestone) => Milestone | null) => void change((list) => changeRow(list, m, fn));

@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from './appearance';
 import { FieldGroup, FieldRow } from './FieldRow';
+import { NOT_PRINTED } from './paper';
 
 export interface Detail {
   key: string;
@@ -32,14 +33,16 @@ export function DetailRows({ rows, testID }: { rows: Detail[]; testID?: string }
           </FieldRow>
         ))}
       {more.length > 0 && (
-        <FieldRow label="More details" value={left ? `${left} empty` : 'All filled in'}>
-          {more.map((r) => (
-            <View key={r.key} style={styles.one}>
-              <Text style={[styles.name, { color: t.mute }]}>{r.label}</Text>
-              {r.editor}
-            </View>
-          ))}
-        </FieldRow>
+        <View {...NOT_PRINTED}>
+          <FieldRow label="More details" value={left ? `${left} empty` : 'All filled in'}>
+            {more.map((r) => (
+              <View key={r.key} style={styles.one}>
+                <Text style={[styles.name, { color: t.mute }]}>{r.label}</Text>
+                {r.editor}
+              </View>
+            ))}
+          </FieldRow>
+        </View>
       )}
     </FieldGroup>
   );

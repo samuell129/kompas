@@ -3,7 +3,7 @@
 // (owner's pick 17 Dec, docs/mockups/page-menu.png): the page's own actions on top under its name
 // (src/ui/pageActions.ts), then page (Copy link, Export to PDF, Open in new window), view (Stretch, Text size) and app (Keyboard
 // shortcuts, Settings). Copy link, Export to PDF, Open in new window and Text size are web only.
-// Export to PDF is the print dialog with "Save as PDF"; printing leaves out the sidebar and menus.
+// Export to PDF is the print dialog with "Save as PDF", only on a page that can be printed (paper.ts).
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -11,6 +11,8 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { useTheme } from './appearance';
 import { usePageGroup, type PageAction } from './pageActions';
+import { usePapers } from './paper';
+import { printPaper } from './printPaper';
 import { setStretched, useStretched } from './pageWidth';
 import { emitShortcut } from './shortcuts';
 import { stepTextSize, TEXT_MAX, TEXT_MIN, useTextSize } from './textSize';
@@ -44,6 +46,8 @@ export function PageMenu() {
   const stretched = useStretched();
   const size = useTextSize();
   const group = usePageGroup();
+  const papers = usePapers();
+  const main = papers.filter((p) => !p.label);
 
   const close = () => {
     setOpen(false);
@@ -187,12 +191,16 @@ export function PageMenu() {
                     setTimeout(close, 700);
                   },
                 })}
-                {row({
-                  label: 'Export to PDF…',
-                  glyph: ['picture_as_pdf', 'doc.richtext'],
-                  right: hint('Ctrl+P'),
-                  onPress: act(() => window.print()),
-                })}
+                {main.length > 0 &&
+                  row({
+                    label: 'Export to PDF…',
+                    glyph: ['picture_as_pdf', 'doc.richtext'],
+                    right: hint('Ctrl+P'),
+                    onPress: act(() => printPaper(main)),
+                  })}
+                {papers.map(
+                  (p) => p.label && row({ label: p.label, glyph: ['picture_as_pdf', 'doc.richtext'], onPress: act(() => printPaper([p])) }),
+                )}
                 {row({
                   label: 'Open in new window',
                   glyph: ['open_in_new', 'macwindow.badge.plus'],

@@ -27,6 +27,7 @@ export function ListPage({
   empty,
   home = true,
   sheet,
+  paper,
 }: {
   picture: string;
   title: string;
@@ -48,6 +49,8 @@ export function ListPage({
   home?: boolean;
   /** Dialogs. */
   sheet?: ReactNode;
+  /** From usePaper: the whole page can be printed. */
+  paper?: object;
 }) {
   const t = useTheme();
   const split = useSplit();
@@ -65,7 +68,7 @@ export function ListPage({
   const nothing = empty && <NothingYet picture={picture} {...empty} />;
   if (split)
     return (
-      <View style={styles.fill}>
+      <View {...paper} style={styles.fill}>
         <Split
           selected={open}
           list={
@@ -91,7 +94,7 @@ export function ListPage({
       </View>
     );
   return (
-    <PageScroll contentContainerStyle={page} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} contentContainerStyle={page} keyboardShouldPersistTaps="handled">
       {head}
       {nothing ?? (
         <>

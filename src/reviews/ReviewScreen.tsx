@@ -31,6 +31,7 @@ import { WeekBody } from './WeekBody';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { usePhoneTop } from '../ui/phoneTop';
+import { NOT_PRINTED, usePaper } from '../ui/paper';
 
 export type ReviewNav = { onOpen: (href: Href) => void; onBack: () => void };
 
@@ -88,8 +89,9 @@ function Review({ period: p, onMove, onOpen }: { period: Period; onMove: (n: num
       : p.kind === 'month'
         ? `${p.days.filter((d) => dayStarted(byKey.get(d) ?? null)).length} of ${p.days.length} days with a daily note, ${weeksOf(p).length} weeks`
         : null;
+  const paper = usePaper('whole');
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <PageHeader
         title={title}
         facts={sub ?? undefined}
@@ -209,12 +211,16 @@ function FocusList({
     <Section
       title={label}
       right={
-        <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setAdding(true)}>
+        <Pressable {...NOT_PRINTED} accessibilityRole="button" hitSlop={8} onPress={() => setAdding(true)}>
           <Text style={{ color: t.link, fontSize: 15, fontWeight: '600' }}>{addLabel}</Text>
         </Pressable>
       }
     >
-      {items.length === 0 && !adding && <Text style={{ color: t.mute, fontSize: 15 }}>{hint}</Text>}
+      {items.length === 0 && !adding && (
+        <Text {...NOT_PRINTED} style={{ color: t.mute, fontSize: 15 }}>
+          {hint}
+        </Text>
+      )}
       {items.map((k) =>
         removals.removing(k.key) ? (
           <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />

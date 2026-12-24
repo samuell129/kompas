@@ -7,6 +7,7 @@ import { useControlFill } from './glass';
 import { tapSlop } from './tapSlop';
 import { useTheme } from './useTheme';
 import { usePop } from './motion';
+import { NOT_PRINTED } from './paper';
 
 /** A ticked green circle (on) or an empty ring (off); also the New task button's icon. */
 export function CheckCircle({ color, on = true, size = 18 }: { color: string; on?: boolean; size?: number }) {
@@ -58,6 +59,7 @@ export function FilterChip({
   const chosen = selected && !toggle;
   return (
     <PressScale
+      {...NOT_PRINTED}
       accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={role === 'radio' ? { checked: selected, selected } : { selected }}

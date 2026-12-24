@@ -5,6 +5,7 @@ jest.mock('expo-router', () => ({
   router: { push: (h: string) => mockPush(h) },
   Stack: { Screen: () => null },
 }));
+import { allPapers } from '../../src/ui/paper';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { parseNote } from '../../src/model/note';
 import { NotesProvider } from '../../src/notes/NotesContext';
@@ -124,4 +125,6 @@ test('a private note neither offers templates nor becomes one', async () => {
   await fireEvent.press(screen.getByLabelText('Page options'));
   expect(screen.getByRole('menuitem', { name: 'Copy path' })).toBeTruthy();
   expect(screen.queryByRole('menuitem', { name: 'Save as template' })).toBeNull();
+  // Nothing to print either: a private note never leaves for a PDF.
+  expect(allPapers()).toEqual([]);
 });

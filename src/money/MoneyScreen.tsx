@@ -28,6 +28,7 @@ import { Dot, moneyHref, type MoneyPage } from './moneyUi';
 import { useMoney } from './useMoney';
 import { pricesAge } from './usePrices';
 import { useWealth, type Wealth } from './useWealth';
+import { usePaper } from '../ui/paper';
 
 const COLORS = { accounts: '#0A84FF', stocks: '#5E5CE6', crypto: '#FF9F0A', children: '#30D158' };
 
@@ -102,9 +103,11 @@ export function MoneyScreen({ onOpen, page }: { onOpen: (href: Href) => void; pa
   // Where the month's page does not stand beside this one, its chart is here instead of its line.
   const chart = !split && !editing && lines(MONTH_LINES).includes('cashflow');
   const priced = wealth.stocks !== null || wealth.crypto !== null;
+  const paper = usePaper('whole');
 
   return (
     <ListPage
+      paper={paper}
       picture="MONEY.webp"
       title="Money"
       sub={sub}

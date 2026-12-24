@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 import { pageZoom } from './useWindowSize';
+import { NOT_PRINTED } from './paper';
 
 const Room = createContext<((height: number) => void) | null>(null);
 
@@ -45,6 +46,7 @@ export function FilterStrip({
       <ScrollView
         ref={strip}
         testID="filter-strip"
+        {...NOT_PRINTED}
         horizontal
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

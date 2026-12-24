@@ -1,5 +1,6 @@
-// Only createPortal is used (FileViewer.web.tsx); react-dom ships with react-native-web without its types.
+// Only createPortal and flushSync are used (FileViewer.web.tsx, printPaper.web.ts); react-dom ships with react-native-web without its types.
 declare module 'react-dom' {
+  export function flushSync(run: () => void): void;
   import type { ReactNode, ReactPortal } from 'react';
   export function createPortal(children: ReactNode, container: Element | DocumentFragment): ReactPortal;
 }

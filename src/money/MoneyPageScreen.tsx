@@ -80,6 +80,7 @@ import { offerUndo, saveOrTell } from '../ui/notice';
 import { useMoney, type Money } from './useMoney';
 import { pricesAge, usePrices } from './usePrices';
 import { PageScroll } from '../ui/PageScroll';
+import { usePaper } from '../ui/paper';
 
 const dm = (date: string) => (date ? `${Number(date.slice(8))} ${monthName(date.slice(0, 7)).slice(0, 3)}` : '–');
 
@@ -97,8 +98,9 @@ export function MoneyPageScreen({
   const money = useMoney();
   const today = dayKey(useNow(60_000));
   const title = MONEY_PAGES.find((p) => p.value === page)?.label ?? 'Money';
+  const paper = usePaper('whole');
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       {!beside && <MoneyPills page={page} onOpen={onOpen} />}
       <PageHeader title={title} />
       {page === 'cashflow' && <CashflowPage money={money} today={today} onOpen={onOpen} />}

@@ -18,6 +18,7 @@ import { fileKind, filesFolder, filesOf, openWay, sizeLabel, withFile, withoutFi
 import type { FilesClient, NamedBlob } from './filesClient';
 import { FileViewer } from './fileViewerLoader';
 import { refusedUpload, safeName, viewKind } from './viewKind';
+import { NOT_PRINTED } from '../ui/paper';
 
 type Change = (fn: (f: RecordFields) => RecordFields) => Promise<void>;
 
@@ -269,7 +270,9 @@ export function FilesSection({
       >
         <View style={{ gap: 8 }}>
           {shown.length === 0 && rows.length === 0 && (
-            <Text style={[t.type.small, { color: t.mute }]}>{web ? 'No files yet. Add one, or drop it here.' : 'No files yet.'}</Text>
+            <Text {...NOT_PRINTED} style={[t.type.small, { color: t.mute }]}>
+              {web ? 'No files yet. Add one, or drop it here.' : 'No files yet.'}
+            </Text>
           )}
           {shown.map((a) => (
             <View key={a.key}>

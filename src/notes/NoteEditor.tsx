@@ -41,6 +41,7 @@ import { cleanTags } from './noteTags';
 import { fromTemplate, templateName, type NoteTemplate } from './templates';
 import { useTemplates } from './useTemplates';
 import { shrink } from '../ui/press';
+import { NOT_PRINTED, usePaper } from '../ui/paper';
 
 const FORMAT_BAR_ID = 'note-format';
 
@@ -335,6 +336,8 @@ function Editor({
   // An ordinary note: not a reflection or a template, and not a private one, whose text must stay in Private.
   const inPrivate = useInPrivate();
   const isNote = !page && !inPrivate && record.path.startsWith('notes/');
+  // A private note never goes on paper, a template has nothing to say there.
+  const paper = usePaper('content', { on: !inPrivate && (isNote || !!page) });
   const templates = useTemplates();
   const saveAsTemplate = () => {
     const text = bodyRef.current;
@@ -756,6 +759,7 @@ function Editor({
   return (
     <View
       testID="note-editor"
+      {...paper}
       onLayout={(e) => setMeasured(e.nativeEvent.layout.width)}
       style={[styles.flex, { backgroundColor: t.paper, paddingBottom: room }]}
     >
@@ -783,7 +787,7 @@ function Editor({
       {properties && <NoteProperties rec={record} index={index} onClose={() => setProperties(false)} />}
       {/* The text keeps its place in the tree when the window is resized, so nothing typed or selected is lost. */}
       <View style={[styles.flex, side && styles.sideBySide]}>
-        <View testID="note-head" style={tight && styles.away}>
+        <View testID="note-head" style={tight && styles.away} {...(!page && NOT_PRINTED)}>
           {page ? (
             <PageHead head={page.head} viewOnly={viewOnly} onDelete={onDelete} />
           ) : (
@@ -818,7 +822,11 @@ function Editor({
               />
             </Suspense>
             {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-            {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+            {!page && !tight && (
+              <View {...NOT_PRINTED}>
+                <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+              </View>
+            )}
             {richMenu && (
               <FormatMenu
                 at={{ x: richMenu.x, y: richMenu.y }}
@@ -852,7 +860,11 @@ function Editor({
               style={[styles.input, { color: t.ink }, !!page?.textSize && { fontSize: page.textSize, lineHeight: page.textSize * 1.5 }]}
             />
             {picking && <LinkPicker choices={choices} query={picking.query} highlight={highlight} onPick={pick} onNew={pickNew} />}
-            {!page && !tight && <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />}
+            {!page && !tight && (
+              <View {...NOT_PRINTED}>
+                <LinkedFrom id={myId} index={index} onOpen={onOpenNote} />
+              </View>
+            )}
             {menu && (
               <FormatMenu
                 at={menu.at}
@@ -877,7 +889,11 @@ function Editor({
           </View>
         )}
       </View>
-      {isNote && !viewOnly && !body.trim() && !picking && <TemplateChips onPick={startWith} />}
+      {isNote && !viewOnly && !body.trim() && !picking && (
+        <View {...NOT_PRINTED}>
+          <TemplateChips onPick={startWith} />
+        </View>
+      )}
       {barOn && (
         <FormatBar
           state={showRich ? richState : mdState}

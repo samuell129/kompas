@@ -24,6 +24,7 @@ import { useRoutines } from './RoutinesScreen';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { homeLink } from '../ui/PageHeader';
+import { usePaper } from '../ui/paper';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -69,8 +70,9 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const sections = <SectionsCard counts={counts} onOpen={onOpen} />;
   const next = <TrainingEventsCard events={training} today={today} note={statusNote(status, loadedAt)} onOpen={onOpen} />;
 
+  const paper = usePaper('whole');
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+    <PageScroll {...paper} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"

@@ -61,6 +61,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { LinksIn } from '../ui/LinksIn';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
+import { usePaper } from '../ui/paper';
 
 const STATUSES = [
   { value: 'open', label: 'To do' },
@@ -237,9 +238,15 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
     </>
   );
 
+  const paper = usePaper('content');
   return (
     <View style={styles.fill}>
-      <PageScroll title={title} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+      <PageScroll
+        {...paper}
+        title={title}
+        contentContainerStyle={[styles.content, { gap: t.space.md }]}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* The phone has it at the top right (PhonePageMenu). */}
         {pane && canFocus ? (
           <View style={styles.focus}>

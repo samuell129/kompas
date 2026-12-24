@@ -13,6 +13,7 @@ import { changeList } from './changeList';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
 import { rowPress } from '../ui/press';
+import { usePaper } from '../ui/paper';
 
 export function ListCard({ listId }: { listId: ListId }) {
   const t = useTheme();
@@ -34,8 +35,9 @@ export function ListCard({ listId }: { listId: ListId }) {
   };
 
   const done = items.filter((i) => i.done).length;
+  const paper = usePaper('content', { on: listId === 'to-buy' && items.length > 0, label: 'Export To buy to PDF…' });
   return (
-    <View testID={`list-${listId}`}>
+    <View testID={`list-${listId}`} {...paper}>
       <Card
         title={name}
         right={items.length > 0 ? <Text style={[t.type.small, { color: t.onWall2 }]}>{`${done} of ${items.length} done`}</Text> : undefined}

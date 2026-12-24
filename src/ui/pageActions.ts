@@ -33,7 +33,7 @@ let current = new Map<string, PageGroup>();
 let nextId = 1;
 const listeners = new Set<() => void>();
 
-const FrameContext = createContext('');
+export const FrameContext = createContext('');
 
 /** One frame with a page and its menu: the menu shows only what this page offers. */
 export function PageActionsScope({ children }: { children: ReactNode }) {
