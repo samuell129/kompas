@@ -18,33 +18,40 @@ import { TextButton } from '../ui/SectionTitle';
 import { useTheme } from '../ui/useTheme';
 import { upcomingEvents } from './areaStats';
 
-/** An area's open tasks, the late ones first, then by day; past `MAX_TASKS` a link to all of them. */
+/** Open tasks, the late ones first, then by day. */
+export function nextTasks(tasks: Task[], now: Date): Task[] {
+  const when = (x: Task) => x.due ?? x.planned ?? '~';
+  return tasks
+    .filter((x) => x.status !== 'done')
+    .sort(
+      (a, b) =>
+        Number(isOverdue(b, now)) - Number(isOverdue(a, now)) || when(a).localeCompare(when(b)) || a.title.localeCompare(b.title, 'cs'),
+    );
+}
+
+/** An area's open tasks; past `max` a link to all of them. */
 export function AreaTasks({
   area,
   tasks,
   now,
+  max = MAX_TASKS,
   onNew,
   onOpen,
 }: {
   area: string;
   tasks: Task[];
   now: Date;
+  max?: number;
   onNew: () => void;
   onOpen: (href: Href) => void;
 }) {
   const t = useTheme();
   const projects = useProjectNames();
-  const when = (x: Task) => x.due ?? x.planned ?? '~';
-  const open = tasks
-    .filter((x) => x.status !== 'done')
-    .sort(
-      (a, b) =>
-        Number(isOverdue(b, now)) - Number(isOverdue(a, now)) || when(a).localeCompare(when(b)) || a.title.localeCompare(b.title, 'cs'),
-    );
+  const open = nextTasks(tasks, now);
   return (
     <RowGroup title="Tasks" foldKey={`${area}.tasks`} testID={`${area}-tasks`} right={<TextButton label="New task" onPress={onNew} />}>
       {open.length === 0 && <Text style={[styles.empty, { color: t.mute }]}>No open tasks</Text>}
-      {open.slice(0, MAX_TASKS).map((x) => (
+      {open.slice(0, max).map((x) => (
         <TaskListRow
           key={x.id}
           task={x}
@@ -56,9 +63,7 @@ export function AreaTasks({
           onOpen={(id) => onOpen(`/task/${id}` as Href)}
         />
       ))}
-      {open.length > MAX_TASKS && (
-        <TextButton label={`+${open.length - MAX_TASKS} more`} onPress={() => onOpen(`/tasks?area=${area}` as Href)} />
-      )}
+      {open.length > max && <TextButton label={`+${open.length - max} more`} onPress={() => onOpen(`/tasks?area=${area}` as Href)} />}
     </RowGroup>
   );
 }

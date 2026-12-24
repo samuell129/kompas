@@ -12,12 +12,12 @@ import { periodOf } from '../reviews/period';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useNewTask } from '../tasks/NewTask';
-import { listGroup } from '../tasks/task';
 import { useTasks } from '../tasks/TasksScreen';
 import { NavRow, RowGroup } from '../ui/Rows';
 import { emitShortcut } from '../ui/shortcuts';
 import { useNow } from '../ui/useNow';
 import { AreaGoals } from './AreaGoals';
+import { personalHero } from './areaHeroes';
 import { AreaPage, type Part } from './AreaPage';
 import { areaCounts, dayStreak, upcomingEvents } from './areaStats';
 import { AreaEvents } from './hubParts';
@@ -39,7 +39,6 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const { events } = useMonthEvents(monthsCovering(today, addDays(today, 6)));
 
   const c = areaCounts(AREA, tasks, projects, goals, now);
-  const dueToday = tasks.filter((x) => x.area === AREA && x.status !== 'done' && listGroup(x, now) === 'today').length;
   const habits = dayScore(byKey.get(today) ?? null, settings.habits, today);
   const weekEvents = upcomingEvents(events, today, 7, (e) => EVENT_AREAS.includes(areaOfCalendar(settings, e.calendarId) ?? '')).length;
   const [week, month, quarter] = (['week', 'month', 'quarter'] as const).map((kind) => periodOf(kind, today));
@@ -65,13 +64,7 @@ export function PersonalScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       area={AREA}
       title="Personal"
       onOpen={onOpen}
-      hero={{
-        picture: 'JOURNAL.webp',
-        kicker: 'Daily note',
-        title: now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', ''),
-        sub: `${habits.done} of ${habits.total} habits, ${dueToday ? `${plural(dueToday, 'task')} today` : 'no tasks today'}`,
-        href: `/day/${today}`,
-      }}
+      hero={personalHero(now, byKey, tasks, settings.habits)}
       parts={parts}
       actions={[
         { label: 'Search', onPress: () => emitShortcut('search'), phone: { in: 'top', icon: ['search', 'magnifyingglass'] } },

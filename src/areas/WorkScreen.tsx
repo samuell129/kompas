@@ -11,7 +11,6 @@ import { NewProject, useProjects } from '../projects/ProjectsScreen';
 import { areaOfCalendar } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useNewTask } from '../tasks/NewTask';
-import { whenLabel } from '../tasks/TaskRow';
 import { taskCounts } from '../tasks/task';
 import { useTasks } from '../tasks/TasksScreen';
 import { Empty } from '../god/godUi';
@@ -19,6 +18,7 @@ import { RowGroup } from '../ui/Rows';
 import { TextButton } from '../ui/SectionTitle';
 import { useNow } from '../ui/useNow';
 import { AreaGoals } from './AreaGoals';
+import { activeProjects, workHero } from './areaHeroes';
 import { AreaPage, type Part } from './AreaPage';
 import { areaCounts, upcomingEvents } from './areaStats';
 import { AreaEvents, AreaTasks } from './hubParts';
@@ -40,10 +40,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const c = areaCounts(AREA, allTasks, allProjects, goals, now);
   const tasks = allTasks.filter((x) => x.area === AREA);
   const week = taskCounts(tasks, now);
-  const projects = allProjects
-    .filter((p) => p.area === AREA && p.status === 'active')
-    .sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.name.localeCompare(b.name));
-  const deadline = projects.find((p) => p.due);
+  const projects = activeProjects(AREA, allProjects);
   const meetings = upcomingEvents(events, today, 7, (e) => areaOfCalendar(settings, e.calendarId) === AREA).length;
 
   const parts: Part[] = [
@@ -72,13 +69,7 @@ export function WorkScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       facts={`${plural(week.dueThisWeek, 'task')} due this week, ${week.doneThisWeek} done`}
       foldersLast
       onOpen={onOpen}
-      hero={{
-        picture: 'PROJECTS.webp',
-        kicker: 'Next deadline',
-        title: deadline?.due ? whenLabel(deadline.due, now) : 'None',
-        sub: deadline ? deadline.name : 'No project has a date',
-        href: deadline ? `/project/${deadline.id}` : `/projects?area=${AREA}`,
-      }}
+      hero={workHero(now, allProjects)}
       parts={parts}
       actions={[
         { label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href), phone: { in: 'top', icon: ['today', 'calendar'] } },

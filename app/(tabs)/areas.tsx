@@ -1,7 +1,7 @@
-// The Areas tab (spec 9): Personal and Work, the same lines as Home's Areas.
+// The Areas tab (spec 9): what needs you in Personal and in Work.
 import { useRouter, type Href } from 'expo-router';
 import { StyleSheet } from 'react-native';
-import { AreasRows } from '@/src/home/HomeCards';
+import { AreasOverview } from '@/src/areas/AreasOverview';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
@@ -11,7 +11,7 @@ export default function AreasScreen() {
   return (
     <TabScreen title="Areas">
       <PageScroll contentContainerStyle={styles.content}>
-        <AreasRows plain onOpen={(href: Href) => router.push(href)} />
+        <AreasOverview onOpen={(href: Href) => router.push(href)} />
       </PageScroll>
     </TabScreen>
   );
