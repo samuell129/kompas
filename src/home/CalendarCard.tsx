@@ -1,5 +1,5 @@
-// Home's calendar (spec 8.2; Apple redesign, 24 Dec 2026): a Monday-first month, today in a blue circle, a dot under a day
-// with events. A day opens its daily note, the month's name its review. Every tap goes through onOpen, with a route the
+// Home's calendar (spec 8.2; Apple redesign, 24 Dec 2026): a Monday-first month, today in a blue circle, the week's number
+// before each week. A day opens its daily note; the month's name and a week's number open their review. Every tap goes through onOpen, with a route the
 // caller pushes. Rows of 48 px: a finger's size.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -8,9 +8,8 @@ import { monthGrid, parseKey } from '../days/dates';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
 import { QuietButtons, RoundButton } from '../ui/phoneTop';
-import { eventDays } from '../calendar/event';
-import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { holidayOn } from '../calendar/holidays';
+import { periodOf } from '../reviews/period';
 import { opticalCentre } from '../ui/opticalCentre';
 import { shrink } from '../ui/press';
 
@@ -36,11 +35,6 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
     setYm({ y: d.getFullYear(), m: d.getMonth() });
   };
 
-  const first = rows[0].days[0];
-  const last = rows[rows.length - 1].days[6];
-  const { events } = useMonthEvents(monthsCovering(first, last));
-  const busy = new Set(events.flatMap(eventDays));
-
   return (
     <Card title="Calendar">
       <View style={[styles.row, { marginBottom: t.space.sm }]}>
@@ -58,6 +52,7 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
         </QuietButtons.Provider>
       </View>
       <View style={styles.row}>
+        <View style={styles.week} />
         {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
           <Text key={h} style={[styles.cell, styles.head, { color: t.mute }]}>
             {h}
@@ -66,11 +61,24 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
       </View>
       {rows.map((r) => (
         <View key={r.days[0]} style={styles.row}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Week ${r.week}, open its review`}
+            onPress={() => onOpen(`/review/${periodOf('week', r.days[0]).key}` as Href)}
+            style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+              styles.week,
+              styles.weekTall,
+              hovered && { backgroundColor: t.glass2, borderRadius: 12 },
+              shrink(pressed),
+            ]}
+          >
+            <Text style={[styles.weekNo, { color: t.mute }]}>{r.week}</Text>
+          </Pressable>
           {r.days.map((d) => {
             const outside = parseKey(d).getMonth() !== ym.m;
             const isToday = d === todayKey;
             const holiday = holidayOn(d);
-            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}${holiday ? `, ${holiday}` : ''}${busy.has(d) ? ', has events' : ''}`;
+            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}${holiday ? `, ${holiday}` : ''}`;
             return (
               <Pressable
                 key={d}
@@ -96,7 +104,6 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
                     {Number(d.slice(8))}
                   </Text>
                 </View>
-                {busy.has(d) && <View testID={`home-day-${d}-events`} style={[styles.event, { backgroundColor: t.mute }]} />}
               </Pressable>
             );
           })}
@@ -114,5 +121,8 @@ const styles = StyleSheet.create({
   head: { fontSize: 12, textAlign: 'center', minHeight: 20 },
   dayDot: { width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   day: { fontSize: 16, fontVariant: ['tabular-nums'] },
-  event: { position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 999 },
+  // Partly in the card's edge, so the days keep their width on a phone.
+  week: { width: 36, marginLeft: -12 },
+  weekTall: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  weekNo: { fontSize: 12, fontVariant: ['tabular-nums'] },
 });

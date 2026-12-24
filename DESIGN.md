@@ -118,7 +118,7 @@ row at most. The PC keeps its buttons.
 - No Today and no Habits card (owner, 23 December 2026): the Calendar page and the habit tracker have them.
 - Phone and up to 1060 px: one column in the saved order. From 1060 px two columns (7 to 5): Ongoing, Areas and
   Collections on the left, the calendar on the right, both about as high. The arrows of Edit Home move the left ones.
-- **Calendar**: rows of 48 px, so a day is easy to tap and the card ends near the pictures beside it.
+- **Calendar**: week numbers before the weeks, no dots for events (owner, 24 December 2026); rows of 48 px, so a day is easy to tap and the card ends near the pictures beside it.
 - **Pictures** (`Shelf`): 68 px with a name and a count, on the wallpaper without a card, so `onWall…` colours. Ongoing
   and Areas stand side by side when they follow each other and there is room.
 

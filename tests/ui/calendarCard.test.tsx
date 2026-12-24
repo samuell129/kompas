@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
@@ -23,13 +23,24 @@ test('tapping 3 in the calendar opens /day/2026-12-03', async () => {
   expect(onOpen).toHaveBeenCalledWith('/day/2026-12-03');
 });
 
-test('the calendar of December 2026 shows 30 Nov and 3 Jan as outside days, and no week numbers', async () => {
+test('the calendar of December 2026 shows 30 Nov and 3 Jan as outside days', async () => {
   await setup();
   expect(screen.getByText('December 2026')).toBeTruthy();
-  expect(screen.queryByLabelText(/^Week/)).toBeNull();
   expect(screen.getByLabelText('Monday 30 November, other month')).toBeTruthy();
   expect(screen.getByLabelText('Sunday 3 January, other month')).toBeTruthy();
   expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
+});
+
+// Owner, 24 Dec 2026: "remove dots from calendar, add week numbers".
+test('each week has its number, which opens its review; 31 December is in week 53 of 2026', async () => {
+  const { onOpen } = await setup();
+  const weeks = screen.getAllByLabelText(/^Week \d+, open its review$/);
+  expect(weeks.map((w) => within(w).getByText(/^\d+$/).props.children)).toEqual([49, 50, 51, 52, 53]);
+  await fireEvent.press(weeks[4]);
+  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W53');
+  await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+  await fireEvent.press(screen.getByLabelText('Week 53, open its review'));
+  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W53');
 });
 
 test('the month name opens the month review', async () => {
