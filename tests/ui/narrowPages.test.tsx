@@ -13,12 +13,12 @@ jest.mock('../../src/ui/useWindowSize', () => ({
 test.each([
   [260, false],
   [390, true],
-])('the week at %i: the percentage beside the arrows only when it fits', async (width, beside) => {
+])('the week at %i: seven days a row, the count of days beside the arrows only when it fits', async (width, beside) => {
   mockWidth = width;
   await withRecords(async () => undefined, <HabitsScreen onOpenDay={() => undefined} />);
   const week = within(await screen.findByTestId('habits-week'));
   expect(week.getAllByRole('checkbox').length % 7).toBe(0);
-  const text = within(screen.getByTestId('habits-year')).getByText(/days$/);
+  const text = within(screen.getByTestId('habits-half')).getByText(/with an entry$/);
   // Under the title it has a space below it; beside the arrows it has none.
   expect(StyleSheet.flatten(text.props.style).marginBottom === undefined).toBe(beside);
 });

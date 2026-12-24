@@ -38,7 +38,7 @@ export function ListCard({ listId }: { listId: ListId }) {
     <View testID={`list-${listId}`}>
       <Card
         title={name}
-        right={items.length > 0 ? <Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${items.length} done`}</Text> : undefined}
+        right={items.length > 0 ? <Text style={[t.type.small, { color: t.onWall2 }]}>{`${done} of ${items.length} done`}</Text> : undefined}
       >
         {all.map((i) =>
           removals.removing(i.key) ? (

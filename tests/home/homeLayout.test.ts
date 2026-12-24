@@ -40,27 +40,23 @@ describe('home layout', () => {
     expect(toggleHidden(hidden, 'areas').hidden).toEqual([]);
   });
 
-  const at = { columns: 2 as 1 | 2, pair: true, shrunk: new Set<HomeCardId>(), editing: false };
-
-  test('PC: the pictures on the left, Ongoing beside Areas; the calendar on the right', () => {
-    expect(homeColumns(DEFAULT_HOME_LAYOUT, at)).toEqual([[['ongoing', 'areas'], ['collections']], [['calendar']]]);
+  test('PC: the rows on the left, the calendar on the right, the collections under both', () => {
+    expect(homeColumns(DEFAULT_HOME_LAYOUT, { columns: 2, editing: false })).toEqual({
+      sides: [['ongoing', 'areas'], ['calendar']],
+      foot: ['collections'],
+    });
   });
 
-  test('phone: one column in the saved order, each card in a row of its own', () => {
+  test('phone: one column in the saved order', () => {
     const order: HomeCardId[] = ['calendar', 'ongoing', 'areas', 'collections'];
-    expect(homeColumns({ order, hidden: [] }, { ...at, columns: 1, pair: false })).toEqual([order.map((id) => [id])]);
-  });
-
-  test('Ongoing and Areas stand beside each other only when one follows the other and both have something', () => {
-    const apart: HomeLayout = { order: ['ongoing', 'collections', 'areas'], hidden: [] };
-    expect(homeColumns(apart, at)).toEqual([[['ongoing'], ['collections'], ['areas']]]);
-    expect(homeColumns(DEFAULT_HOME_LAYOUT, { ...at, shrunk: new Set(['ongoing']) })[0].slice(0, 2)).toEqual([['ongoing'], ['areas']]);
+    expect(homeColumns({ order, hidden: [] }, { columns: 1, editing: false })).toEqual({ sides: [order], foot: [] });
   });
 
   test('hidden cards are gone, and an empty side with them; while editing they keep their place', () => {
     const layout: HomeLayout = { order: DEFAULT_HOME_LAYOUT.order, hidden: ['calendar', 'areas'] };
-    expect(homeColumns(layout, at)).toEqual([[['ongoing'], ['collections']]]);
-    expect(homeColumns(layout, { ...at, editing: true })).toEqual([[['ongoing'], ['areas'], ['collections']], [['calendar']]]);
-    expect(homeColumns({ order: DEFAULT_HOME_LAYOUT.order, hidden: [...DEFAULT_HOME_LAYOUT.order] }, at)).toEqual([]);
+    expect(homeColumns(layout, { columns: 2, editing: false })).toEqual({ sides: [['ongoing']], foot: ['collections'] });
+    expect(homeColumns(layout, { columns: 2, editing: true }).sides).toEqual([['ongoing', 'areas'], ['calendar']]);
+    const none = homeColumns({ order: DEFAULT_HOME_LAYOUT.order, hidden: [...DEFAULT_HOME_LAYOUT.order] }, { columns: 2, editing: false });
+    expect(none).toEqual({ sides: [], foot: [] });
   });
 });

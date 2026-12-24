@@ -12,6 +12,12 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: () => undefined, navigate: () => undefined }),
 }));
 
+/** An item's round menu button, then one of its lines. */
+const item = async (label: string, name: string) => {
+  await fireEvent.press(await screen.findByRole('button', { name: `More for ${label}` }));
+  await fireEvent.press(screen.getByRole('menuitem', { name }));
+};
+
 describe('inbox', () => {
   async function setup() {
     const store = createMemoryStore();
@@ -88,7 +94,7 @@ describe('inbox, stage 1', () => {
 
   test('Archive hides the idea; Undo brings it back', async () => {
     await setup(['tidy desk']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Archive tidy desk' }));
+    await item('tidy desk', 'Archive');
     await waitFor(() => expect(screen.queryByText('tidy desk')).toBeNull());
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(screen.getByText('tidy desk')).toBeTruthy());
@@ -96,7 +102,7 @@ describe('inbox, stage 1', () => {
 
   test('Delete with Undo inside 5 s keeps the file; after 5 s it is deleted', async () => {
     const { service } = await setup(['one', 'two']);
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete one' }));
+    await item('one', 'Delete');
     expect(screen.queryByText('one')).toBeNull();
     await jest.advanceTimersByTimeAsync(3000);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
@@ -104,7 +110,7 @@ describe('inbox, stage 1', () => {
     await jest.advanceTimersByTimeAsync(6000);
     expect(await service.list('inbox')).toHaveLength(2);
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete two' }));
+    await item('two', 'Delete');
     expect(await service.list('inbox')).toHaveLength(2); // not yet
     await jest.advanceTimersByTimeAsync(5100);
     await waitFor(async () => expect((await service.list('inbox')).map((r) => r.content).join()).not.toContain('two'));
@@ -162,7 +168,7 @@ describe('inbox search', () => {
     );
     await waitFor(() => expect(screen.getByLabelText('Search the inbox')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('Search the inbox'), 'a1');
-    await fireEvent.press(screen.getByRole('button', { name: 'Archive a1' }));
+    await item('a1', 'Archive');
     await waitFor(() => expect(screen.getByText('Nothing matches.')).toBeTruthy());
     expect(screen.getByLabelText('Search the inbox')).toBeTruthy();
   });
@@ -202,7 +208,7 @@ describe('inbox, stage 2', () => {
     const kitchen = await records.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active' });
     await records.create('projects', 'project', 'Old', { name: 'Old', status: 'done' });
     const idea = await service.createIdea('tiles from Ikea');
-    await fireEvent.press(await screen.findByRole('button', { name: 'Move tiles from Ikea to a project' }));
+    await item('tiles from Ikea', 'Move to a project');
     expect(screen.queryByRole('button', { name: 'Move to Old' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Move to Kitchen' }));
     await waitFor(async () => expect((await store.get(idea.localId))!.path).toBe('notes/tiles-from-ikea.md'));

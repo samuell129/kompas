@@ -3,7 +3,7 @@ import { ProjectsScreen } from '../../src/projects/ProjectsScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
 
 const opened: string[] = [];
-const ui = <ProjectsScreen onOpenProject={(id) => opened.push(id)} onOpenTask={() => undefined} />;
+const ui = <ProjectsScreen onOpenProject={(id) => opened.push(id)} />;
 
 test('the list shows active projects by default; Done shows only done ones', async () => {
   await withRecords(async (r) => {
@@ -14,9 +14,9 @@ test('the list shows active projects by default; Done shows only done ones', asy
   }, ui);
   expect(await screen.findByText('Kitchen')).toBeTruthy();
   expect(screen.queryByText('Old site')).toBeNull();
-  expect(screen.getByText('1 active, 1 open task, 1 overdue')).toBeTruthy();
+  expect(screen.getByText('1 active, 1 overdue task')).toBeTruthy();
   expect(screen.getByLabelText('50 % done')).toBeTruthy();
-  expect(screen.getByText('Buy tiles')).toBeTruthy(); // Next up
+  expect(screen.getByText(/1 overdue, .*1 of 2 tasks/)).toBeTruthy();
 
   await fireEvent.press(screen.getByRole('radio', { name: 'Done' }));
   expect(screen.getByText('Old site')).toBeTruthy();
@@ -53,7 +53,7 @@ test('opens with the Work chip selected when initialArea is work', async () => {
       await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
       await r.create('projects', 'project', 'Website', { name: 'Website', status: 'active', area: 'work' });
     },
-    <ProjectsScreen onOpenProject={() => undefined} onOpenTask={() => undefined} initialArea="work" />,
+    <ProjectsScreen onOpenProject={() => undefined} initialArea="work" />,
   );
   expect(await screen.findByText('Website')).toBeTruthy();
   expect(screen.queryByText('Kitchen')).toBeNull();
@@ -64,7 +64,7 @@ test('an unknown initialArea on Projects shows All', async () => {
     async (r) => {
       await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', area: 'personal' });
     },
-    <ProjectsScreen onOpenProject={() => undefined} onOpenTask={() => undefined} initialArea="nope" />,
+    <ProjectsScreen onOpenProject={() => undefined} initialArea="nope" />,
   );
   expect(await screen.findByText('Kitchen')).toBeTruthy();
 });

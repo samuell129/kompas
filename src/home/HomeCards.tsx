@@ -1,28 +1,28 @@
-// Home's pictures (spec 8.2, A3 Gallery): Ongoing, Areas and Collections. God is a
+// Home's lines and pictures (spec 8.2; Apple redesign, 24 Dec 2026): Ongoing and Areas as lines with a small picture and
+// their count, Collections as pictures. God is a
 // collection (owner, 2026-12-14): its tile opens /god (src/god/GodScreen).
 // Links into later stages go to /later, which says which stage brings them.
 import { addText } from '../ui/addText';
 import { useMemo } from 'react';
-import { Image } from 'expo-image';
 import type { Href } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { useIndex } from '../data/useIndex';
 import { toGoal } from '../goals/goal';
 import { areaCounts } from '../areas/areaStats';
-import { toProject } from '../projects/project';
 import { isConflictCopy, useRecordList } from '../records/useRecords';
 import { listGroup, toTask } from '../tasks/task';
-import { AREAS, COLLECTIONS, homePicture } from '../settings/sharedSettings';
+import { AREAS, COLLECTIONS } from '../settings/sharedSettings';
 import { useTheme } from '../ui/appearance';
 import { FoldButton, useFold } from '../ui/Card';
 import { GlassCard } from '../ui/glass';
-import { rowPress, shrink } from '../ui/press';
-import { SECTION_HEADING } from '../ui/heading';
+import { shrink } from '../ui/press';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { SectionTitle } from '../ui/SectionTitle';
 import { Pictures, TWO_IN_ROW, type Picture } from '../ui/Pictures';
 import { useWindowSize } from '../ui/useWindowSize';
+import { useCollectionFacts } from './collectionFacts';
 
 type Open = (href: Href) => void;
 const later = (title: string, stage: number): Href => ({ pathname: '/later', params: { title, stage: String(stage) } }) as Href;
@@ -31,64 +31,13 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 const CLOSED = new Set(['done', 'completed', 'cancelled', 'canceled', 'archived']);
 const isOpen = (e: IndexEntry) => !CLOSED.has(String(e.fields.status ?? '').toLowerCase());
 
-function Chevron() {
-  const t = useTheme();
-  return (
-    <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' } as never} tintColor={t.mute} size={14} />
-  );
-}
-
-function Tile({ picture, size = 44, testID }: { picture: string; size?: number; testID?: string }) {
-  return (
-    <Image
-      testID={testID}
-      accessibilityLabel=""
-      source={homePicture(picture)}
-      style={{ width: size, height: size, borderRadius: size * 0.24 }}
-      contentFit="cover"
-    />
-  );
-}
-
-/** A row with a picture tile, a title and a line under it, and a chevron. */
-function LinkRow({ icon, title, line, onPress }: { icon: React.ReactNode; title: string; line: string; onPress: () => void }) {
-  const t = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      onPress={onPress}
-      style={({ pressed }) => [styles.linkRow, { gap: t.space.md }, rowPress(pressed)]}
-    >
-      {icon}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={[t.type.small, { color: t.mute }]} numberOfLines={1}>
-          {line}
-        </Text>
-      </View>
-      <Chevron />
-    </Pressable>
-  );
-}
-
-/** A heading on the wallpaper with pictures under it, no card around them (A3 Gallery); folds on the phone. */
-function Shelf({ title, foldKey, items, inRow }: { title: string; foldKey: string; items: Picture[]; inRow: number }) {
-  const t = useTheme();
-  const { width } = useWindowSize();
+/** The collections as pictures under a heading, no card around them; they fold on the phone. */
+function Shelf({ title, foldKey, items, inRow, size }: { title: string; foldKey: string; items: Picture[]; inRow: number; size: number }) {
   const { foldable, hidden, toggle } = useFold(foldKey);
-  const fit = width < TWO_IN_ROW ? 2 : inRow;
   return (
-    <View style={{ gap: t.space.md, marginBottom: 8 }}>
-      <View style={[styles.shelfHead, { gap: t.space.sm }]}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall, flex: 1 }]} numberOfLines={1}>
-          {title}
-        </Text>
-        {foldable && <FoldButton title={title} hidden={hidden} onPress={toggle} />}
-      </View>
-      {!hidden && <Pictures items={items} inRow={fit} size={width < 360 ? 56 : 68} />}
+    <View style={{ gap: 12 }}>
+      <SectionTitle title={title} right={foldable ? <FoldButton title={title} hidden={hidden} onPress={toggle} /> : undefined} />
+      {!hidden && <Pictures items={items} inRow={inRow} size={size} />}
     </View>
   );
 }
@@ -110,31 +59,29 @@ export function useOngoingCounts(year: number) {
   return { tasks, overdue, projects, onHold, goals, empty: tasks + projects + onHold + goals === 0 };
 }
 
-export function OngoingShelf({ year, onOpen }: { year: number; onOpen: Open }) {
+/** `plain`: the phone, where the two groups of lines need no headings. */
+export function OngoingRows({ year, onOpen, plain }: { year: number; onOpen: Open; plain?: boolean }) {
   const { tasks, overdue, projects, onHold, goals } = useOngoingCounts(year);
   const go = (path: string) => () => onOpen(path as Href);
   return (
-    <Shelf
-      title="Ongoing"
-      foldKey="home.ongoing"
-      inRow={3}
-      items={[
-        {
-          picture: 'TO-DO.webp',
-          name: 'Tasks',
-          line: `${tasks} open`,
-          warn: overdue ? `${overdue} overdue` : undefined,
-          onPress: go('/tasks'),
-        },
-        {
-          picture: 'PROJECTS.webp',
-          name: 'Projects',
-          line: onHold ? `${projects} active, ${onHold} on hold` : `${projects} active`,
-          onPress: go('/projects'),
-        },
-        { picture: 'GOALS.webp', name: 'Goals', line: `${goals} active in ${year}`, onPress: go('/goals') },
-      ]}
-    />
+    <RowGroup title={plain ? undefined : 'Ongoing'}>
+      <NavRow
+        picture="TO-DO.webp"
+        title="Tasks"
+        warn={overdue ? `${overdue} overdue` : undefined}
+        value={String(tasks)}
+        label={`Tasks, ${overdue ? `${overdue} overdue, ` : ''}${tasks} open`}
+        onPress={go('/tasks')}
+      />
+      <NavRow
+        picture="PROJECTS.webp"
+        title="Projects"
+        value={onHold ? `${projects}, ${onHold} on hold` : String(projects)}
+        label={`Projects, ${projects} active${onHold ? `, ${onHold} on hold` : ''}`}
+        onPress={go('/projects')}
+      />
+      <NavRow picture="GOALS.webp" title="Goals" value={String(goals)} label={`Goals, ${goals} active in ${year}`} onPress={go('/goals')} />
+    </RowGroup>
   );
 }
 
@@ -163,47 +110,28 @@ export function OneLineCard({ title, text, action, onPress }: { title: string; t
 /** Where each area opens: the Personal and Work hubs. */
 export const AREA_HREF: Record<string, Href> = { personal: '/personal' as Href, work: '/work' as Href };
 
-/** Open tasks and active projects, counted as the area's own page counts them. */
+/** Open tasks, counted as the area's own page counts them. */
 function useAreaLines(): Record<string, string> {
   const taskFiles = useRecordList('tasks');
-  const projectFiles = useRecordList('projects');
   return useMemo(() => {
     const tasks = taskFiles.map(toTask);
-    const projects = projectFiles.map(toProject);
     const line = (area: string) => {
-      const c = areaCounts(area, tasks, projects, [], new Date());
-      return `${plural(c.openTasks, 'open task')}, ${plural(c.projects, 'project')}`;
+      const c = areaCounts(area, tasks, [], [], new Date());
+      return plural(c.openTasks, 'task');
     };
     return Object.fromEntries(AREAS.map((a) => [a.id, line(a.id)]));
-  }, [taskFiles, projectFiles]);
+  }, [taskFiles]);
 }
 
-export function AreasSection({ wide, onOpen, heading = true }: { wide: boolean; onOpen: Open; heading?: boolean }) {
-  const t = useTheme();
+export function AreasRows({ onOpen, plain }: { onOpen: Open; plain?: boolean }) {
   const lines = useAreaLines();
   return (
-    <View style={{ gap: t.space.sm }}>
-      {heading && (
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.onWall, marginLeft: 4, marginTop: t.space.sm }]}>
-          Areas
-        </Text>
-      )}
-      <View style={[wide && styles.rowWrap, { gap: t.space.md }]}>
-        {AREAS.map((a) => (
-          <GlassCard key={a.id} style={[wide && { flex: 1 }, { paddingVertical: t.space.md }]}>
-            <LinkRow icon={<Tile picture={a.picture} />} title={a.name} line={lines[a.id]} onPress={() => onOpen(AREA_HREF[a.id])} />
-          </GlassCard>
-        ))}
-      </View>
-    </View>
+    <RowGroup title={plain ? undefined : 'Areas'}>
+      {AREAS.map((a) => (
+        <NavRow key={a.id} picture={a.picture} title={a.name} value={lines[a.id]} onPress={() => onOpen(AREA_HREF[a.id])} />
+      ))}
+    </RowGroup>
   );
-}
-
-/** `beside`: it stands next to Ongoing, whose pictures are as wide; alone it keeps the same three in a row. */
-export function AreasShelf({ onOpen, beside }: { onOpen: Open; beside: boolean }) {
-  const lines = useAreaLines();
-  const items = AREAS.map((a) => ({ picture: a.picture, name: a.name, line: lines[a.id], onPress: () => onOpen(AREA_HREF[a.id]) }));
-  return <Shelf title="Areas" foldKey="home.areas" inRow={beside ? AREAS.length : 3} items={items} />;
 }
 
 /** The collections with a page of their own (all of them since Stage 8); any other says it comes later. */
@@ -215,25 +143,35 @@ const collectionHref = (c: { id: string; name: string }): Href => COLLECTION_PAG
 const collectionPictures = (onOpen: Open): Picture[] =>
   COLLECTIONS.map((c) => ({ picture: c.picture, name: c.name, testID: 'collection-tile', onPress: () => onOpen(collectionHref(c)) }));
 
+/** `wide`: all nine in one row (the PC); four on a phone, two where the text is large. */
 export function CollectionsShelf({ wide, onOpen }: { wide: boolean; onOpen: Open }) {
-  return <Shelf title="Collections" foldKey="home.collections" inRow={wide ? 5 : 3} items={collectionPictures(onOpen)} />;
+  const { width } = useWindowSize();
+  const inRow = wide ? 9 : width >= 600 ? 5 : width < TWO_IN_ROW ? 2 : width < 360 ? 3 : 4;
+  return (
+    <Shelf
+      title="Collections"
+      foldKey="home.collections"
+      inRow={inRow}
+      size={wide ? 80 : width >= 600 ? 76 : 60}
+      items={collectionPictures(onOpen)}
+    />
+  );
 }
 
-/** The Collections page: large pictures, three in a row. */
+/** The Collections page: large pictures with a fact under each, five in a row on a PC, three on a phone. */
 export function CollectionsGallery({ onOpen }: { onOpen: Open }) {
   const { width } = useWindowSize();
+  const facts = useCollectionFacts();
   // The pictures are 256 px: larger than 128 on a PC or 85 on an iPhone they would be soft.
   const size = width >= 1180 ? 128 : width >= 768 ? 108 : width >= 360 ? 84 : 76;
+  const items = collectionPictures(onOpen).map((p, i) => ({ ...p, line: facts[COLLECTIONS[i].id] }));
   return (
     <View style={{ marginTop: 12 }}>
-      <Pictures items={collectionPictures(onOpen)} inRow={width < TWO_IN_ROW ? 2 : 3} size={size} gap={width >= 768 ? 32 : 22} />
+      <Pictures items={items} inRow={width < TWO_IN_ROW ? 2 : width >= 900 ? 5 : 3} size={size} gap={width >= 768 ? 36 : 22} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   oneLine: { flexDirection: 'row', alignItems: 'center' },
-  linkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
-  rowWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  shelfHead: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 4, marginTop: 8 },
 });

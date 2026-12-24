@@ -67,7 +67,7 @@ test('left open overnight Sunday → Monday, the Last 7 days card moves on a day
   await jest.advanceTimersByTimeAsync(60_000);
   await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Bible, Monday 14 December' })).toBeTruthy());
   expect(screen.getByText('Last 7 days')).toBeTruthy();
-  expect(screen.getByText('December 2026')).toBeTruthy();
+  expect(screen.getByText('December')).toBeTruthy();
 });
 
 test('a habit added today lowers no earlier day, and its own counts start today', async () => {
@@ -81,9 +81,21 @@ test('a habit added today lowers no earlier day, and its own counts start today'
   await screen.findByText('1/1'); // Read in the last 7 days
   expect(screen.getAllByRole('button', { name: 'Monday 7 December: 7 of 7' })).toHaveLength(2); // week and month
   expect(screen.getAllByRole('button', { name: 'Tuesday 8 December: 8 of 8' })).toHaveLength(2);
-  expect(screen.getByRole('button', { name: 'Monday 7 December: 100%' })).toBeTruthy(); // year
-  expect(within(screen.getByTestId('habits-year')).getByText('100%')).toBeTruthy(); // Read's share of its own days
+  expect(screen.getByRole('button', { name: 'Monday 7 December: 100%' })).toBeTruthy(); // six months
+  expect(within(screen.getByTestId('habits-half')).getByText('100 %')).toBeTruthy(); // Read's share of its own days
   // The week before it was added has nothing to count for it.
   await fireEvent.press(screen.getByRole('button', { name: 'Previous week' }));
   expect(screen.queryByText('0/0')).toBeNull();
+});
+
+test('the heat map ends today, steps back half a year, and says how many days have an entry', async () => {
+  await setup(async (store) => {
+    await createDayService(store).update('2026-12-07', () => ({ 'habit-bible': true }));
+  });
+  const half = within(screen.getByTestId('habits-half'));
+  expect(await half.findByText('1 day with an entry')).toBeTruthy();
+  expect(half.queryByRole('button', { name: /^Wednesday 9 December/ })).toBeNull(); // no future day
+  expect(half.getByRole('button', { name: 'Next 6 months' }).props.accessibilityState).toMatchObject({ disabled: true });
+  await fireEvent.press(half.getByRole('button', { name: 'Previous 6 months' }));
+  expect(half.getByText('Dec 2025 – Jun 2026')).toBeTruthy();
 });

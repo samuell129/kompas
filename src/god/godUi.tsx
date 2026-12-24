@@ -79,7 +79,7 @@ export function Empty({ text, action }: { text: string; action?: { label: string
 /** A small count on a card's title row. */
 export function Count({ n }: { n: number }) {
   const t = useTheme();
-  return n ? <Text style={[t.type.small, { color: t.mute }]}>{String(n)}</Text> : null;
+  return n ? <Text style={[t.type.small, { color: t.onWall2 }]}>{String(n)}</Text> : null;
 }
 
 export function FilterChips<V extends string>({

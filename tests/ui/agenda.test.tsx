@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react-native';
+import { screen, within } from '@testing-library/react-native';
 import { clearEventCache } from '../../src/calendar/eventCache';
 import { EventsProvider } from '../../src/calendar/EventsProvider';
 import type { HelperClient } from '../../src/calendar/helperClient';
@@ -82,14 +82,9 @@ async function open(dateKey = '2026-12-08', ical = false) {
   );
 }
 
-test('"2 events, 1 open task"', async () => {
-  await open();
-  expect(await screen.findByText('2 events, 1 open task')).toBeTruthy();
-});
-
 test('all-day events are listed first; timed events and timed tasks are on the timeline', async () => {
   await open();
-  await screen.findByText('2 events, 1 open task');
+  await screen.findByText('Dentist');
   expect(within(screen.getByTestId('agenda-all-day')).getByText('Conference')).toBeTruthy();
   const timeline = within(screen.getByTestId('agenda-timeline'));
   expect(timeline.getByText('Dentist')).toBeTruthy();
@@ -98,19 +93,19 @@ test('all-day events are listed first; timed events and timed tasks are on the t
 
 test('a task with eventId is not listed', async () => {
   await open();
-  await screen.findByText('2 events, 1 open task');
+  await screen.findByText('Dentist');
   expect(screen.queryByText('Made into event')).toBeNull();
 });
 
 test('the now line only on today', async () => {
   await open();
-  await screen.findByText('2 events, 1 open task');
+  await screen.findByText('Dentist');
   expect(screen.getByTestId('now-line')).toBeTruthy();
 });
 
 test('another day has no now line', async () => {
   await open('2026-12-10');
-  await waitFor(() => expect(screen.getByText(/events?,/)).toBeTruthy());
+  await screen.findByText('Events');
   expect(screen.queryByTestId('now-line')).toBeNull();
 });
 

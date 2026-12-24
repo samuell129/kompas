@@ -23,7 +23,8 @@ export default function DayRoute() {
       <TodayScreen
         dateKey={key}
         onGo={(next) => router.setParams({ date: next })}
-        onNav={(href) => router.push(href)}
+        onJournal={() => router.push('/journal')}
+        onNewEvent={() => router.push(`/event/new?date=${key}` as Href)}
         onOpenTask={(id) => router.push(`/task/${id}` as Href)}
         onOpenEvent={(cal, id) => router.push(`/event/${encodeURIComponent(cal)}/${encodeURIComponent(id)}` as Href)}
       />

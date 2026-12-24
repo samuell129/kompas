@@ -94,7 +94,7 @@ test('pages that draw no title get one beside the pill; detail pages and titled 
   expect(frameTitle('routines')).toBeNull(); // PageHeader draws it, with its picture
   expect(frameTitle('conflicts')).toBe('Conflicts');
   expect(frameTitle('goals')).toBeNull(); // PageHeader draws it (it stood there twice)
-  expect(frameTitle('journal')).toBe('Journal');
+  expect(frameTitle('journal')).toBeNull(); // PageHeader draws it (it stood there twice)
   expect(frameTitle('health')).toBeNull();
   expect(frameTitle('tasks')).toBeNull();
   expect(frameTitle('task/[id]')).toBeNull();

@@ -76,7 +76,7 @@ export function Pictures({
                 styles.name,
                 (width < SIDEBAR_MIN_WIDTH || width >= 1160) && styles.larger,
                 { color: t.onWall },
-                width < 360 && { fontSize: 12 },
+                (width < 360 || size < 70) && { fontSize: 12 },
                 size >= 100 && styles.large,
               ]}
               numberOfLines={2}

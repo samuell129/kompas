@@ -57,7 +57,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
           title="Habits"
           style={{ flex: 1 }}
           right={
-            <Text style={{ color: t.mute, fontSize: 14 }}>
+            <Text style={{ color: t.onWall2, fontSize: 14 }}>
               {percent === null ? 'No day started' : `${percent}% of ${startedDays.length} days`}
             </Text>
           }
@@ -101,7 +101,7 @@ export function MonthBody({ period: p, onOpen }: { period: Period; onOpen: (href
       </Span>
 
       <Span s={5}>
-        <Card title="Weeks" style={{ flex: 1 }} right={<Text style={{ color: t.mute, fontSize: 14 }}>{String(weeks.length)}</Text>}>
+        <Card title="Weeks" style={{ flex: 1 }} right={<Text style={{ color: t.onWall2, fontSize: 14 }}>{String(weeks.length)}</Text>}>
           {weeks.map((w) => {
             const pct = periodPercent(w.days, byKey, habits);
             const written = reviewWritten(reviews.get(w.key) ?? null);

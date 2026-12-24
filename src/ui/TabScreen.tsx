@@ -113,7 +113,8 @@ function HomeButton() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   head: { paddingHorizontal: 16, paddingBottom: 8, gap: 2, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  lead: { gap: 2, paddingBottom: 8 },
+  // Over the page: a menu in the header hangs down over it.
+  lead: { gap: 2, paddingBottom: 8, zIndex: 1 },
   titled: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   kicker: { fontSize: 15, fontWeight: '600' },
 });

@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { FromMenu } from '../ui/fromMenu';
 import { ProjectScreen } from '../../src/projects/ProjectScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
 import { watchPageHide } from '../ui/pageHide';
@@ -8,13 +9,21 @@ const nav = { onBack: jest.fn(), onOpenTask: () => undefined, onOpenRecord: jest
 async function openProject(fields: Record<string, unknown> = {}) {
   let id = '';
   let screenId = '';
-  const ui = () => <ProjectScreen id={screenId} {...nav} />;
+  const ui = () => (
+    <>
+      <FromMenu label="Delete project" />
+      <ProjectScreen id={screenId} {...nav} />
+    </>
+  );
   // The id is known only after the seed, so the screen reads it through a closure.
-  const res = await withRecords(async (r) => {
-    id = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', ...fields });
-    screenId = id;
-    await addTask(r, 'Buy tiles', { project: id, due: '2026-12-01' });
-  }, <Wrapper get={ui} />);
+  const res = await withRecords(
+    async (r) => {
+      id = await r.create('projects', 'project', 'Kitchen', { name: 'Kitchen', status: 'active', ...fields });
+      screenId = id;
+      await addTask(r, 'Buy tiles', { project: id, due: '2026-12-01' });
+    },
+    <Wrapper get={ui} />,
+  );
   return { ...res, id };
 }
 
@@ -68,7 +77,8 @@ test('adding a budget item saves it as Planned', async () => {
 
 test('switching status to Done saves status done', async () => {
   const { store, id } = await openProject();
-  await fireEvent.press(await screen.findByRole('radio', { name: 'Done' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Status: Active' }));
+  await fireEvent.press(screen.getByRole('radio', { name: 'Done' }));
   await screen.findByRole('radio', { name: 'Done', checked: true });
   expect((await fieldsOf(store, id)).status).toBe('done');
 });
@@ -143,7 +153,8 @@ describe('boxes that save on leaving also save when the page is hidden', () => {
   test('the Due date', async () => {
     const hide = watchPageHide();
     const { store, id } = await openProject();
-    await fireEvent.changeText(await screen.findByLabelText('Due'), '2026-12-31');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Due: None' }));
+    await fireEvent.changeText(screen.getByLabelText('Due'), '2026-12-31');
     await hide();
     await waitFor(async () => expect((await fieldsOf(store, id)).due).toBe('2026-12-31'));
   });
@@ -151,7 +162,8 @@ describe('boxes that save on leaving also save when the page is hidden', () => {
   test('the Started date and time', async () => {
     const hide = watchPageHide();
     const { store, id } = await openProject();
-    await fireEvent.changeText(await screen.findByLabelText('Started date'), '2026-12-01');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Started: None' }));
+    await fireEvent.changeText(screen.getByLabelText('Started date'), '2026-12-01');
     await hide();
     await waitFor(async () => expect((await fieldsOf(store, id)).start).toBe('2026-12-01'));
   });

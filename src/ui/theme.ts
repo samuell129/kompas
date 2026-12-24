@@ -157,7 +157,7 @@ const COLORS = {
     shadow: '#000000',
     success: '#34c759',
     warning: '#ff9500',
-    today: '#e30000', // under white: today's number
+    today: '#0066cc', // under white: today's number (red is only for overdue and delete, 24 Dec)
     // Phase 6: text on cards meets 4.5:1 on the worst wallpaper (tests/ui/contrast.test.ts); icons 3:1.
     gain: '#13773a', // money up, "Left", income amounts
     loss: '#c00012', // money down, "Over", overdue
@@ -198,7 +198,7 @@ const COLORS = {
     shadow: '#000000',
     success: '#30d158',
     warning: '#ff9f0a',
-    today: '#e30000',
+    today: '#0071e3',
     gain: '#30d158',
     loss: '#ff857e',
     rating: '#ff9f0a',

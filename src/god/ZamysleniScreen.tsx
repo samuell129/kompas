@@ -72,7 +72,7 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       <CardGrid>
         {pick && filter === 'all' && (
           <Span s={12}>
-            <Card title="Today's reflection" right={<Text style={[t.type.small, { color: t.mute }]}>a different one every day</Text>}>
+            <Card title="Today's reflection" right={<Text style={[t.type.small, { color: t.onWall2 }]}>a different one every day</Text>}>
               <Pressable accessibilityRole="link" accessibilityLabel={`Read ${pick.name}`} onPress={() => onOpen(itemHref(pick.id))}>
                 <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
                   {pick.name}

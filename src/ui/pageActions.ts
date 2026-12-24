@@ -25,24 +25,37 @@ export interface PageGroup {
   actions: PageAction[];
 }
 
-let stack: { id: number; group: PageGroup }[] = [];
+/** The page itself, and its header on the PC's sheet (PageHeader): the menu shows both as one list. */
+type Part = 'head' | 'page';
+let stack: { id: number; part: Part; group: PageGroup }[] = [];
 let current: PageGroup | null = null;
 let nextId = 1;
 const listeners = new Set<() => void>();
 
 function changed() {
-  current = stack.length ? stack[stack.length - 1].group : null;
+  const newest = (part: Part) => stack.findLast((e) => e.part === part)?.group;
+  const page = newest('page');
+  const head = newest('head');
+  const actions = [...(head?.actions ?? []), ...(page?.actions ?? [])];
+  current = page || head ? { title: (page ?? head)!.title, actions } : null;
   listeners.forEach((l) => l());
 }
 
-export function usePageActions(title: string, actions: PageAction[]) {
+export function usePageActions(title: string, actions: PageAction[], part: Part = 'page') {
   const [id] = useState(() => nextId++);
   // Kept up to date on every render, so the menu always calls the page's newest handlers.
   useEffect(() => {
+    // A header with no actions of its own leaves the menu to the page.
+    if (part === 'head' && actions.length === 0) {
+      if (!stack.some((e) => e.id === id)) return;
+      stack = stack.filter((e) => e.id !== id);
+      changed();
+      return;
+    }
     const group = { title, actions };
     const at = stack.findIndex((e) => e.id === id);
-    if (at >= 0) stack = stack.map((e, i) => (i === at ? { id: e.id, group } : e));
-    else stack = [...stack, { id, group }];
+    if (at >= 0) stack = stack.map((e, i) => (i === at ? { id: e.id, part, group } : e));
+    else stack = [...stack, { id, part, group }];
     changed();
   });
   useEffect(

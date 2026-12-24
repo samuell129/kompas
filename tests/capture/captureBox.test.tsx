@@ -154,7 +154,7 @@ describe('Inbox items', () => {
   test('an item shows what it reads as, from the day it was captured', async () => {
     // Captured Friday, looked at on Sunday: "zítra" is still Saturday.
     await openWith(['zubař zítra 10:00 #family'], fakeClient(), new Date(2026, 11, 20, 9, 0));
-    expect(await screen.findByText('Sat 19 Dec, 10:00, Family')).toBeTruthy();
+    expect(await screen.findByText(/Sat 19 Dec, 10:00, Family$/)).toBeTruthy();
     expect(screen.queryByText('Sun 20 Dec')).toBeNull();
   });
 
@@ -172,7 +172,7 @@ describe('Inbox items', () => {
 
   test('no Make event without the calendar helper; Make task opens filled with the day, time and area', async () => {
     const { store } = await openWith(['zubař zítra 10:00 #work'], null);
-    expect(await screen.findByText('Sat 19 Dec, 10:00, Work')).toBeTruthy();
+    expect(await screen.findByText(/Sat 19 Dec, 10:00, Work$/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Make event of/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Make task of zubař zítra 10:00 #work' }));
     expect(screen.getByLabelText('Title').props.value).toBe('zubař');

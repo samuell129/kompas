@@ -1,6 +1,5 @@
-// One goal (spec 8.15), in the spec's order: name; area; year and quarter; status; deadline; Why;
-// Measure; Key results (or, with none, Progress); the achieved date; Context (the area's tasks and
-// projects). Choices save at once, typed text after a short pause; key results are keyed field pairs,
+// One goal (spec 8.15; Apple redesign, 24 Dec 2026): name and progress; Key results; period, status, deadline, achieved
+// date and area as lines; Why; Measure; the area's projects and tasks. Delete is in the ⋯ menu. Choices save at once, typed text after a short pause; key results are keyed field pairs,
 // so ticking on two devices merges.
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -15,16 +14,15 @@ import { AREAS } from '../settings/sharedSettings';
 import { addItem, removeItem, itemKey, tickItem } from '../tasks/lists';
 import { ChecklistText, Section } from '../tasks/TaskScreen';
 import { useTyped } from '../ui/useTyped';
-import { TaskRow } from '../tasks/TaskRow';
+import { TaskRow, whenLabel } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { dateOf } from '../tasks/task';
 import { ArrowButton } from '../ui/ArrowButton';
-import { Button, Chip, Segmented, TextField } from '../ui/controls';
+import { Chip, Segmented, TextField } from '../ui/controls';
 import { TickCircle } from '../ui/HabitRows';
 import { MissingRecord } from '../ui/MissingRecord';
 import { RemovedRow, usePendingRemove } from '../ui/PendingRemove';
 import { GlassCard } from '../ui/glass';
-import { CardGrid, Span } from '../ui/CardGrid';
 import { ProgressRing } from '../ui/ProgressRing';
 import { UndoToast } from '../ui/UndoToast';
 import { useNow } from '../ui/useNow';
@@ -33,15 +31,20 @@ import { goalProgress, KR_KEYS, toGoal, withGoalStatus, type Goal } from './goal
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
-import { shrink } from '../ui/press';
-import { SECTION_HEADING } from '../ui/heading';
+import { projectProgress } from '../projects/project';
+import { FieldGroup, FieldRow } from '../ui/FieldRow';
+import { usePageActions } from '../ui/pageActions';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { SectionTitle, TextButton } from '../ui/SectionTitle';
+import { PLAIN_FIELD, TitleField } from '../ui/TitleField';
+import { usePane } from '../ui/useWindowSize';
 
 const STATUSES = [
   { value: 'active', label: 'Active' },
   { value: 'done', label: 'Done' },
   { value: 'dropped', label: 'Dropped' },
 ] as const;
-const STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+const STEPS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 type Nav = { onBack: () => void; onOpenTask: (id: string) => void; onOpenProject: (id: string) => void };
 
@@ -59,7 +62,6 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
   const removals = usePendingRemove();
   const tasks = useTasks();
   const projects = useProjects();
-  const [name, setName, nameGuard, nameBase] = useTyped(g.name);
   const [why, setWhy, whyGuard, whyBase] = useTyped(g.why ?? '');
   const [measure, setMeasure, measureGuard, measureBase] = useTyped(g.measure ?? '');
   const [newKr, setNewKr] = useState('');
@@ -93,26 +95,159 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
     : [];
   const areaProjects = g.area ? projects.filter((p) => p.area === g.area && p.status === 'active') : [];
 
+  const pane = usePane();
+  usePageActions('Goal', [
+    { label: 'Delete goal', icon: ['delete', 'trash'], danger: true, onPress: () => (deleting ? undefined : setDeleting(true)) },
+  ]);
+  const progress = goalProgress(g);
+  const [addingKr, setAddingKr] = useState(false);
+  const done = g.keyResults.filter((k) => k.done).length;
+  const statusName = STATUSES.find((x) => x.value === g.status)!.label;
+  const late = g.status === 'active' && !!g.deadline && dateOf(g.deadline) < dayKey(now);
+  const title = <TitleField name={g.name} onType={(v, base) => writer.type('name', v, base)} />;
+  const ring = <ProgressRing percent={progress} size={72} stroke={7} />;
+  const count = `${done} of ${g.keyResults.length} key results`;
+  const steps =
+    g.keyResults.length === 0 ? (
+      <View style={{ gap: 6 }}>
+        <View style={styles.steps}>
+          {STEPS.map((p) => (
+            <Pressable
+              key={p}
+              accessibilityRole="button"
+              accessibilityLabel={`Progress ${p} %`}
+              accessibilityState={{ selected: p === progress }}
+              // The one that says the progress, tapped again, takes its step back: that is the way to 0.
+              onPress={() => void writer.change((f) => ({ ...f, progress: p === progress ? p - 10 : p }))}
+              style={styles.stepHit}
+            >
+              <View style={[styles.step, { backgroundColor: p <= progress ? t.fill : t.line }]} />
+            </Pressable>
+          ))}
+        </View>
+        {pane && <Text style={[t.type.small, { color: t.mute }]}>Tap how far along you are.</Text>}
+      </View>
+    ) : null;
+  const words = (label: string, placeholder: string, value: string, set: (v: string) => void, guard: typeof whyGuard) => (
+    <GlassCard style={pane ? styles.flat : styles.words}>
+      <TextField
+        accessibilityLabel={label}
+        placeholder={placeholder}
+        multiline
+        value={value}
+        onFocus={guard.onFocus}
+        onBlur={guard.onBlur}
+        onChangeText={set}
+        style={[styles.multi, PLAIN_FIELD]}
+      />
+    </GlassCard>
+  );
+
   return (
     <View style={styles.fill}>
-      <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-        <GlassCard style={[styles.hero, { gap: t.space.lg }]}>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 260, minWidth: 0, gap: t.space.md }}>
-            <TextField
-              accessibilityLabel="Name"
-              value={name}
-              onChangeText={(v) => {
-                setName(v);
-                if (v.trim()) writer.type('name', v.trim(), nameBase);
-              }}
-              onFocus={nameGuard.onFocus}
-              onBlur={() => {
-                nameGuard.onBlur();
-                setName(name.trim() || g.name);
-              }}
-              style={styles.name}
-            />
+      <PageScroll title={g.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+        {pane ? (
+          <>
+            <View style={[styles.row, { gap: t.space.lg }]}>
+              {ring}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                {title}
+                {g.keyResults.length > 0 && <Text style={[t.type.small, { color: t.mute }]}>{count}</Text>}
+              </View>
+            </View>
+            {steps}
+          </>
+        ) : (
+          <>
+            <View style={styles.hang}>{title}</View>
+            <GlassCard style={{ gap: t.space.sm }}>
+              <View style={[styles.row, { gap: t.space.md }]}>
+                {ring}
+                <Text style={[t.type.body, { color: t.mute, flex: 1 }]}>{g.keyResults.length ? count : 'Tap how far along you are.'}</Text>
+              </View>
+              {steps}
+            </GlassCard>
+          </>
+        )}
 
+        <SectionTitle
+          title="Key results"
+          note={g.keyResults.length ? `${done} of ${g.keyResults.length}` : undefined}
+          right={<TextButton label={addingKr ? 'Done' : 'New key result'} onPress={() => setAddingKr(!addingKr)} />}
+        />
+        <GlassCard style={{ gap: 8 }}>
+          {g.keyResults.map((k) =>
+            removals.removing(k.key) ? (
+              <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />
+            ) : (
+              <View key={k.key} style={styles.item}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={k.text}
+                  accessibilityState={{ checked: k.done }}
+                  onPress={() => void writer.change((f) => tickItem(f, k.key, !k.done, KR_KEYS))}
+                  hitSlop={6}
+                >
+                  <TickCircle color={t.fill} checked={k.done} size={22} />
+                </Pressable>
+                <ChecklistText value={k.text} onSave={(text, base) => writer.type(itemKey(k.key, KR_KEYS), text, base)} />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove ${k.text}`}
+                  hitSlop={8}
+                  onPress={() => removals.remove(k.key, () => void writer.change((f) => removeItem(f, k.key, KR_KEYS)))}
+                >
+                  <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+                </Pressable>
+              </View>
+            ),
+          )}
+          {g.keyResults.length === 0 && !addingKr && (
+            <Text style={[t.type.body, { color: t.mute }]}>No key results yet. Once you add one, it decides the progress.</Text>
+          )}
+          {addingKr && (
+            <TextField
+              autoFocus
+              accessibilityLabel="Add a key result"
+              placeholder="Add a key result"
+              value={newKr}
+              onChangeText={setNewKr}
+              onSubmitEditing={addKr}
+              blurOnSubmit={false}
+            />
+          )}
+        </GlassCard>
+
+        <FieldGroup>
+          <FieldRow label="Period" value={quarterNo ? `Q${quarterNo} ${g.year}` : `${g.year}, whole year`}>
+            <View style={[styles.row, { gap: t.space.sm }]}>
+              <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(g.year - 1)} />
+              <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{String(g.year)}</Text>
+              <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(g.year + 1)} />
+            </View>
+            <View style={styles.chips}>
+              {['Whole year', 'Q1', 'Q2', 'Q3', 'Q4'].map((label, q) => (
+                <Chip key={label} label={label} selected={quarterNo === q} onPress={() => setQuarter(q)} />
+              ))}
+            </View>
+          </FieldRow>
+          <FieldRow label="Status" value={statusName}>
+            <Segmented
+              accessibilityLabel="Status"
+              options={STATUSES}
+              value={g.status}
+              onChange={(s) => void writer.change((f) => withGoalStatus(f, s, dayKey(new Date())))}
+            />
+          </FieldRow>
+          <FieldRow label="Deadline" value={g.deadline ? whenLabel(g.deadline, now) : 'None'} warn={late}>
+            <DateText label="Deadline" value={g.deadline} onSave={(v) => void writer.change((f) => ({ ...f, deadline: v }))} />
+          </FieldRow>
+          {g.status === 'done' && (
+            <FieldRow label="Achieved" value={g.achieved ? whenLabel(g.achieved, now) : 'None'}>
+              <DateText label="Achieved" value={g.achieved} onSave={(v) => void writer.change((f) => ({ ...f, achieved: v }))} />
+            </FieldRow>
+          )}
+          <FieldRow label="Area" value={AREAS.find((a) => a.id === g.area)?.name ?? 'None'}>
             <View style={styles.chips}>
               {AREAS.map((a) => (
                 <Chip
@@ -123,179 +258,52 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
                 />
               ))}
             </View>
+          </FieldRow>
+        </FieldGroup>
 
-            <View style={[styles.row, { gap: t.space.sm }]}>
-              <ArrowButton dir="left" label="Previous year" size={36} onPress={() => setYear(g.year - 1)} />
-              <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-                {String(g.year)}
-              </Text>
-              <ArrowButton dir="right" label="Next year" size={36} onPress={() => setYear(g.year + 1)} />
-            </View>
-            <View style={styles.chips}>
-              {['Whole year', 'Q1', 'Q2', 'Q3', 'Q4'].map((label, q) => (
-                <Chip key={label} label={label} selected={quarterNo === q} onPress={() => setQuarter(q)} />
-              ))}
-            </View>
+        <SectionTitle title="Why" />
+        {words(
+          'Why',
+          'Why does this matter?',
+          why,
+          (v) => {
+            setWhy(v);
+            writer.type('why', v, whyBase);
+          },
+          whyGuard,
+        )}
+        <SectionTitle title="Measure" />
+        {words(
+          'Measure',
+          'How will you know?',
+          measure,
+          (v) => {
+            setMeasure(v);
+            writer.type('measure', v, measureBase);
+          },
+          measureGuard,
+        )}
 
-            <Segmented
-              accessibilityLabel="Status"
-              options={STATUSES}
-              value={g.status}
-              onChange={(s) => void writer.change((f) => withGoalStatus(f, s, dayKey(new Date())))}
-            />
-
-            <View style={[styles.row, { gap: t.space.md, flexWrap: 'wrap' }]}>
-              <View style={{ gap: 4 }}>
-                <Text style={[t.type.small, { color: t.mute }]}>Deadline</Text>
-                <DateText label="Deadline" value={g.deadline} onSave={(v) => void writer.change((f) => ({ ...f, deadline: v }))} />
-              </View>
-              {g.status === 'done' && (
-                <View style={{ gap: 4 }}>
-                  <Text style={[t.type.small, { color: t.mute }]}>Achieved</Text>
-                  <DateText label="Achieved" value={g.achieved} onSave={(v) => void writer.change((f) => ({ ...f, achieved: v }))} />
-                </View>
-              )}
-            </View>
-          </View>
-          <View style={{ alignItems: 'center', gap: 4 }}>
-            <ProgressRing percent={goalProgress(g)} size={120} stroke={12} />
-            <Text style={[t.type.small, { color: t.mute }]}>
-              {g.keyResults.length ? `${g.keyResults.filter((k) => k.done).length} of ${g.keyResults.length} results` : 'progress'}
-            </Text>
-          </View>
-        </GlassCard>
-
-        <CardGrid>
-          <Span s={7}>
-            <View style={{ gap: t.space.md }}>
-              <Section
-                title="Key results"
-                right={
-                  g.keyResults.length ? (
-                    <Text
-                      style={[t.type.small, { color: t.mute }]}
-                    >{`${g.keyResults.filter((k) => k.done).length} of ${g.keyResults.length}`}</Text>
-                  ) : undefined
-                }
-              >
-                {g.keyResults.map((k) =>
-                  removals.removing(k.key) ? (
-                    <RemovedRow key={k.key} label={k.text} onUndo={() => removals.undo(k.key)} />
-                  ) : (
-                    <View key={k.key} style={styles.item}>
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityLabel={k.text}
-                        accessibilityState={{ checked: k.done }}
-                        onPress={() => void writer.change((f) => tickItem(f, k.key, !k.done, KR_KEYS))}
-                        hitSlop={6}
-                      >
-                        <TickCircle color={t.fill} checked={k.done} size={22} />
-                      </Pressable>
-                      <ChecklistText value={k.text} onSave={(text, base) => writer.type(itemKey(k.key, KR_KEYS), text, base)} />
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Remove ${k.text}`}
-                        hitSlop={8}
-                        onPress={() => removals.remove(k.key, () => void writer.change((f) => removeItem(f, k.key, KR_KEYS)))}
-                      >
-                        <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-                      </Pressable>
-                    </View>
-                  ),
-                )}
-                <TextField
-                  accessibilityLabel="Add a key result"
-                  placeholder="Add a key result"
-                  value={newKr}
-                  onChangeText={setNewKr}
-                  onSubmitEditing={addKr}
-                  blurOnSubmit={false}
-                />
-              </Section>
-
-              {g.keyResults.length === 0 && (
-                <Section title="Progress">
-                  <View style={[styles.row, { gap: 4 }]}>
-                    {STEPS.map((p) => {
-                      const on = p <= goalProgress(g) && !(p === 0 && goalProgress(g) === 0);
-                      return (
-                        <Pressable
-                          key={p}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Progress ${p} %`}
-                          accessibilityState={{ selected: p === goalProgress(g) }}
-                          onPress={() => void writer.change((f) => ({ ...f, progress: p }))}
-                          hitSlop={4}
-                          style={[styles.step, { backgroundColor: on ? t.fill : t.line, borderRadius: t.radii.pill }]}
-                        />
-                      );
-                    })}
-                  </View>
-                  <Text style={[t.type.small, { color: t.mute }]}>Tap how far along you are. Key results, once added, decide instead.</Text>
-                </Section>
-              )}
-            </View>
-          </Span>
-          <Span s={5}>
-            <View style={{ gap: t.space.md }}>
-              <Section title="Why">
-                <TextField
-                  accessibilityLabel="Why"
-                  placeholder="Why does this matter?"
-                  multiline
-                  value={why}
-                  onFocus={whyGuard.onFocus}
-                  onBlur={whyGuard.onBlur}
-                  onChangeText={(v) => {
-                    setWhy(v);
-                    writer.type('why', v, whyBase);
-                  }}
-                  style={styles.multi}
-                />
-              </Section>
-              <Section title="Measure">
-                <TextField
-                  accessibilityLabel="Measure"
-                  placeholder="How will you know?"
-                  multiline
-                  value={measure}
-                  onFocus={measureGuard.onFocus}
-                  onBlur={measureGuard.onBlur}
-                  onChangeText={(v) => {
-                    setMeasure(v);
-                    writer.type('measure', v, measureBase);
-                  }}
-                  style={styles.multi}
-                />
-              </Section>
-            </View>
-          </Span>
-          {(areaTasks.length > 0 || areaProjects.length > 0) && (
-            <Span>
-              <Section title="Context">
-                {areaProjects.map((p) => (
-                  <Pressable
-                    key={p.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Open ${p.name}`}
-                    onPress={() => onOpenProject(p.id)}
-                    style={({ pressed }) => [styles.link, shrink(pressed)]}
-                  >
-                    <Text numberOfLines={1} style={[t.type.body, { color: t.link }]}>
-                      {p.name}
-                    </Text>
-                  </Pressable>
-                ))}
-                {areaTasks.map((x) => (
-                  <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
-                ))}
-              </Section>
-            </Span>
-          )}
-        </CardGrid>
-
-        <Button label="Delete goal" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
+        {areaProjects.length > 0 && (
+          <RowGroup title="Projects">
+            {areaProjects.map((p) => (
+              <NavRow
+                key={p.id}
+                title={p.name}
+                value={`${projectProgress(p, tasks).percent} %`}
+                label={`Open ${p.name}`}
+                onPress={() => onOpenProject(p.id)}
+              />
+            ))}
+          </RowGroup>
+        )}
+        {areaTasks.length > 0 && (
+          <Section title="Tasks">
+            {areaTasks.map((x) => (
+              <TaskRow key={x.id} task={x} now={now} onOpen={onOpenTask} />
+            ))}
+          </Section>
+        )}
       </PageScroll>
       {deleting && (
         <UndoToast
@@ -313,14 +321,17 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   fill: { flex: 1 },
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  name: { fontSize: 22, fontWeight: '700' },
-  multi: { minHeight: 60, textAlignVertical: 'top' },
+  // The phone: the words of the field stand under the page's edge, not its frame.
+  hang: { marginHorizontal: -9 },
+  words: { paddingHorizontal: 16, paddingVertical: 8 },
+  flat: { paddingVertical: 0, marginTop: -8 },
+  multi: { minHeight: 44, textAlignVertical: 'top' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  step: { flex: 1, height: 22, minWidth: 14 },
-  link: { minHeight: 36, justifyContent: 'center' },
+  steps: { flexDirection: 'row', gap: 4, marginVertical: -14 },
+  stepHit: { flex: 1, height: 44, justifyContent: 'center' },
+  step: { height: 10, borderRadius: 999 },
 });

@@ -21,3 +21,9 @@ test('rows grow or shrink by the measured space left under the grid', () => {
   // never shorter than the usual cell.
   expect(fitCellHeight(160, 1400, 1000, 6)).toBe(CELL_H);
 });
+
+test("on the PC's sheet the rows go to the sheet's edge and may be lower in a small window", () => {
+  expect(monthCellHeight(700, 110, 6, 112)).toBe(112);
+  expect(fitCellHeight(112, 886, 900, 6, 15, 112)).toBe(112); // ends one pixel from the edge: settled
+  expect(fitCellHeight(150, 860, 900, 5, 15, 112)).toBe(155);
+});

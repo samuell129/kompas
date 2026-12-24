@@ -35,29 +35,20 @@ async function habits() {
 
 test('phone: the habit cards grow with their content instead of sharing a fixed height', async () => {
   await habits();
-  for (const id of ['habits-today', 'habits-week', 'habits-month', 'habits-year']) expect(styleOf(id).flex).toBeUndefined();
+  for (const id of ['habits-today', 'habits-week', 'habits-month', 'habits-half']) expect(styleOf(id).flex).toBeUndefined();
 });
 
-test('a day in the year is at least 24 px to press, with no gap to miss (13 px was too small for a finger)', async () => {
+test('a day in the heat map is at least 24 px to press, with no gap to miss (13 px was too small for a finger)', async () => {
   await habits();
-  const day = StyleSheet.flatten(within(screen.getByTestId('habits-year')).getByLabelText(/^Tuesday 8 December: /).props.style);
+  const day = StyleSheet.flatten(within(screen.getByTestId('habits-half')).getByLabelText(/^Tuesday 8 December: /).props.style);
   expect(day.width).toBeGreaterThanOrEqual(24);
   expect(day.height).toBeGreaterThanOrEqual(24);
 });
 
-test('PC: the habit cards still fill their column', async () => {
-  mockWidth = 1200;
-  await habits();
-  expect(styleOf('habits-today').flex).toBe(1);
-  expect(styleOf('habits-week').flex).toBe(1);
-});
-
-test('the seven week rings fit the phone and a small PC window, and are 92 px on a wide one', () => {
+test('the seven week rings fit the phone and a small PC window, and stop at 52 px', () => {
   expect(weekRingSize(375) * 7).toBeLessThanOrEqual(375 - 64);
   expect(weekRingSize(320)).toBeGreaterThanOrEqual(28);
-  // Two thirds of what the strip and the page's edges leave, less the card's padding.
-  for (const w of [861, 960, 1200]) expect(weekRingSize(w) * 7).toBeLessThanOrEqual(((w - 220) * 2) / 3 - 36);
-  expect(weekRingSize(1440)).toBe(92);
+  expect(weekRingSize(1440)).toBe(52);
 });
 
 test('the daily note and the week and month notes: header buttons wrap inside the screen width', async () => {
@@ -66,7 +57,7 @@ test('the daily note and the week and month notes: header buttons wrap inside th
     expect(styleOf('review-nav')).toMatchObject({ flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' });
     await view.unmount();
   }
-  await withRecords(async () => undefined, <TodayScreen dateKey="2026-12-08" onGo={jest.fn()} onNav={jest.fn()} />);
+  await withRecords(async () => undefined, <TodayScreen dateKey="2026-12-08" onGo={jest.fn()} onJournal={jest.fn()} />);
   expect(styleOf('day-nav')).toMatchObject({ flexWrap: 'wrap', flexShrink: 1, maxWidth: '100%' });
 });
 

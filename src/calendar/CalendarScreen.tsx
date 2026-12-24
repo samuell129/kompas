@@ -1,19 +1,23 @@
 // The Calendar tab (spec 8.10): month or week, Google events beside dated tasks, holidays, area and
 // kind filters, a legend of the shown calendars, and the chosen day's panel.
-import { PageHeader } from '../ui/PageHeader';
+import { PageHeader, type PageAction } from '../ui/PageHeader';
 import { useAreaParam } from '../areas/useAreaParam';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { onShortcut } from '../ui/shortcuts';
-import { StyleSheet, Text, View, type ScrollView } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRealWindowSize, useWindowSize } from '../ui/useWindowSize';
+import { OnSheetContext } from '../ui/appearance';
+import { AROUND, Column, useBleed, useSplit } from '../ui/Sheet';
+import { TextButton } from '../ui/SectionTitle';
+import { isOverdue } from '../tasks/task';
 import { addDays, dayKey, isoWeek, monthGrid, parseKey, weekDays } from '../days/dates';
 import { CALENDAR_AREAS, areaOfCalendar, calendarAreaColor, icalCalendarId } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { useNewTask } from '../tasks/NewTask';
 import { ArrowButton } from '../ui/ArrowButton';
-import { Button, Chip, Segmented } from '../ui/controls';
+import { Button, Segmented } from '../ui/controls';
 import { SymbolView } from 'expo-symbols';
 import { FilterChip } from '../ui/FilterChip';
 import { GlassCard } from '../ui/glass';
@@ -28,9 +32,8 @@ import { MonthView } from './MonthView';
 import { WeekView, weekRange } from './WeekView';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
-import { Dropdown } from '../ui/Dropdown';
 import { FilterStrip } from '../ui/FilterStrip';
-import { usePhoneTop } from '../ui/phoneTop';
+import { RoundButton, usePhoneTop } from '../ui/phoneTop';
 
 export interface CalendarNav {
   onOpenTask: (id: string) => void;
@@ -41,6 +44,9 @@ export interface CalendarNav {
 type View_ = 'month' | 'week';
 
 const monthLabel = (day: string) => parseKey(day).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const shortMonth = (day: string) => parseKey(day).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+/** The chosen day's column on the PC. */
+const DAY_W = 312;
 const p2 = (n: number) => String(n).padStart(2, '0');
 
 export function statusNote(status: EventsStatus, loadedAt: number | null): string | null {
@@ -71,6 +77,13 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const t = useTheme();
   const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
+  const phone = usePhoneTop() !== null;
+  /** On the PC's sheet the grid takes it whole, with the chosen day in a column at its right. */
+  const onSheet = useContext(OnSheetContext);
+  const split = useSplit();
+  const bleed = onSheet && split;
+  useBleed(bleed);
+  const sheetW = useRealWindowSize().width - AROUND;
   const now = useNow(60_000);
   const today = dayKey(now);
   const [view, setView] = useState<View_>('month');
@@ -79,6 +92,7 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   const [area, setArea] = useAreaParam(initialArea, [...CALENDAR_AREAS, { id: NOT_WORK }]);
   const [showTasks, setShowTasks] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
+  const [filtering, setFiltering] = useState(false);
   const settings = useSharedSettings();
   const calendars = useCalendarList();
   const tasks = useTasks();
@@ -153,19 +167,25 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
   ];
   const note = statusNote(status, loadedAt);
   const taskCount = view === 'week' ? rows[0].days.reduce((n, d) => n + itemsOf(d).filter((i) => i.kind === 'task').length, 0) : 0;
-  const phone = usePhoneTop() !== null;
   const name = view === 'month' ? monthLabel(`${month}-01`) : `Week ${isoWeek(parseKey(rows[0].days[0]))}`;
-  const goBack = <ArrowButton dir="left" label="Previous" size={phone ? 44 : 36} onPress={() => step(-1)} />;
-  const goOn = <ArrowButton dir="right" label="Next" size={phone ? 44 : 36} onPress={() => step(1)} />;
+  const compact = phone || bleed;
+  // A filter that is on is always seen: the row stays while it holds one.
+  const filters = !compact || filtering || !!area || !showTasks || !showEvents;
+  const dayInMonth = selected.startsWith(month);
+  const room = sheetW - (view === 'month' ? DAY_W : 0);
+  const goBack = <ArrowButton dir="left" label="Previous" size={36} onPress={() => step(-1)} />;
+  const goOn = <ArrowButton dir="right" label="Next" size={36} onPress={() => step(1)} />;
   const subtitle =
     view === 'month'
-      ? `${phone ? `${month.slice(0, 4)}, ` : ''}${count === 1 ? '1 event' : `${count} events`} this month`
+      ? phone
+        ? `${month.slice(0, 4)}${dayInMonth ? `, week ${isoWeek(parseKey(selected))}` : ''}`
+        : `${count === 1 ? '1 event' : `${count} events`} this month`
       : `${weekRange(rows[0].days)}, ${count === 1 ? '1 event' : `${count} events`}, ${taskCount === 1 ? '1 task' : `${taskCount} tasks`}`;
 
   // Phone week: its day cards sit on the wallpaper themselves (owner's mockup 2026-12-14), no card around them.
-  const Frame = !wide && view === 'week' ? View : GlassCard;
+  const Frame = bleed || (!wide && view === 'week') ? View : GlassCard;
   const grid = (
-    <Frame style={{ gap: t.space.sm, flex: wide ? 1 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
+    <Frame style={{ gap: t.space.sm, flex: wide && !bleed ? 1 : undefined }} onLayout={(e) => (gridY.current = e.nativeEvent.layout.y)}>
       {view === 'month' ? (
         <MonthView
           rows={rows}
@@ -179,6 +199,8 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
           onPressDay={setSelected}
           onAddTask={addTask}
           onOpen={open}
+          flush={bleed}
+          above={`${filters} ${note}`}
         />
       ) : (
         <WeekView
@@ -197,14 +219,22 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
       )}
     </Frame>
   );
+  // Today's list starts with what is late, as Tasks and Home do.
+  const listed = new Set(itemsOf(today).map((i) => i.id));
+  const late =
+    selected === today && showTasks
+      ? tasks
+          .filter((x) => isOverdue(x, now) && !listed.has(x.id) && areaMatches(area, x.area))
+          .sort((a, b) => a.due!.localeCompare(b.due!))
+      : [];
   const dayPanel = (
     <DayPanel
       day={selected}
       items={itemsOf(selected)}
+      late={late}
       now={now}
       onOpen={open}
       onAddTask={addTask}
-      onNewEvent={onNewEvent}
       areaName={areaNameOf}
       areaColor={areaColorOf}
     />
@@ -221,72 +251,122 @@ export function CalendarScreen({ onOpenTask, onOpenEvent, onNewEvent, initialAre
     </View>
   );
 
+  const arrows = (
+    <>
+      <RoundButton label="Previous" icon={['chevron_left', 'chevron.left']} onPress={() => step(-1)} />
+      {bleed && <TextButton label="Today" onPress={goToday} />}
+      <RoundButton label="Next" icon={['chevron_right', 'chevron.right']} onPress={() => step(1)} />
+    </>
+  );
+  const views = <Segmented size="small" accessibilityLabel="View" options={VIEWS} value={view} onChange={setView} />;
+  const other = view === 'month' ? 'week' : 'month';
+  const header = (
+    <PageHeader
+      // The phone says the year on the line under the title; a narrow PC window shortens the month.
+      title={view === 'month' && phone ? name.split(' ')[0] : view === 'month' && bleed && room < 720 ? shortMonth(`${month}-01`) : name}
+      barName={name}
+      tools={
+        <>
+          {arrows}
+          {bleed && views}
+        </>
+      }
+      toolsOver
+      facts={bleed && view === 'month' ? undefined : subtitle}
+      action={{
+        label: 'New event',
+        icon: <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' } as never} tintColor="#ffffff" size={18} />,
+        onPress: () => onNewEvent(selected),
+        phone: { in: 'new', name: 'Event', icon: ['calendar_month', 'calendar'] },
+      }}
+      links={[
+        {
+          label: 'Filter',
+          onPress: () => setFiltering(!filtering),
+          phone: { in: 'top', icon: ['filter_list', 'line.3.horizontal.decrease'] },
+          phoneOnly: true,
+        },
+        ...(phone
+          ? [
+              {
+                label: 'Today',
+                onPress: goToday,
+                phone: { in: 'menu', icon: ['today', 'calendar'] },
+                phoneOnly: true,
+              } satisfies PageAction,
+              {
+                label: other === 'week' ? 'Show the week' : 'Show the month',
+                onPress: () => setView(other),
+                phone: { in: 'menu', icon: other === 'week' ? ['view_week', 'rectangle.split.3x1'] : ['calendar_month', 'calendar'] },
+                phoneOnly: true,
+              } satisfies PageAction,
+            ]
+          : []),
+      ]}
+    >
+      {compact ? null : (
+        <>
+          {!onSheet && goBack}
+          <Button label="Today" variant="secondary" onPress={goToday} />
+          {!onSheet && goOn}
+          {views}
+        </>
+      )}
+    </PageHeader>
+  );
+  const noteLine = note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>;
+  const filterRow = filters && (
+    <View style={styles.filterRow}>
+      <Filters strip={phone} chosen={area}>
+        {/* Areas pick one view; Tasks and Events are on/off, so they sit apart, after a divider. */}
+        {AREA_FILTERS.map((a) => (
+          <FilterChip
+            key={a.id ?? 'all'}
+            label={a.name}
+            accessibilityLabel={a.id ? `Only ${a.name}` : a.name}
+            selected={area === a.id}
+            onPress={() => setArea(a.id && area === a.id ? undefined : a.id)}
+          />
+        ))}
+        <View style={[styles.divider, { backgroundColor: t.line }]} />
+        <FilterChip label="Tasks" toggle selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
+        <FilterChip label="Events" toggle selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
+      </Filters>
+      {legendRow}
+    </View>
+  );
+
+  if (bleed)
+    return (
+      <View style={styles.whole}>
+        <View style={styles.month}>
+          <Column kind="list" width={room}>
+            <ScrollView ref={scroll} style={{ scrollbarGutter: 'stable' } as object}>
+              <View style={[styles.sheetHead, { gap: t.space.sm }, view === 'week' && { paddingRight: 64 }]}>
+                {header}
+                {noteLine}
+                {filterRow}
+              </View>
+              <View style={view === 'week' && styles.week}>{grid}</View>
+            </ScrollView>
+          </Column>
+        </View>
+        {view === 'month' && (
+          <View style={[styles.day, { borderLeftColor: t.line }]}>
+            <Column kind="detail" width={DAY_W}>
+              <ScrollView style={{ scrollbarGutter: 'stable' } as object} contentContainerStyle={styles.dayPad}>
+                {dayPanel}
+              </ScrollView>
+            </Column>
+          </View>
+        )}
+      </View>
+    );
   return (
     <PageScroll ref={scroll} contentContainerStyle={[styles.content, { gap: t.space.md }]}>
-      <PageHeader
-        // The arrows stand by the title on the phone, so the year goes to the line under it.
-        title={phone && view === 'month' ? name.split(' ')[0] : name}
-        barName={name}
-        tools={
-          <>
-            {goBack}
-            {goOn}
-          </>
-        }
-        facts={subtitle}
-        action={{
-          label: 'New event',
-          icon: <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' } as never} tintColor="#ffffff" size={18} />,
-          onPress: () => onNewEvent(selected),
-          phone: { in: 'new', name: 'Event', icon: ['calendar_month', 'calendar'] },
-        }}
-      >
-        {!phone && (
-          <>
-            {goBack}
-            <Button label="Today" variant="secondary" onPress={goToday} />
-            {goOn}
-            <Segmented size="small" accessibilityLabel="View" options={VIEWS} value={view} onChange={setView} />
-          </>
-        )}
-      </PageHeader>
-
-      {note && <Text style={[t.type.small, { color: t.onWall2 }]}>{note}</Text>}
-
-      <View style={styles.filterRow}>
-        <Filters strip={phone} chosen={area}>
-          {phone && (
-            <>
-              <Chip label="Today" onPress={goToday} />
-              <Dropdown
-                label={view === 'month' ? 'Month' : 'Week'}
-                active={false}
-                role="radio"
-                width={130}
-                value={view}
-                onChange={setView}
-                items={[...VIEWS]}
-              />
-              <View style={[styles.divider, { backgroundColor: t.line }]} />
-            </>
-          )}
-          {/* Areas pick one view; Tasks and Events are on/off, so they sit apart, after a divider. */}
-          {AREA_FILTERS.map((a) => (
-            <FilterChip
-              key={a.id ?? 'all'}
-              label={a.name}
-              accessibilityLabel={a.id ? `Only ${a.name}` : a.name}
-              selected={area === a.id}
-              onPress={() => setArea(a.id && area === a.id ? undefined : a.id)}
-            />
-          ))}
-          <View style={[styles.divider, { backgroundColor: t.line }]} />
-          <FilterChip label="Tasks" toggle selected={showTasks} onPress={() => setShowTasks(!showTasks)} />
-          <FilterChip label="Events" toggle selected={showEvents} onPress={() => setShowEvents(!showEvents)} />
-        </Filters>
-        {legendRow}
-      </View>
-
+      {header}
+      {noteLine}
+      {filterRow}
       {wide && view === 'month' ? (
         <View style={[styles.split, { gap: t.space.md }]}>
           {grid}
@@ -327,11 +407,13 @@ const AREA_FILTERS: { id: string | undefined; name: string }[] = [
 const styles = StyleSheet.create({
   // maxWidth: on very wide windows the calendar stays compact and centred.
   content: { padding: 16, paddingBottom: 120, width: '100%', maxWidth: PAGE_MAX, alignSelf: 'center' }, // clear of the phone's floating bar
-  head: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap' },
-  subtitle: { fontSize: 15, fontWeight: '500', marginTop: 2 },
-  // maxWidth lets the buttons wrap inside the row on a phone instead of running off the screen.
-  buttons: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', maxWidth: '100%' },
-  // Over the grid: a list opened from the row (Month or Week on the phone) hangs into it.
+  whole: { flex: 1, flexDirection: 'row' },
+  month: { flex: 1, minWidth: 0 },
+  // Over the grid: the header's menus hang into it.
+  sheetHead: { paddingTop: 16, paddingLeft: 16, paddingRight: 6, paddingBottom: 12, zIndex: 20 },
+  week: { paddingLeft: 16, paddingRight: 6, paddingBottom: 32 },
+  day: { width: DAY_W, borderLeftWidth: 1 },
+  dayPad: { paddingTop: 18, paddingLeft: 16, paddingRight: 6, paddingBottom: 32 },
   filterRow: { zIndex: 20, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   strip: { width: '100%', zIndex: 20 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', flexShrink: 1, maxWidth: '100%' },

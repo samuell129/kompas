@@ -118,6 +118,7 @@ test('the Work out card offers no Start now for a routine without exercises', as
       <Harness />
     </SessionProvider>,
   );
+  await fireEvent.press(await screen.findByRole('button', { name: 'Details of Work out' }));
   expect(await screen.findByRole('button', { name: 'Empty ▾' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Start workout now' })).toBeNull();
 });
@@ -213,7 +214,9 @@ test("the Work out card's time follows the day shown", async () => {
       <Harness />
     </SessionProvider>,
   );
+  await fireEvent.press(await screen.findByRole('button', { name: 'Details of Work out' }));
   expect((await screen.findByLabelText('Workout time')).props.value).toBe('07:00');
   await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Details of Work out' }));
   expect(screen.queryByLabelText('Workout time')?.props.value ?? '').toBe('');
 });

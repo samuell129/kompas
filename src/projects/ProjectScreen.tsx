@@ -1,5 +1,5 @@
-// One project (spec 8.6), in the spec's order: name, area, started, status, due, progress; Goal;
-// Timeline; Tasks; Milestones; Budget; Notes. Choices save at once, typed text after a short pause
+// One project (spec 8.6; Apple redesign, 24 Dec 2026): name, progress and dates; what done means; Timeline; Tasks;
+// Details; Milestones; Budget; Notes. Delete is in the ⋯ menu. Choices save at once, typed text after a short pause
 // (useRecordWriter). Lists (milestones, budget) are changed from the file's latest copy, so a change
 // made on another device in the meantime is kept.
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,11 +17,11 @@ import { forgetFiles } from '../files/owedFolders';
 import { useNotesStore } from '../notes/NotesContext';
 import { useFilesClient } from '../files/useFilesClient';
 import type { RecordFields } from '../records/records';
-import { AREAS } from '../settings/sharedSettings';
+import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
 import { useNewTask } from '../tasks/NewTask';
 import { ChecklistText, Section } from '../tasks/TaskScreen';
 import { useTyped } from '../ui/useTyped';
-import { TaskRow } from '../tasks/TaskRow';
+import { TaskRow, whenLabel } from '../tasks/TaskRow';
 import { useTasks } from '../tasks/TasksScreen';
 import { dateOf, isBlocked, isOverdue, type Task } from '../tasks/task';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
@@ -34,6 +34,14 @@ import { usePageHide } from '../ui/usePageHide';
 import { MissingRecord } from '../ui/MissingRecord';
 import { useGrowingField } from '../ui/useGrowingField';
 import { useTheme } from '../ui/useTheme';
+import { Card } from '../ui/Card';
+import { FieldRow } from '../ui/FieldRow';
+import { GlassCard } from '../ui/glass';
+import { usePageActions } from '../ui/pageActions';
+import { Lines, ROWS_PAD } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { PLAIN_FIELD, TitleField } from '../ui/TitleField';
+import { usePane } from '../ui/useWindowSize';
 import {
   budgetOf,
   budgetTotals,
@@ -113,9 +121,8 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
   const mine = tasksOf(p, all);
   const progress = projectProgress(p, all);
 
-  const [name, setName, nameGuard, nameBase] = useTyped(p.name);
-  const grow = useGrowingField(name);
   const [goal, setGoal, goalGuard, goalBase] = useTyped(p.goal ?? '');
+  const growGoal = useGrowingField(goal);
   const [notes, setNotes, notesGuard, notesBase] = useTyped(p.body);
 
   // Rows are changed by their id in the file's latest copy (rows without one get one on writing).
@@ -146,60 +153,45 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
     [records, p.id],
   );
 
+  const pane = usePane();
+  usePageActions('Project', [
+    { label: 'Delete project', icon: ['delete', 'trash'], danger: true, onPress: () => (deleting ? undefined : setDeleting(true)) },
+  ]);
+  const areaName = AREAS.find((a) => a.id === p.area)?.name;
+  const statusName = STATUSES.find((x) => x.value === p.status)!.label;
+  const color = calendarAreaColor(p.area) ?? t.fill;
+  const dates = [p.start && whenLabel(p.start, now), p.due && whenLabel(p.due, now)];
+  const span = dates[0] && dates[1] ? `${dates[0]} to ${dates[1]}` : dates[0] ? `since ${dates[0]}` : dates[1] ? `due ${dates[1]}` : null;
+  const count = progress.total ? `${progress.done} of ${progress.total} tasks done` : 'No tasks yet';
+  const title = <TitleField name={p.name} onType={(v, base) => writer.type('name', v, base)} />;
+
   return (
     <View style={styles.fill}>
-      <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-        <View style={[styles.top, { gap: t.space.md }]}>
-          <ProgressRing percent={progress.percent} size={56} stroke={6} />
-          <TextField
-            accessibilityLabel="Name"
-            value={name}
-            // A long name wraps; it stays one line of text, as a task's title does.
-            multiline
-            submitBehavior="blurAndSubmit"
-            onChangeText={(raw) => {
-              const v = raw.replace(/\s*\r?\n\s*/g, ' ');
-              setName(v);
-              if (v.trim()) writer.type('name', v.trim(), nameBase); // an emptied name is not saved
-            }}
-            onFocus={nameGuard.onFocus}
-            onBlur={() => {
-              nameGuard.onBlur();
-              setName(name.trim() || p.name);
-            }}
-            {...grow}
-            containerStyle={{ flex: 1 }}
-            style={styles.name}
-          />
-        </View>
-        <Segmented
-          accessibilityLabel="Status"
-          options={STATUSES}
-          value={p.status}
-          onChange={(s) => void writer.change((f) => withProjectStatus(f, s, dayKey(new Date())))}
-        />
-        <View style={styles.chips}>
-          {AREAS.map((a) => (
-            <Chip
-              key={a.id}
-              label={a.name}
-              selected={p.area === a.id}
-              onPress={() => void writer.change((f) => ({ ...f, area: p.area === a.id ? undefined : a.id }))}
-            />
-          ))}
-        </View>
-        <View style={[styles.dates, { gap: t.space.md }]}>
-          <View style={styles.date}>
-            <Text style={[t.type.small, { color: t.onWall2 }]}>Started</Text>
-            <DateTimeField label="Started" value={p.start} onChange={(v) => void writer.change((f) => ({ ...f, start: v }))} />
+      <PageScroll title={p.name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
+        {pane ? (
+          <View style={[styles.top, { gap: t.space.lg }]}>
+            <ProgressRing percent={progress.percent} size={72} stroke={7} color={color} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              {title}
+              <Text style={[t.type.small, { color: t.mute }]}>{[statusName, areaName, span].filter(Boolean).join(', ')}</Text>
+            </View>
           </View>
-          <View style={styles.date}>
-            <Text style={[t.type.small, { color: t.onWall2 }]}>Due</Text>
-            <DateText label="Due" value={p.due ? dateOf(p.due) : undefined} onSave={(v) => void writer.change((f) => ({ ...f, due: v }))} />
+        ) : (
+          <View style={{ gap: 8 }}>
+            <View style={styles.hang}>{title}</View>
+            <Text style={{ color: t.onWall2, fontSize: 14 }}>{progress.total ? `${progress.percent} %, ${count}` : count}</Text>
+            <View
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={`${progress.percent} % done`}
+              style={[styles.track, { backgroundColor: t.line }]}
+            >
+              <View style={[styles.done, { width: `${progress.percent}%`, backgroundColor: color }]} />
+            </View>
           </View>
-        </View>
-
-        <Section title="Goal">
+        )}
+        <GlassCard style={pane ? styles.flat : styles.goal}>
+          <Text style={[t.type.small, { color: t.mute }]}>Done means</Text>
           <TextField
             accessibilityLabel="Goal"
             placeholder="What does done look like?"
@@ -211,9 +203,10 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
               setGoal(v);
               writer.type('goal', v, goalBase);
             }}
-            style={{ minHeight: 60, textAlignVertical: 'top' }}
+            {...growGoal}
+            style={[{ minHeight: 40, textAlignVertical: 'top' }, PLAIN_FIELD]}
           />
-        </Section>
+        </GlassCard>
 
         <Section title="Timeline">
           <Timeline data={timelineRows(p, all, now)} now={now} onOpenTask={onOpenTask} />
@@ -221,7 +214,13 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
 
         <Section
           title="Tasks"
-          right={<Button label="Add task" variant="secondary" onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)} />}
+          right={
+            <TextButton
+              label="New task"
+              accessibilityLabel="Add task"
+              onPress={() => newTask({ project: p.id, area: p.area }, onOpenTask)}
+            />
+          }
         >
           {mine.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No tasks yet</Text>}
           {GROUPS.map((g) => {
@@ -240,6 +239,40 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           })}
         </Section>
 
+        <Card title="Details" bodyStyle={ROWS_PAD}>
+          <Lines>
+            <FieldRow label="Status" value={statusName}>
+              <Segmented
+                accessibilityLabel="Status"
+                options={STATUSES}
+                value={p.status}
+                onChange={(s) => void writer.change((f) => withProjectStatus(f, s, dayKey(new Date())))}
+              />
+            </FieldRow>
+            <FieldRow label="Area" value={areaName ?? 'None'}>
+              <View style={styles.chips}>
+                {AREAS.map((a) => (
+                  <Chip
+                    key={a.id}
+                    label={a.name}
+                    selected={p.area === a.id}
+                    onPress={() => void writer.change((f) => ({ ...f, area: p.area === a.id ? undefined : a.id }))}
+                  />
+                ))}
+              </View>
+            </FieldRow>
+            <FieldRow label="Started" value={dates[0] || 'None'}>
+              <DateTimeField label="Started" value={p.start} onChange={(v) => void writer.change((f) => ({ ...f, start: v }))} />
+            </FieldRow>
+            <FieldRow label="Due" value={dates[1] || 'None'} warn={p.status !== 'done' && !!p.due && dateOf(p.due) < dayKey(now)}>
+              <DateText
+                label="Due"
+                value={p.due ? dateOf(p.due) : undefined}
+                onSave={(v) => void writer.change((f) => ({ ...f, due: v }))}
+              />
+            </FieldRow>
+          </Lines>
+        </Card>
         <Milestones items={p.milestones} change={setMilestones} />
         <Budget items={p.budget} currency={p.currency} change={setBudget} />
 
@@ -277,7 +310,6 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           />
         </Section>
         <FilesSection owner="projects" id={p.id} fields={fields} client={files} onChange={(fn) => records.update(p.id, fn)} />
-        <Button label="Delete project" variant="danger" disabled={deleting} onPress={() => setDeleting(true)} />
       </PageScroll>
       {deleting && (
         <UndoToast
@@ -546,10 +578,13 @@ const styles = StyleSheet.create({
   link: { minHeight: 36, justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 140, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center' },
-  name: { fontSize: 20, fontWeight: '700' },
+  // The phone: the words of the field stand under the page's edge, not its frame.
+  hang: { marginHorizontal: -9 },
+  track: { height: 4, borderRadius: 4, overflow: 'hidden' },
+  done: { height: '100%', borderRadius: 4 },
+  goal: { paddingHorizontal: 16, paddingVertical: 12 },
+  flat: { paddingVertical: 0 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  dates: { flexDirection: 'row', flexWrap: 'wrap' },
-  date: { flexGrow: 1, flexShrink: 1, flexBasis: 240, gap: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   sums: { flexDirection: 'row', flexWrap: 'wrap', paddingTop: 4 },
 });

@@ -15,6 +15,9 @@ const OnCardContext = createContext(false);
 /** What is inside sits on a card (or a page of paper), not straight on the wallpaper. */
 export const OnCard = ({ children }: { children?: ReactNode }) => <OnCardContext.Provider value>{children}</OnCardContext.Provider>;
 
+/** Inside a card, or on the PC's sheet. */
+export const useOnCard = () => useContext(OnCardContext);
+
 /** The background of a button, chip or field: a fill on a card, the page's own control colour on the wallpaper. */
 export function useControlFill(): string {
   const t = useTheme();

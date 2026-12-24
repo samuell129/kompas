@@ -1,6 +1,6 @@
-// Habits (spec 8.4; owner's mockup 2026-12-14): today's ring and ticks, the last 7 days as rings over a
+// Habits (spec 8.4; Apple redesign, 24 Dec 2026): today's ring and ticks, the last 7 days as rings over a
 // habit × day grid (any shown day can be ticked: none is in the future), a month of rings with the
-// day inside, and the year as a heat map with each habit's share of the year's days.
+// day inside, and six months as a heat map with each habit's share of those days.
 // Percentages of days count started days only.
 import { PageHeader, homeLink } from '../ui/PageHeader';
 import { useRef, useState, type ReactNode } from 'react';
@@ -18,9 +18,11 @@ import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
 import { Card } from '../ui/Card';
 import { withAlpha } from '../ui/controls';
-import { SIDEBAR_MIN_WIDTH, SIDEBAR_WIDTH } from '../ui/GlassTabBar';
+import { Columns } from '../ui/Columns';
+import { SPLIT_MIN } from '../ui/Sheet';
+import { GlassCard } from '../ui/glass';
 import { HabitRing } from '../ui/HabitRing';
-import { HabitRows } from '../ui/HabitRows';
+import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
 import { useNow } from '../ui/useNow';
 import { NARROW_TABLE } from '../ui/narrowTable';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
@@ -51,7 +53,7 @@ function Right({ text, children }: { text: string; children?: ReactNode }) {
   const narrow = useWindowSize().width < NARROW_TABLE;
   return (
     <View style={[styles.row, { gap: t.space.sm }]}>
-      {!(narrow && children) && <Text style={{ color: t.mute, fontSize: 15 }}>{text}</Text>}
+      {!(narrow && children) && !!text && <Text style={{ color: t.onWall2, fontSize: 14 }}>{text}</Text>}
       {children}
     </View>
   );
@@ -61,7 +63,7 @@ function Right({ text, children }: { text: string; children?: ReactNode }) {
 function NarrowFigure({ text }: { text: string }) {
   const t = useTheme();
   if (useWindowSize().width >= NARROW_TABLE || !text) return null;
-  return <Text style={{ color: t.mute, fontSize: 15, marginBottom: t.space.sm }}>{text}</Text>;
+  return <Text style={{ color: t.mute, fontSize: 14, marginBottom: t.space.sm }}>{text}</Text>;
 }
 
 interface Data {
@@ -71,26 +73,18 @@ interface Data {
   onOpenDay: (key: string) => void;
 }
 
-const CARD = { flex: 1 } as const;
+/** The columns beside the seven days: a habit's name, and its count. */
+const NAME_W = 170;
+const COUNT_W = 44;
 
-/** PC: a card fills its column so the two side by side are as tall; phone: it grows with its content. */
-function useCardStyle() {
-  return useWindowSize().width >= SIDEBAR_MIN_WIDTH ? CARD : undefined;
-}
-
-/** The week's seven rings: up to 92 px, and never wider than seven fit across the card (on the PC it takes two
- *  thirds of the page beside the menu strip, on the phone all of it). */
-export function weekRingSize(windowWidth: number): number {
-  const card = windowWidth >= SIDEBAR_MIN_WIDTH ? ((windowWidth - SIDEBAR_WIDTH - 100) * 2) / 3 - 40 : windowWidth - 64;
-  return Math.max(28, Math.min(92, Math.floor((card - 6 * 4) / 7)));
-}
+/** The week's seven rings: up to 52 px, and never wider than seven fit across the card. */
+export const weekRingSize = (windowWidth: number) => Math.max(28, Math.min(52, Math.floor((windowWidth - 64 - 6 * 4) / 7)));
 
 function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
-  const cardStyle = useCardStyle();
   const windowWidth = useWindowSize().width;
   const ring = weekRingSize(windowWidth);
-  const phone = windowWidth < SIDEBAR_MIN_WIDTH;
+  const wide = windowWidth >= SPLIT_MIN;
   const narrow = windowWidth < NARROW_TABLE;
   const days = useDays();
   const [end, setEnd] = useState(todayKey);
@@ -109,7 +103,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       ? 'Last 7 days'
       : `${short(week[0], { day: 'numeric', month: 'short' })} – ${short(week[6], { day: 'numeric', month: 'short' })}`;
   const pct = periodPercent(week, byKey, habits);
-  const figure = pct === null ? '' : `${pct}% complete`;
+  const figure = pct === null ? '' : `${pct} %`;
 
   const toggle = (key: string, h: Habit, done: boolean) => {
     void saveOrTell(`${h.name} not saved`, () => days.update(key, (f) => withField(f, habitKey(h.id), !done)), { key: `day:${key}` });
@@ -118,7 +112,6 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   return (
     <Card
       title={title}
-      style={cardStyle}
       testID="habits-week"
       right={
         <Right text={figure}>
@@ -127,7 +120,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       }
     >
       <NarrowFigure text={figure} />
-      <View style={styles.weekRings}>
+      <View style={[styles.weekRings, wide && { paddingLeft: NAME_W, paddingRight: COUNT_W }]}>
         {week.map((d) => {
           const fields = byKey.get(d) ?? null;
           const s = dayScore(fields, habits, d);
@@ -143,31 +136,34 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               <Text
                 style={{
                   color: isToday ? t.ink : t.mute,
-                  fontSize: phone ? 12 : 14,
+                  fontSize: 12,
                   fontWeight: isToday ? '700' : '400',
                   textAlign: 'center',
                 }}
               >
                 {short(d, { weekday: 'short' })}
-                {phone ? '\n' : ' '}
+                {wide ? ' ' : '\n'}
                 {Number(d.slice(8))}
               </Text>
-              <HabitRing habits={habits} day={d} fields={fields} size={ring} stroke={Math.max(4, Math.round(ring / 10))} />
-              <Text style={{ color: t.mute, fontSize: 14 }}>
-                <Text style={{ color: t.ink, fontWeight: '700' }}>{s.percent === null ? '–' : String(s.done)}</Text>
-                {`/${s.total}`}
-              </Text>
+              <HabitRing habits={habits} day={d} fields={fields} size={ring} stroke={5} />
+              <View style={[styles.ringNumber, { height: ring }]} pointerEvents="none">
+                <Text style={{ color: t.ink, fontSize: 12, fontWeight: isToday ? '700' : '600' }}>
+                  {s.percent === null ? '–' : String(s.done)}
+                </Text>
+              </View>
             </Pressable>
           );
         })}
       </View>
-      <View style={[styles.rule, { backgroundColor: t.line }]} />
-      <View>
+      <View style={{ marginTop: t.space.md }}>
         {rows.map((h) => {
           const of = week.filter((d) => countsOn(h, d, byKey.get(d) ?? null)).length;
           const count = week.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
           const name = (
-            <Text style={[styles.habitName, { color: h.retired ? t.mute : t.ink }]} numberOfLines={1}>
+            <Text
+              style={[styles.habitName, wide && { width: NAME_W, flexBasis: NAME_W }, { color: h.retired ? t.mute : t.ink }]}
+              numberOfLines={1}
+            >
               {h.name}
             </Text>
           );
@@ -182,11 +178,11 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 onPress={() => toggle(d, h, done)}
                 style={styles.cellHit}
               >
-                <View style={[styles.cell, { borderColor: done ? h.color : t.mute }, done && { backgroundColor: h.color }]} />
+                <TickCircle color={done ? h.color : t.mute} checked={done} size={22} check={HABIT_CHECK} />
               </Pressable>
             );
           });
-          const total = <Text style={[styles.count, { color: readable(h.color, t.dark) }]}>{of ? `${count}/${of}` : '–'}</Text>;
+          const total = <Text style={[styles.count, { color: t.ink }]}>{of ? `${count}/${of}` : '–'}</Text>;
           return narrow ? (
             <View key={h.id} style={{ paddingTop: 6 }}>
               <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -196,7 +192,7 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
               <View style={styles.row}>{cells}</View>
             </View>
           ) : (
-            <View key={h.id} style={[styles.row, { minHeight: 41 }]}>
+            <View key={h.id} style={[styles.row, { minHeight: 40 }]}>
               {name}
               {cells}
               {total}
@@ -211,7 +207,6 @@ function WeekCard({ todayKey, habits, byKey, onOpenDay }: Data) {
 
 function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
-  const cardStyle = useCardStyle();
   const today = parseKey(todayKey);
   const [ym, setYm] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const [seen, setSeen] = useState(todayKey);
@@ -232,13 +227,17 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
     const s = dayScore(byKey.get(d) ?? null, habits, d);
     return `${longDay(d)}: ${s.done} of ${s.total}`;
   };
-  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const figure = pctText(periodPercent(monthDays, byKey, habits));
+  const title = new Date(ym.y, ym.m, 1).toLocaleDateString('en-GB', {
+    month: 'long',
+    ...(ym.y === today.getFullYear() ? {} : { year: 'numeric' }),
+  });
+  const pct = periodPercent(monthDays, byKey, habits);
+  const figure = pct === null ? '' : `${pct} %`;
+  const ring = useWindowSize().width >= SPLIT_MIN ? 32 : 42;
 
   return (
     <Card
       title={title}
-      style={cardStyle}
       testID="habits-month"
       right={
         <Right text={figure}>
@@ -249,7 +248,7 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <NarrowFigure text={figure} />
       <View style={styles.monthRow}>
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <Text key={i} style={[styles.monthCell, { color: t.mute, textAlign: 'center', fontSize: 13 }]}>
+          <Text key={i} style={[styles.monthCell, { color: t.mute, textAlign: 'center', fontSize: 12 }]}>
             {d}
           </Text>
         ))}
@@ -266,11 +265,11 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
                 style={styles.monthCell}
               >
                 <View style={{ opacity: d > todayKey ? 0.55 : 1 }}>
-                  <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={42} stroke={4} />
+                  <HabitRing habits={habits} day={d} fields={byKey.get(d) ?? null} size={ring} stroke={ring > 40 ? 4 : 3} />
                 </View>
                 <View style={[StyleSheet.absoluteFill, styles.center]} pointerEvents="none">
-                  <View style={[styles.monthNumBox, d === todayKey && { backgroundColor: t.ink }]}>
-                    <Text style={[styles.monthNum, { color: d === todayKey ? t.onInk : t.ink }]}>{Number(d.slice(8))}</Text>
+                  <View style={[styles.monthNumBox, d === todayKey && { backgroundColor: t.today }]}>
+                    <Text style={[styles.monthNum, { color: d === todayKey ? t.onFill : t.ink }]}>{Number(d.slice(8))}</Text>
                   </View>
                 </View>
               </Pressable>
@@ -287,116 +286,98 @@ function MonthCard({ todayKey, habits, byKey, onOpenDay }: Data) {
 // 20 + 4: each day's press area is 24 px, the least a finger can hit (13 + 4 was 17).
 const HEAT_CELL = 20;
 const HEAT_GAP = 4;
+/** The heat map's weeks: six months. */
+const WEEKS = 26;
 
-function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
+function HalfYearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   const t = useTheme();
-  const cardStyle = useCardStyle();
-  const [year, setYear] = useState(parseKey(todayKey).getFullYear());
-  const [seen, setSeen] = useState(todayKey);
-  if (seen !== todayKey) {
-    setSeen(todayKey);
-    if (year === parseKey(seen).getFullYear()) setYear(parseKey(todayKey).getFullYear());
-  }
-  const first = `${year}-01-01`;
-  const lead = (parseKey(first).getDay() + 6) % 7; // Monday = 0
-  const count = Math.round((new Date(year + 1, 0, 1).getTime() - new Date(year, 0, 1).getTime()) / 86_400_000);
-  const days = Array.from({ length: count }, (_, i) => addDays(first, i));
-  const weeks = Math.ceil((lead + count) / 7);
-  const columns = Array.from({ length: weeks }, (_, w) =>
-    Array.from({ length: 7 }, (_, k) => {
-      const i = w * 7 + k - lead;
-      return i >= 0 && i < count ? days[i] : null;
-    }),
-  );
-  // A month's name sits over the column that holds its 1st.
+  const wide = useWindowSize().width >= SPLIT_MIN;
+  /** How many half years back; 0 ends with this week. */
+  const [back, setBack] = useState(0);
+  const monday = addDays(todayKey, -((parseKey(todayKey).getDay() + 6) % 7));
+  const first = addDays(monday, -7 * (WEEKS - 1) - back * 7 * WEEKS);
+  const days = Array.from({ length: WEEKS * 7 }, (_, i) => addDays(first, i));
+  const columns = Array.from({ length: WEEKS }, (_, w) => days.slice(w * 7, w * 7 + 7).map((d) => (d <= todayKey ? d : null)));
+  // A month's name sits under the column that holds its 1st.
   const monthAt = columns.map((col) => {
     const firstOfMonth = col.find((d) => d?.endsWith('-01'));
     return firstOfMonth ? MONTHS[Number(firstOfMonth.slice(5, 7)) - 1] : '';
   });
   const past = days.filter((d) => d <= todayKey);
   const started = past.filter((d) => dayScore(byKey.get(d) ?? null, habits, d).percent !== null).length;
+  const monthYear = (d: string) => short(d, { month: 'short', year: 'numeric' });
+  const title = back === 0 ? 'Last 6 months' : `${monthYear(days[0])} – ${monthYear(days[days.length - 1])}`;
   const color = (level: number) => (level === 0 ? t.line : withAlpha(HEAT, HEAT_ALPHA[level]));
-  const pct = periodPercent(days, byKey, habits);
-  const figure = `${pct === null ? '–' : `${pct}% complete`}, ${started} days`;
-  // Open at the newest weeks (the year is wider than the card).
+  const figure = `${started} ${started === 1 ? 'day' : 'days'} with an entry`;
+  // Open at the newest weeks (on the phone six months are wider than the card).
   const scroller = useRef<{ scrollToEnd: (o?: { animated?: boolean }) => void } | null>(null);
-  // Each habit's share of the year's days so far, from the day it was added; any tick shows as at least 1 %.
+  // Each habit's share of the days so far, from the day it was added; any tick shows as at least 1 %.
   const share = (h: Habit) => {
     const of = past.filter((d) => countsOn(h, d, byKey.get(d) ?? null));
     const n = of.filter((d) => isDone(byKey.get(d) ?? null, h.id)).length;
-    return of.length ? `${n ? Math.max(1, Math.round((n / of.length) * 100)) : 0}%` : '–';
+    return of.length ? `${n ? Math.max(1, Math.round((n / of.length) * 100)) : 0} %` : '–';
   };
+
+  const cell = wide ? styles.heatWide : styles.heatHit;
+  const map = (
+    <View>
+      <View style={{ flexDirection: 'row' }}>
+        {columns.map((col, w) => (
+          <View key={w} style={wide ? { flex: 1 } : undefined}>
+            {col.map((d, k) =>
+              d ? (
+                <Pressable
+                  key={k}
+                  tabIndex={-1} // 180 stops for the Tab key; the month's days open the same pages
+                  accessibilityRole="button"
+                  accessibilityLabel={`${longDay(d)}: ${pctText(dayScore(byKey.get(d) ?? null, habits, d).percent)}`}
+                  onPress={() => onOpenDay(d)}
+                  style={cell}
+                >
+                  <View
+                    style={[
+                      styles.heat,
+                      { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits, d).percent)) },
+                      d === todayKey && { borderWidth: 1.5, borderColor: t.link },
+                    ]}
+                  />
+                </Pressable>
+              ) : (
+                <View key={k} style={cell} />
+              ),
+            )}
+            <Text numberOfLines={1} style={[styles.monthLabel, { color: t.mute }]}>
+              {monthAt[w]}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
 
   return (
     <Card
-      title={String(year)}
-      style={cardStyle}
-      testID="habits-year"
+      title={title}
+      testID="habits-half"
       right={
         <Right text={figure}>
-          <NavButtons what="year" onMove={(n) => setYear(year + n)} canForward={year < parseKey(todayKey).getFullYear()} />
+          <NavButtons what="6 months" onMove={(n) => setBack(back - n)} canForward={back > 0} />
         </Right>
       }
     >
       <NarrowFigure text={figure} />
-      <View style={styles.row}>
-        <View style={{ width: 30, paddingTop: 18, gap: HEAT_GAP }}>
-          {['Mon', '', 'Wed', '', 'Fri', '', ''].map((l, k) => (
-            <Text key={k} style={[styles.heatLabel, { color: t.mute }]}>
-              {l}
-            </Text>
-          ))}
-        </View>
-        <ScrollView
-          ref={scroller as never}
-          horizontal
-          style={{ flex: 1 }}
-          onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
-        >
-          <View>
-            <View style={[styles.row, { gap: HEAT_GAP, height: 18 }]}>
-              {monthAt.map((m, w) => (
-                <View key={w} style={{ width: HEAT_CELL, overflow: 'visible' }}>
-                  {m ? <Text style={[styles.monthLabel, { color: t.mute }]}>{m}</Text> : null}
-                </View>
-              ))}
-            </View>
-            <View style={[styles.row, { alignItems: 'flex-start' }]}>
-              {columns.map((col, w) => (
-                <View key={w}>
-                  {col.map((d, k) =>
-                    d ? (
-                      <Pressable
-                        key={k}
-                        tabIndex={-1} // 365 stops for the Tab key; the month's days open the same pages
-                        accessibilityRole="button"
-                        accessibilityLabel={`${longDay(d)}: ${pctText(dayScore(byKey.get(d) ?? null, habits, d).percent)}`}
-                        onPress={() => onOpenDay(d)}
-                        style={styles.heatHit}
-                      >
-                        <View
-                          style={[
-                            styles.heat,
-                            { backgroundColor: color(shade(dayScore(byKey.get(d) ?? null, habits, d).percent)) },
-                            d === todayKey && { borderWidth: 1.5, borderColor: t.link },
-                          ]}
-                        />
-                      </Pressable>
-                    ) : (
-                      <View key={k} style={styles.heatHit} />
-                    ),
-                  )}
-                </View>
-              ))}
-            </View>
-          </View>
+      {wide ? (
+        map
+      ) : (
+        <ScrollView ref={scroller as never} horizontal onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
+          {map}
         </ScrollView>
-      </View>
+      )}
       <View style={[styles.row, { flexWrap: 'wrap', gap: 4, marginTop: t.space.md }]}>
         <Text style={[t.type.small, { color: t.mute, flexGrow: 1 }]}>Completed habits per day</Text>
         <Text style={[t.type.small, { color: t.mute }]}>Less</Text>
         {[0, 1, 3, 5].map((l) => (
-          <View key={l} style={[styles.heat, { backgroundColor: color(l) }]} />
+          <View key={l} style={[styles.legend, { backgroundColor: color(l) }]} />
         ))}
         <Text style={[t.type.small, { color: t.mute }]}>More</Text>
       </View>
@@ -404,7 +385,7 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
       <View style={styles.shares}>
         {activeHabits(habits).map((h) => (
           <View key={h.id} style={styles.share}>
-            <Text style={{ color: readable(h.color, t.dark), fontSize: 26, fontWeight: '700' }}>{share(h)}</Text>
+            <Text style={{ color: readable(h.color, t.dark), fontSize: 18, fontWeight: '700' }}>{share(h)}</Text>
             <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
               {h.name}
             </Text>
@@ -415,30 +396,29 @@ function YearCard({ todayKey, habits, byKey, onOpenDay }: Data) {
   );
 }
 
-export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => void; onGo?: (href: '/' | '/journal') => void }) {
+type Go = '/' | '/journal' | '/settings?pane=habits';
+
+export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => void; onGo?: (href: Go) => void }) {
   const t = useTheme();
-  const { width } = useWindowSize();
+  const wide = useWindowSize().width >= SPLIT_MIN;
   const todayKey = dayKey(useNow(60_000));
   const { habits } = useSharedSettings();
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
   const today = byKey.get(todayKey) ?? null;
   const s = dayScore(today, habits, todayKey);
   const data: Data = { todayKey, habits, byKey, onOpenDay };
-  const wide = width >= SIDEBAR_MIN_WIDTH;
-  const gap = { gap: t.space.md };
 
   const todayCard = (
-    <Card title="Today" testID="habits-today" style={wide ? CARD : undefined} right={<Right text={`${s.done} of ${s.total}`} />}>
-      <View style={[styles.center, { marginBottom: t.space.md, gap: 4 }]}>
+    <GlassCard testID="habits-today">
+      <View style={[styles.center, { marginBottom: t.space.md }]}>
         <HabitRing habits={habits} day={todayKey} fields={today} size={150} stroke={14} label={`${s.done}/${s.total}`} />
-        <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
       </View>
       <HabitRows dateKey={todayKey} icons={false} divided />
-    </Card>
+    </GlassCard>
   );
 
   return (
-    <PageScroll contentContainerStyle={[styles.content, gap]}>
+    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]}>
       <PageHeader
         title="Habits"
         facts={longDay(todayKey)}
@@ -446,32 +426,31 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
           onGo && [
             homeLink(() => onGo('/')),
             { label: 'Personal journal', onPress: () => onGo('/journal'), phone: { in: 'menu', icon: ['auto_stories', 'book'] } },
+            {
+              label: 'Edit habits',
+              onPress: () => onGo('/settings?pane=habits'),
+              phone: { in: 'menu', icon: ['tune', 'slider.horizontal.3'] },
+            },
           ]
         }
       />
       {wide ? (
-        <>
-          <View style={[styles.columns, gap]}>
-            <View style={styles.narrowCol}>{todayCard}</View>
-            <View style={styles.wideCol}>
-              <WeekCard {...data} />
-            </View>
-          </View>
-          <View style={[styles.columns, gap]}>
-            <View style={styles.narrowCol}>
-              <MonthCard {...data} />
-            </View>
-            <View style={styles.wideCol}>
-              <YearCard {...data} />
-            </View>
-          </View>
-        </>
+        <Columns sizes={[284, 1]}>
+          <>
+            {todayCard}
+            <MonthCard {...data} />
+          </>
+          <>
+            <WeekCard {...data} />
+            <HalfYearCard {...data} />
+          </>
+        </Columns>
       ) : (
         <>
           {todayCard}
           <WeekCard {...data} />
           <MonthCard {...data} />
-          <YearCard {...data} />
+          <HalfYearCard {...data} />
         </>
       )}
     </PageScroll>
@@ -480,27 +459,24 @@ export function HabitsScreen({ onOpenDay, onGo }: { onOpenDay: (key: string) => 
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  head: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-start', justifyContent: 'space-between' },
-  columns: { flexDirection: 'row', alignItems: 'stretch' },
-  narrowCol: { flex: 1, minWidth: 0 },
-  wideCol: { flex: 2, minWidth: 0 },
   center: { alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 16 },
   weekRings: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDay: { alignItems: 'center', gap: 8, flex: 1, minWidth: 0 },
-  habitName: { flexBasis: 150, flexShrink: 1, minWidth: 72, fontSize: 15, paddingRight: 6 },
-  cellHit: { flex: 1, minWidth: 24, height: 36, alignItems: 'center', justifyContent: 'center' },
-  cell: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5 },
-  count: { width: 40, textAlign: 'right', fontSize: 15, fontWeight: '700' },
+  habitName: { flexBasis: 150, flexShrink: 1, minWidth: 72, fontSize: 16, paddingRight: 6 },
+  cellHit: { flex: 1, minWidth: 24, height: 40, alignItems: 'center', justifyContent: 'center' },
+  ringNumber: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  count: { width: COUNT_W, textAlign: 'right', fontSize: 14, fontWeight: '700' },
   monthRow: { flexDirection: 'row' },
   monthCell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
-  monthNumBox: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  monthNumBox: { width: 22, height: 22, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   monthNum: { fontSize: 11, fontWeight: '700' },
-  heatHit: { width: HEAT_CELL + HEAT_GAP, height: HEAT_CELL + HEAT_GAP },
-  heat: { width: HEAT_CELL, height: HEAT_CELL, borderRadius: 3 },
-  heatLabel: { fontSize: 11, height: HEAT_CELL, lineHeight: HEAT_CELL },
-  monthLabel: { fontSize: 12, width: 40 },
+  heatHit: { width: HEAT_CELL + HEAT_GAP, height: HEAT_CELL + HEAT_GAP, padding: HEAT_GAP / 2 },
+  heatWide: { height: HEAT_CELL + HEAT_GAP, padding: HEAT_GAP / 2 },
+  heat: { flex: 1, borderRadius: 4 },
+  legend: { width: 14, height: 14, borderRadius: 4 },
+  monthLabel: { fontSize: 12, width: 40, height: 18, marginTop: 4, marginLeft: HEAT_GAP / 2 },
   shares: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   share: { flex: 1, minWidth: 90, gap: 2 },
 });

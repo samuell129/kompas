@@ -29,9 +29,14 @@ async function open() {
 
 test('Work counts and lists only Work projects and tasks', async () => {
   await open();
-  expect(screen.getByText('3 open tasks, 1 overdue, 1 project')).toBeTruthy();
-  expect(within(screen.getByTestId('group-overdue')).getByText('Send invoice')).toBeTruthy();
-  expect(within(screen.getByTestId('group-nodate')).getByText('Tidy desk')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Tasks, 1 overdue, 3' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Projects, 1' })).toBeTruthy();
+  const boxes = within(screen.getByTestId('work-tasks')).getAllByRole('checkbox');
+  expect(boxes.map((x) => String(x.props.accessibilityLabel))).toEqual([
+    expect.stringContaining('Send invoice'), // the late one first
+    expect.stringContaining('Tidy desk'),
+    expect.stringContaining('Write report'),
+  ]);
   expect(screen.getAllByText('Website').length).toBeGreaterThan(0);
   expect(screen.queryByText('Garden')).toBeNull();
   expect(screen.queryByText('Old site')).toBeNull();
@@ -55,8 +60,8 @@ test('Work header, next deadline and next-up tasks (owner draft, 2026-12-14)', a
   expect(screen.getByRole('button', { name: 'Daily note' })).toBeTruthy();
   // The date is the tile's value, so a long name can not push it out.
   const deadline = within(screen.getByRole('button', { name: 'Next deadline' }));
-  expect(deadline.getByText('31 Jan')).toBeTruthy();
+  expect(deadline.getByText(/^31 Jan/)).toBeTruthy();
   expect(deadline.getByText('Website')).toBeTruthy();
-  expect(screen.getByText('No goals for 2026 yet. Start in', { exact: false })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'New task' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Goals, None yet' })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: 'New task' }).length).toBeGreaterThan(0);
 });

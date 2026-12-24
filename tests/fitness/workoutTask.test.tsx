@@ -89,6 +89,7 @@ test('the Work out card: Choose routine, pick Legs, then it shows Legs and the d
       </NewTaskProvider>
     </NotesProvider>,
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Work out' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
   await fireEvent.press(screen.getByText('Legs, 5 min'));
   expect(await screen.findByRole('button', { name: 'Legs ▾' })).toBeTruthy();
@@ -125,6 +126,7 @@ test('Start now on the Work out card starts the chosen routine for that day and 
     </NotesProvider>,
   );
   expect(screen.queryByRole('button', { name: 'Start workout now' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Work out' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
   await fireEvent.press(screen.getByText('Legs, 5 min'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Start workout now' }));
@@ -145,6 +147,7 @@ test('the routine picker lists every routine inside the card and a search narrow
       </NewTaskProvider>
     </NotesProvider>,
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Work out' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Choose routine ▾' }));
   for (const n of names) expect(screen.getByText(new RegExp(`^${n}, `))).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('Search routines'), 'mo');
@@ -162,6 +165,7 @@ test('the Work out card asks no weight, sleep or steps (owner, 20 Dec)', async (
       </NewTaskProvider>
     </NotesProvider>,
   );
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Work out' }));
   expect(screen.queryByLabelText(/^Weight/)).toBeNull();
   expect(screen.queryByLabelText(/^Sleep/)).toBeNull();
   expect(screen.queryByLabelText(/^Steps/)).toBeNull();

@@ -67,7 +67,7 @@ export function WeekBody({ period: p, onOpen }: { period: Period; onOpen: (href:
   return (
     <>
       <Span s={8}>
-        <Card title="Habits" style={{ flex: 1 }} right={<Text style={{ color: t.mute, fontSize: 14 }}>{`${started} of 7 days`}</Text>}>
+        <Card title="Habits" style={{ flex: 1 }} right={<Text style={{ color: t.onWall2, fontSize: 14 }}>{`${started} of 7 days`}</Text>}>
           <View style={styles.row}>
             {!narrow && <View style={styles.name} />}
             {p.days.map((d, i) => (

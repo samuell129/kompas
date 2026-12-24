@@ -12,7 +12,7 @@ import { PaneContext, usePane, useRealWindowSize } from './useWindowSize';
 /** From this width there is room for two columns; below it a list opens its things as pages. */
 export const SPLIT_MIN = 1000;
 /** The strip (120) and the sheet's margin on the right. */
-const AROUND = 134;
+export const AROUND = 134;
 
 export const listWidth = (window: number) => Math.round(Math.min(392, Math.max(320, window * 0.27)));
 

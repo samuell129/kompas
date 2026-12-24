@@ -13,6 +13,12 @@ import { splitFrontmatter } from '../../src/model/note';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useRouter: () => ({ push: mockPush }) }));
 
+/** Home's round menu button, then one of its lines. */
+const more = async (name: string) => {
+  await fireEvent.press(screen.getByRole('button', { name: 'More for Home' }));
+  await fireEvent.press(screen.getByRole('menuitem', { name }));
+};
+
 describe('home', () => {
   beforeEach(() => {
     jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 8, 26) });
@@ -44,23 +50,23 @@ describe('home', () => {
     expect(screen.queryByText('Habits')).toBeNull();
   });
 
-  test('the Tasks picture says how many are overdue', async () => {
+  test('the Tasks line says how many are overdue', async () => {
     const { store } = await setup();
     const r = createRecordService(store);
     await act(async () => {
       await r.create('tasks', 'task', 'Bill', { title: 'Bill', status: 'open', due: '2026-12-05' });
       await r.create('tasks', 'task', 'Paid', { title: 'Paid', status: 'done', due: '2026-12-05' });
     });
-    await waitFor(() => expect(screen.getByText('1 open, 1 overdue')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tasks, 1 overdue, 1 open' })).toBeTruthy());
     await act(async () => void (await r.create('tasks', 'task', 'Report', { title: 'Report', status: 'open', due: '2026-12-09' })));
-    await waitFor(() => expect(screen.getByText('2 open, 1 overdue')).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Tasks' }).props.accessibilityHint).toBe('2 open, 1 overdue');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tasks, 1 overdue, 2 open' })).toBeTruthy());
+    expect(screen.getByText('1 overdue')).toBeTruthy();
   });
 
   test('greets with the shared name and shows the week', async () => {
     await setup('Sam');
-    await waitFor(() => expect(screen.getByText('Good morning, Sam.')).toBeTruthy());
-    expect(screen.getByText('Tuesday 8 December, Week 50')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(/^Good morning, Sam\. .*week 50$/i)).toBeTruthy());
+    expect(screen.getByRole('header', { name: /^Tuesday/ })).toBeTruthy();
   });
 
   test('signed out: Home says so and how many changes are only here, also while a sync tries', async () => {
@@ -78,32 +84,35 @@ describe('home', () => {
     expect(screen.queryByTestId('signed-out')).toBeNull();
   });
 
-  test('without a name the greeting has no comma', async () => {
+  test('without a name there is no greeting, only the day and the week', async () => {
     await setup();
-    await waitFor(() => expect(screen.getByText('Good morning.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/week 50$/i)).toBeTruthy());
+    expect(screen.queryByText(/Good morning/)).toBeNull();
   });
 
   test('Home has no capture box (owner, 18 Dec 2026): capture lives in the Inbox and on /', async () => {
     await setup();
-    await waitFor(() => expect(screen.getByText('Good morning.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/week 50$/i)).toBeTruthy());
     expect(screen.queryByPlaceholderText('Capture to Inbox…')).toBeNull();
   });
 
   test('greeting and calendar move to the next day at midnight without a reload', async () => {
     jest.setSystemTime(new Date(2026, 11, 8, 23, 59, 30));
     await setup('Sam');
-    await waitFor(() => expect(screen.getByText('Tuesday 8 December, Week 50')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('header', { name: /^Tuesday/ })).toBeTruthy());
     expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
     await jest.advanceTimersByTimeAsync(60_000);
-    await waitFor(() => expect(screen.getByText('Wednesday 9 December, Week 50')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('header', { name: /^Wednesday/ })).toBeTruthy());
     expect(screen.getByLabelText('Wednesday 9 December, today')).toBeTruthy();
-    expect(screen.getByText('Good night, Sam.')).toBeTruthy();
+    expect(screen.getByText(/^Good night, Sam\./)).toBeTruthy();
   });
 
   test('the Inbox button shows the count badge "2" with two ideas', async () => {
     await setup(undefined, ['one', 'two']);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Inbox, 2' })).toBeTruthy());
-    expect(within(screen.getByRole('button', { name: 'Inbox, 2' })).getByText('2')).toBeTruthy();
+    expect(
+      within(screen.getByTestId('inbox-badge', { includeHiddenElements: true })).getByText('2', { includeHiddenElements: true }),
+    ).toBeTruthy();
   });
 
   test('the Collections card has God and the eight tiles in order; God opens /god, Money opens /money', async () => {
@@ -118,12 +127,9 @@ describe('home', () => {
     expect(mockPush).toHaveBeenLastCalledWith('/health');
   });
 
-  test('both Daily note buttons open today, under one name', async () => {
+  test('Daily note is under the round menu button', async () => {
     await setup();
-    expect(screen.queryByRole('button', { name: 'Today' })).toBeNull();
-    const buttons = screen.getAllByRole('button', { name: 'Daily note' });
-    expect(buttons).toHaveLength(2); // the round one and the calendar card's
-    await fireEvent.press(buttons[0]);
+    await more('Daily note');
     expect(mockPush).toHaveBeenCalledWith('/day/2026-12-08');
   });
 
@@ -135,7 +141,7 @@ describe('home', () => {
   test('Edit Home gives each card Move earlier, Move later and Hide; Done ends it', async () => {
     await setup();
     expect(screen.queryByRole('button', { name: 'Hide Calendar' })).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    await more('Edit Home');
     for (const name of ['Calendar', 'Ongoing', 'Areas', 'Collections']) {
       expect(screen.getByRole('button', { name: `Hide ${name}` })).toBeTruthy();
       expect(screen.getByRole('button', { name: `Move ${name} earlier` })).toBeTruthy();
@@ -147,20 +153,19 @@ describe('home', () => {
 
   test('moving a card saves the order for both devices', async () => {
     const { store } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    await more('Edit Home');
     await fireEvent.press(screen.getByRole('button', { name: 'Move Areas earlier' }));
     await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['areas', 'ongoing']));
   });
 
   test('a hidden card leaves Home; while editing it waits as a row with Show', async () => {
     const { store } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Edit Home' }));
+    await more('Edit Home');
     await fireEvent.press(screen.getByRole('button', { name: 'Hide Areas' }));
     await waitFor(async () => expect((await savedLayout(store)).hidden).toEqual(['areas']));
     expect(await screen.findByRole('button', { name: 'Show Areas' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Personal' })).toBeNull());
-    expect(screen.queryByText('Areas')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Personal/ })).toBeNull());
   });
 
   test('an empty Ongoing is one line with New task, which opens the New task dialog', async () => {
@@ -182,7 +187,7 @@ describe('home', () => {
         </NewTaskProvider>
       </NotesProvider>,
     );
-    expect(await screen.findByRole('button', { name: 'Tasks' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /^Tasks/ })).toBeTruthy();
     expect(screen.queryByText('Nothing open.')).toBeNull();
   });
 });
@@ -212,12 +217,12 @@ describe('home counts', () => {
         </NewTaskProvider>
       </NotesProvider>,
     );
-    expect(await screen.findByText('3 open')).toBeTruthy();
-    expect(screen.getByText('1 active, 1 on hold')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Tasks, 3 open' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Projects, 1 active, 1 on hold' })).toBeTruthy();
   });
 
   // The Personal and Work pages count the same way (review of 22 Dec, finding 6).
-  test('Areas count open tasks and active projects, as the area pages do', async () => {
+  test('Areas count open tasks, as the area pages do', async () => {
     const store = createMemoryStore();
     const service = createNotesService(store, 'pc');
     const records = createRecordService(store);
@@ -241,7 +246,7 @@ describe('home counts', () => {
         </NewTaskProvider>
       </NotesProvider>,
     );
-    expect(await screen.findByText('2 open tasks, 1 project')).toBeTruthy();
-    expect(screen.getByText('1 open task, 0 projects')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Work, 2 tasks' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Personal, 1 task' })).toBeTruthy();
   });
 });

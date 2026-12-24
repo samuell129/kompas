@@ -4,15 +4,17 @@
 // Above the phone's bar (option A, 23 Dec) the buttons move to the "+" and a round menu button: phoneTop.tsx.
 // The ⋮ page menu keeps its own corner (PcFrame/TabScreen leave a gutter for it).
 import { Image } from 'expo-image';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { usePane, useWindowSize } from './useWindowSize';
 import { homePicture } from '../settings/sharedSettings';
-import { useTheme } from './appearance';
+import { OnSheetContext, useTheme } from './appearance';
 import { Button } from './controls';
 import { useBarName } from './PageScroll';
 import { useControlFill } from './glass';
 import { PhoneMenu, PlusButton, QuietButtons, RoundButton, usePhoneNew, usePhoneTop, type Glyph } from './phoneTop';
+import { usePageActions } from './pageActions';
+import { TextButton } from './SectionTitle';
 import { TitleRow } from './TitleRow';
 
 export interface PageAction {
@@ -75,6 +77,7 @@ export function PageHeader({
   action2,
   links: allLinks,
   tools,
+  toolsOver,
   children,
 }: {
   title: string;
@@ -88,8 +91,10 @@ export function PageHeader({
   action2?: PageAction;
   /** Secondary buttons, first on the second row. */
   links?: PageAction[];
-  /** On the phone, before the round buttons by the title (the calendar's arrows). */
+  /** On the phone and the PC's sheet, before the buttons by the title (the calendar's arrows). */
   tools?: ReactNode;
+  /** The phone: the round buttons stand over the title, not beside it (the calendar has many). */
+  toolsOver?: boolean;
   /** The rest of the second row: view switches and the like. */
   children?: ReactNode;
 }) {
@@ -99,6 +104,8 @@ export function PageHeader({
   useBarName(barName ?? title);
   const slot = usePhoneTop();
   const column = usePane()?.kind === 'list';
+  // A whole page on the PC's sheet: words as buttons, the round "+", the rest in the page's one ⋮ menu.
+  const sheet = useContext(OnSheetContext) && !slot && !column;
   const [newOpen, setNewOpen] = useState(false);
   const fill = useControlFill();
   const all = [action, action2, ...(allLinks ?? [])].filter((a) => a !== undefined);
@@ -106,6 +113,20 @@ export function PageHeader({
     all.flatMap((a) => (a.phone?.in === 'new' ? [{ name: a.phone.name, icon: a.phone.icon, onPress: a.off ? undefined : a.onPress }] : [])),
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const made = all.flatMap((a) => (a.phone?.in === 'new' && !a.off ? [{ label: a.label, icon: a.phone.icon, onPress: a.onPress }] : []));
+  const plus =
+    made.length === 1 ? (
+      <PlusButton label={made[0].label} onPress={made[0].onPress} />
+    ) : made.length > 1 ? (
+      <PhoneMenu plus page={title} items={made} onOpen={setNewOpen} />
+    ) : null;
+  const said = all.filter((a) => a.phone?.in === 'top' || (!a.phone && (a === action || a === action2)));
+  const rest = (allLinks ?? []).filter((a) => !a.phoneOnly && (!a.phone || a.phone.in === 'menu'));
+  usePageActions(
+    title,
+    sheet ? rest.map((a) => ({ label: a.label, icon: a.phone?.in === 'menu' ? a.phone.icon : PLAIN, onPress: a.onPress })) : [],
+    'head',
+  );
   const links = allLinks?.filter((l) => !l.phoneOnly);
   const parts = typeof line === 'string' ? [{ text: line }] : (line ?? []);
   const first = action && (
@@ -159,9 +180,6 @@ export function PageHeader({
       </QuietButtons.Provider>
     );
     if (!slot) {
-      const made = all.flatMap((a) =>
-        a.phone?.in === 'new' && !a.off ? [{ label: a.label, icon: a.phone.icon, onPress: a.onPress }] : [],
-      );
       const over = (menuOpen || newOpen) && { zIndex: 60 };
       return (
         <View testID="column-top" style={[{ gap: t.space.sm }, over]}>
@@ -171,8 +189,7 @@ export function PageHeader({
             </View>
             <View style={styles.tools}>
               {buttons}
-              {made.length === 1 && <PlusButton label={made[0].label} onPress={made[0].onPress} />}
-              {made.length > 1 && <PhoneMenu plus page={title} items={made} onOpen={setNewOpen} />}
+              {plus}
             </View>
           </View>
           {children && <View style={styles.second}>{children}</View>}
@@ -180,7 +197,7 @@ export function PageHeader({
       );
     }
     // By the back button; else by the title, or over it where the window is too narrow for both.
-    const over = width < TOOLS_OVER;
+    const over = toolsOver || width < TOOLS_OVER;
     return (
       // Over the page while the menu hangs out of it.
       <View testID="phone-top" style={[{ gap: t.space.sm }, menuOpen && { zIndex: 60 }]}>
@@ -194,6 +211,24 @@ export function PageHeader({
       </View>
     );
   }
+  if (sheet)
+    return (
+      <View testID="sheet-top" style={[{ gap: t.space.sm }, newOpen && { zIndex: 60 }]}>
+        <View testID="page-top" style={[styles.top, { gap: t.space.md }, newOpen && { zIndex: 60 }]}>
+          <View style={{ flexShrink: 1 }}>
+            <TitleRow>{words}</TitleRow>
+          </View>
+          <View testID="page-actions" style={[styles.tools, styles.sheetTools]}>
+            <QuietButtons.Provider value="column">{tools}</QuietButtons.Provider>
+            {said.map((a) => (
+              <TextButton key={a.label} label={a.label} onPress={a.onPress} />
+            ))}
+            {plus}
+          </View>
+        </View>
+        {children && <View style={[styles.second, { gap: t.space.sm }]}>{children}</View>}
+      </View>
+    );
   return (
     <View style={{ gap: t.space.sm }}>
       <View testID="page-top" style={[styles.top, { gap: t.space.md }]}>
@@ -226,6 +261,7 @@ const styles = StyleSheet.create({
   facts: { fontSize: 15, fontWeight: '600' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
   tools: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
+  sheetTools: { gap: 12, flexShrink: 1, flexWrap: 'wrap', justifyContent: 'flex-end' },
   capsule: { gap: 0, borderRadius: 22, borderWidth: StyleSheet.hairlineWidth },
   columnTop: { alignItems: 'flex-start', gap: 8 },
   // The back button's row: it ends 8 px above the page's first line (PageScroll).

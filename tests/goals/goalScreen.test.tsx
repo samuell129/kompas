@@ -42,6 +42,7 @@ test('ticking a key result updates the progress shown', async () => {
 
 test('adding a key result writes a kr- field', async () => {
   const { store, id } = await openGoal();
+  await fireEvent.press(screen.getByRole('button', { name: 'New key result' }));
   await fireEvent.changeText(screen.getByLabelText('Add a key result'), '5 km');
   await fireEvent(screen.getByLabelText('Add a key result'), 'submitEditing');
   expect(await screen.findByRole('checkbox', { name: '5 km' })).toBeTruthy();
@@ -54,13 +55,18 @@ test('with no key results, tapping the 60 % segment writes progress 60', async (
   await fireEvent.press(screen.getByRole('button', { name: 'Progress 60 %' }));
   await waitFor(async () => expect((await fieldsOf(store, id)).progress).toBe(60));
   expect(await screen.findByLabelText('60 % done')).toBeTruthy();
+  // Tapped again it takes the step back, so 0 % is reachable too.
+  await fireEvent.press(screen.getByRole('button', { name: 'Progress 60 %' }));
+  await waitFor(async () => expect((await fieldsOf(store, id)).progress).toBe(50));
 });
 
 test('status Done writes achieved = today and shows it; Active removes it', async () => {
   const { store, id } = await openGoal();
+  await fireEvent.press(screen.getByRole('button', { name: 'Status: Active' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Done' }));
   await waitFor(async () => expect((await fieldsOf(store, id)).achieved).toBe('2026-12-13'));
-  expect(await screen.findByDisplayValue('2026-12-13')).toBeTruthy();
+  await fireEvent.press(await screen.findByRole('button', { name: 'Achieved: Today' }));
+  expect(screen.getByDisplayValue('2026-12-13')).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Active' }));
   await waitFor(async () => expect((await fieldsOf(store, id)).achieved).toBeUndefined());
   expect((await fieldsOf(store, id)).status).toBe('active');
@@ -68,6 +74,7 @@ test('status Done writes achieved = today and shows it; Active removes it', asyn
 
 test('quarter Q4 writes quarter 2026-Q4; Whole year removes the field', async () => {
   const { store, id } = await openGoal();
+  await fireEvent.press(screen.getByRole('button', { name: 'Period: 2026, whole year' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Q4' }));
   await waitFor(async () => expect((await fieldsOf(store, id)).quarter).toBe('2026-Q4'));
   await fireEvent.press(screen.getByRole('button', { name: 'Next year' }));
@@ -88,7 +95,7 @@ test('removing a key result can be undone within the toast', async () => {
   expect(screen.getByRole('checkbox', { name: '10 km' })).toBeTruthy();
 });
 
-test("Context lists the area's open tasks due this year and its active projects", async () => {
+test("the goal lists its area's open tasks due this year and its active projects", async () => {
   await openGoal();
   expect(screen.getByText('Buy shoes')).toBeTruthy();
   expect(screen.queryByText('Send invoice')).toBeNull();

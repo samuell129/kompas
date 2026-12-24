@@ -93,8 +93,8 @@ test('a detail page shows its own name; one without a name, its kind', async () 
 });
 
 test("a page without a title of its own gets the frame's, inside what scrolls", async () => {
-  await show('journal', <PageScroll testID="scroll">{null}</PageScroll>);
-  expect(screen.getByRole('header', { name: 'Journal' })).toBeTruthy();
+  await show('conflicts', <PageScroll testID="scroll">{null}</PageScroll>);
+  expect(screen.getByRole('header', { name: 'Conflicts' })).toBeTruthy();
 });
 
 test('a page that does not scroll as a whole keeps the button on its own row', async () => {

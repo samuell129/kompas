@@ -32,15 +32,13 @@ function MakeLine({ label, as, disabled, onMake }: { label: string; as: 'event' 
 }
 
 /** `onSaved`: the saved idea, for the page's "Saved to Inbox, Undo" toast. `onMade`: an event or
- *  task made from the text, for the page's toast with Undo. `tall`: the Inbox's taller box. */
+ *  task made from the text, for the page's toast with Undo. */
 export function CaptureBox({
   autoFocus,
-  tall,
   onSaved,
   onMade,
 }: {
   autoFocus?: boolean;
-  tall?: boolean;
   onSaved?: (r: FileRecord) => void;
   onMade?: (m: Made) => void;
 }) {
@@ -102,7 +100,7 @@ export function CaptureBox({
         onKeyPress={keyPress}
         placeholder={CAPTURE_PLACEHOLDER}
         returnKeyType="done"
-        style={[styles.field, tall && styles.tall]}
+        style={styles.field}
       />
       <CaptureError error={error} />
       {as ? (
@@ -119,7 +117,6 @@ export function CaptureBox({
 const styles = StyleSheet.create({
   card: { gap: 12 },
   field: { minHeight: 64, maxHeight: 200, textAlignVertical: 'top' },
-  tall: { minHeight: 88, maxHeight: 220 },
   saveRow: { flexDirection: 'row', justifyContent: 'flex-end' },
   makeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
 });

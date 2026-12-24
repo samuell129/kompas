@@ -2,7 +2,7 @@ import { CalendarSettings } from '@/src/settings/CalendarSettings';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getAuth } from '@/src/auth';
 import { useSyncStatus } from '@/src/sync/syncStatus';
 import { rememberAccountId } from '@/src/sync/syncEngine';
@@ -45,6 +45,7 @@ const STATUS_TEXT: Record<string, string> = {
 export default function SettingsScreen() {
   const t = useTheme();
   const router = useRouter();
+  const { pane } = useLocalSearchParams<{ pane?: string }>();
   const { status, lastSync, conflicts, message, syncNow } = useSyncStatus();
   const store = useNotesStore();
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -329,7 +330,8 @@ export default function SettingsScreen() {
 
   return (
     <TabScreen title="Settings" back>
-      <SettingsPanes panes={panes} />
+      {/* A new link opens its pane though the tab stayed mounted. */}
+      <SettingsPanes key={pane} panes={panes} open={pane} />
     </TabScreen>
   );
 }

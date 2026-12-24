@@ -9,6 +9,7 @@ export function ProgressRing({
   stroke = 5,
   color,
   caption,
+  bare,
 }: {
   percent: number;
   size?: number;
@@ -17,6 +18,8 @@ export function ProgressRing({
   color?: string;
   /** A small word under the percent ("habits"). */
   caption?: string;
+  /** The number without its % sign, for a small ring in a line. */
+  bare?: boolean;
 }) {
   const t = useTheme();
   const c = size / 2;
@@ -45,10 +48,15 @@ export function ProgressRing({
         </Svg>
       </View>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={[t.type.small, { color: t.ink, fontWeight: caption ? '800' : '600', fontSize: size * (caption ? 0.22 : 0.26) }]}>
-          {percent}%
+        <Text
+          style={[
+            t.type.small,
+            { color: t.ink, fontWeight: caption ? '800' : '600', fontSize: bare ? 12 : size * (caption ? 0.22 : 0.26) },
+          ]}
+        >
+          {bare ? percent : `${percent}%`}
         </Text>
-        {caption ? <Text style={{ color: t.mute, fontSize: Math.max(10, size * 0.1) }}>{caption}</Text> : null}
+        {caption ? <Text style={{ color: t.mute, fontSize: Math.max(11, size * 0.1) }}>{caption}</Text> : null}
       </View>
     </View>
   );

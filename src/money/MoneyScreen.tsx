@@ -185,7 +185,7 @@ export function MoneyScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         title="Accounts"
         testID="money-accounts"
         style={styles.tile}
-        right={money.accounts.length ? <Text style={[t.type.small, { color: t.mute }]}>{kc(accounts.money)}</Text> : undefined}
+        right={money.accounts.length ? <Text style={[t.type.small, { color: t.onWall2 }]}>{kc(accounts.money)}</Text> : undefined}
       >
         {money.accounts.length ? (
           (allAccounts ? money.accounts : money.accounts.slice(0, ACCOUNTS_SHOWN)).map((a) => (

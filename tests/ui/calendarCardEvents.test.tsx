@@ -35,16 +35,16 @@ const client = (): HelperClient =>
     prices: jest.fn(),
   }) as HelperClient;
 
-test('days have no event marks, even with events (owner, 2026-12-14)', async () => {
+test('a day with events has a dot and says so (Apple redesign, 24 Dec 2026)', async () => {
   await withRecords(
     async () => undefined,
     <EventsProvider client={client()}>
       <CalendarCard todayKey="2026-12-08" onOpen={jest.fn()} />
     </EventsProvider>,
   );
-  await new Promise((r) => setTimeout(r, 50));
-  expect(screen.queryByTestId('home-day-2026-12-10-events')).toBeNull();
-  expect(screen.getByLabelText('Thursday 10 December')).toBeTruthy();
+  await waitFor(() => expect(screen.getByLabelText('Thursday 10 December, has events')).toBeTruthy());
+  expect(screen.getByTestId('home-day-2026-12-10-events')).toBeTruthy();
+  expect(screen.queryByTestId('home-day-2026-12-11-events')).toBeNull();
 });
 
 test('holidays are named, but not red (red is for today and overdue)', async () => {

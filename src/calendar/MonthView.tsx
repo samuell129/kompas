@@ -1,6 +1,6 @@
 // The month grid (spec 8.10, restyled to the owner's mockup 2026-12-14): Monday … Sunday under MON … SUN.
-// Wide windows: tall day cells with the holiday's name, multi-day bars, tinted event rows with a coloured
-// strip, task rows (overdue tinted red, done struck through); when a day is full its tasks fold into one
+// Wide windows: tall day cells with the holiday's name, multi-day bars, events as a coloured dot and a name, tasks as a
+// circle and a name (overdue red, done struck through); when a day is full its tasks fold into one
 // line ("3 tasks, overdue") and the rest into "+N more". The phone shows coloured dots.
 // Hallmark B (owner, 18 Dec): no box per day; a thin line above each week, Saturday and Sunday lightly
 // shaded, today a red dot behind the date. The chosen day (the day panel's) gets a blue frame, no tint
@@ -23,19 +23,23 @@ export const CELL_H = 150;
 
 /** A row's height on the PC: the rows share what is left of the window below the grid's top (owner, 21 Dec:
  *  "use whole screen"), never less than CELL_H. `top` 0 means not measured yet. */
-export function monthCellHeight(windowH: number, top: number, rows: number): number {
-  if (!top || !rows) return CELL_H;
-  return Math.max(CELL_H, Math.floor((windowH - top - 30 - 130) / rows));
+export function monthCellHeight(windowH: number, top: number, rows: number, least = CELL_H): number {
+  if (!top || !rows) return least;
+  return Math.max(least, Math.floor((windowH - top - 30 - 130) / rows));
 }
 /** Room kept under the grid, to the window's bottom edge. */
 const BOTTOM_GAP = 24;
+/** On the PC's sheet (Apple redesign, 24 Dec 2026) the grid ends where the sheet does, and a small window gets lower rows. */
+const SHEET = { gap: 15, least: 112 };
+/** A day this wide has room for an event's time before its name; the day's own list always says it. */
+const TIME_FITS = 180;
 
 /** After the grid is drawn: grow or shrink each row by the space measured between the grid's bottom and the
  *  window's (21 Dec: the fixed guess above left an empty band in the PC app). Less than a pixel per row of
  *  difference changes nothing, so it settles after one step. */
-export function fitCellHeight(cellH: number, gridBottom: number, windowH: number, rows: number): number {
+export function fitCellHeight(cellH: number, gridBottom: number, windowH: number, rows: number, gap = BOTTOM_GAP, least = CELL_H): number {
   if (!rows) return cellH;
-  return Math.max(CELL_H, cellH + Math.floor((windowH - BOTTOM_GAP - gridBottom) / rows));
+  return Math.max(least, cellH + Math.floor((windowH - gap - gridBottom) / rows));
 }
 const PAD = 6;
 const HEAD_H = 22;
@@ -101,6 +105,8 @@ export function MonthView({
   onPressDay,
   onAddTask,
   onOpen,
+  flush,
+  above,
 }: {
   rows: { week: number; days: string[] }[];
   /** "YYYY-MM": days outside it are dimmed. */
@@ -115,6 +121,10 @@ export function MonthView({
   onPressDay: (day: string) => void;
   onAddTask: (day: string) => void;
   onOpen: (item: DayItem) => void;
+  /** The grid goes to the sheet's edges, with a thin line between the days. */
+  flush?: boolean;
+  /** What stands over the grid: when it changes, the rows are measured again. */
+  above?: string;
 }) {
   const t = useTheme();
   void now;
@@ -124,15 +134,17 @@ export function MonthView({
   const { height: windowH, width: windowW } = useWindowSize();
   // Beside the day panel in a small window a day is some 55 px wide: the title goes before the time, and
   // a task is added from the panel.
-  const tight = windowW < THREE_COLUMNS;
-  const cellH = wide ? (fitted ?? monthCellHeight(windowH, top, rows.length)) : CELL_H;
+  const tight = windowW < (flush ? 700 : THREE_COLUMNS);
+  const times = flush ? windowW / 7 >= TIME_FITS : !tight;
+  const [gap, least] = flush ? [SHEET.gap, SHEET.least] : [BOTTOM_GAP, CELL_H];
+  const cellH = wide ? (fitted ?? monthCellHeight(windowH, top, rows.length, least)) : CELL_H;
   // Measure where the grid ends and let the rows take what is left of the window.
   const measure = () =>
     box.current?.measureInWindow?.((_x: number, rawY: number, _w: number, rawH: number) => {
       const [y, h] = [rawY / pageZoom(), rawH / pageZoom()];
       setTop(Math.round(y));
       if (!wide || !h) return;
-      const next = fitCellHeight(cellH, y + h, windowH, rows.length);
+      const next = fitCellHeight(cellH, y + h, windowH, rows.length, gap, least);
       if (next !== cellH) setFitted(next);
     });
   const measureRef = useRef(measure);
@@ -141,7 +153,7 @@ export function MonthView({
   });
   useEffect(() => {
     measureRef.current();
-  }, [windowH, rows.length, wide]);
+  }, [windowH, rows.length, wide, above]);
   const barEvents = events.filter(isBarEvent);
   const weekendBg = t.dark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)';
 
@@ -154,9 +166,10 @@ export function MonthView({
           accessibilityRole="button"
           accessibilityLabel={`${i.title}${i.time ? `, ${i.time}` : ''}`}
           onPress={() => onOpen(i)}
-          style={[styles.line, styles.lineRow, tight && { marginHorizontal: -4, paddingHorizontal: 3 }, { backgroundColor: tintFill(c, t.dark), borderLeftColor: c }]}
+          style={[styles.line, tight && styles.lineTight]}
         >
-          {i.time && !tight ? <Text style={[styles.lineTime, { color: t.ink }]}>{i.time}</Text> : null}
+          <View style={[styles.dot, { backgroundColor: c, marginHorizontal: 2 }]} />
+          {i.time && times ? <Text style={[styles.lineTime, { color: t.ink }]}>{i.time}</Text> : null}
           <Text numberOfLines={1} style={[styles.lineText, { color: t.ink, flex: 1 }]}>
             {i.title}
           </Text>
@@ -172,15 +185,15 @@ export function MonthView({
         accessibilityRole="button"
         accessibilityLabel={`${i.title}, task${done ? ', done' : overdue ? ', overdue' : ''}`}
         onPress={() => onOpen(i)}
-        style={[styles.line, styles.taskLine, tight && { marginHorizontal: -4, paddingHorizontal: 1, gap: 2 }, overdue && { backgroundColor: tintFill(t.danger, t.dark) }]}
+        style={[styles.line, tight && styles.lineTight]}
       >
         <TaskMark state={state} color={overdue ? t.danger : t.mute} />
-        {i.time && !tight ? <Text style={[styles.lineTime, { color: done ? t.mute : t.ink }]}>{i.time}</Text> : null}
+        {i.time && times ? <Text style={[styles.lineTime, { color: done ? t.mute : t.ink }]}>{i.time}</Text> : null}
         <Text
           numberOfLines={1}
           style={[
             styles.lineText,
-            { color: done ? t.mute : t.ink, flex: 1 },
+            { color: done ? t.mute : overdue ? t.danger : t.ink, flex: 1 },
             done && { textDecorationLine: 'line-through', fontWeight: '400' },
           ]}
         >
@@ -228,73 +241,90 @@ export function MonthView({
                       minHeight: wide ? undefined : 52,
                       backgroundColor: col >= 5 ? weekendBg : 'transparent',
                     },
+                    flush && col > 0 && { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: t.line },
                     // The frame sits inside the cell (padding shrinks by its width), so nothing moves.
-                    day === selected ? { borderWidth: 2, borderColor: t.fill, borderRadius: 8, padding: PAD - 2 } : { padding: PAD },
+                    day === selected
+                      ? {
+                          borderWidth: 2,
+                          borderColor: t.fill,
+                          borderLeftWidth: 2,
+                          borderLeftColor: t.fill,
+                          borderRadius: 8,
+                          padding: PAD - 2,
+                        }
+                      : { padding: PAD },
                     hovered && { backgroundColor: t.glass2 },
                   ]}
                 >
-                  <View style={[styles.cellHead, { height: wide ? HEAD_H : 20 }]}>
-                    <View style={[styles.date, isToday && { backgroundColor: t.today }]}>
-                      <Text
-                        style={[
-                          styles.dateText,
-                          {
-                            color: isToday ? t.onFill : holiday ? t.danger : outside ? t.mute : t.ink,
-                            fontWeight: isToday ? '700' : '600',
-                          },
-                          isToday && opticalCentre(Number(day.slice(8))),
-                        ]}
-                      >
-                        {Number(day.slice(8))}
-                      </Text>
-                    </View>
-                    <View style={{ flex: 1 }} />
-                    {wide && !tight && (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Add task on ${dayLabel(day, { today: '', count: 0 })}`}
-                        hitSlop={6}
-                        onPress={() => onAddTask(day)}
-                        style={styles.add}
-                      >
-                        <Text style={{ color: t.mute, fontSize: 15 }}>+</Text>
-                      </Pressable>
-                    )}
-                    {wide && holiday && (
-                      <Text numberOfLines={1} style={[styles.holiday, { color: t.danger }]}>
-                        {holiday}
-                      </Text>
-                    )}
-                  </View>
-                  {wide ? (
-                    <View style={{ marginTop: lanes * LANE_H, gap: 3 }}>
-                      {shown.map((l) =>
-                        l.kind === 'item' ? (
-                          itemRow(l.item, day)
-                        ) : (
+                  {({ hovered }: { hovered?: boolean }) => (
+                    <>
+                      <View style={[styles.cellHead, { height: wide ? HEAD_H : 20 }]}>
+                        <View style={[styles.date, isToday && { backgroundColor: t.today }]}>
                           <Text
-                            key="tasks"
-                            numberOfLines={1}
-                            style={[styles.summary, { color: l.overdue ? t.danger : l.allDone ? DONE_ORANGE : t.mute }]}
+                            style={[
+                              styles.dateText,
+                              {
+                                color: isToday ? t.onFill : holiday ? t.danger : outside ? t.mute : t.ink,
+                                fontWeight: isToday ? '700' : '600',
+                              },
+                              isToday && opticalCentre(Number(day.slice(8))),
+                            ]}
                           >
-                            {l.allDone ? '◎ tasks done' : `⊘ ${l.count} tasks${l.overdue ? ', overdue' : ''}`}
+                            {Number(day.slice(8))}
                           </Text>
-                        ),
-                      )}
-                      {more > 0 && (
-                        <View style={[styles.more, { backgroundColor: t.glass2 }]}>
-                          <Text style={{ color: t.mute, fontSize: 11, fontWeight: '500' }}>{`+${more} more`}</Text>
                         </View>
-                      )}
-                    </View>
-                  ) : (
-                    items.length > 0 && (
-                      <View testID={`day-${day}-dots`} style={styles.dots}>
-                        {items.slice(0, 4).map((i) => (
-                          <View key={key(i)} style={[styles.dot, { backgroundColor: i.kind === 'event' ? (i.color ?? t.fill) : t.mute }]} />
-                        ))}
+                        <View style={{ flex: 1 }} />
+                        {wide && !tight && (!flush || hovered) && (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Add task on ${dayLabel(day, { today: '', count: 0 })}`}
+                            hitSlop={6}
+                            onPress={() => onAddTask(day)}
+                            style={styles.add}
+                          >
+                            <Text style={{ color: t.mute, fontSize: 15 }}>+</Text>
+                          </Pressable>
+                        )}
+                        {wide && holiday && (
+                          <Text numberOfLines={1} style={[styles.holiday, { color: t.danger }]}>
+                            {holiday}
+                          </Text>
+                        )}
                       </View>
-                    )
+                      {wide ? (
+                        <View style={{ marginTop: lanes * LANE_H, gap: 3 }}>
+                          {shown.map((l) =>
+                            l.kind === 'item' ? (
+                              itemRow(l.item, day)
+                            ) : (
+                              <Text
+                                key="tasks"
+                                numberOfLines={1}
+                                style={[styles.summary, { color: l.overdue ? t.danger : l.allDone ? DONE_ORANGE : t.mute }]}
+                              >
+                                {l.allDone ? '◎ tasks done' : `⊘ ${l.count} tasks${l.overdue ? ', overdue' : ''}`}
+                              </Text>
+                            ),
+                          )}
+                          {more > 0 && (
+                            <View style={[styles.more, { backgroundColor: t.glass2 }]}>
+                              <Text style={{ color: t.mute, fontSize: 11, fontWeight: '500' }}>{`+${more} more`}</Text>
+                            </View>
+                          )}
+                        </View>
+                      ) : (
+                        items.length > 0 && (
+                          <View testID={`day-${day}-dots`} style={styles.dots}>
+                            {items.slice(0, 4).map((i) => (
+                              <View
+                                key={key(i)}
+                                style={[styles.dot, { backgroundColor: i.kind === 'event' ? (i.color ?? t.fill) : t.mute }]}
+                              />
+                            ))}
+                          </View>
+                        )
+                      )}
+                    </>
                   )}
                 </Pressable>
               );
@@ -351,15 +381,8 @@ const styles = StyleSheet.create({
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   holiday: { fontSize: 11, flexShrink: 1, maxWidth: '62%' },
   add: { width: 16, height: 18, alignItems: 'center', justifyContent: 'center' },
-  line: {
-    height: LINE_H - 3,
-    borderRadius: 4,
-    borderLeftWidth: STRIP,
-    paddingHorizontal: 5,
-    justifyContent: 'center',
-  },
-  taskLine: { flexDirection: 'row', alignItems: 'center', gap: 5, borderLeftColor: 'transparent' },
-  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 5, height: LINE_H - 3, paddingHorizontal: 2 },
+  lineTight: { marginHorizontal: -4, paddingHorizontal: 1, gap: 2 },
   lineTime: { fontSize: 11, fontWeight: '500', opacity: 0.75 },
   lineText: { fontSize: 11, fontWeight: '600' },
   summary: { fontSize: 11, fontWeight: '600', height: LINE_H - 3, lineHeight: LINE_H - 3, paddingHorizontal: 4 },

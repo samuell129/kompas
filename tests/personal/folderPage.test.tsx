@@ -69,7 +69,7 @@ test('the Folders block: the six starting folders, counts, private ones locked',
   expect(await screen.findByLabelText('Growth, 2 notes')).toBeTruthy();
   expect(screen.getByLabelText('Thoughts, 1 note')).toBeTruthy();
   expect(screen.getByLabelText('ID, private, 0 notes, locked')).toBeTruthy();
-  expect(screen.getAllByRole('link')).toHaveLength(6);
+  expect(screen.getAllByRole('button', { name: /, (\d+ notes?|private, \d+ notes?, locked)$/ })).toHaveLength(6);
 });
 
 test('+ New folder: a name, a colour and Private', async () => {
@@ -219,7 +219,7 @@ test('Work has its own Folders block: it starts empty, a new folder is kept in W
   // Its own id, never Personal's Growth: their notes stay apart.
   expect(s.workFolders[0].id).toBe('work-growth');
   expect(s.personalFolders.filter((f) => f.id === 'growth')).toHaveLength(1);
-  await fireEvent.press(await screen.findByRole('link', { name: /Growth/ }));
+  await fireEvent.press(await screen.findByRole('button', { name: /^Growth/ }));
   expect(opened).toEqual(['/folder/work-growth']);
 });
 

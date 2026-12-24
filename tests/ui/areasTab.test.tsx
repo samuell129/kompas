@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
-import { AreasSection } from '../../src/home/HomeCards';
+import { AreasRows } from '../../src/home/HomeCards';
 import AreasTab from '../../app/(tabs)/areas';
 
 const mockPush = jest.fn();
@@ -23,9 +23,9 @@ test('Areas tab: Personal opens /personal, Work opens /work, and God is not an a
   expect(screen.queryByText('Coming in stage 4')).toBeNull();
 });
 
-test('Home Areas: Personal card opens /personal', async () => {
+test('Home Areas: Personal line opens /personal', async () => {
   const onOpen = jest.fn();
-  await wrap(<AreasSection wide={false} onOpen={onOpen} />);
+  await wrap(<AreasRows onOpen={onOpen} />);
   await fireEvent.press(screen.getByText('Personal'));
   expect(onOpen).toHaveBeenLastCalledWith('/personal');
 });

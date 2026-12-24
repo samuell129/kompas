@@ -145,9 +145,7 @@ test('Calendar: the month without its year in the title, the year under it, and 
   const onNewEvent = jest.fn();
   await show(<CalendarScreen onOpenTask={() => undefined} onOpenEvent={() => undefined} onNewEvent={onNewEvent} />);
   expect(await screen.findByRole('header', { name: 'December' })).toBeTruthy();
-  expect(screen.getByText('2026, 0 events this month')).toBeTruthy();
-  // The one left stands by the chosen day's own list.
-  expect(screen.getAllByRole('button', { name: 'New event' })).toHaveLength(1);
+  expect(screen.getByText('2026, week 50')).toBeTruthy();
   await press('New');
   expect(screen.getAllByRole('button', { name: 'Event' })).toHaveLength(1);
   await press('Event');

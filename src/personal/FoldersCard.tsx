@@ -1,5 +1,5 @@
-// The Folders block on Personal (owner 20 Dec 2026, docs/mockups/folders.png, 1A): your folders as tiles,
-// each with its colour and note count; a private one shows a lock and only its count. + New folder asks
+// The Folders block on Personal and Work (owner 20 Dec 2026, docs/mockups/folders.png, 1A): your folders as lines,
+// each with its colour and note count; a private one shows a lock instead. + New folder asks
 // for a name, a colour and whether it is private.
 import { onBadge } from '../ui/readable';
 import type { Href } from 'expo-router';
@@ -16,7 +16,10 @@ import { privateCounts } from '../private/privateFolders';
 import { usePrivateFiles, usePrivateMirror } from '../private/privateSession';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Card } from '../ui/Card';
-import { Button, PressScale, TextField } from '../ui/controls';
+import { Button, TextField } from '../ui/controls';
+import { symbol } from '../ui/phoneTop';
+import { Lines, NavRow, ROWS_PAD } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
 import { SIDEBAR_MIN_WIDTH } from '../ui/GlassTabBar';
 import { OnCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
@@ -62,21 +65,18 @@ export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href
       foldKey={`${area}.folders`}
       testID={`${area}-folders`}
       foldAnyWidth
-      foldedRight={<Text style={[t.type.small, { color: t.mute }]}>{summary(folders)}</Text>}
-      right={
-        <Pressable accessibilityRole="button" accessibilityLabel="New folder" onPress={() => setAdding(true)} hitSlop={8}>
-          <Text style={[t.type.body, { color: t.link, fontWeight: '600' }]}>+ Folder</Text>
-        </Pressable>
-      }
+      bodyStyle={ROWS_PAD}
+      foldedRight={<Text style={[t.type.small, { color: t.onWall2 }]}>{summary(folders)}</Text>}
+      right={<TextButton label="New folder" onPress={() => setAdding(true)} />}
     >
       {folders.length === 0 ? (
-        <Text style={[t.type.body, { color: t.mute }]}>No folders yet. + New folder makes one; any can be private.</Text>
+        <Text style={[styles.empty, { color: t.mute }]}>No folders yet. Any can be private.</Text>
       ) : (
-        <View style={styles.grid}>
+        <Lines>
           {folders.map((f) => (
-            <FolderTile key={f.id} folder={f} count={counts[f.id] ?? 0} unlocked={open} onPress={() => onOpen(`/folder/${f.id}` as Href)} />
+            <FolderRow key={f.id} folder={f} count={counts[f.id] ?? 0} unlocked={open} onPress={() => onOpen(`/folder/${f.id}` as Href)} />
           ))}
-        </View>
+        </Lines>
       )}
       {adding && (
         <NewFolderSheet
@@ -92,7 +92,7 @@ export function FoldersCard({ onOpen, area = 'personal' }: { onOpen: (href: Href
   );
 }
 
-function FolderTile({
+function FolderRow({
   folder,
   count,
   unlocked,
@@ -104,34 +104,26 @@ function FolderTile({
   onPress: () => void;
 }) {
   const t = useTheme();
-  const icon = folder.private
-    ? unlocked
-      ? { ios: 'lock.open.fill', android: 'lock_open', web: 'lock_open' }
-      : { ios: 'lock.fill', android: 'lock', web: 'lock' }
-    : { ios: 'folder.fill', android: 'folder', web: 'folder' };
-  const sub = folder.private && !unlocked ? `${plural(count)}, locked` : plural(count);
-  // The grid sizes the cell; PressScale's own style sits inside its Pressable.
+  const locked = folder.private && !unlocked;
+  const said = locked ? `${plural(count)}, locked` : plural(count);
   return (
-    <View style={styles.cell}>
-      <PressScale
-        accessibilityRole="link"
-        accessibilityLabel={`${folder.name}${folder.private ? ', private' : ''}, ${sub}`}
-        onPress={onPress}
-        style={[styles.tile, { borderColor: t.line, backgroundColor: t.glass2 }]}
-      >
+    <NavRow
+      left={
         <View style={[styles.badge, { backgroundColor: folder.color }]}>
-          <SymbolView name={icon as never} size={18} tintColor={onBadge(folder.color)} />
+          <SymbolView name={symbol(['folder', 'folder.fill'])} size={18} tintColor={onBadge(folder.color)} />
         </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-            {folder.name}
-          </Text>
-          <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-            {sub}
-          </Text>
-        </View>
-      </PressScale>
-    </View>
+      }
+      title={folder.name}
+      label={`${folder.name}${folder.private ? ', private' : ''}, ${said}`}
+      value={
+        folder.private ? (
+          <SymbolView name={symbol(unlocked ? ['lock_open', 'lock.open'] : ['lock', 'lock'])} size={18} tintColor={t.mute} />
+        ) : (
+          String(count)
+        )
+      }
+      onPress={onPress}
+    />
   );
 }
 
@@ -253,18 +245,8 @@ function NewFolderSheet({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { flexGrow: 1, flexBasis: 170, minWidth: 0 },
-  tile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    minHeight: 56,
-  },
-  badge: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  empty: { fontSize: 16, paddingVertical: 12 },
+  badge: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   swatchRing: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 24, height: 24, borderRadius: 12 },
   scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },

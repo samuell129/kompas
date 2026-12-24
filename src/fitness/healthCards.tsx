@@ -199,11 +199,7 @@ export function MetricCard({
         )}
         {summary.latest !== null && (
           <View style={[styles.wrap, { gap: t.space.sm }]}>
-            <StatBox
-              value={show(latest)}
-              label={`${when}, ${m.unit}`}
-              a11y={`${m.title}, ${when}: ${show(latest)} ${m.unit}`}
-            />
+            <StatBox value={show(latest)} label={`${when}, ${m.unit}`} a11y={`${m.title}, ${when}: ${show(latest)} ${m.unit}`} />
             <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
             <StatBox
               value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''}${fmt(Math.abs(change), m.digits)}`}
@@ -316,7 +312,7 @@ export function TrainingEventsCard({
       style={{ flex: 1 }}
       right={
         n ? (
-          <Text accessibilityLabel={`${n} training ${n === 1 ? 'event' : 'events'}`} style={[t.type.small, { color: t.mute }]}>
+          <Text accessibilityLabel={`${n} training ${n === 1 ? 'event' : 'events'}`} style={[t.type.small, { color: t.onWall2 }]}>
             {String(n)}
           </Text>
         ) : undefined

@@ -1,29 +1,24 @@
-// Home's calendar (spec 8.2): a Monday-first month with ISO week numbers, today in a red circle,
-// started days in bold (no event marks: owner, 2026-12-14). Every tap goes through onOpen, with a route the
-// caller pushes. Rows of 48 px: a finger's size, and on the PC the card ends near the pictures beside it.
+// Home's calendar (spec 8.2; Apple redesign, 24 Dec 2026): a Monday-first month, today in a blue circle, a dot under a day
+// with events. A day opens its daily note, the month's name its review. Every tap goes through onOpen, with a route the
+// caller pushes. Rows of 48 px: a finger's size.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Href } from 'expo-router';
-import { periodOf } from '../reviews/period';
 import { monthGrid, parseKey } from '../days/dates';
-import { dayStarted } from '../days/dayFields';
-import { daysByKey } from '../days/habitStats';
-import { useIndex } from '../data/useIndex';
-import { ArrowButton } from '../ui/ArrowButton';
 import { useTheme } from '../ui/appearance';
-import { Button } from '../ui/controls';
-import { GlassCard } from '../ui/glass';
+import { Card } from '../ui/Card';
+import { QuietButtons, RoundButton } from '../ui/phoneTop';
+import { eventDays } from '../calendar/event';
+import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { holidayOn } from '../calendar/holidays';
 import { opticalCentre } from '../ui/opticalCentre';
 import { shrink } from '../ui/press';
-import { SECTION_HEADING } from '../ui/heading';
 
 const longDay = (key: string) =>
   parseKey(key).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
 
 export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (href: Href) => void }) {
   const t = useTheme();
-  const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
   const today = parseKey(todayKey);
   const [ym, setYm] = useState({ y: today.getFullYear(), m: today.getMonth() });
   // A new day (midnight) moves the month with it when it was showing the one that held the old today.
@@ -41,26 +36,29 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
     setYm({ y: d.getFullYear(), m: d.getMonth() });
   };
 
+  const first = rows[0].days[0];
+  const last = rows[rows.length - 1].days[6];
+  const { events } = useMonthEvents(monthsCovering(first, last));
+  const busy = new Set(events.flatMap(eventDays));
+
   return (
-    <GlassCard>
-      <View style={[styles.row, { marginBottom: t.space.md }]}>
+    <Card title="Calendar">
+      <View style={[styles.row, { marginBottom: t.space.sm }]}>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel={`${monthName}, open its review`}
           onPress={() => onOpen(`/review/${ym.y}-${String(ym.m + 1).padStart(2, '0')}` as Href)}
-          style={{ flex: 1 }}
+          style={({ pressed }) => [styles.month, shrink(pressed)]}
         >
-          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-            {monthName}
-          </Text>
+          <Text style={[styles.monthName, { color: t.ink }]}>{monthName}</Text>
         </Pressable>
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          <ArrowButton dir="left" label="Previous month" onPress={() => move(-1)} />
-          <ArrowButton dir="right" label="Next month" onPress={() => move(1)} />
-        </View>
+        <QuietButtons.Provider value="column">
+          <RoundButton label="Previous month" icon={['chevron_left', 'chevron.left']} onPress={() => move(-1)} />
+          <RoundButton label="Next month" icon={['chevron_right', 'chevron.right']} onPress={() => move(1)} />
+        </QuietButtons.Provider>
       </View>
-
       <View style={styles.row}>
-        {['Wk', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((h) => (
           <Text key={h} style={[styles.cell, styles.head, { color: t.mute }]}>
             {h}
           </Text>
@@ -68,20 +66,11 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
       </View>
       {rows.map((r) => (
         <View key={r.days[0]} style={styles.row}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Week ${r.week}`}
-            onPress={() => onOpen(`/review/${periodOf('week', r.days[0]).key}` as Href)}
-            style={styles.cell}
-          >
-            <Text style={[styles.week, { color: r.days.includes(todayKey) ? t.link : t.mute }]}>{r.week}</Text>
-          </Pressable>
           {r.days.map((d) => {
             const outside = parseKey(d).getMonth() !== ym.m;
             const isToday = d === todayKey;
-            const started = dayStarted(byKey.get(d) ?? null);
             const holiday = holidayOn(d);
-            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}${holiday ? `, ${holiday}` : ''}`;
+            const label = `${longDay(d)}${isToday ? ', today' : outside ? ', other month' : ''}${holiday ? `, ${holiday}` : ''}${busy.has(d) ? ', has events' : ''}`;
             return (
               <Pressable
                 key={d}
@@ -90,7 +79,7 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
                 onPress={() => onOpen(`/day/${d}` as Href)}
                 style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
                   styles.cell,
-                  hovered && { backgroundColor: t.glass2, borderRadius: 10 },
+                  hovered && { backgroundColor: t.glass2, borderRadius: 12 },
                   shrink(pressed),
                 ]}
               >
@@ -100,32 +89,30 @@ export function CalendarCard({ todayKey, onOpen }: { todayKey: string; onOpen: (
                     style={[
                       styles.day,
                       { color: isToday ? t.onFill : outside ? t.mute : t.ink },
-                      (started || isToday) && { fontWeight: '700' },
+                      isToday && { fontWeight: '700' },
                       isToday && opticalCentre(Number(d.slice(8))),
                     ]}
                   >
                     {Number(d.slice(8))}
                   </Text>
                 </View>
+                {busy.has(d) && <View testID={`home-day-${d}-events`} style={[styles.event, { backgroundColor: t.mute }]} />}
               </Pressable>
             );
           })}
         </View>
       ))}
-
-      <View style={[styles.row, { flexWrap: 'wrap', gap: t.space.sm, marginTop: t.space.md }]}>
-        <Button label="Habit tracker" variant="secondary" style={{ flexGrow: 1 }} onPress={() => onOpen('/habits' as Href)} />
-        <Button label="Daily note" variant="secondary" style={{ flexGrow: 1 }} onPress={() => onOpen(`/day/${todayKey}` as Href)} />
-      </View>
-    </GlassCard>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center' },
-  head: { minHeight: 28, fontSize: 12, fontWeight: '500', textAlign: 'center' },
-  week: { fontSize: 11, fontWeight: '600' },
-  dayDot: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  day: { fontSize: 16 },
+  month: { flex: 1, minHeight: 36, justifyContent: 'center' },
+  monthName: { fontSize: 18, fontWeight: '700' },
+  cell: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  head: { fontSize: 12, textAlign: 'center', minHeight: 20 },
+  dayDot: { width: 34, height: 34, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  day: { fontSize: 16, fontVariant: ['tabular-nums'] },
+  event: { position: 'absolute', bottom: 3, width: 4, height: 4, borderRadius: 999 },
 });

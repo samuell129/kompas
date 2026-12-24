@@ -6,13 +6,13 @@ import { useSession } from '../fitness/SessionProvider';
 import { useMemo, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { habitKey, habitsOn, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
+import { activeHabits, habitKey, habitsOn, howKey, isDone, journalKey, vitaminKey, type DayFields } from '../days/dayFields';
 import type { DayWriter } from '../days/useDay';
 import { CALENDAR_AREAS, areaOfCalendar, type Habit, type JournalQuestion } from '../settings/sharedSettings';
 import { Card } from '../ui/Card';
 import { dayKey } from '../days/dates';
 import { useNewTask } from '../tasks/NewTask';
-import { TaskRow } from '../tasks/TaskRow';
+import { TaskListRow } from '../tasks/TaskCard';
 import { useProjectNames, useTasks } from '../tasks/TasksScreen';
 import { dateOf, listGroup, timeOf, type Task } from '../tasks/task';
 import { useRecordList, useRecords } from '../records/useRecords';
@@ -22,17 +22,23 @@ import { planWorkout, workoutOn } from '../fitness/workoutTask';
 import { Button, TextField } from '../ui/controls';
 import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
-import { HABIT_CHECK, HabitRows, TickCircle } from '../ui/HabitRows';
+import { HABIT_CHECK, TickCircle } from '../ui/HabitRows';
 import { LongList } from '../ui/LongList';
 import { useTheme } from '../ui/appearance';
 import { useTyped } from '../ui/useTyped';
-import { SmallButton, TimedRows } from '../calendar/DayPanel';
+import { SymbolView } from 'expo-symbols';
+import { TimedRows } from '../calendar/DayPanel';
+import { DayTimeline } from '../calendar/DayTimeline';
 import { STRIP, tintFill } from '../calendar/tint';
 import { useVerseOfTheDay } from '../calendar/useVerse';
-import { monthsCovering, useEventsActions, useMonthEvents } from '../calendar/EventsProvider';
+import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { dayItems, type DayItem } from '../calendar/layout';
 import { useSharedSettings } from '../settings/useSharedSettings';
-import { shrink } from '../ui/press';
+import { GlassCard } from '../ui/glass';
+import { SECTION_HEADING } from '../ui/heading';
+import { rowPress, shrink } from '../ui/press';
+import { Chevron, NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
 
 export interface DayProps {
   dateKey: string;
@@ -41,24 +47,6 @@ export interface DayProps {
 }
 
 const text = (v: unknown): string => (v === undefined || v === null ? '' : String(v));
-
-/** The habit's tick for a card's title row. */
-function HabitTick({ habit, fields, writer }: { habit: Habit | undefined } & Omit<DayProps, 'dateKey'>) {
-  if (!habit) return null;
-  const checked = isDone(fields, habit.id);
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={habit.name}
-      accessibilityState={{ checked }}
-      hitSlop={8}
-      onPress={() => writer.set(habitKey(habit.id), !checked)}
-      style={({ pressed }) => shrink(pressed)}
-    >
-      <TickCircle color={habit.color} checked={checked} size={26} check={HABIT_CHECK} />
-    </Pressable>
-  );
-}
 
 function Label({ children }: { children: string }) {
   const t = useTheme();
@@ -126,35 +114,113 @@ function VerseBody({ fields, writer }: Omit<DayProps, 'dateKey'>) {
   );
 }
 
-export function HabitsCard({ dateKey, fields, habits, isToday, fill }: DayProps & { habits: Habit[]; isToday: boolean; fill?: boolean }) {
+/** What a habit's line says under its name: the vitamins taken, or the words written about it. */
+function habitNote(h: Habit, fields: DayFields | null, vitamins: string[]): string {
+  const said = text(fields?.[howKey(h.id)]).trim().split('\n')[0];
+  if (h.id !== 'vitamins') return said;
+  const taken = vitamins.filter((v) => fields?.[vitaminKey(v)] === true).length;
+  return [vitamins.length ? `${taken} of ${vitamins.length}` : '', said].filter(Boolean).join(', ');
+}
+
+/** A habit as a line: a tick, its name, and a chevron that opens what goes with it. The journal has a block of its own. */
+function HabitLine({ habit: h, first, vitamins, ...d }: DayProps & { habit: Habit; first: boolean; vitamins: string[] }) {
   const t = useTheme();
-  const active = habitsOn(habits, dateKey, fields);
-  const done = active.filter((h) => isDone(fields, h.id)).length;
+  const [open, setOpen] = useState(false);
+  const checked = isDone(d.fields, h.id);
+  const note = habitNote(h, d.fields, vitamins);
+  const label = h.howLabel?.trim() || 'How I completed it';
   return (
-    <Card
-      style={fill ? { flex: 1 } : undefined}
-      title={isToday ? 'Today' : 'Habits'}
-      right={<Text style={[t.type.small, { color: t.mute }]}>{`${done} of ${active.length}`}</Text>}
-    >
-      <View style={[styles.ring, { marginBottom: t.space.md }]}>
-        <HabitRing habits={habits} day={dateKey} fields={fields} size={118} stroke={12} label={`${done}/${active.length}`} />
-        <Text style={[t.type.small, { color: t.mute }]}>habits done</Text>
+    <View style={[!first && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }, open && { zIndex: 10 }]}>
+      <View style={styles.habit}>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel={h.name}
+          accessibilityState={{ checked }}
+          onPress={() => d.writer.set(habitKey(h.id), !checked)}
+          style={({ pressed }) => [styles.habitMain, rowPress(pressed)]}
+        >
+          <TickCircle color={h.color} checked={checked} check={HABIT_CHECK} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={[t.type.body, { color: t.ink }]} numberOfLines={2}>
+              {h.name}
+            </Text>
+            {note && !open ? (
+              <Text style={[t.type.small, { color: t.mute }]} numberOfLines={1}>
+                {note}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        {h.id !== 'journal' && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Details of ${h.name}`}
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpen(!open)}
+            style={({ pressed }) => [styles.habitMore, shrink(pressed)]}
+          >
+            <SymbolView
+              name={{ ios: open ? 'chevron.up' : 'chevron.down', android: 'expand_more', web: open ? 'expand_less' : 'expand_more' } as never}
+              tintColor={t.mute}
+              size={20}
+            />
+          </Pressable>
+        )}
       </View>
-      <HabitRows dateKey={dateKey} icons={false} divided />
-    </Card>
+      {open && (
+        <View style={styles.habitDetails}>
+          {h.id === 'workout' && <RoutinePicker {...d} />}
+          {h.id === 'vitamins' && <Vitamins {...d} vitamins={vitamins} color={h.color} />}
+          <View>
+            <Label>{label}</Label>
+            <DayText field={howKey(h.id)} label={label} placeholder={h.name} fields={d.fields} writer={d.writer} />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The day's habits. `column`: the PC's left column with the large ring; else a card with the ring beside the count. */
+export function HabitsCard({ habits, vitamins, column, ...d }: DayProps & { habits: Habit[]; vitamins: string[]; column?: boolean }) {
+  const t = useTheme();
+  const active = habitsOn(habits, d.dateKey, d.fields);
+  const done = active.filter((h) => isDone(d.fields, h.id)).length;
+  const left = active.length - done;
+  const ring = (size: number, stroke: number) => (
+    <HabitRing habits={habits} day={d.dateKey} fields={d.fields} size={size} stroke={stroke} label={`${done}/${active.length}`} />
+  );
+  const lines = activeHabits(habits).map((h, i) => <HabitLine key={h.id} {...d} habit={h} first={i === 0} vitamins={vitamins} />);
+  if (column)
+    return (
+      <Card title="Habits">
+        <View style={styles.ring}>{ring(128, 12)}</View>
+        {lines}
+      </Card>
+    );
+  return (
+    <GlassCard style={{ gap: 6 }}>
+      <View style={styles.ringRow}>
+        {ring(72, 8)}
+        <View style={{ flex: 1 }}>
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            Habits
+          </Text>
+          <Text style={[t.type.small, { color: t.mute }]}>{left ? `${left} left${d.dateKey === dayKey(new Date()) ? ' today' : ''}` : 'All done'}</Text>
+        </View>
+      </View>
+      <View>{lines}</View>
+    </GlassCard>
   );
 }
 
 export function VerseCard({ dateKey, fields, writer }: DayProps) {
-  const t = useTheme();
   useVerseOfTheDay(dateKey, dateKey === dayKey(useNow(60_000)));
   return (
     <Card
       title="Verse of the day"
       right={
-        <Pressable accessibilityRole="link" hitSlop={8} onPress={() => Linking.openURL('https://www.bible.com/verse-of-the-day')}>
-          <Text style={{ color: t.link, fontSize: 15, fontWeight: '500' }}>bible.com</Text>
-        </Pressable>
+        <TextButton label="bible.com" onPress={() => void Linking.openURL('https://www.bible.com/verse-of-the-day')} />
       }
     >
       <VerseBody fields={fields} writer={writer} />
@@ -163,11 +229,7 @@ export function VerseCard({ dateKey, fields, writer }: DayProps) {
 }
 
 type AgendaGroup = 'overdue' | 'due' | 'planned';
-const AGENDA_GROUPS: { key: AgendaGroup; title: string }[] = [
-  { key: 'overdue', title: 'Overdue' },
-  { key: 'due', title: 'Due' },
-  { key: 'planned', title: 'Planned' },
-];
+const AGENDA_GROUPS: AgendaGroup[] = ['overdue', 'due', 'planned'];
 
 /** Where an open task shows in the agenda of `dateKey`, or null. Overdue shows only on today's page. */
 function agendaGroup(task: Task, dateKey: string, now: Date): AgendaGroup | null {
@@ -197,22 +259,23 @@ function AllDayEvent({ item, onOpen }: { item: DayItem; onOpen: (item: DayItem) 
   );
 }
 
-const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-
 /**
- * The day's agenda: all-day events first, then a timeline of timed events and tasks (with "now" on
- * today), then the open tasks: overdue (today only), due that day, planned that day.
+ * The day's agenda: the open tasks (late ones only on today's page, then due that day, then planned that day), and
+ * under them the events: all-day ones first, then the timed events and tasks with "now" on today. `hours` draws
+ * the timed ones on an hour grid (the PC), else they are lines.
  */
 export function AgendaCard({
   dateKey,
   onOpenTask,
   onOpenEvent = () => undefined,
-  title = 'Agenda',
+  onNewEvent = () => undefined,
+  hours,
 }: {
   dateKey: string;
   onOpenTask: (id: string) => void;
   onOpenEvent?: (calendarId: string, id: string) => void;
-  title?: string;
+  onNewEvent?: () => void;
+  hours?: boolean;
 }) {
   const t = useTheme();
   const now = useNow(60_000);
@@ -220,95 +283,79 @@ export function AgendaCard({
   const projects = useProjectNames();
   const newTask = useNewTask();
   const settings = useSharedSettings();
-  const { client } = useEventsActions();
   const { events } = useMonthEvents(monthsCovering(dateKey, dateKey));
-  const [wide, setWide] = useState(false);
   const areaOf = (id: string) => areaOfCalendar(settings, id);
   const items = dayItems(dateKey, events, tasks, { tasks: true, events: true, areaOf });
   const allDay = items.filter((i) => i.kind === 'event' && i.time === null);
   const timed = items.filter((i) => i.time !== null);
-  const eventCount = items.filter((i) => i.kind === 'event').length;
   const openItem = (i: DayItem) => (i.kind === 'event' ? onOpenEvent(i.calendarId ?? '', i.id) : onOpenTask(i.id));
   const shown = tasks.map((task) => ({ task, group: agendaGroup(task, dateKey, now) })).filter((x) => x.group !== null);
-  const count = shown.length;
   const isToday = dateKey === dayKey(now);
   const nowAt = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
   const areaName = (cal: string) => CALENDAR_AREAS.find((a) => a.id === areaOf(cal))?.name;
-
-  const schedule = (
-    <View style={{ gap: t.space.sm, flex: wide ? 1 : undefined }}>
-      {count === 0 && eventCount === 0 && <Text style={[t.type.body, { color: t.mute }]}>Nothing planned</Text>}
-      {allDay.length > 0 && (
-        <View testID="agenda-all-day" style={{ gap: 4 }}>
-          {allDay.map((i) => (
-            <AllDayEvent key={`${i.calendarId}/${i.id}`} item={i} onOpen={openItem} />
-          ))}
-        </View>
-      )}
-      {(timed.length > 0 || isToday) && (
-        <TimedRows
-          testID="agenda-timeline"
-          items={timed}
-          now={now}
-          onOpen={openItem}
-          areaName={areaName}
-          nowAt={isToday ? nowAt : undefined}
-        />
-      )}
-    </View>
-  );
-
-  const todo = AGENDA_GROUPS.map((g) => {
-    const list = shown.filter((x) => x.group === g.key).map((x) => x.task);
-    if (!list.length) return null;
-    const late = g.key === 'overdue';
-    return (
-      <View key={g.key} testID={`agenda-${g.key}`} style={{ gap: 2, marginBottom: t.space.sm }}>
-        <View style={styles.groupHead}>
-          {late && <View style={[styles.lateDot, { backgroundColor: t.danger }]} />}
-          <Text style={{ color: t.ink, fontWeight: '700', fontSize: 14 }}>{g.title}</Text>
-          <Text style={{ color: t.mute, fontSize: 13 }}>{list.length}</Text>
-        </View>
-        <LongList
-          what={g.title}
-          items={list}
-          row={(task) => (
-            <TaskRow
-              key={task.id}
-              task={task}
-              now={now}
-              projectName={task.project ? projects.get(task.project) : undefined}
-              onOpen={onOpenTask}
-            />
-          )}
-        />
-      </View>
-    );
-  });
-  const hasTodo = todo.some(Boolean);
+  const heading: Record<AgendaGroup, string> = { overdue: 'late', due: isToday ? 'due today' : 'due', planned: 'planned' };
 
   return (
-    <Card
-      title={title}
-      right={<SmallButton label="+ Task" accessibilityLabel="New task" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}
-    >
-      <View onLayout={(e) => setWide(e.nativeEvent.layout.width >= 620)}>
-        <Text style={[t.type.small, { color: t.mute, marginBottom: t.space.md }]}>
-          {client ? `${plural(eventCount, 'event')}, ${plural(count, 'open task')}` : plural(count, 'open task')}
-        </Text>
-        {wide && hasTodo ? (
-          <View style={styles.agendaCols}>
-            {schedule}
-            <View style={[styles.agendaTodo, { borderLeftColor: t.line }]}>{todo}</View>
-          </View>
-        ) : (
-          <View style={{ gap: t.space.md }}>
-            {schedule}
-            {hasTodo && <View>{todo}</View>}
-          </View>
-        )}
-      </View>
-    </Card>
+    <>
+      <Card
+        title="Tasks"
+        bodyStyle={styles.lines}
+        right={<TextButton label="New task" onPress={() => newTask({ planned: dateKey }, onOpenTask)} />}
+      >
+        {shown.length === 0 && <Text style={[t.type.body, styles.none, { color: t.mute }]}>No tasks</Text>}
+        {AGENDA_GROUPS.map((key) => {
+          const list = shown.filter((x) => x.group === key).map((x) => x.task);
+          if (!list.length) return null;
+          return (
+            <View key={key} testID={`agenda-${key}`}>
+              <Text style={[styles.groupHead, { color: key === 'overdue' ? t.danger : t.mute }]}>{`${list.length} ${heading[key]}`}</Text>
+              <LongList
+                what={heading[key]}
+                items={list}
+                row={(task, i) => (
+                  <TaskListRow
+                    key={task.id}
+                    task={task}
+                    now={now}
+                    projectName={task.project ? projects.get(task.project) : undefined}
+                    wide={false}
+                    noArea
+                    noLine={i === 0}
+                    onOpen={onOpenTask}
+                  />
+                )}
+              />
+            </View>
+          );
+        })}
+      </Card>
+      <Card title="Events" right={<TextButton label="New event" onPress={onNewEvent} />}>
+        <View style={{ gap: t.space.sm }}>
+          {allDay.length > 0 && (
+            <View testID="agenda-all-day" style={{ gap: 4 }}>
+              {allDay.map((i) => (
+                <AllDayEvent key={`${i.calendarId}/${i.id}`} item={i} onOpen={openItem} />
+              ))}
+            </View>
+          )}
+          {items.length === 0 && !hours && <Text style={[t.type.body, { color: t.mute }]}>No events</Text>}
+          {hours ? (
+            <DayTimeline testID="agenda-timeline" day={dateKey} items={timed} now={now} onOpen={openItem} hourHeight={28} />
+          ) : (
+            (timed.length > 0 || isToday) && (
+              <TimedRows
+                testID="agenda-timeline"
+                items={timed}
+                now={now}
+                onOpen={openItem}
+                areaName={areaName}
+                nowAt={isToday ? nowAt : undefined}
+              />
+            )
+          )}
+        </View>
+      </Card>
+    </>
   );
 }
 
@@ -332,7 +379,7 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
     await writer.set('routine', r.id);
   };
   return (
-    <View style={[styles.metrics, { gap: t.space.sm, marginBottom: t.space.md, alignItems: 'flex-end', zIndex: 10 }]}>
+    <View style={[styles.metrics, { gap: t.space.sm, flexWrap: 'wrap', alignItems: 'flex-end', zIndex: 10 }]}>
       <View style={{ gap: 4 }}>
         <Label>Routine</Label>
         {routines.length === 0 ? (
@@ -382,107 +429,82 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
   );
 }
 
-export function WorkoutCard({ dateKey, fields, writer, habit, fill }: DayProps & { habit: Habit | undefined; fill?: boolean }) {
-  // Weight, sleep and steps left the daily note (owner, 20 Dec); Health & Fitness keeps weight.
-  return (
-    <Card title="Work out" style={fill ? { flex: 1 } : undefined} right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
-      <RoutinePicker dateKey={dateKey} fields={fields} writer={writer} />
-      <Label>How I completed it</Label>
-      <DayText field={howKey('workout')} label="How I completed it" placeholder="Notes" fields={fields} writer={writer} rows={3} />
-    </Card>
-  );
-}
-
-export function HabitCard({ fields, writer, habit, fill }: DayProps & { habit: Habit; fill?: boolean }) {
-  const label = habit.howLabel?.trim() || 'How I completed it';
-  return (
-    <Card title={habit.name} style={fill ? { flex: 1 } : undefined} right={<HabitTick habit={habit} fields={fields} writer={writer} />}>
-      <Label>{label}</Label>
-      <View style={{ flexGrow: 1 }}>
-        <DayText field={howKey(habit.id)} label={label} placeholder={habit.name} fields={fields} writer={writer} rows={fill ? 5 : 2} />
-      </View>
-    </Card>
-  );
-}
-
-export function VitaminsCard({
-  fields,
-  writer,
-  habit,
-  vitamins,
-  fill,
-}: DayProps & { habit: Habit | undefined; vitamins: string[]; fill?: boolean }) {
+function Vitamins({ fields, writer, vitamins, color }: DayProps & { vitamins: string[]; color: string }) {
   const t = useTheme();
-  const taken = vitamins.filter((v) => fields?.[vitaminKey(v)] === true).length;
+  if (vitamins.length === 0) return <Text style={[t.type.body, { color: t.mute }]}>Add vitamins in Settings.</Text>;
   return (
-    <Card
-      title="Vitamins"
-      style={fill ? { flex: 1 } : undefined}
-      right={
-        <View style={[styles.metrics, { gap: t.space.sm, alignItems: 'center' }]}>
-          <Text style={[t.type.small, { color: t.mute }]}>{`${taken} of ${vitamins.length}`}</Text>
-          <HabitTick habit={habit} fields={fields} writer={writer} />
+    <View style={styles.vitamins}>
+      {vitamins.map((v) => {
+        const checked = fields?.[vitaminKey(v)] === true;
+        return (
+          <Pressable
+            key={v}
+            accessibilityRole="checkbox"
+            accessibilityLabel={v}
+            accessibilityState={{ checked }}
+            onPress={() => writer.set(vitaminKey(v), !checked)}
+            style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, shrink(pressed)]}
+          >
+            <TickCircle color={color} checked={checked} size={20} />
+            <Text style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>{v}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A question as a line with the answer under it; a tap opens the box to write in. */
+function Question({ q, ...d }: DayProps & { q: JournalQuestion }) {
+  const t = useTheme();
+  const [open, setOpen] = useState(false);
+  const answer = text(d.fields?.[journalKey(q.id)]).trim();
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={q.text}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={({ pressed }) => [styles.question, rowPress(pressed)]}
+      >
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[t.type.body, { color: t.ink }]}>{q.text}</Text>
+          {answer && !open ? (
+            <Text style={[t.type.small, { color: t.mute }]} numberOfLines={3}>
+              {answer}
+            </Text>
+          ) : null}
         </View>
-      }
-    >
-      {vitamins.length === 0 ? (
-        <Text style={[t.type.body, { color: t.mute }]}>Add vitamins in Settings.</Text>
-      ) : (
-        <View style={styles.vitamins}>
-          {vitamins.map((v) => {
-            const checked = fields?.[vitaminKey(v)] === true;
-            return (
-              <Pressable
-                key={v}
-                accessibilityRole="checkbox"
-                accessibilityLabel={v}
-                accessibilityState={{ checked }}
-                onPress={() => writer.set(vitaminKey(v), !checked)}
-                style={({ pressed }) => [styles.vitamin, { gap: t.space.sm }, shrink(pressed)]}
-              >
-                <TickCircle color={habit?.color ?? t.fill} checked={checked} size={20} />
-                <Text style={[t.type.body, { color: t.ink, flexShrink: 1 }]}>{v}</Text>
-              </Pressable>
-            );
-          })}
+        {open ? null : <Chevron />}
+      </Pressable>
+      {open && (
+        <View style={{ paddingBottom: 12 }}>
+          <DayText field={journalKey(q.id)} label={`Answer: ${q.text}`} fields={d.fields} writer={d.writer} rows={3} autoFocus />
         </View>
       )}
-    </Card>
+    </View>
   );
 }
 
-export function JournalCard({
-  fields,
-  writer,
-  habit,
-  questions,
-  columns = 1,
-}: DayProps & { habit: Habit | undefined; questions: JournalQuestion[]; columns?: number }) {
+/** Questions listed before "N more questions"; an answered one is always there. */
+const QUESTIONS_SHOWN = 2;
+
+export function JournalCard({ questions, ...d }: DayProps & { questions: JournalQuestion[] }) {
   const t = useTheme();
-  const answered = questions.filter((q) => text(fields?.[journalKey(q.id)]).trim()).length;
+  const [all, setAll] = useState(false);
+  // Chosen when the day opens: a question must not leave its place while it is being answered.
+  const [answered] = useState(() => new Set(questions.filter((q) => text(d.fields?.[journalKey(q.id)]).trim()).map((q) => q.id)));
+  const shown = all ? questions : questions.filter((q, i) => i < QUESTIONS_SHOWN || answered.has(q.id));
+  const more = questions.length - shown.length;
   return (
-    <Card
-      title="Journal"
-      right={
-        <View style={[styles.metrics, { gap: t.space.sm, alignItems: 'center' }]}>
-          <Text style={[t.type.small, { color: t.mute }]}>{`${answered} of ${questions.length}`}</Text>
-          <HabitTick habit={habit} fields={fields} writer={writer} />
-        </View>
-      }
-    >
-      {questions.length === 0 ? (
-        <Text style={[t.type.body, { color: t.mute }]}>Add journal questions in Settings.</Text>
-      ) : (
-        <View style={[styles.questions, { rowGap: t.space.md }]}>
-          {questions.map((q, i) => (
-            <View key={q.id} style={{ width: `${100 / columns}%`, paddingHorizontal: columns > 1 ? 8 : 0 }}>
-              <Label>{`${i + 1}. ${q.text}`}</Label>
-              <DayText field={journalKey(q.id)} label={q.text} fields={fields} writer={writer} />
-            </View>
-          ))}
-        </View>
-      )}
-    </Card>
+    <RowGroup title="Journal">
+      {questions.length === 0 && <Text style={[t.type.body, styles.none, { color: t.mute }]}>Add journal questions in Settings.</Text>}
+      {shown.map((q) => (
+        <Question key={q.id} {...d} q={q} />
+      ))}
+      {more > 0 && <NavRow title={`${more} more ${more === 1 ? 'question' : 'questions'}`} onPress={() => setAll(true)} />}
+    </RowGroup>
   );
 }
 
@@ -496,13 +518,17 @@ const styles = StyleSheet.create({
     borderLeftWidth: STRIP,
     paddingHorizontal: 10,
   },
-  agendaCols: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
-  agendaTodo: { flex: 1, borderLeftWidth: StyleSheet.hairlineWidth, paddingLeft: 20 },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  lateDot: { width: 9, height: 9, borderRadius: 5 },
-  questions: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -8 },
+  lines: { paddingVertical: 4 },
+  none: { paddingVertical: 10 },
+  groupHead: { fontSize: 14, fontWeight: '600', paddingTop: 8 },
+  habit: { flexDirection: 'row', alignItems: 'center' },
+  habitMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 4 },
+  habitMore: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
+  habitDetails: { gap: 12, paddingBottom: 14 },
+  question: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 8 },
   label: { fontWeight: '600', marginBottom: 4 },
-  ring: { alignItems: 'center', gap: 4 },
+  ring: { alignItems: 'center', paddingVertical: 10 },
+  ringRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   metrics: { flexDirection: 'row' },
   metric: { flex: 1, minWidth: 0 },
   vitamins: { flexDirection: 'row', flexWrap: 'wrap' },

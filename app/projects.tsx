@@ -1,14 +1,13 @@
 // /projects: every project with its progress and next tasks.
-import { Stack, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ProjectsScreen } from '@/src/projects/ProjectsScreen';
+import { ProjectsPage } from '@/src/projects/ProjectsPage';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
 export default function ProjectsRoute() {
-  const router = useRouter();
-  const { area } = useLocalSearchParams<{ area?: string }>();
+  const { area, open } = useLocalSearchParams<{ area?: string; open?: string }>();
   const headerHeight = useHeaderHeight();
   const extra = useWebAppInsets();
   return (
@@ -18,11 +17,7 @@ export default function ProjectsRoute() {
     >
       {/* The page draws its own large title (owner's mockup); the bar keeps only Back. */}
       <Stack.Screen options={{ title: 'Projects', headerTitle: '' }} />
-      <ProjectsScreen
-        initialArea={area}
-        onOpenProject={(id) => router.push(`/project/${id}` as Href)}
-        onOpenTask={(id) => router.push(`/task/${id}` as Href)}
-      />
+      <ProjectsPage area={area} open={open || undefined} />
     </SafeAreaView>
   );
 }

@@ -30,8 +30,8 @@ test('groups by Whole year and quarters, hides empty quarters', async () => {
   expect(screen.queryByText('Old goal')).toBeNull();
   expect(screen.getByLabelText('50 % done')).toBeTruthy(); // 1 of 2 key results
   expect(screen.getByLabelText('40 % done')).toBeTruthy();
-  expect(screen.getByText('2 active, 1 done in 2026')).toBeTruthy();
-  expect(screen.getByRole('header', { name: 'Goals' })).toBeTruthy();
+  expect(screen.getByText('2 active, 45 % on average, 1 done')).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'Goals 2026' })).toBeTruthy();
 });
 
 test('the year switcher shows 2025 goals and hides 2026 ones', async () => {
@@ -39,7 +39,7 @@ test('the year switcher shows 2025 goals and hides 2026 ones', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Previous year' }));
   expect(await screen.findByText('Old goal')).toBeTruthy();
   expect(screen.queryByText('Ship v2')).toBeNull();
-  expect(screen.getAllByText('2025')).toHaveLength(2); // the switcher and the year card
+  expect(screen.getByRole('header', { name: 'Goals 2025' })).toBeTruthy();
 });
 
 test('area chip Work hides a Personal goal', async () => {
@@ -76,21 +76,18 @@ test('New goal while browsing 2025 lands in 2025', async () => {
   expect((await fieldsOf(store, opened[opened.length - 1])).year).toBe(2025);
 });
 
-test('the year card: average progress of active goals, with active, achieved and overdue counts', async () => {
-  await seeded();
-  const card = within(screen.getByTestId('goals-summary'));
-  expect(card.getByLabelText('45 % done')).toBeTruthy(); // (50 + 40) / 2
-  expect(card.getByLabelText('active: 2')).toBeTruthy();
-  expect(card.getByLabelText('achieved: 1')).toBeTruthy();
-  expect(card.getByLabelText('overdue: 0')).toBeTruthy();
+test('the line under the title: active goals and their average; an overdue one is counted', async () => {
+  await withRecords(async (r) => {
+    await add(r, 'Read', { progress: 50, deadline: '2026-12-01' });
+    await add(r, 'Ship v2', { progress: 40 });
+  }, ui());
+  expect(await screen.findByText('2 active, 45 % on average, 1 overdue')).toBeTruthy(); // (50 + 40) / 2
 });
 
 test('with no goals: one New goal button, and no 0 % ring', async () => {
   await withRecords(async () => undefined, ui());
   expect(await screen.findByText('No goals for 2026 yet')).toBeTruthy();
-  expect(screen.queryByTestId('goals-summary')).toBeNull();
   expect(screen.getAllByRole('button', { name: /goal/i })).toHaveLength(1);
   await fireEvent.press(screen.getByRole('button', { name: 'New goal' }));
   expect(screen.getByLabelText('Goal name')).toBeTruthy();
-  expect(screen.queryByTestId('goals-summary')).toBeNull();
 });

@@ -121,7 +121,7 @@ test('chapters: another device’s chapter shows, and editing one here keeps it'
 function Journal() {
   const fields = useDayFields('2026-12-22');
   const writer = useDayWriter('2026-12-22');
-  return <JournalCard dateKey="2026-12-22" fields={fields} writer={writer} habit={undefined} questions={[{ id: 'happened', text: 'Q' }]} />;
+  return <JournalCard dateKey="2026-12-22" fields={fields} writer={writer} questions={[{ id: 'happened', text: 'Q' }]} />;
 }
 
 test('the journal: text typed over a longer answer from the phone keeps both', async () => {
@@ -135,11 +135,12 @@ test('the journal: text typed over a longer answer from the phone keeps both', a
   const phone = createMemoryStore();
   const syncPc = () => act(async () => void (await runSync({ store, graph, deviceTag: 'pc' })));
   const syncPhone = () => runSync({ store: phone, graph, deviceTag: 'iphone' });
+  await fireEvent.press(screen.getByRole('button', { name: 'Q' }));
   await syncPc();
   await syncPhone();
-  await waitFor(() => expect(screen.getByLabelText('Q').props.value).toBe('Morning.'));
-  await fireEvent(screen.getByLabelText('Q'), 'focus');
-  await fireEvent.changeText(screen.getByLabelText('Q'), 'Morning. PC');
+  await waitFor(() => expect(screen.getByLabelText('Answer: Q').props.value).toBe('Morning.'));
+  await fireEvent(screen.getByLabelText('Answer: Q'), 'focus');
+  await fireEvent.changeText(screen.getByLabelText('Answer: Q'), 'Morning. PC');
   await createDayService(phone).update('2026-12-22', (f) => ({ ...f, 'journal-happened': 'Morning. PHONE' }));
   await syncPhone();
   await syncPc();

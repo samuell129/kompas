@@ -176,13 +176,13 @@ test('pressing a day opens its panel: weekday, timed events and tasks, other tas
   await open();
   await fireEvent.press(screen.getByTestId('day-2026-12-10'));
   const panel = within(screen.getByTestId('day-panel'));
-  expect(panel.getByText('Thursday')).toBeTruthy();
-  expect(panel.getByText(/^10 December, /)).toBeTruthy();
+  expect(panel.getByText('Thursday 10 December')).toBeTruthy();
+  expect(panel.getByText('2 events, 3 tasks')).toBeTruthy();
   expect(panel.getAllByText('Dentist').length).toBeGreaterThan(0);
   expect(panel.getByText('Call plumber')).toBeTruthy(); // a timed task
   expect(panel.getByText('Tasks')).toBeTruthy();
   expect(panel.getByText('Buy tiles')).toBeTruthy(); // due that day, no time
-  expect(panel.getByTestId('day-ring')).toBeTruthy();
+  expect(panel.getByRole('button', { name: /^Habits, 0 of \d+ done, open the daily note$/ })).toBeTruthy();
   await fireEvent.press(panel.getAllByText('Dentist')[0]);
   expect(nav.onOpenEvent).toHaveBeenCalledWith('A', 'e1');
 });
@@ -309,11 +309,26 @@ test("today's panel has a red now line among its times; another day's has none",
   expect(within(screen.getByTestId('day-panel')).queryByTestId('now-line')).toBeNull();
 });
 
-test("the day's tasks are headed Tasks today, not Due: one planned for today may be due another day", async () => {
+test("the day's tasks are headed Tasks, not Due: one planned for today may be due another day", async () => {
   await open();
   const panel = within(screen.getByTestId('day-panel'));
-  expect(panel.getByText('Tasks today')).toBeTruthy();
+  expect(panel.getByText('Tasks')).toBeTruthy();
   expect(panel.queryByText(/^Due/)).toBeNull();
+});
+
+test("today's list starts with the tasks still late, and only today's", async () => {
+  await withRecords(
+    async (r) => {
+      await addTask(r, 'Pay the bill', { due: '2026-12-05' });
+    },
+    <CalendarScreen {...nav} />,
+  );
+  const panel = () => within(screen.getByTestId('day-panel'));
+  expect(await panel().findByText('Pay the bill')).toBeTruthy();
+  expect(panel().getByText('Tuesday 8 December, 0 events, 1 task')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('day-2026-12-10'));
-  expect(within(screen.getByTestId('day-panel')).getByText('Tasks')).toBeTruthy();
+  expect(panel().queryByText('Pay the bill')).toBeNull();
+  // On its own day it is there once, not twice.
+  await fireEvent.press(screen.getByTestId('day-2026-12-05'));
+  expect(panel().getAllByText('Pay the bill')).toHaveLength(1);
 });

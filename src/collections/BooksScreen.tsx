@@ -156,7 +156,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <Span s={4}>
           <Card
             title="To put into practice"
-            right={todos.length ? <Text style={[t.type.small, { color: t.mute }]}>{`${todos.length} open`}</Text> : undefined}
+            right={todos.length ? <Text style={[t.type.small, { color: t.onWall2 }]}>{`${todos.length} open`}</Text> : undefined}
             style={{ flex: 1 }}
           >
             <View testID="practice">
@@ -203,7 +203,7 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                   hitSlop={8}
                   onPress={() => setQuoteAt((n) => n + 1)}
                 >
-                  <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>Another</Text>
+                  <Text style={[t.type.small, { color: t.onWallLink, fontWeight: '600' }]}>Another</Text>
                 </Pressable>
               ) : undefined
             }

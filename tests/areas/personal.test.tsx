@@ -76,36 +76,35 @@ async function open(withEvents = false) {
   );
 }
 
-test('the facts line counts only Personal (a Work task is not counted); the stat tiles are gone', async () => {
+test('the lines count only Personal (a Work task is not counted), overdue in words', async () => {
   await open();
-  expect(await screen.findByText(/^3 open tasks, 1 overdue, 1 goal, 1 project/)).toBeTruthy();
-  expect(screen.queryByLabelText('Open tasks: 3')).toBeNull();
-  const head = within(screen.getByTestId('page-top').parent!);
-  expect(head.getByRole('button', { name: 'Daily note' })).toBeTruthy();
-  expect(head.getByRole('button', { name: 'Home' })).toBeTruthy();
-  expect(screen.queryByText('Send invoice')).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Tasks, 1 overdue, 3' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Projects, 1' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Goals, 1' })).toBeTruthy();
   expect(screen.queryByText('Ship v2')).toBeNull();
-  expect(screen.getByText('Garden')).toBeTruthy();
 });
 
-test('the facts line ends with a 3-day streak for three started days ending yesterday', async () => {
+test('Journal says a 3-day streak for three started days ending yesterday', async () => {
   await open();
-  expect(await screen.findByText(/, 3-day streak$/)).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Journal, 3 days' })).toBeTruthy();
 });
 
-test('Journal card: 30-day % leaves out days with no file', async () => {
+test('the daily note on top says the habits and tasks of today', async () => {
   await open();
-  const card = within(await screen.findByTestId('personal-journal'));
-  expect(card.getByLabelText('Habits, 30 days: 18 %')).toBeTruthy(); // (14 + 14 + 14 + 29) / 4
+  const top = await screen.findByRole('button', { name: 'Daily note' });
+  expect(within(top).getByText('Sunday 13 December')).toBeTruthy();
+  expect(within(top).getByText('0 of 7 habits, 1 task today')).toBeTruthy();
+  await fireEvent.press(top);
+  expect(onOpen).toHaveBeenLastCalledWith('/day/2026-12-13');
 });
 
-test('quick link This quarter opens /review/2026-Q4; part tile Tasks opens /tasks?area=personal', async () => {
+test('Quarter opens /review/2026-Q4; the lines open their pages', async () => {
   await open();
-  await fireEvent.press(await screen.findByRole('button', { name: 'This quarter' }));
+  await fireEvent.press(await screen.findByRole('button', { name: 'Quarter, Q4 2026' }));
   expect(onOpen).toHaveBeenLastCalledWith('/review/2026-Q4');
-  await fireEvent.press(screen.getByRole('button', { name: 'Tasks' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Tasks/ }));
   expect(onOpen).toHaveBeenLastCalledWith('/tasks?area=personal');
-  await fireEvent.press(screen.getByRole('button', { name: 'Journal' }));
+  await fireEvent.press(screen.getByRole('button', { name: /^Journal/ }));
   expect(onOpen).toHaveBeenLastCalledWith('/journal');
 });
 
@@ -124,14 +123,6 @@ test('Next 7 days shows a Personal-calendar event and not a Work one', async () 
   const card = within(await screen.findByTestId('personal-events'));
   await waitFor(() => expect(card.getByText(/Family lunch/)).toBeTruthy());
   expect(card.queryByText(/Standup/)).toBeNull();
-});
-
-test('7-day rings: a day with no file shows an empty ring with nothing under it, never a "–"', async () => {
-  await open();
-  const card = within(await screen.findByTestId('personal-journal'));
-  expect(card.queryByText('–')).toBeNull();
-  expect(card.getByLabelText('Sunday 13 December: no day file')).toBeTruthy();
-  expect(card.getByLabelText('Saturday 12 December: 14 %')).toBeTruthy();
 });
 
 test('Next 7 days: one row per event with its day and time on the right, as in the plugin', async () => {

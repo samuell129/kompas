@@ -7,9 +7,8 @@
 // task opens filled with the day, time and area. The capture box can make them straight away too.
 import { PageHeader } from '@/src/ui/PageHeader';
 import { Pressable } from '@/src/ui/Pressable';
-import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Linking, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useRouter } from 'expo-router';
 import { useNotes, useNotesService } from '@/src/notes/useNotes';
@@ -22,7 +21,7 @@ import { ConflictBanner } from '@/src/ui/ConflictBanner';
 import { useRefresh } from '@/src/ui/useRefresh';
 import { TabScreen } from '@/src/ui/TabScreen';
 import { GlassCard } from '@/src/ui/glass';
-import { Chip, TextField, withAlpha } from '@/src/ui/controls';
+import { Button, Chip, TextField } from '@/src/ui/controls';
 import { CaptureBox } from '@/src/ui/CaptureBox';
 import { captureTask, readCapture, readingLabel } from '@/src/capture/read';
 import { useMakeFromCapture } from '@/src/capture/useMakeFromCapture';
@@ -32,7 +31,11 @@ import { useRecordList, useRecords } from '@/src/records/useRecords';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
 import { shrink } from '@/src/ui/press';
-import { TOUCH } from '@/src/ui/touch';
+import { EmptyDetail } from '@/src/ui/EmptyDetail';
+import { PhoneMenu, QuietButtons } from '@/src/ui/phoneTop';
+import { NavRow, RowGroup } from '@/src/ui/Rows';
+import { TextButton } from '@/src/ui/SectionTitle';
+import { Split, useSplit } from '@/src/ui/Sheet';
 
 interface Pending {
   key: number;
@@ -61,87 +64,148 @@ const short = (s: string) => {
   return line.length > 40 ? `${line.slice(0, 40)}…` : line;
 };
 
-function IdeaRow({
-  item,
-  last,
-  onOpen,
-  onMakeTask,
-  reads,
-  onMakeEvent,
-  onMoveTo,
-  onMakeNote,
-  onArchive,
-  onDelete,
-}: {
-  item: FileRecord;
-  last: boolean;
-  onOpen: () => void;
-  onMakeTask: () => void;
+/** One captured item and what can be done with it. */
+interface Item {
+  id: string;
+  body: string;
+  url: string | null;
+  /** The first words, for a screen reader. */
+  label: string;
+  age: string;
   /** What the item reads as ("Sat 19 Dec, 10:00, Family"), '' when nothing. */
   reads: string;
+  open: () => void;
+  makeTask: () => void;
   /** Only when it reads as an event and the calendar helper is connected. */
-  onMakeEvent?: () => void;
-  /** The active projects, and what choosing one does. */
-  onMoveTo: { projects: { id: string; name: string }[]; move: (projectId: string) => void };
-  onMakeNote: () => void;
-  onArchive: () => void;
-  onDelete: () => void;
-}) {
+  makeEvent?: () => void;
+  makeNote: () => void;
+  move: (projectId: string) => void;
+  archive: () => void;
+  remove: () => void;
+}
+interface Project {
+  id: string;
+  name: string;
+}
+
+/** The active projects to choose from. */
+function MoveTo({ projects, onMove, onCancel }: { projects: Project[]; onMove: (id: string) => void; onCancel: () => void }) {
   const t = useTheme();
-  const p = parseNote(item.content);
-  const url = typeof p.extra.url === 'string' ? p.extra.url : null;
-  const label = short(p.body);
+  return (
+    <View style={styles.projects}>
+      {projects.length === 0 && <Text style={[styles.age, { color: t.mute }]}>No active projects</Text>}
+      {projects.map((pr) => (
+        <Chip key={pr.id} label={pr.name} accessibilityLabel={`Move to ${pr.name}`} onPress={() => onMove(pr.id)} />
+      ))}
+      <Chip label="Cancel" onPress={onCancel} />
+    </View>
+  );
+}
+
+function ItemText({ item, lines }: { item: Item; lines?: number }) {
+  const t = useTheme();
+  return item.url ? (
+    <>
+      <Text numberOfLines={1} style={[styles.title, { color: t.ink, fontWeight: '600' }]}>
+        {linkDomain(item.url)}
+      </Text>
+      <Text numberOfLines={1} style={[styles.age, { color: t.link }]}>
+        {item.url}
+      </Text>
+    </>
+  ) : (
+    <Text numberOfLines={lines} style={[styles.title, { color: t.ink }]}>
+      {item.body}
+    </Text>
+  );
+}
+
+/** Below two columns: a card with the most likely action as words and the others under its round button. */
+function ItemCard({ item, projects }: { item: Item; projects: Project[] }) {
+  const t = useTheme();
   const [moving, setMoving] = useState(false);
-  const action = (text: string, a11y: string, onPress: () => void, color: string = t.link) => (
+  const [menu, setMenu] = useState(false);
+  return (
+    <View style={menu && { zIndex: 60 }}>
+      <GlassCard style={styles.card}>
+        <Pressable accessibilityRole="button" style={({ pressed }) => [styles.cardText, shrink(pressed)]} onPress={item.open}>
+          <ItemText item={item} lines={3} />
+          <Text style={[styles.age, { color: t.mute }]}>{[item.age, item.reads].filter(Boolean).join(', ')}</Text>
+        </Pressable>
+        <View style={styles.actions}>
+          {item.makeEvent ? (
+            <CardButton label="Make event" said={`Make event of ${item.label}`} onPress={item.makeEvent} />
+          ) : (
+            <CardButton label="Make task" said={`Make task of ${item.label}`} onPress={item.makeTask} />
+          )}
+          <QuietButtons.Provider value="column">
+            <PhoneMenu
+              page={item.label}
+              onOpen={setMenu}
+              items={[
+                ...(item.makeEvent
+                  ? [{ label: 'Make task', icon: ['check_circle', 'checkmark.circle'] as [string, string], onPress: item.makeTask }]
+                  : []),
+                { label: 'Make note', icon: ['description', 'doc.text'], onPress: item.makeNote },
+                { label: 'Move to a project', icon: ['drive_file_move', 'folder'], onPress: () => setMoving(true) },
+                { label: 'Archive', icon: ['archive', 'archivebox'], onPress: item.archive },
+                { label: 'Delete', icon: ['delete', 'trash'], onPress: item.remove, danger: true },
+              ]}
+            />
+          </QuietButtons.Provider>
+        </View>
+        {moving && <MoveTo projects={projects} onMove={item.move} onCancel={() => setMoving(false)} />}
+      </GlassCard>
+    </View>
+  );
+}
+
+function CardButton({ label, said, onPress }: { label: string; said: string; onPress: () => void }) {
+  const t = useTheme();
+  return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={a11y}
+      accessibilityLabel={said}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, shrink(pressed)]}
+      style={({ pressed }) => [styles.cardButton, shrink(pressed)]}
     >
-      <Text style={[styles.actionText, { color }]}>{text}</Text>
+      <Text style={[styles.cardButtonText, { color: t.link }]}>{label}</Text>
     </Pressable>
   );
+}
+
+/** Beside the list on a wide PC window. */
+function ItemDetail({ item, projects }: { item: Item; projects: Project[] }) {
+  const t = useTheme();
+  const [moving, setMoving] = useState(false);
   return (
-    <View style={[styles.row, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.line }]}>
-      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.rowMain, shrink(pressed)]} onPress={onOpen}>
-        {url ? (
-          <>
-            <Text numberOfLines={1} style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>
-              {linkDomain(url)}
-            </Text>
-            <Text numberOfLines={1} style={[styles.rowTime, { color: t.link }]}>
-              {url}
-            </Text>
-          </>
-        ) : (
-          <Text numberOfLines={3} style={[styles.rowTitle, { color: t.ink }]}>
-            {p.body}
-          </Text>
-        )}
-        <View style={styles.meta}>
-          <Text style={[styles.rowTime, { color: t.mute }]}>{timeAgo(p.created)}</Text>
-          {reads !== '' && <Text style={[styles.pill, { color: t.fill, backgroundColor: withAlpha(t.fill, 0.12) }]}>{reads}</Text>}
-        </View>
-      </Pressable>
-      <View style={styles.actions}>
-        {onMakeEvent && action('Make event', `Make event of ${label}`, onMakeEvent)}
-        {action('Make task', `Make task of ${label}`, onMakeTask)}
-        {action('Move to', `Move ${label} to a project`, () => setMoving(!moving))}
-        {action('Make note', `Make note of ${label}`, onMakeNote)}
-        {action('Archive', `Archive ${label}`, onArchive)}
-        {action('Delete', `Delete ${label}`, onDelete, t.danger)}
+    <PageScroll contentContainerStyle={styles.detail}>
+      <View style={styles.detailTop}>
+        <Text style={[styles.age, { color: t.mute, flex: 1 }]}>{item.age}</Text>
+        <TextButton label="Edit" onPress={item.open} />
       </View>
-      {moving && (
-        <View style={styles.projects}>
-          {onMoveTo.projects.length === 0 && <Text style={[styles.rowTime, { color: t.mute }]}>No active projects</Text>}
-          {onMoveTo.projects.map((pr) => (
-            <Chip key={pr.id} label={pr.name} accessibilityLabel={`Move to ${pr.name}`} onPress={() => onMoveTo.move(pr.id)} />
-          ))}
-          <Chip label="Cancel" onPress={() => setMoving(false)} />
-        </View>
-      )}
-    </View>
+      <Text selectable style={[styles.detailText, { color: t.ink }]}>
+        {item.body}
+      </Text>
+      {!!item.url && /^https?:/i.test(item.url) && <TextButton label="Open the link" onPress={() => void Linking.openURL(item.url!)} />}
+      {item.reads !== '' && <Text style={[styles.age, { color: t.mute }]}>{`Reads as ${item.reads}`}</Text>}
+      <Button
+        label={item.makeEvent ? 'Make event' : 'Make task'}
+        accessibilityLabel={`Make ${item.makeEvent ? 'event' : 'task'} of ${item.label}`}
+        onPress={item.makeEvent ?? item.makeTask}
+        style={{ alignSelf: 'flex-start' }}
+      />
+      <RowGroup>
+        {item.makeEvent && <NavRow title="Make task" label={`Make task of ${item.label}`} onPress={item.makeTask} />}
+        <NavRow title="Make note" label={`Make note of ${item.label}`} onPress={item.makeNote} />
+        <NavRow title="Move to a project" label={`Move ${item.label} to a project`} onPress={() => setMoving(!moving)} />
+      </RowGroup>
+      {moving && <MoveTo projects={projects} onMove={item.move} onCancel={() => setMoving(false)} />}
+      <View style={styles.last}>
+        <TextButton label="Archive" accessibilityLabel={`Archive ${item.label}`} onPress={item.archive} />
+        <TextButton label="Delete" danger accessibilityLabel={`Delete ${item.label}`} onPress={item.remove} />
+      </View>
+    </PageScroll>
   );
 }
 
@@ -157,6 +221,9 @@ export default function InboxScreen() {
     .filter((e) => e.fields.status === 'active' || e.fields.status === undefined)
     .map((e) => ({ id: String(e.fields.id), name: String(e.fields.name ?? e.path) }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const split = useSplit();
+  /** The item beside the list; the first one without a choice. */
+  const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState<Pending | null>(null);
   const refresh = useRefresh();
@@ -214,79 +281,102 @@ export default function InboxScreen() {
       })
     : visible;
 
-  return (
-    <TabScreen
-      title="Inbox"
-      back
-      header={<PageHeader title="Inbox" facts={visible.length ? `${visible.length} to go through` : 'Inbox zero'} />}
+  const itemOf = (rec: FileRecord): Item => {
+    const p = parseNote(rec.content);
+    const url = typeof p.extra.url === 'string' ? p.extra.url : null;
+    const r = readingOf(rec);
+    return {
+      id: rec.localId,
+      body: p.body,
+      url,
+      label: short(p.body),
+      age: timeAgo(p.created),
+      reads: readingLabel(r),
+      open: () => router.push(`/note/${rec.localId}?from=inbox`),
+      makeEvent: makesAs(r) === 'event' && r.title ? () => makeEvent(rec) : undefined,
+      makeTask: () => {
+        const read = r.kind !== 'idea' && r.title !== '' ? captureTask(r) : null;
+        newTask(
+          read
+            ? { title: read.title, body: r.body, area: read.area, planned: read.planned, priority: r.priority }
+            : { title: taskTitleOf(p.body, url ?? undefined), body: p.body.trim(), source: url ?? undefined },
+          (taskId) => start('task', rec, taskId),
+        );
+      },
+      move: (projectId) => run(service.moveTo(rec.localId, { project: projectId })),
+      makeNote: () => run(service.makeNote(rec.localId)),
+      archive: () => start('archive', rec),
+      remove: () => start('delete', rec),
+    };
+  };
+  const items = shown.map(itemOf);
+  const open = items.find((x) => x.id === openId) ?? items[0];
+
+  const list = (
+    <PageScroll
+      contentContainerStyle={split ? { gap: 10 } : styles.content}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
     >
-      <PageScroll
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} />}
-      >
-        <CaptureBox
-          autoFocus
-          tall
-          onMade={(made) => {
-            settle();
-            setPending({ key: ++nextKey.current, kind: 'made', localId: '', label: made.message, undoMade: made.undo });
-          }}
+      <PageHeader title="Inbox" facts={visible.length ? `${visible.length} to go through` : 'Inbox zero'} />
+      <CaptureBox
+        autoFocus
+        onMade={(made) => {
+          settle();
+          setPending({ key: ++nextKey.current, kind: 'made', localId: '', label: made.message, undoMade: made.undo });
+        }}
+      />
+
+      <ConflictBanner />
+
+      {/* Kept while a search is typed, so a filter never outlives its box. */}
+      {(visible.length > 6 || query !== '') && (
+        <TextField
+          accessibilityLabel="Search the inbox"
+          placeholder="Search the inbox"
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
         />
+      )}
 
-        <ConflictBanner />
+      {visible.length === 0 ? (
+        <View style={styles.empty}>
+          <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.onWall2} size={28} />
+          <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing to go through. Capture above.</Text>
+        </View>
+      ) : items.length === 0 ? (
+        <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing matches.</Text>
+      ) : split ? (
+        <RowGroup>
+          {items.map((x) => (
+            <NavRow
+              key={x.id}
+              id={x.id}
+              title={x.url ? linkDomain(x.url) : x.body}
+              sub={x.age}
+              label={x.label}
+              onPress={() => setOpenId(x.id)}
+            />
+          ))}
+        </RowGroup>
+      ) : (
+        items.map((x) => <ItemCard key={x.id} item={x} projects={activeProjects} />)
+      )}
+    </PageScroll>
+  );
 
-        {/* Kept while a search is typed, so a filter never outlives its box. */}
-        {(visible.length > 6 || query !== '') && (
-          <TextField
-            accessibilityLabel="Search the inbox"
-            placeholder="Search the inbox"
-            value={query}
-            onChangeText={setQuery}
-            autoCapitalize="none"
-          />
-        )}
-
-        {visible.length === 0 ? (
-          <View style={styles.empty}>
-            <View style={[styles.emptyIcon, { backgroundColor: withAlpha(t.fill, 0.14) }]}>
-              <SymbolView name={{ ios: 'tray', android: 'inbox', web: 'inbox' } as never} tintColor={t.fill} size={26} />
-            </View>
-            <Text style={[styles.emptyText, { color: t.onWall2 }]}>Nothing to go through. Capture above.</Text>
-          </View>
-        ) : shown.length === 0 ? (
-          <Text style={[styles.emptyText, { color: t.onWall2, textAlign: 'center' }]}>Nothing matches.</Text>
-        ) : (
-          <GlassCard style={styles.list}>
-            {shown.map((item, i) => (
-              <IdeaRow
-                key={item.localId}
-                item={item}
-                last={i === shown.length - 1}
-                onOpen={() => router.push(`/note/${item.localId}?from=inbox`)}
-                reads={readingLabel(readingOf(item))}
-                onMakeEvent={makesAs(readingOf(item)) === 'event' && readingOf(item).title ? () => makeEvent(item) : undefined}
-                onMakeTask={() => {
-                  const p = parseNote(item.content);
-                  const url = typeof p.extra.url === 'string' ? p.extra.url : undefined;
-                  const r = readingOf(item);
-                  const read = r.kind !== 'idea' && r.title !== '' ? captureTask(r) : null;
-                  newTask(
-                    read
-                      ? { title: read.title, body: r.body, area: read.area, planned: read.planned, priority: r.priority }
-                      : { title: taskTitleOf(p.body, url), body: p.body.trim(), source: url },
-                    (taskId) => start('task', item, taskId),
-                  );
-                }}
-                onMoveTo={{ projects: activeProjects, move: (projectId) => run(service.moveTo(item.localId, { project: projectId })) }}
-                onMakeNote={() => run(service.makeNote(item.localId))}
-                onArchive={() => start('archive', item)}
-                onDelete={() => start('delete', item)}
-              />
-            ))}
-          </GlassCard>
-        )}
-      </PageScroll>
+  return (
+    <TabScreen title="Inbox" back header={null}>
+      {split ? (
+        <Split
+          selected={open?.id}
+          list={list}
+          detail={open ? <ItemDetail key={open.id} item={open} projects={activeProjects} /> : <EmptyDetail text="Nothing to go through." />}
+        />
+      ) : (
+        list
+      )}
       {pending && (
         <UndoToast
           key={pending.key}
@@ -312,20 +402,18 @@ export default function InboxScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 140, gap: 14, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  sub: { fontSize: 15, fontWeight: '600' },
-  list: { paddingVertical: 4 },
-  row: { gap: 4, paddingVertical: 10 },
-  rowMain: { gap: 2, minHeight: TOUCH ? 44 : undefined },
-  rowTitle: { fontSize: 16 },
-  rowTime: { fontSize: 13 },
-  meta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
-  pill: { fontSize: 12, fontWeight: '600', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -8 },
-  projects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 4 },
-  // Their rows wrap, so each needs its own 44 px to a finger; an area reaching past the word would cover the next row.
-  action: { paddingHorizontal: 8, paddingVertical: 6, minHeight: TOUCH ? 44 : 32, justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '600' },
+  title: { fontSize: 16, lineHeight: 22 },
+  age: { fontSize: 14, lineHeight: 19 },
+  card: { paddingBottom: 4 },
+  cardText: { gap: 2, minHeight: 44 },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cardButton: { minHeight: 44, justifyContent: 'center' },
+  cardButtonText: { fontSize: 16, fontWeight: '600' },
+  projects: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingVertical: 8 },
+  detail: { padding: 32, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  detailTop: { flexDirection: 'row', alignItems: 'center' },
+  detailText: { fontSize: 20, lineHeight: 28, fontWeight: '600' },
+  last: { flexDirection: 'row', gap: 16 },
   empty: { alignItems: 'center', gap: 12, paddingVertical: 28 },
-  emptyIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { fontSize: 15 },
+  emptyText: { fontSize: 16, textAlign: 'center' },
 });

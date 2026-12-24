@@ -101,14 +101,15 @@ function PaneList({
   );
 }
 
-export function SettingsPanes({ panes }: { panes: Pane[] }) {
+/** `open`: the pane a link from another page asks for (`/settings?pane=habits`). */
+export function SettingsPanes({ panes, open }: { panes: Pane[]; open?: string }) {
   const t = useTheme();
   const { width } = useWindowSize();
   const wide = width >= SIDEBAR_MIN_WIDTH;
   const remembered = deviceStorage.get(KEY);
   const known = (id: string | null) => (id && panes.some((p) => p.id === id) ? id : null);
   // Wide: the last pane, else the first. Phone: the list first, as Settings opens on the phone.
-  const [chosen, setChosen] = useState<string | null>(wide ? known(remembered) : null);
+  const [chosen, setChosen] = useState<string | null>(known(open ?? null) ?? (wide ? known(remembered) : null));
   const choose = (id: string | null) => {
     setChosen(id);
     if (id) deviceStorage.set(KEY, id);

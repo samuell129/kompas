@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { createMemoryStore } from '../../src/store';
 import { createNotesService } from '../../src/notes/notesService';
 import { NotesProvider } from '../../src/notes/NotesContext';
@@ -32,9 +32,9 @@ async function setup(start = TODAY, seed?: (records: ReturnType<typeof createRec
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 9, 0) }));
 afterEach(() => jest.useRealTimers());
 
-test('a day without a file says "not started yet" and opening it creates no file', async () => {
+test('opening a day without a file creates no file', async () => {
   const { store, view } = await setup();
-  expect(screen.getByText(/Tuesday 8 December, today, not started yet/)).toBeTruthy();
+  expect(screen.getByText('Tuesday 8 December')).toBeTruthy();
   await view.unmount();
   await jest.advanceTimersByTimeAsync(500);
   expect(await store.getAll()).toHaveLength(0);
@@ -43,6 +43,7 @@ test('a day without a file says "not started yet" and opening it creates no file
 test('ticking Bible and typing "J 3" saves habit-bible and how-bible', async () => {
   const { days } = await setup();
   await fireEvent.press(screen.getAllByRole('checkbox', { name: 'Bible' })[0]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Bible' }));
   await fireEvent.changeText(screen.getByLabelText('Text I read'), 'J 3');
   await jest.advanceTimersByTimeAsync(500);
   expect((await days.get(TODAY))!.fields).toEqual({ 'habit-bible': true, 'how-bible': 'J 3' });
@@ -50,7 +51,9 @@ test('ticking Bible and typing "J 3" saves habit-bible and how-bible', async () 
 
 test('typing in a journal answer and leaving the screen at once still saves it', async () => {
   const { days, view } = await setup();
-  await fireEvent.changeText(screen.getByLabelText(/Za co jsem vděčný/), 'rodina');
+  await fireEvent.press(screen.getByRole('button', { name: '4 more questions' }));
+  await fireEvent.press(screen.getByRole('button', { name: /Za co jsem vděčný/ }));
+  await fireEvent.changeText(screen.getByLabelText(/^Answer: Za co jsem vděčný/), 'rodina');
   await view.unmount();
   await jest.advanceTimersByTimeAsync(10);
   expect((await days.get(TODAY))!.fields).toEqual({ 'journal-grateful': 'rodina' });
@@ -63,25 +66,28 @@ test('‹ and › move one day; Today returns to today', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Next day' }));
   expect(screen.getByText(/Wednesday 9 December/)).toBeTruthy();
-  expect(screen.queryByText(/· today/)).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
-  expect(screen.getByText(/Tuesday 8 December, today/)).toBeTruthy();
+  expect(screen.getByText('Tuesday 8 December')).toBeTruthy();
 });
 
 test('vitamins show "2 of 9" after ticking two', async () => {
   const { days } = await setup();
   expect(screen.getByText('0 of 9')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Vitamins' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Vitamin D' }));
   await fireEvent.press(screen.getByRole('checkbox', { name: 'Železo' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Vitamins' }));
   await waitFor(() => expect(screen.getByText('2 of 9')).toBeTruthy());
   expect((await days.get(TODAY))!.fields).toEqual({ 'vitamin-vitamin-d': true, 'vitamin-zelezo': true });
 });
 
-test('a habit card shows its "how" label above the text box (owner\'s mockup 2026-12-14)', async () => {
-  await setup();
+test('what was written about a habit is under its name; its chevron opens the box', async () => {
+  const { days } = await setup();
+  await act(async () => void (await days.update(TODAY, () => ({ 'how-bible': 'John 3' }))));
+  expect(await screen.findByText('John 3')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Bible' }));
   expect(screen.getByText('Text I read')).toBeTruthy();
-  expect(screen.getByLabelText('Text I read')).toBeTruthy();
-  expect(screen.getAllByText('How I completed it').length).toBeGreaterThan(0);
+  expect(screen.getByLabelText('Text I read').props.value).toBe('John 3');
 });
 
 const seedAgenda = async (r: ReturnType<typeof createRecordService>) => {
@@ -98,7 +104,8 @@ test("today's agenda lists an overdue task, a task due today and a task planned 
   expect(within(overdue).getByText('Late report')).toBeTruthy();
   expect(within(screen.getByTestId('agenda-due')).getByText('Pay rent')).toBeTruthy();
   expect(within(screen.getByTestId('agenda-planned')).getByText('Call mum')).toBeTruthy();
-  expect(screen.getByText('3 open tasks')).toBeTruthy();
+  expect(within(overdue).getByText('1 late')).toBeTruthy();
+  expect(screen.getByText('1 due today')).toBeTruthy();
   expect(screen.queryByText('Dentist')).toBeNull();
 });
 
@@ -106,12 +113,13 @@ test("another day's agenda has no Overdue group", async () => {
   await setup('2026-12-10', seedAgenda);
   expect(within(await screen.findByTestId('agenda-planned')).getByText('Dentist')).toBeTruthy();
   expect(screen.queryByTestId('agenda-overdue')).toBeNull();
-  expect(screen.getByText('1 open task')).toBeTruthy();
+  expect(screen.getByText('1 planned')).toBeTruthy();
 });
 
-test('a day with no tasks says "Nothing planned"', async () => {
+test('a day with nothing says "No tasks" and "No events"', async () => {
   await setup('2026-12-20', seedAgenda);
-  expect(await screen.findByText('Nothing planned')).toBeTruthy();
+  expect(await screen.findByText('No tasks')).toBeTruthy();
+  expect(screen.getByText('No events')).toBeTruthy();
 });
 
 test('New task on 2026-12-10 prefills planned 2026-12-10', async () => {

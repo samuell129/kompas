@@ -7,7 +7,7 @@ import { dayStarted } from '../days/dayFields';
 import { daysByKey, periodPercent } from '../days/habitStats';
 import { useIndex } from '../data/useIndex';
 import { goalsInPeriod } from '../goals/goal';
-import { GoalCard, useGoals } from '../goals/GoalsScreen';
+import { GoalRow, useGoals } from '../goals/GoalsScreen';
 import { useProjects } from '../projects/ProjectsScreen';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
@@ -48,7 +48,7 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
       <Span s={7}>
         <Card
           title="Habits by month"
-          right={<Text style={[t.type.small, { color: t.mute }]}>{percent === null ? '' : `${percent} % overall`}</Text>}
+          right={<Text style={[t.type.small, { color: t.onWall2 }]}>{percent === null ? '' : `${percent} % overall`}</Text>}
         >
           {monthsOf(p).map((m) => {
             const pct = periodPercent(m.days, byKey, habits);
@@ -97,10 +97,10 @@ export function LongBody({ period: p, onOpen }: { period: Period; onOpen: (href:
 
       <Span>
         <Card title="Goals">
-          <View testID="review-goals" style={{ gap: t.space.sm }}>
+          <View testID="review-goals">
             {shown.length === 0 && <Text style={[t.type.small, { color: t.mute }]}>No goals for this period</Text>}
             {shown.map((g) => (
-              <GoalCard key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
+              <GoalRow key={g.id} goal={g} now={now} onOpen={() => onOpen(`/goal/${g.id}` as Href)} />
             ))}
           </View>
         </Card>

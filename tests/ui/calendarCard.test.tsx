@@ -23,22 +23,17 @@ test('tapping 3 in the calendar opens /day/2026-12-03', async () => {
   expect(onOpen).toHaveBeenCalledWith('/day/2026-12-03');
 });
 
-test('the calendar of December 2026 shows weeks 49–53 and 30 Nov, 3 Jan as outside days', async () => {
+test('the calendar of December 2026 shows 30 Nov and 3 Jan as outside days, and no week numbers', async () => {
   await setup();
   expect(screen.getByText('December 2026')).toBeTruthy();
-  for (const w of [49, 50, 51, 52, 53]) expect(screen.getByLabelText(`Week ${w}`)).toBeTruthy();
-  expect(screen.queryByLabelText('Week 48')).toBeNull();
+  expect(screen.queryByLabelText(/^Week/)).toBeNull();
   expect(screen.getByLabelText('Monday 30 November, other month')).toBeTruthy();
   expect(screen.getByLabelText('Sunday 3 January, other month')).toBeTruthy();
   expect(screen.getByLabelText('Tuesday 8 December, today')).toBeTruthy();
 });
 
-test('a week number opens the review of that ISO week and the month name the month review', async () => {
+test('the month name opens the month review', async () => {
   const { onOpen } = await setup();
-  await fireEvent.press(screen.getByLabelText('Week 50'));
-  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W50');
-  await fireEvent.press(screen.getByLabelText('Week 53'));
-  expect(onOpen).toHaveBeenLastCalledWith('/review/2026-W53');
   await fireEvent.press(screen.getByText('December 2026'));
   expect(onOpen).toHaveBeenLastCalledWith('/review/2026-12');
 });

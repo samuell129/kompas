@@ -170,7 +170,7 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                 title={`${CATEGORY_EMOJI[c] ?? '•'} ${c}`}
                 right={
                   <Pressable accessibilityRole="button" accessibilityLabel={`Add to ${c}`} onPress={() => setAdding(c)} hitSlop={8}>
-                    <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>+ Add</Text>
+                    <Text style={[t.type.small, { color: t.onWallLink, fontWeight: '600' }]}>+ Add</Text>
                   </Pressable>
                 }
                 style={{ flex: 1 }}

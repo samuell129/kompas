@@ -34,13 +34,13 @@ test('today shows what was written a week ago, and a press opens that day', asyn
 
 test('no card with nothing to show, nor on another day', async () => {
   await open();
-  await waitFor(() => expect(screen.getByText('Daily note')).toBeTruthy());
+  await waitFor(() => expect(screen.getAllByText('Journal').length).toBeGreaterThan(0));
   expect(screen.queryByTestId('on-this-day')).toBeNull();
 });
 
 test('another day keeps to itself', async () => {
   await open('2026-12-20', answer);
-  await waitFor(() => expect(screen.getByText('Daily note')).toBeTruthy());
+  await waitFor(() => expect(screen.getAllByText('Journal').length).toBeGreaterThan(0));
   expect(screen.queryByTestId('on-this-day')).toBeNull();
 });
 
