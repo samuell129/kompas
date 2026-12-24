@@ -417,6 +417,7 @@ function shift(month: string, by: number) {
 
 function BudgetPage({ money, today }: { money: Money; today: string }) {
   const t = useTheme();
+  const phone = useWindowSize().width < PHONE_MAX;
   const [view, setView] = useState<'month' | 'year'>('month');
   const [edit, setEdit] = useState<BudgetLine | 'new' | null>(null);
   const month = monthOf(today);
@@ -458,7 +459,7 @@ function BudgetPage({ money, today }: { money: Money; today: string }) {
                   line={`${kc(s)} of ${kc(limit)}${s > limit ? `, ${kc(s - limit)} over` : ''}`}
                   left={<View style={[styles.dot, { backgroundColor: colorOf(l.category) }]} />}
                   right={
-                    <View style={{ width: 140 }}>
+                    <View style={{ width: phone ? 72 : 140 }}>
                       <Progress value={s} max={limit} color={colorOf(l.category)} height={8} />
                     </View>
                   }

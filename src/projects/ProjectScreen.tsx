@@ -178,7 +178,7 @@ function ProjectForm({ project: p, fields, onBack, onOpenTask, onOpenRecord }: {
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            <View style={styles.hang}>{title}</View>
+            {title}
             <Text style={{ color: t.onWall2, fontSize: 14 }}>{progress.total ? `${progress.percent} %, ${count}` : count}</Text>
             <View
               accessible
@@ -579,7 +579,6 @@ const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 140, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
   top: { flexDirection: 'row', alignItems: 'center' },
   // The phone: the words of the field stand under the page's edge, not its frame.
-  hang: { marginHorizontal: -9 },
   track: { height: 4, borderRadius: 4, overflow: 'hidden' },
   done: { height: '100%', borderRadius: 4 },
   goal: { paddingHorizontal: 16, paddingVertical: 12 },

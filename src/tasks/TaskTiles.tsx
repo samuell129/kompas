@@ -26,8 +26,9 @@ export function inWhen(t: Task, when: When, now: Date): boolean {
 export function TaskTiles({ tasks, now, when, onChange }: { tasks: Task[]; now: Date; when: When; onChange: (w: When) => void }) {
   const t = useTheme();
   const fill = useControlFill();
-  // The phone: two by two, the number at the end.
-  const pairs = !usePane();
+  // The phone, and a list too narrow for "This week" in a quarter of it: two by two, the number at the end.
+  const pane = usePane();
+  const pairs = !pane || pane.width < 366;
   return (
     <View role="radiogroup" accessibilityLabel="Show" style={[styles.tiles, pairs && styles.pairs]}>
       {TILES.map((x) => {

@@ -5,12 +5,13 @@ import type { Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { ACCOUNT_TYPES, type AccountType } from './accounts';
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { Button, Chip } from '../ui/controls';
 import { GlassCard, useControlFill } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { CATEGORIES, categoryLabel, colorOf, kc } from './moneyModel';
+import { FilterStrip } from '../ui/FilterStrip';
 import { rowPress, shrink } from '../ui/press';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
@@ -49,7 +50,11 @@ export function Kpi({
   const t = useTheme();
   const fill = useControlFill();
   return (
-    <View style={[styles.kpi, { backgroundColor: fill }]} accessible accessibilityLabel={`${label} ${n}`}>
+    <View
+      style={[styles.kpi, { backgroundColor: fill, flexBasis: Math.max(110, n.length * 11 + 28) }]}
+      accessible
+      accessibilityLabel={`${label} ${n}`}
+    >
       <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: color ?? t.ink, fontSize: 19, fontWeight: '700' }}>
         {n}
       </Text>
@@ -67,7 +72,7 @@ export function Progress({ value, max, color, height = 6 }: { value: number; max
   const share = max > 0 ? Math.min(1, value / max) : 0;
   const over = max > 0 && value > max;
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: t.glass2, overflow: 'hidden', flex: 1 }}>
+    <View style={{ height, borderRadius: height, backgroundColor: t.glass2, overflow: 'hidden', flexGrow: 1, flexShrink: 1 }}>
       <View style={{ width: `${share * 100}%`, height: '100%', borderRadius: height, backgroundColor: over ? RED : (color ?? t.link) }} />
     </View>
   );
@@ -186,8 +191,7 @@ export function CategoryPicker({
 /** The row of pills on top of every Money page. */
 export function MoneyPills({ page, onOpen }: { page: MoneyPage; onOpen: (href: Href) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills}>
-      <Chip label="‹ Money" accessibilityLabel="Money" onPress={() => onOpen(moneyHref())} />
+    <FilterStrip chosen={page}>
       {MONEY_PAGES.map((p) => (
         <Chip
           key={p.value}
@@ -197,7 +201,7 @@ export function MoneyPills({ page, onOpen }: { page: MoneyPage; onOpen: (href: H
           onPress={() => p.value !== page && onOpen(moneyHref(p.value))}
         />
       ))}
-    </ScrollView>
+    </FilterStrip>
   );
 }
 
@@ -277,6 +281,5 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16 },
   sheet: { width: '100%', maxWidth: 460, padding: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pills: { flexDirection: 'row', gap: 6 },
   tableRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth },
 });

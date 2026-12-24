@@ -1,7 +1,8 @@
 # Design
 
-Status: final direction, A3 Gallery, picked by the owner on 22 December 2026 (`docs/mockups/round-3/a3-gallery.html`).
-All of it is built; the steps are in `docs/superpowers/plans/2026-12-22-a3-gallery.md`.
+Status: A3 Gallery (22 December 2026) with the Apple redesign over it, direction A, picked and built on 24 December 2026.
+The steps: `docs/superpowers/plans/2026-12-24-apple-redesign.md`. Where a section below and "The sheet and its lists"
+disagree, the sheet wins.
 
 The values live in `src/ui/theme.ts`. When this file and the code differ, the code is right: fix this file.
 
@@ -41,6 +42,21 @@ Your picture on the wall, solid cards hung on it.
 
 Text at least 4.5:1, icons 3:1. `tests/ui/contrast.test.ts` holds the colours to it: on a control's fill on a card, and
 on an all-black or all-white photo.
+
+## The sheet and its lists
+
+- **PC sheet** (`Sheet`): a page is one white sheet beside the menu strip. A card on it has no box, only its title and lines;
+  the wallpaper shows round the sheet. Home stays on the wallpaper. On the phone groups stay cards on the wallpaper.
+- **List and open thing** (`Split`, `ListPage`, `useBeside`): from 1000 px a list is 320 to 392 px wide and what it opens
+  stands beside it, kept in the address. Nothing open: the page's overview is there. Below 1000 px a thing is a page.
+- **Lines** (`RowGroup`, `NavRow`, `Lines`): picture, name, count, chevron, thin lines between. The open one is grey.
+- **Details** (`DetailRows`): a name and its value on a line; a tap opens the way to change it. Empty ones wait under
+  "More details". Recipes and songs open for reading, with Edit.
+- **Page actions** (`TopActions`): at most one filled blue button. The rest are words or round icons, rare ones under the menu.
+- **Tasks**: four counters (Overdue, Today, This week, All) filter the list; two by two on the phone and in a narrow list.
+- **Seven days** (`WeekDots`): circles to tap, for Bible reading and workouts.
+- **An empty page** (`NothingYet`) says what it is for and has one button; no row of zeros.
+- **Settings** (`SettingsPanes`): a list with the open part beside it; a line shows its value only where it opens a page.
 
 ## Shape
 
@@ -165,4 +181,4 @@ Plain CSS, no animation library (`motion.ts`, `press.ts`). With Reduce motion on
 
 ## Still to check
 
-On the owner's iPhone in Safari: blur, safe areas, the "+" button and swiping the filters.
+On the owner's iPhone in Safari: the redesigned pages, blur, safe areas, the "+" button and swiping the filters.

@@ -159,7 +159,7 @@ function GoalForm({ goal: g, onBack, onOpenTask, onOpenProject }: { goal: Goal }
           </>
         ) : (
           <>
-            <View style={styles.hang}>{title}</View>
+            {title}
             <GlassCard style={{ gap: t.space.sm }}>
               <View style={[styles.row, { gap: t.space.md }]}>
                 {ring}
@@ -326,7 +326,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   // The phone: the words of the field stand under the page's edge, not its frame.
-  hang: { marginHorizontal: -9 },
   words: { paddingHorizontal: 16, paddingVertical: 8 },
   flat: { paddingVertical: 0, marginTop: -8 },
   multi: { minHeight: 44, textAlignVertical: 'top' },
