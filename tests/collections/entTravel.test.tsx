@@ -5,6 +5,7 @@ import { EntertainmentScreen } from '../../src/collections/EntertainmentScreen';
 import { ItemScreen } from '../../src/collections/ItemScreen';
 import { TravelScreen } from '../../src/collections/TravelScreen';
 import { fieldsOf, withRecords, type Records } from '../tasks/fixtures';
+import { linesOf, openDetail } from '../ui/rows';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 17, 8, 0) }));
 afterEach(() => jest.useRealTimers());
@@ -38,18 +39,19 @@ async function seedEnt(r: Records) {
 test('Entertainment counts films, series and albums; the watchlist, music to listen to, numbers and genres', async () => {
   await withRecords(seedEnt, <EntertainmentScreen onOpen={() => undefined} />);
   expect(screen.getByText('2 films, 1 series, 1 album')).toBeTruthy();
-  const watch = screen.getByTestId('watchlist');
-  expect(
-    within(watch)
+  const names = (list: string) =>
+    within(screen.getByTestId(list))
       .getAllByRole('link')
       .map((x) => x.props.accessibilityLabel)
-      .sort(),
-  ).toEqual(['Duna', 'Medvěd']);
-  expect(within(screen.getByTestId('music')).getByRole('link', { name: 'Kid A' })).toBeTruthy();
+      .sort();
+  expect(names('list-watch')).toEqual(['Duna', 'Medvěd']);
+  expect(names('list-listen')).toEqual(['Kid A']);
+  expect(names('list-done')).toEqual(['Pelíšky']);
+  expect(names('list-best')).toEqual(['Pelíšky']);
   expect(screen.getByLabelText('1 seen or heard')).toBeTruthy();
   expect(screen.getByLabelText('drama 2')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Music' }));
-  expect(screen.queryByTestId('watchlist')).toBeNull();
+  expect(screen.queryByTestId('list-watch')).toBeNull();
   expect(screen.getByLabelText('0 listened')).toBeTruthy();
 });
 
@@ -71,6 +73,8 @@ test('New asks the type; an album gets its artist and the listen status', async 
 test('an item page: switching type keeps the status meaning; series have Watching', async () => {
   const Item = () => <ItemScreen id={ids.bear} onBack={() => undefined} />;
   const { store } = await withRecords(seedEnt, <Item />);
+  await openDetail('Status');
+  await openDetail('Type');
   expect(screen.getByRole('radio', { name: 'Watching' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('radio', { name: 'Watched' }));
   expect((await fieldsOf(store, ids.bear)).status).toBe('viděno');
@@ -101,23 +105,15 @@ async function seedTravel(r: Records) {
 
 test('Travel shows regions with visits, the drawn map with pins, want to go and best rated', async () => {
   await withRecords(seedTravel, <TravelScreen onOpen={() => undefined} />);
-  expect(screen.getByText('2 regions, 3 places, 1 visited')).toBeTruthy();
-  expect(screen.getByRole('link', { name: 'Šumava, 2 places, 1 visited' })).toBeTruthy();
+  expect(screen.getByText('3 places, 1 visited')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Šumava, 2 places, 1 visited' })).toBeTruthy();
   const map = screen.getByTestId('travel-map');
   expect(within(map).getByLabelText('Boubín, visited')).toBeTruthy();
   expect(within(map).getByLabelText('Lipno')).toBeTruthy();
   expect(screen.getByText('1 without GPS')).toBeTruthy();
-  expect(
-    within(screen.getByTestId('want-to-go'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Praděd', 'Lipno']);
+  expect(linesOf('want-to-go')).toEqual(['Praděd, Jeseníky, viewpoint', 'Lipno, Šumava, stay']);
   await fireEvent.press(screen.getByRole('button', { name: 'Viewpoint' }));
-  expect(
-    within(screen.getByTestId('want-to-go'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Praděd']);
+  expect(linesOf('want-to-go')).toEqual(['Praděd, Jeseníky, viewpoint']);
 });
 
 test('a region page shows only its places; New place there gets the region', async () => {
@@ -135,10 +131,12 @@ test('a place page: Visited writes today, Want to go clears it; GPS offers Mapy.
   const Item = () => <ItemScreen id={ids.lipno} onBack={() => undefined} />;
   const { store } = await withRecords(seedTravel, <Item />);
   expect(screen.getByRole('button', { name: 'Mapy.cz ↗' })).toBeTruthy();
+  await openDetail('Status');
   await fireEvent.press(screen.getByRole('radio', { name: 'Visited' }));
   expect((await fieldsOf(store, ids.lipno)).visited).toBe('2026-12-17');
   await fireEvent.press(screen.getByRole('radio', { name: 'Want to go' }));
   expect((await fieldsOf(store, ids.lipno)).visited).toBeUndefined();
+  await openDetail('Type');
   await fireEvent.press(screen.getByRole('button', { name: 'Viewpoint' }));
   expect((await fieldsOf(store, ids.lipno)).kind).toBe('výhled');
 });

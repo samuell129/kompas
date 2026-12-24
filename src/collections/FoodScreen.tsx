@@ -1,17 +1,14 @@
-// Food (spec 8.17, inventory 1, owner's draft stage7-books-food-ent.png): category chips, the recipe
-// photo grid, Ready in 30 minutes, tips and tricks, difficulty bars and recently added. Random recipe
-// opens one from the category being looked at.
-import type { Href } from 'expo-router';
+// Food (spec 8.17; Apple redesign, 24 Dec 2026): the recipes (search, categories) and the tips; beside them the open one,
+// or what is ready in 30 minutes, recently added and how hard. Random recipe opens one from the category being looked at.
 import { useState } from 'react';
-import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
-import { homePicture } from '../settings/sharedSettings';
-import { useTheme } from '../ui/useTheme';
-import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
+import { Halves, ListPage } from '../ui/ListPage';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { useFind } from '../ui/useFind';
+import { fold } from '../notes/noteSearch';
+import { Count, Empty, FilterChips, NewSheet } from '../god/godUi';
 import {
   COLLECTION_FOLDERS,
   DIFFICULTIES,
@@ -20,15 +17,16 @@ import {
   byName,
   capital,
   plural,
-  recipeLine,
   shortDate,
   sortCategories,
+  timeText,
   toRecipe,
   toTip,
+  type Recipe,
 } from './collectionsModel';
 import { FoodCategoriesSheet, useFoodCategories } from './FoodCategories';
-import { Bars, Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
-import { shrink } from '../ui/press';
+import { Bars, Thumb, itemHref, newestFirst, useCollection, type CollectionPageProps } from './collectionsUi';
+import { ItemScreen } from './ItemScreen';
 import type { Glyph } from '../ui/phoneTop';
 
 /** One recipe at random from the list (outside the component: Math.random is not pure). */
@@ -36,12 +34,11 @@ function pick<T>(list: T[]): T {
   return list[Math.floor(Math.random() * list.length)];
 }
 
-export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
-  const t = useTheme();
-  const phone = useWindowSize().width < 600; // a card alone in its row is as wide as the row
+export function FoodScreen({ onOpen, open: openId, onClose }: CollectionPageProps) {
   const records = useRecords();
   const recipes = useCollection(COLLECTION_FOLDERS.recipes, toRecipe);
   const tips = useCollection(COLLECTION_FOLDERS.tips, toTip);
+  const [query, setQuery] = useState('');
   const [cat, setCat] = useState('all');
   const [adding, setAdding] = useState<'recipe' | 'tip' | null>(null);
   const [editingCats, setEditingCats] = useState(false);
@@ -72,17 +69,36 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     if (kind === 'recipe') onOpen(itemHref(id));
   };
 
+  const line = (r: Recipe) =>
+    [r.minutes ? timeText(r.minutes) : '', r.difficulty && valueLabel(r.difficulty).toLowerCase(), ...r.categories]
+      .filter(Boolean)
+      .join(', ');
+  const hits = shown.filter((r) => !query.trim() || fold([r.name, ...r.categories].join(' ')).includes(fold(query.trim())));
+  const find = useFind({
+    search: { label: 'Search recipes', placeholder: 'Search recipes…', value: query, onChange: setQuery },
+    filters: cats.length ? (
+      <FilterChips
+        inCard
+        options={[{ value: 'all', label: 'All' }, ...cats.map((c) => ({ value: c, label: capital(c) }))]}
+        value={cat}
+        onChange={setCat}
+      />
+    ) : undefined,
+    chosen: cat === 'all' ? '' : cat,
+  });
+
   return (
-    <Hub
+    <ListPage
       picture="FOOD.webp"
       title="Food"
-      sub={`${plural(recipes.length, 'recipe')}, ${plural(tips.length, 'tip')}, ${quick.length} ready in 30 minutes`}
+      sub={`${plural(recipes.length, 'recipe')}, ${quick.length} ready in 30 minutes`}
       action={{
         label: 'New recipe',
         onPress: () => setAdding('recipe'),
         phone: { in: 'new', name: 'Recipe', icon: ['restaurant', 'fork.knife'] },
       }}
       links={[
+        ...(recipes.length ? find.links : []),
         ...(recipes.length
           ? [
               {
@@ -95,175 +111,104 @@ export function FoodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         { label: 'New tip', onPress: () => setAdding('tip'), phone: { in: 'new', name: 'Tip', icon: ['lightbulb', 'lightbulb'] } },
         { label: 'Categories', onPress: () => setEditingCats(true), phone: { in: 'menu', icon: ['sell', 'tag'] } },
       ]}
-    >
-      {cats.length > 0 && (
-        <FilterChips
-          options={[{ value: 'all', label: 'All' }, ...cats.map((c) => ({ value: c, label: capital(c) }))]}
-          value={cat}
-          onChange={setCat}
-        />
-      )}
-      <CardGrid>
-        <Span s={12}>
-          <Card title="Recipes" right={<Count n={shown.length} />}>
-            <View testID="recipes" style={[styles.grid, { gap: 12 }]}>
-              {shown.map((r) => (
-                <Pressable
-                  key={r.id}
-                  accessibilityRole="link"
-                  accessibilityLabel={r.name}
-                  onPress={() => open(r.id)}
-                  style={({ pressed }) => [
-                    styles.recipe,
-                    phone && { maxWidth: '100%' },
-                    { backgroundColor: t.glass2, borderColor: t.line },
-                    shrink(pressed),
-                  ]}
-                >
-                  {r.cover ? (
-                    <View>
-                      <Cover title="" url={r.cover} ratio={16 / 10} radius={0} />
-                      <Categories names={r.categories} style={styles.onPhoto} />
-                    </View>
-                  ) : (
-                    // Quiet, and low on the phone, where each recipe has the whole width.
-                    <View testID="no-photo" style={[styles.noPhoto, !phone && { aspectRatio: 16 / 10 }]}>
-                      <Image accessibilityLabel="" source={homePicture('FOOD.webp')} style={styles.noPhotoIcon} contentFit="cover" />
-                      <Categories names={r.categories} />
-                    </View>
-                  )}
-                  <View style={{ padding: 9 }}>
-                    <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-                      {r.name}
-                    </Text>
-                    <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-                      {recipeLine(r)}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-            {!shown.length && (
+      empty={
+        recipes.length || tips.length
+          ? undefined
+          : {
+              text: 'Recipes to cook from, and tips worth remembering in the kitchen.',
+              action: { label: 'Add a recipe', onPress: () => setAdding('recipe') },
+            }
+      }
+      open={openId}
+      detail={openId ? <ItemScreen key={openId} id={openId} onBack={() => onClose?.()} /> : undefined}
+      list={
+        <>
+          {find.bar}
+          <RowGroup testID="recipes">
+            {hits.map((r) => (
+              <NavRow
+                key={r.id}
+                id={r.id}
+                title={r.name}
+                sub={line(r) || undefined}
+                left={<Thumb title={r.name} url={r.cover} icon="FOOD.webp" />}
+                onPress={() => open(r.id)}
+              />
+            ))}
+            {!hits.length && (
               <Empty
-                text={recipes.length ? 'No recipes in this category.' : 'No recipes yet.'}
+                text={query ? 'No recipe matches.' : recipes.length ? 'No recipes in this category.' : 'No recipes yet.'}
                 action={recipes.length ? undefined : { label: 'Add a recipe', onPress: () => setAdding('recipe') }}
               />
             )}
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card title="Ready in 30 minutes" right={<Count n={quickShown.length} />} style={{ flex: 1 }}>
-            <View testID="quick">
-              {quickShown.slice(0, 8).map((r) => (
-                <GodRow
-                  key={r.id}
-                  title={r.name}
-                  line={r.categories.map(capital).join(', ')}
-                  right={<Text style={[t.type.small, { color: t.mute }]}>{`${r.minutes} min`}</Text>}
-                  onPress={() => open(r.id)}
-                />
-              ))}
-              {!quickShown.length && <Empty text="Recipes with a time of 30 minutes or less show up here." />}
-            </View>
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card title="Tips and tricks" right={<Count n={tips.length} />} style={{ flex: 1 }}>
-            {[...tips]
-              .sort(newestFirst)
-              .slice(0, 8)
-              .map((x) => (
-                <GodRow
-                  key={x.id}
-                  title={x.name}
-                  right={<Text style={[t.type.small, { color: t.mute }]}>{shortDate(x.created)}</Text>}
-                  onPress={() => open(x.id)}
-                />
-              ))}
-            {!tips.length && <Empty text="No tips yet." action={{ label: 'Add a tip', onPress: () => setAdding('tip') }} />}
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card title="Difficulty" style={{ flex: 1 }}>
-            <Bars
-              rows={DIFFICULTIES.map((d) => ({
-                label: valueLabel(d),
-                n: shown.filter((r) => r.difficulty === d).length,
-                color: DIFFICULTY_COLOR[d],
-              }))}
+          </RowGroup>
+          <RowGroup
+            title="Tips and tricks"
+            right={<TextButton label="New tip" accessibilityLabel="Add a tip" onPress={() => setAdding('tip')} />}
+            testID="tips"
+          >
+            {[...tips].sort(newestFirst).map((x) => (
+              <NavRow key={x.id} id={x.id} title={x.name} value={shortDate(x.created)} onPress={() => open(x.id)} />
+            ))}
+            {!tips.length && <Empty text="No tips yet." />}
+          </RowGroup>
+        </>
+      }
+      overview={
+        shown.length > 0 && (
+          <>
+            <Halves>
+              <RowGroup title="Ready in 30 minutes" right={<Count n={quickShown.length} />} testID="quick">
+                {quickShown.slice(0, 8).map((r) => (
+                  <NavRow key={r.id} title={r.name} value={`${r.minutes} min`} onPress={() => open(r.id)} />
+                ))}
+                {!quickShown.length && <Empty text="Recipes with a time of 30 minutes or less show up here." />}
+              </RowGroup>
+              <RowGroup title="Recently added">
+                {[...shown]
+                  .sort(newestFirst)
+                  .slice(0, 5)
+                  .map((r) => (
+                    <NavRow key={r.id} title={r.name} value={shortDate(r.created)} onPress={() => open(r.id)} />
+                  ))}
+              </RowGroup>
+            </Halves>
+            <Card title="Difficulty">
+              <Bars
+                rows={DIFFICULTIES.map((d) => ({
+                  label: valueLabel(d),
+                  n: shown.filter((r) => r.difficulty === d).length,
+                  color: DIFFICULTY_COLOR[d],
+                }))}
+              />
+            </Card>
+          </>
+        )
+      }
+      sheet={
+        <>
+          {editingCats && <FoodCategoriesSheet onClose={() => setEditingCats(false)} />}
+          {adding && (
+            <NewSheet
+              title={adding === 'recipe' ? 'New recipe' : 'New tip'}
+              fields={
+                adding === 'recipe'
+                  ? [
+                      { key: 'name', label: 'Name', required: true },
+                      { key: 'time', label: 'Time', placeholder: 'e.g. 30 min' },
+                      { key: 'categories', label: 'Category', multi: true, options: foodCats.map((c) => ({ value: c, label: c })) },
+                    ]
+                  : [
+                      { key: 'name', label: 'Tip', placeholder: 'e.g. Onions without tears', required: true },
+                      { key: 'how', label: 'How it works' },
+                    ]
+              }
+              onCreate={(v) => void create(v)}
+              onClose={() => setAdding(null)}
             />
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card title="Recently added" style={{ flex: 1 }}>
-            {[...shown]
-              .sort(newestFirst)
-              .slice(0, 5)
-              .map((r) => (
-                <GodRow
-                  key={r.id}
-                  title={r.name}
-                  right={<Text style={[t.type.small, { color: t.mute }]}>{shortDate(r.created)}</Text>}
-                  onPress={() => open(r.id)}
-                />
-              ))}
-            {!shown.length && <Empty text="New recipes show up here." />}
-          </Card>
-        </Span>
-      </CardGrid>
-      {editingCats && <FoodCategoriesSheet onClose={() => setEditingCats(false)} />}
-      {adding && (
-        <NewSheet
-          title={adding === 'recipe' ? 'New recipe' : 'New tip'}
-          fields={
-            adding === 'recipe'
-              ? [
-                  { key: 'name', label: 'Name', required: true },
-                  { key: 'time', label: 'Time', placeholder: 'e.g. 30 min' },
-                  { key: 'categories', label: 'Category', multi: true, options: foodCats.map((c) => ({ value: c, label: c })) },
-                ]
-              : [
-                  { key: 'name', label: 'Tip', placeholder: 'e.g. Onions without tears', required: true },
-                  { key: 'how', label: 'How it works' },
-                ]
-          }
-          onCreate={(v) => void create(v)}
-          onClose={() => setAdding(null)}
-        />
-      )}
-    </Hub>
+          )}
+        </>
+      }
+    />
   );
 }
-
-/** A recipe's first three categories as labels. */
-function Categories({ names, style }: { names: string[]; style?: ViewStyle }) {
-  return (
-    <View style={[styles.pills, style]}>
-      {names.slice(0, 3).map((c) => (
-        <Text key={c} numberOfLines={1} style={styles.pill}>
-          {c}
-        </Text>
-      ))}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  recipe: { width: 190, flexGrow: 1, maxWidth: 260, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-  noPhoto: { padding: 8, paddingBottom: 0, gap: 8, justifyContent: 'space-between' },
-  noPhotoIcon: { width: 44, height: 44, borderRadius: 11 },
-  onPhoto: { position: 'absolute', left: 8, right: 8, bottom: 8 },
-  pills: { flexDirection: 'row', gap: 4, flexWrap: 'wrap' },
-  pill: {
-    maxWidth: '100%',
-    backgroundColor: '#ffffff',
-    color: '#1d1d1f',
-    fontSize: 11,
-    fontWeight: '700',
-    borderRadius: 8,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
-});

@@ -58,6 +58,7 @@ describe('the box shows the other device’s text while nothing unsaved is typed
     ['tool', 'tools', 'How I use it', item, true],
   ] as const)('%s', async (_n, folder, label, ui, focused) => {
     const d = await twoDevices(folder, { title: 'Thing', name: 'Thing' }, 'first', ui);
+    if (_n === 'song') await fireEvent.press(await screen.findByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByLabelText(label)).toBeTruthy());
     if (focused) await fireEvent(screen.getByLabelText(label), 'focus');
     await d.phone.setBody(d.id, 'first\nPHONE');
@@ -98,7 +99,7 @@ test('text typed over a change that arrives keeps both: theirs in the task, mine
 
 test('a typed field (a song’s author) follows the other device too', async () => {
   const d = await twoDevices('god/songs', { name: 'Thing', author: 'A' }, '', song);
-  await waitFor(() => expect(screen.getByLabelText('Author')).toBeTruthy());
+  await fireEvent.press(await screen.findByRole('button', { name: 'Author: A' }));
   await d.phone.update(d.id, (f) => ({ ...f, author: 'Phone author' }));
   await d.syncPhone();
   await d.syncPc();

@@ -1,7 +1,9 @@
-// One collection item (a book, recipe, tip, film/series/album, place, tool or Interesting note): a head
-// card with the cover beside its controls, then the sections its layout lists. Choices save at once;
-// typed text saves after a short pause and when the page closes.
+// One collection item (a book, recipe, tip, film/series/album, place, tool or Interesting note; Apple redesign, 24 Dec 2026):
+// the cover beside the name, what is known about it as lines, then the sections its layout lists. A recipe is read first and
+// changed after Edit. Choices save at once; typed text saves after a short pause and when the page closes.
+import * as Clipboard from 'expo-clipboard';
 import type { Href } from 'expo-router';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
@@ -11,20 +13,25 @@ import { withValue } from '../records/records';
 import { useRecordById, useRecords } from '../records/useRecords';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { removeWithUndo } from '../records/removeWithUndo';
-import { Button, Chip, TextField } from '../ui/controls';
+import { Button, Chip, Segmented, TextField } from '../ui/controls';
+import { DetailRows, type Detail } from '../ui/DetailRows';
+import { PlainArea } from '../ui/PlainArea';
+import { Lines, ROWS_PAD } from '../ui/Rows';
+import { SectionTitle, TextButton } from '../ui/SectionTitle';
+import { TitleField } from '../ui/TitleField';
+import { useTopActions } from '../ui/TopActions';
 import { GlassCard } from '../ui/glass';
 import { LinksIn } from '../ui/LinksIn';
 import { MissingRecord } from '../ui/MissingRecord';
 import { useTheme } from '../ui/useTheme';
 import { useTyped, useTypedFields } from '../ui/useTyped';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
-import { coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, type PracticeItem } from './collectionsModel';
-import { Cover, Stars } from './collectionsUi';
+import { capital, coverUrl, practiceOf, ratingOf, str, strs, valueLabel, type Chapter, type PracticeItem } from './collectionsModel';
+import { Cover, NoPhoto, Stars } from './collectionsUi';
 import { useFoodCategories } from './FoodCategories';
 import { LAYOUTS, type Control, type Layout, type Section } from './itemLayouts';
 import { ToBuyPicker } from './ToBuyPicker';
 import { PageScroll } from '../ui/PageScroll';
-import { SECTION_HEADING } from '../ui/heading';
 
 type Nav = { onBack: () => void; onOpen?: (href: Href) => void };
 
@@ -71,56 +78,70 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
     const base = boxes.base(key);
     boxes.type(key, v);
     if (lines.has(key)) save.type(key, toLines(v), toLines(base), strs);
-    else if (key !== 'name' || v.trim()) save.type(key, v.trim(), base, textOf);
+    else save.type(key, v.trim(), base, textOf);
   };
-  const name = valueOf('name');
+  const name = str(f.name) ?? '';
+  const list = (key: string) => toLines(valueOf(key));
+  const blank =
+    !bodyText.trim() && !layout.sections.some((s) => 'key' in s && Array.isArray(f[s.key]) && (f[s.key] as unknown[]).length > 0);
+  // Something to read from is read first; one with nothing in it yet starts with writing.
+  const [editing, setEditing] = useState(!layout.read || blank);
 
   // What was typed is saved first, so Undo brings back all of it.
   const remove = async () => {
     await save.flush();
     if (await removeWithUndo(layout.what, () => records.remove(id), records.restore)) onBack();
   };
+  const words = useTopActions(capital(layout.what), [
+    ...(layout.read
+      ? [
+          {
+            label: editing ? 'Done' : 'Edit',
+            icon: (editing ? ['check', 'checkmark'] : ['edit', 'pencil']) as [string, string],
+            onPress: () => setEditing(!editing),
+            top: true,
+          },
+        ]
+      : []),
+    { label: `Delete ${layout.what}`, icon: ['delete', 'trash'], danger: true, onPress: () => void remove() },
+  ]);
 
-  const control = (c: Control, i: number) => {
+  const row = (c: Control): Detail | null => {
     switch (c.kind) {
       case 'segment': {
         const cur = c.value(f);
-        return (
-          <View key={i} style={{ gap: 4 }}>
-            {!!c.label && <Text style={[t.type.small, { color: t.mute }]}>{c.label}</Text>}
-            <View style={[styles.seg, { backgroundColor: t.glass2 }]} accessibilityRole="radiogroup">
-              {c.options(f).map((o) => (
-                <Pressable
-                  key={o.value}
-                  accessibilityRole="radio"
-                  accessibilityLabel={o.label}
-                  accessibilityState={{ checked: cur === o.value }}
-                  onPress={() => void save.change((x) => c.pick(x, o.value, today))}
-                  style={[styles.segItem, cur === o.value && { backgroundColor: t.fill }]}
-                >
-                  <Text numberOfLines={1} style={[t.type.small, { color: cur === o.value ? t.onFill : t.ink, fontWeight: '600' }]}>
-                    {o.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        );
+        const options = c.options(f);
+        return {
+          key: c.label,
+          label: c.label,
+          value: options.find((o) => o.value === cur)?.label ?? 'None',
+          editor: (
+            <Segmented
+              accessibilityLabel={c.label}
+              stretch
+              options={options}
+              value={cur}
+              onChange={(v) => void save.change((x) => c.pick(x, v, today))}
+            />
+          ),
+        };
       }
       case 'chips': {
-        const list = c.multi ? strs(f[c.key]) : [str(f[c.key]) ?? ''];
+        const on = c.multi ? strs(f[c.key]) : [str(f[c.key]) ?? ''].filter(Boolean);
         // The owner's recipe categories, plus any this recipe still uses that were removed since.
-        const options = c.options === 'food' ? [...new Set([...foodCats, ...list.filter(Boolean)])] : c.options;
-        return (
-          <View key={i} style={{ gap: 4 }}>
-            {!!c.label && <Text style={[t.type.small, { color: t.mute }]}>{c.label}</Text>}
+        const options = c.options === 'food' ? [...new Set([...foodCats, ...on])] : c.options;
+        return {
+          key: c.key,
+          label: c.label,
+          value: on.map(valueLabel).join(', ') || 'None',
+          editor: (
             <View style={styles.wrap}>
               {options.map((o) => (
                 <Chip
                   key={o}
                   label={valueLabel(o)}
                   accessibilityLabel={valueLabel(o)}
-                  selected={list.includes(o)}
+                  selected={on.includes(o)}
                   onPress={() =>
                     void save.change((x) => {
                       if (!c.multi) return withValue(x, c.key, x[c.key] === o ? undefined : o);
@@ -131,154 +152,119 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
                 />
               ))}
             </View>
-          </View>
-        );
+          ),
+        };
       }
-      case 'stars':
-        return (
-          <Stars
-            key={i}
-            value={ratingOf(f[c.key])}
-            size={24}
-            onChange={(n) => void save.change((x) => withValue(x, c.key, n || undefined))}
-          />
-        );
-      case 'toggle':
-        return (
-          <View key={i} style={styles.wrap}>
-            <Chip
-              label={f[c.key] === true ? c.on : c.on.replace('★', '☆')}
-              accessibilityLabel={c.label}
-              selected={f[c.key] === true}
-              onPress={() => void save.change((x) => withValue(x, c.key, x[c.key] === true ? undefined : true))}
-            />
-          </View>
-        );
-      case 'note': {
-        const text = c.text(f, today);
-        return text ? (
-          <Text key={i} style={[t.type.small, { color: t.mute }]}>
-            {text}
-          </Text>
-        ) : null;
+      case 'stars': {
+        const n = ratingOf(f[c.key]);
+        return {
+          key: c.key,
+          label: c.label,
+          value: n ? `${n} ${n === 1 ? 'star' : 'stars'}` : 'None yet',
+          editor: <Stars value={n} size={26} onChange={(v) => void save.change((x) => withValue(x, c.key, v || undefined))} />,
+        };
+      }
+      case 'toggle': {
+        const on = f[c.key] === true;
+        return {
+          key: c.key,
+          label: c.label,
+          value: on ? 'Yes' : 'No',
+          editor: (
+            <View style={styles.wrap}>
+              <Chip
+                label={on ? 'Yes' : 'No'}
+                accessibilityLabel={c.label}
+                selected={on}
+                onPress={() => void save.change((x) => withValue(x, c.key, x[c.key] === true ? undefined : true))}
+              />
+            </View>
+          ),
+        };
       }
       case 'field': {
         if (c.show && !c.show(f)) return null;
         const v = valueOf(c.key);
-        const act = c.action?.(v);
-        return (
-          <View key={i} style={[{ gap: 4 }, c.half && { flexBasis: '45%', flexGrow: 1 }]}>
-            <Text style={[t.type.small, { color: t.mute }]}>{c.label}</Text>
-            <View style={styles.fieldRow}>
+        return {
+          key: c.key,
+          label: c.label,
+          value: v || 'None',
+          empty: !v,
+          editor: (
+            <>
               <TextField
                 accessibilityLabel={c.label}
                 placeholder={c.placeholder}
                 value={v}
                 onChangeText={(x) => type(c.key, x)}
                 {...boxes.guard(c.key)}
-                containerStyle={{ flex: 1 }}
               />
-              {act && <Button label={act.label} variant="secondary" onPress={() => void Linking.openURL(act.url)} />}
-            </View>
-            {!act && <LinksIn text={v} />}
-          </View>
-        );
+              {!c.action?.(v) && <LinksIn text={v} />}
+            </>
+          ),
+        };
       }
     }
   };
 
-  // Fields marked half sit two to a row.
-  const controls: React.ReactNode[] = [];
-  let halves: React.ReactNode[] = [];
-  layout.head.forEach((c, i) => {
-    const node = control(c, i);
-    if (c.kind === 'field' && c.half && (!c.show || c.show(f))) {
-      halves.push(node);
-      if (halves.length === 2) {
-        controls.push(
-          <View key={`h${i}`} style={[styles.wrap, { gap: t.space.sm }]}>
-            {halves}
-          </View>,
-        );
-        halves = [];
-      }
-      return;
-    }
-    if (halves.length) {
-      controls.push(
-        <View key={`h${i}-`} style={[styles.wrap, { gap: t.space.sm }]}>
-          {halves}
-        </View>,
-      );
-      halves = [];
-    }
-    controls.push(node);
+  // Where the thing leads: its web page, its place on the map.
+  const ways = layout.head.flatMap((c) => {
+    const act = c.kind === 'field' ? c.action?.(valueOf(c.key)) : undefined;
+    return act ? [act] : [];
   });
-  if (halves.length)
-    controls.push(
-      <View key="hl" style={[styles.wrap, { gap: t.space.sm }]}>
-        {halves}
-      </View>,
-    );
+  const command = str(f.command);
+  const buttons = (ways.length > 0 || !!command) && (
+    <View style={[styles.wrap, { gap: 8 }]}>
+      {ways.map((w) => (
+        <Button key={w.label} label={w.label} variant="secondary" onPress={() => void Linking.openURL(w.url)} />
+      ))}
+      {!!command && <Button label="Copy the command" variant="secondary" onPress={() => void Clipboard.setStringAsync(command)} />}
+    </View>
+  );
 
+  const area = (key: string, label: string, placeholder: string, minHeight?: number) => (
+    <PlainArea
+      label={label}
+      placeholder={placeholder}
+      value={valueOf(key)}
+      onChangeText={(x) => type(key, x)}
+      guard={boxes.guard(key)}
+      minHeight={minHeight}
+    />
+  );
   const section = (s: Section, i: number) => {
     if ('show' in s && s.show && !s.show(f)) return null;
     switch (s.kind) {
       case 'lines':
-        return (
-          <GlassCard key={i} style={{ gap: 6 }}>
-            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-              {s.label}
-            </Text>
-            <TextField
-              accessibilityLabel={s.label}
-              multiline
-              placeholder={s.placeholder}
-              value={valueOf(s.key)}
-              onChangeText={(x) => type(s.key, x)}
-              {...boxes.guard(s.key)}
-              style={styles.area}
-            />
-            {s.buy && <ToBuyPicker lines={toLines(valueOf(s.key))} />}
-          </GlassCard>
-        );
       case 'text':
         return (
-          <GlassCard key={i} style={{ gap: 6 }}>
-            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-              {s.label}
-            </Text>
-            <TextField
-              accessibilityLabel={s.label}
-              multiline
-              placeholder={s.placeholder}
-              value={valueOf(s.key)}
-              onChangeText={(x) => type(s.key, x)}
-              {...boxes.guard(s.key)}
-            />
-            <LinksIn text={valueOf(s.key)} />
-          </GlassCard>
+          <View key={i} style={styles.section}>
+            <SectionTitle title={s.label} />
+            <GlassCard style={styles.text}>
+              {area(s.key, s.label, s.placeholder)}
+              <LinksIn text={valueOf(s.key)} />
+            </GlassCard>
+          </View>
         );
       case 'body':
         return (
-          <GlassCard key={i} style={{ gap: 6 }}>
-            <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-              {s.label}
-            </Text>
-            <TextField
-              accessibilityLabel={s.label}
-              multiline
-              placeholder={s.placeholder(f)}
-              value={bodyText}
-              onChangeText={(x) => {
-                setBodyText(x);
-                save.typeBody(x, bodyBase);
-              }}
-              {...bodyGuard}
-              style={[styles.area, { minHeight: 160 }]}
-            />
-            <LinksIn text={bodyText} />
-          </GlassCard>
+          <View key={i} style={styles.section}>
+            <SectionTitle title={s.label} />
+            <GlassCard style={styles.text}>
+              <PlainArea
+                label={s.label}
+                placeholder={s.placeholder(f)}
+                value={bodyText}
+                onChangeText={(x) => {
+                  setBodyText(x);
+                  save.typeBody(x, bodyBase);
+                }}
+                guard={bodyGuard}
+                minHeight={90}
+              />
+              <LinksIn text={bodyText} />
+            </GlassCard>
+          </View>
         );
       case 'checklist':
         return (
@@ -302,34 +288,99 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
     }
   };
 
-  const coverSide = layout.cover && (
-    <View style={{ width: wide ? (layout.cover.ratio < 1 ? 150 : 260) : layout.cover.ratio < 1 ? 110 : '100%' }}>
-      <Cover title={name || 'Untitled'} sub={layout.cover.sub(f)} url={coverUrl(f.cover)} ratio={layout.cover.ratio} radius={12} big />
+  const url = coverUrl(f.cover);
+  const upright = !!layout.cover && layout.cover.ratio < 1;
+  // On the phone a photo goes across the page, a book's cover stands beside the name.
+  const across = !!layout.cover && !upright && !wide;
+  const cover = layout.cover && (upright || url || layout.read) && (
+    <View style={{ width: across ? '100%' : upright ? 110 : 168 }}>
+      {url || upright ? (
+        <Cover title={name || 'Untitled'} sub={layout.cover.sub(f)} url={url} ratio={layout.cover.ratio} radius={upright ? 8 : 16} big />
+      ) : (
+        <NoPhoto icon="FOOD.webp" height={across ? 140 : 126} />
+      )}
     </View>
   );
 
   return (
-    <PageScroll title={name} contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <Text style={[t.type.small, { color: t.onWall2, fontWeight: '600' }]}>{layout.label(f)}</Text>
-      <GlassCard style={{ gap: t.space.md }}>
-        <TextField
-          accessibilityLabel={layout.nameLabel}
-          placeholder={layout.nameLabel}
-          value={name}
-          onChangeText={(x) => type('name', x)}
-          {...boxes.guard('name')}
-          style={styles.name}
-        />
-        <View style={[styles.head, { gap: t.space.md }, !wide && layout.cover && (layout.cover.ratio >= 1 || width < 300) && { flexDirection: 'column' }]}>
-          {coverSide}
-          <View style={{ flex: 1, minWidth: 0, gap: t.space.md, width: '100%' }}>{controls}</View>
+    <PageScroll
+      title={name}
+      plain={layout.read}
+      contentContainerStyle={[styles.content, { gap: t.space.md }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      {words}
+      <View style={[styles.head, { gap: t.space.lg }, across && styles.over]}>
+        {cover}
+        <View style={!across && styles.names}>
+          <TitleField name={name} label={layout.nameLabel} onType={(v, base) => save.type('name', v, base, textOf)} />
+          <Text style={[styles.facts, { color: t.onWall2 }]}>{layout.facts(f, today)}</Text>
         </View>
-      </GlassCard>
-      {layout.sections.map(section)}
-      <View style={styles.wrap}>
-        <Button label={`Delete ${layout.what}`} variant="danger" onPress={() => void remove()} />
       </View>
+      {layout.lead && <GlassCard style={styles.text}>{area(layout.lead.key, layout.lead.label, layout.lead.placeholder)}</GlassCard>}
+      {editing ? (
+        <>
+          {layout.head.length > 0 && <DetailRows testID="details" rows={layout.head.flatMap((c) => row(c) ?? [])} />}
+          {buttons}
+          {layout.sections.map(section)}
+        </>
+      ) : (
+        <>
+          <Reading beside={wide} title="Ingredients" lines={list('ingredients')} steps={list('steps')} />
+          {!!bodyText.trim() && (
+            <View style={styles.section}>
+              <SectionTitle title="Notes" />
+              <GlassCard style={styles.text}>
+                <Text selectable style={[styles.words, { color: t.ink }]}>
+                  {bodyText.trim()}
+                </Text>
+                <LinksIn text={bodyText} />
+              </GlassCard>
+            </View>
+          )}
+          {buttons}
+        </>
+      )}
     </PageScroll>
+  );
+}
+
+/** A recipe to cook from: the ingredients, and the numbered steps beside them where there is room. */
+function Reading({ beside, title, lines, steps }: { beside: boolean; title: string; lines: string[]; steps: string[] }) {
+  const t = useTheme();
+  return (
+    <View style={beside ? styles.beside : styles.under}>
+      {lines.length > 0 && (
+        <View style={beside && { flex: 2, minWidth: 0 }}>
+          <ToBuyPicker title={title} lines={lines}>
+            <GlassCard style={ROWS_PAD}>
+              <Lines>
+                {lines.map((l, i) => (
+                  <Text key={i} selectable style={[styles.line, { color: t.ink }]}>
+                    {l}
+                  </Text>
+                ))}
+              </Lines>
+            </GlassCard>
+          </ToBuyPicker>
+        </View>
+      )}
+      {steps.length > 0 && (
+        <View style={[styles.section, beside && { flex: 3, minWidth: 0 }]}>
+          <SectionTitle title="Steps" />
+          <GlassCard style={[styles.text, { gap: 14 }]}>
+            {steps.map((x, i) => (
+              <View key={i} style={styles.step}>
+                <Text style={[styles.number, { color: t.link }]}>{i + 1}</Text>
+                <Text selectable style={[styles.words, { color: t.ink, flex: 1 }]}>
+                  {x}
+                </Text>
+              </View>
+            ))}
+          </GlassCard>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -359,57 +410,56 @@ function Checklist({
   };
   const open = list.filter((x) => !x.done && x.text.trim()).length;
   return (
-    <GlassCard style={{ gap: 4 }}>
-      <View style={styles.titleRow}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
-          {label}
-        </Text>
-        {open > 0 && <Text style={[t.type.small, { color: t.mute }]}>{`${open} open`}</Text>}
-      </View>
-      {list.map((x, i) => (
-        <View key={i} style={[styles.checkRow, { borderTopColor: t.line }]}>
-          <Tick
-            on={x.done}
-            label={x.text || `Item ${i + 1}`}
-            onPress={() =>
-              set(
-                list.map((y, j) => (j === i ? { ...y, done: !y.done } : y)),
-                true,
-              )
-            }
-          />
-          <TextField
-            accessibilityLabel={`Item ${i + 1}`}
-            value={x.text}
-            onChangeText={(v) =>
-              set(
-                list.map((y, j) => (j === i ? { ...y, text: v } : y)),
-                false,
-              )
-            }
-            {...guard}
-            containerStyle={{ flex: 1 }}
-            style={x.done ? { textDecorationLine: 'line-through', color: t.mute } : undefined}
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove item ${i + 1}`}
-            onPress={() =>
-              set(
-                list.filter((_, j) => j !== i),
-                true,
-              )
-            }
-            hitSlop={8}
-          >
-            <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-          </Pressable>
-        </View>
-      ))}
-      <View style={styles.wrap}>
-        <Button label="Add item" variant="secondary" onPress={() => setList([...list, { text: '', done: false }])} />
-      </View>
-    </GlassCard>
+    <View style={styles.section}>
+      <SectionTitle
+        title={label}
+        note={open > 0 ? `${open} open` : undefined}
+        right={<TextButton label="New step" accessibilityLabel="Add item" onPress={() => setList([...list, { text: '', done: false }])} />}
+      />
+      <GlassCard style={styles.text}>
+        {!list.length && <Text style={[styles.words, { color: t.mute }]}>Nothing yet.</Text>}
+        {list.map((x, i) => (
+          <View key={i} style={[styles.checkRow, { borderTopColor: t.line }]}>
+            <Tick
+              on={x.done}
+              label={x.text || `Item ${i + 1}`}
+              onPress={() =>
+                set(
+                  list.map((y, j) => (j === i ? { ...y, done: !y.done } : y)),
+                  true,
+                )
+              }
+            />
+            <TextField
+              accessibilityLabel={`Item ${i + 1}`}
+              value={x.text}
+              onChangeText={(v) =>
+                set(
+                  list.map((y, j) => (j === i ? { ...y, text: v } : y)),
+                  false,
+                )
+              }
+              {...guard}
+              containerStyle={{ flex: 1 }}
+              style={x.done ? { textDecorationLine: 'line-through', color: t.mute } : undefined}
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Remove item ${i + 1}`}
+              onPress={() =>
+                set(
+                  list.filter((_, j) => j !== i),
+                  true,
+                )
+              }
+              hitSlop={8}
+            >
+              <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+            </Pressable>
+          </View>
+        ))}
+      </GlassCard>
+    </View>
   );
 }
 
@@ -449,93 +499,91 @@ function Chapters({
     onChange(clean(next), base);
   };
   return (
-    <GlassCard style={{ gap: t.space.sm }}>
-      <View style={[styles.titleRow, { flexWrap: 'wrap' }]}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flexGrow: 1 }]}>
-          Chapters
-        </Text>
-        <Button
-          label="Add chapter"
-          variant="secondary"
-          onPress={() => {
-            const next = [...list, {}];
-            setList(next);
-            onChange(clean(next), base);
-            onNow();
-          }}
-        />
-      </View>
-      {list.map((c, i) => (
-        <View key={i} style={[styles.chapter, { borderTopColor: t.line, gap: 6 }]}>
-          <View style={styles.fieldRow}>
-            <View style={styles.badge}>
-              <Text style={{ color: t.onFill, fontWeight: '700', fontSize: 12 }}>{String(i + 1)}</Text>
+    <View style={styles.section}>
+      <SectionTitle
+        title="Chapters"
+        note={list.length ? String(list.length) : undefined}
+        right={
+          <TextButton
+            label="Add chapter"
+            onPress={() => {
+              const next = [...list, {}];
+              setList(next);
+              onChange(clean(next), base);
+              onNow();
+            }}
+          />
+        }
+      />
+      <GlassCard style={{ gap: t.space.sm }}>
+        {list.map((c, i) => (
+          <View key={i} style={[styles.chapter, { borderTopColor: t.line, gap: 6 }]}>
+            <View style={styles.fieldRow}>
+              <View style={styles.badge}>
+                <Text style={{ color: t.onFill, fontWeight: '700', fontSize: 12 }}>{String(i + 1)}</Text>
+              </View>
+              <TextField
+                accessibilityLabel={`Chapter ${i + 1} name`}
+                placeholder="Name"
+                value={c.name ?? ''}
+                onChangeText={(v) => edit(i, 'name', v)}
+                {...guard}
+                containerStyle={{ flex: 1 }}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove chapter ${i + 1}`}
+                onPress={() => {
+                  const next = list.filter((_, j) => j !== i);
+                  setList(next);
+                  onChange(clean(next), base);
+                  onNow();
+                }}
+                hitSlop={8}
+              >
+                <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
+              </Pressable>
             </View>
             <TextField
-              accessibilityLabel={`Chapter ${i + 1} name`}
-              placeholder="Name"
-              value={c.name ?? ''}
-              onChangeText={(v) => edit(i, 'name', v)}
+              accessibilityLabel={`Chapter ${i + 1} summary`}
+              multiline
+              placeholder="Summary"
+              value={c.summary ?? ''}
+              onChangeText={(v) => edit(i, 'summary', v)}
               {...guard}
-              containerStyle={{ flex: 1 }}
             />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remove chapter ${i + 1}`}
-              onPress={() => {
-                const next = list.filter((_, j) => j !== i);
-                setList(next);
-                onChange(clean(next), base);
-                onNow();
-              }}
-              hitSlop={8}
-            >
-              <Text style={{ color: t.mute, fontSize: 18 }}>×</Text>
-            </Pressable>
+            <TextField
+              accessibilityLabel={`Chapter ${i + 1} notes`}
+              multiline
+              placeholder="Notes, one per line"
+              value={c.notes ?? ''}
+              onChangeText={(v) => edit(i, 'notes', v)}
+              {...guard}
+            />
           </View>
-          <TextField
-            accessibilityLabel={`Chapter ${i + 1} summary`}
-            multiline
-            placeholder="Summary"
-            value={c.summary ?? ''}
-            onChangeText={(v) => edit(i, 'summary', v)}
-            {...guard}
-          />
-          <TextField
-            accessibilityLabel={`Chapter ${i + 1} notes`}
-            multiline
-            placeholder="Notes, one per line"
-            value={c.notes ?? ''}
-            onChangeText={(v) => edit(i, 'notes', v)}
-            {...guard}
-          />
-        </View>
-      ))}
-      {!list.length && <Text style={[t.type.small, { color: t.mute }]}>No chapters yet.</Text>}
-    </GlassCard>
+        ))}
+        {!list.length && <Text style={[styles.words, { color: t.mute }]}>No chapters yet.</Text>}
+      </GlassCard>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  name: { fontSize: 24, fontWeight: '700' },
-  head: { flexDirection: 'row', alignItems: 'flex-start' },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 2 },
-  segItem: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 7,
-    paddingHorizontal: 4,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-  },
+  head: { flexDirection: 'row', alignItems: 'flex-end' },
+  over: { flexDirection: 'column', alignItems: 'stretch' },
+  names: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
+  facts: { fontSize: 14, lineHeight: 20 },
+  section: { gap: 6 },
+  text: { gap: 6 },
+  words: { fontSize: 16, lineHeight: 24 },
+  beside: { flexDirection: 'row', gap: 36 },
+  under: { gap: 12 },
+  line: { fontSize: 16, lineHeight: 22, paddingVertical: 11 },
+  step: { flexDirection: 'row', gap: 12 },
+  number: { fontSize: 16, lineHeight: 24, fontWeight: '700', minWidth: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  area: { minHeight: 110, textAlignVertical: 'top', lineHeight: 22 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 6 },
   tick: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#34c759', alignItems: 'center', justifyContent: 'center' },
   chapter: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },

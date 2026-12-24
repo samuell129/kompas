@@ -1,23 +1,18 @@
-// Interesting (owner approved the draft's proposal, stage7-travel-tools.png): free notes with a cover,
-// tags and an optional group. Search (also #tag), group tiles that filter, and all notes newest first.
-import type { Href } from 'expo-router';
+// Interesting (Apple redesign, 24 Dec 2026): free notes with a group, tags and perhaps a cover, newest first. Search (also
+// #tag) and the groups narrow the list; on a wide PC window the open note stands beside it.
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
-import { Pressable } from '../ui/Pressable';
 import { useRecords } from '../records/useRecords';
-import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
-import { TextField } from '../ui/controls';
-import { useTheme } from '../ui/useTheme';
-import { Count, Empty, NewSheet } from '../god/godUi';
+import { EmptyDetail } from '../ui/EmptyDetail';
+import { ListPage } from '../ui/ListPage';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { useFind } from '../ui/useFind';
+import { Chip } from '../ui/controls';
+import { Empty, NewSheet } from '../god/godUi';
 import { COLLECTION_FOLDERS, capital, noteMatches, plural, shortDate, toInteresting } from './collectionsModel';
-import { Cover, Hub, itemHref, newestFirst, useCollection } from './collectionsUi';
-import { shrink } from '../ui/press';
+import { Thumb, itemHref, newestFirst, useCollection, type CollectionPageProps } from './collectionsUi';
+import { ItemScreen } from './ItemScreen';
 
-export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) {
-  const t = useTheme();
-  const phone = useWindowSize().width < 600; // a card alone in its row is as wide as the row
+export function InterestingScreen({ onOpen, open: openId, onClose }: CollectionPageProps) {
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.interesting, toInteresting);
   const [query, setQuery] = useState('');
@@ -36,101 +31,84 @@ export function InterestingScreen({ onOpen }: { onOpen: (href: Href) => void }) 
     onOpen(itemHref(id));
   };
 
+  const find = useFind({
+    search: { label: 'Search notes', placeholder: 'Search, or #tag', value: query, onChange: setQuery },
+    filters: groups.length ? (
+      <>
+        {groups.map((g) => {
+          const on = group?.toLowerCase() === g.name.toLowerCase();
+          return (
+            <Chip
+              key={g.name}
+              label={`${capital(g.name)} ${g.n}`}
+              accessibilityLabel={`${capital(g.name)}, ${plural(g.n, 'note')}`}
+              selected={on}
+              onPress={() => setGroup(on ? null : g.name)}
+            />
+          );
+        })}
+      </>
+    ) : undefined,
+    chosen: group ?? '',
+  });
+
   return (
-    <Hub
+    <ListPage
       picture="INTERESTING.webp"
       title="Interesting"
-      sub={`${plural(all.length, 'note')}, ${plural(groups.length, 'group')}`}
+      sub={groups.length ? `${plural(all.length, 'note')} in ${plural(groups.length, 'group')}` : plural(all.length, 'note')}
       action={{ label: 'New item', onPress: () => setAdding(true), phone: { in: 'new', name: 'Item', icon: ['star', 'sparkles'] } }}
-    >
-      <TextField accessibilityLabel="Search notes" placeholder="Search, or #tag" value={query} onChangeText={setQuery} />
-      <CardGrid>
-        {groups.length > 0 && (
-          <Span s={12}>
-            <Card title="Groups" right={<Count n={groups.length} />}>
-              <View style={[styles.groups, { gap: 10 }]}>
-                {groups.map((g) => {
-                  const on = group?.toLowerCase() === g.name.toLowerCase();
-                  return (
-                    <Pressable
-                      key={g.name}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${capital(g.name)}, ${plural(g.n, 'note')}`}
-                      accessibilityState={{ selected: on }}
-                      onPress={() => setGroup(on ? null : g.name)}
-                      style={({ pressed }) => [
-                        styles.group,
-                        phone && { maxWidth: '100%' },
-                        { backgroundColor: on ? t.fill : t.glass2, borderColor: t.line },
-                        shrink(pressed),
-                      ]}
-                    >
-                      <Text numberOfLines={1} style={[t.type.body, { color: on ? t.onFill : t.ink, fontWeight: '600' }]}>
-                        {capital(g.name)}
-                      </Text>
-                      <Text style={[t.type.small, { color: on ? t.onFill : t.mute }]}>{plural(g.n, 'note')}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Card>
-          </Span>
-        )}
-        <Span s={12}>
-          <Card title={group ? capital(group) : 'All notes'} right={<Count n={notes.length} />}>
-            <View testID="notes" style={[styles.grid, { gap: 12 }]}>
-              {notes.map((n) => (
-                <Pressable
-                  key={n.id}
-                  accessibilityRole="link"
-                  accessibilityLabel={n.name}
-                  onPress={() => onOpen(itemHref(n.id))}
-                  style={({ pressed }) => [
-                    styles.note,
-                    phone && { maxWidth: '100%' },
-                    { backgroundColor: t.glass2, borderColor: t.line },
-                    shrink(pressed),
-                  ]}
-                >
-                  <Cover title={n.name} url={n.cover} ratio={16 / 9} radius={0} />
-                  <View style={{ padding: 9, gap: 2 }}>
-                    <Text numberOfLines={2} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-                      {n.name}
-                    </Text>
-                    {n.tags.length > 0 && (
-                      <Text numberOfLines={1} style={[t.type.small, { color: t.link }]}>
-                        {n.tags.map((x) => `#${x}`).join(' ')}
-                      </Text>
-                    )}
-                    <Text style={[t.type.small, { color: t.mute }]}>
-                      {[n.group && capital(n.group), shortDate(n.created)].filter(Boolean).join(', ')}
-                    </Text>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-            {!notes.length && <Empty text={all.length ? 'No note matches.' : 'No notes yet. Use + New.'} />}
-          </Card>
-        </Span>
-      </CardGrid>
-      {adding && (
-        <NewSheet
-          title="New note"
-          fields={[
-            { key: 'name', label: 'Title', required: true },
-            ...(group ? [] : [{ key: 'group', label: 'Group', placeholder: 'Optional, e.g. Science' }]),
-          ]}
-          onCreate={(v) => void create(v)}
-          onClose={() => setAdding(false)}
-        />
-      )}
-    </Hub>
+      links={all.length ? find.links : undefined}
+      empty={
+        all.length
+          ? undefined
+          : {
+              text: 'Things worth knowing, short notes with a group and tags.',
+              action: { label: 'New item', onPress: () => setAdding(true) },
+            }
+      }
+      open={openId}
+      detail={
+        openId ? (
+          <ItemScreen key={openId} id={openId} onBack={() => onClose?.()} />
+        ) : all.length ? (
+          <EmptyDetail text="Choose a note from the list." />
+        ) : undefined
+      }
+      list={
+        <>
+          {find.bar}
+          <RowGroup testID="notes">
+            {notes.map((n) => (
+              <NavRow
+                key={n.id}
+                id={n.id}
+                title={n.name}
+                sub={
+                  [n.group && capital(n.group), shortDate(n.created), n.tags.map((x) => `#${x}`).join(' ')].filter(Boolean).join(', ') ||
+                  undefined
+                }
+                left={n.cover ? <Thumb title={n.name} url={n.cover} /> : undefined}
+                onPress={() => onOpen(itemHref(n.id))}
+              />
+            ))}
+            {!notes.length && <Empty text="No note matches." />}
+          </RowGroup>
+        </>
+      }
+      sheet={
+        adding && (
+          <NewSheet
+            title="New note"
+            fields={[
+              { key: 'name', label: 'Title', required: true },
+              ...(group ? [] : [{ key: 'group', label: 'Group', placeholder: 'Optional, e.g. Science' }]),
+            ]}
+            onCreate={(v) => void create(v)}
+            onClose={() => setAdding(false)}
+          />
+        )
+      }
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  groups: { flexDirection: 'row', flexWrap: 'wrap' },
-  group: { width: 140, flexGrow: 1, maxWidth: 220, borderRadius: 12, padding: 10, borderWidth: StyleSheet.hairlineWidth },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  note: { width: 200, flexGrow: 1, maxWidth: 280, borderRadius: 14, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
-});

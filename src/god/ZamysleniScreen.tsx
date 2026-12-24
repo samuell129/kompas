@@ -15,6 +15,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { firstLine, GOD_FOLDERS, KINDS, readingMinutes, reflectionOfDay, toReflection, type Kind, type Reflection } from './godModel';
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
+import { Lines } from '../ui/Rows';
 import { saveOrTell } from '../ui/notice';
 import { shrink } from '../ui/press';
 import { SECTION_HEADING } from '../ui/heading';
@@ -88,32 +89,34 @@ export function ZamysleniScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         )}
         <Span s={12}>
           <Card title={filter === 'all' ? 'Library' : 'Reflections'} right={<Count n={shown.length} />}>
-            {shown.map((r) => (
-              <GodRow
-                key={r.id}
-                title={r.name}
-                line={[r.ref, `${readingMinutes(r.body)} min`].filter(Boolean).join(', ')}
-                left={<Tag text={kindLabel(r.kind)} color={KIND_COLOR[r.kind][0]} bg={KIND_COLOR[r.kind][1]} />}
-                right={
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={r.readOn ? `Mark ${r.name} not read` : `Mark ${r.name} read`}
-                    accessibilityState={{ selected: !!r.readOn }}
-                    onPress={() => toggleRead(r)}
-                    style={({ pressed }) => [
-                      styles.read,
-                      r.readOn ? { backgroundColor: '#34c759', borderColor: '#34c759' } : { borderColor: t.line },
-                      shrink(pressed),
-                    ]}
-                  >
-                    <Text style={[t.type.small, { color: r.readOn ? '#ffffff' : t.ink, fontWeight: '600' }]}>
-                      {r.readOn ? 'Read' : 'Mark read'}
-                    </Text>
-                  </Pressable>
-                }
-                onPress={() => onOpen(itemHref(r.id))}
-              />
-            ))}
+            <Lines>
+              {shown.map((r) => (
+                <GodRow
+                  key={r.id}
+                  title={r.name}
+                  line={[r.ref, `${readingMinutes(r.body)} min`].filter(Boolean).join(', ')}
+                  left={<Tag text={kindLabel(r.kind)} color={KIND_COLOR[r.kind][0]} bg={KIND_COLOR[r.kind][1]} />}
+                  right={
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={r.readOn ? `Mark ${r.name} not read` : `Mark ${r.name} read`}
+                      accessibilityState={{ selected: !!r.readOn }}
+                      onPress={() => toggleRead(r)}
+                      style={({ pressed }) => [
+                        styles.read,
+                        r.readOn ? { backgroundColor: '#34c759', borderColor: '#34c759' } : { borderColor: t.line },
+                        shrink(pressed),
+                      ]}
+                    >
+                      <Text style={[t.type.small, { color: r.readOn ? '#ffffff' : t.ink, fontWeight: '600' }]}>
+                        {r.readOn ? 'Read' : 'Mark read'}
+                      </Text>
+                    </Pressable>
+                  }
+                  onPress={() => onOpen(itemHref(r.id))}
+                />
+              ))}
+            </Lines>
             {!shown.length && <Empty text={all.length ? 'Nothing here.' : 'No reflections yet. The first one you add shows up here.'} />}
           </Card>
         </Span>

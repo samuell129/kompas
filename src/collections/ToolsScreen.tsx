@@ -1,20 +1,17 @@
-// Tools (spec 8.17, inventory 6, owner's draft stage7-travel-tools.png): search, category chips, the
-// pinned tools, To sort (tools without a category, with a picker), then one card per category. A tool
-// card copies its install command and opens its address.
+// Tools (spec 8.17; Apple redesign, 24 Dec 2026): the pinned tools, a group per category and the ones to sort; beside them
+// the open tool, or every web page to open and every command to copy with one press.
 import * as Clipboard from 'expo-clipboard';
-import type { Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
-import { Pressable } from '../ui/Pressable';
 import { withValue } from '../records/records';
 import { useRecords } from '../records/useRecords';
-import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
-import { Chip, TextField } from '../ui/controls';
-import { useTheme } from '../ui/useTheme';
-import { Count, Empty, FilterChips, NewSheet } from '../god/godUi';
+import { ListPage } from '../ui/ListPage';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { useFind } from '../ui/useFind';
+import { Chip } from '../ui/controls';
+import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
 import {
-  CATEGORY_EMOJI,
   COLLECTION_FOLDERS,
   TOOL_CATEGORIES,
   byName,
@@ -24,15 +21,15 @@ import {
   toolMatches,
   type Tool,
 } from './collectionsModel';
-import { Hub, itemHref, useCollection } from './collectionsUi';
+import { itemHref, useCollection, type CollectionPageProps } from './collectionsUi';
+import { ItemScreen } from './ItemScreen';
 import { saveOrTell } from '../ui/notice';
 import { underWhite } from '../ui/readable';
 
 const BADGE_COLORS = ['#5856d6', '#ff9500', '#0066cc', '#34c759', '#ff3b30', '#30b0c7', '#af52de'];
 const badgeColor = (name: string) => BADGE_COLORS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % BADGE_COLORS.length];
 
-export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
-  const t = useTheme();
+export function ToolsScreen({ onOpen, open: openId, onClose }: CollectionPageProps) {
   const records = useRecords();
   const all = useCollection(COLLECTION_FOLDERS.tools, toTool);
   const [query, setQuery] = useState('');
@@ -66,166 +63,147 @@ export function ToolsScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     onOpen(itemHref(id));
   };
 
-  const card = (x: Tool) => (
-    <View key={x.id} style={[styles.tool, { borderTopColor: t.line }]}>
-      <View style={[styles.badge, { backgroundColor: underWhite(badgeColor(x.name)) }]}>
-        <Text style={styles.badgeText}>{x.name.slice(0, 1).toUpperCase()}</Text>
-      </View>
-      <Pressable accessibilityRole="link" accessibilityLabel={x.name} onPress={() => open(x.id)} style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-          {x.name}
-        </Text>
-        {!!x.what && (
-          <Text numberOfLines={2} style={[t.type.small, { color: t.mute }]}>
-            {x.what}
-          </Text>
-        )}
-        {!!x.host && <Text style={[t.type.small, { color: t.link }]}>{x.host}</Text>}
-        {!!x.command && (
-          <Text numberOfLines={1} style={[styles.command, { color: t.ink, backgroundColor: t.glass2 }]}>
-            {x.command}
-          </Text>
-        )}
-      </Pressable>
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={x.pinned ? `Unpin ${x.name}` : `Pin ${x.name}`}
-          onPress={() => set(x, 'pinned', x.pinned ? undefined : true)}
-          hitSlop={8}
-        >
-          <Text style={{ fontSize: 18, color: x.pinned ? t.rating : t.mute }}>{x.pinned ? '★' : '☆'}</Text>
-        </Pressable>
-        {!!x.command && (
-          <Pressable accessibilityRole="button" accessibilityLabel={`Copy ${x.command}`} onPress={() => copy(x)} hitSlop={6}>
-            <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>{copied === x.id ? 'Copied' : 'Copy'}</Text>
-          </Pressable>
-        )}
-        {!!x.url && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${x.name}`}
-            onPress={() => void Linking.openURL(x.url!)}
-            hitSlop={6}
-          >
-            <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>Open ↗</Text>
-          </Pressable>
-        )}
-      </View>
-    </View>
+  const row = (x: Tool) => (
+    <NavRow
+      key={x.id}
+      id={x.id}
+      title={x.name}
+      sub={[x.host ?? x.command, x.what].filter(Boolean).join(', ') || undefined}
+      left={
+        <View style={[styles.badge, { backgroundColor: underWhite(badgeColor(x.name)) }]}>
+          <Text style={styles.badgeText}>{[...x.name][0]?.toUpperCase()}</Text>
+        </View>
+      }
+      onPress={() => open(x.id)}
+    />
   );
+  const find = useFind({
+    search: { label: 'Find a tool', placeholder: 'Find a tool, an address or a command', value: query, onChange: setQuery },
+    filters: cats.length ? (
+      <FilterChips
+        inCard
+        options={[{ value: 'all', label: 'All' }, ...cats.map((c) => ({ value: c, label: c }))]}
+        value={cat}
+        onChange={setCat}
+      />
+    ) : undefined,
+    chosen: cat === 'all' ? '' : cat,
+  });
+  const commands = tools.filter((x) => x.command);
+  const sites = tools.filter((x) => x.url).sort((a, b) => Number(b.pinned) - Number(a.pinned) || byName(a, b));
 
   return (
-    <Hub
+    <ListPage
       picture="TOOLS.webp"
       title="Tools"
       sub={`${plural(all.length, 'tool')} in ${plural(cats.length, 'category', 'categories')}`}
       action={{ label: 'New tool', onPress: () => setAdding(''), phone: { in: 'new', name: 'Tool', icon: ['build', 'wrench'] } }}
-    >
-      <TextField
-        accessibilityLabel="Find a tool"
-        placeholder="Find a tool, an address or a command"
-        value={query}
-        onChangeText={setQuery}
-      />
-      {cats.length > 0 && (
-        <FilterChips
-          options={[{ value: 'all', label: 'All' }, ...cats.map((c) => ({ value: c, label: c }))]}
-          value={cat}
-          onChange={setCat}
-        />
-      )}
-      <CardGrid>
-        {pinned.length > 0 && (
-          <Span s={unsorted.length ? 6 : 12}>
-            <Card title="★ Pinned" right={<Count n={pinned.length} />} style={{ flex: 1 }}>
-              <View testID="pinned">{pinned.map(card)}</View>
-            </Card>
-          </Span>
-        )}
-        {unsorted.length > 0 && (
-          <Span s={pinned.length ? 6 : 12}>
-            <Card title="To sort" right={<Count n={unsorted.length} />} style={{ flex: 1 }}>
-              <View testID="to-sort">
-                {unsorted.map((x) => (
-                  <View key={x.id} style={{ gap: 6 }}>
-                    {card(x)}
-                    <View style={styles.wrap}>
-                      {TOOL_CATEGORIES.map((c) => (
-                        <Chip key={c} label={c} accessibilityLabel={c} selected={false} onPress={() => set(x, 'category', c)} />
-                      ))}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            </Card>
-          </Span>
-        )}
-        {shownCats.map((c) => {
-          const list = tools.filter((x) => x.category === c);
-          if (!list.length && query) return null;
-          return (
-            <Span key={c} s={6}>
-              <Card
-                title={`${CATEGORY_EMOJI[c] ?? '•'} ${c}`}
-                right={
-                  <Pressable accessibilityRole="button" accessibilityLabel={`Add to ${c}`} onPress={() => setAdding(c)} hitSlop={8}>
-                    <Text style={[t.type.small, { color: t.onWallLink, fontWeight: '600' }]}>+ Add</Text>
-                  </Pressable>
-                }
-                style={{ flex: 1 }}
+      links={all.length ? find.links : undefined}
+      empty={
+        all.length
+          ? undefined
+          : {
+              text: 'Apps, web pages and commands you use, each with what it is for.',
+              action: { label: 'Add a tool', onPress: () => setAdding('') },
+            }
+      }
+      open={openId}
+      detail={openId ? <ItemScreen key={openId} id={openId} onBack={() => onClose?.()} /> : undefined}
+      list={
+        <>
+          {find.bar}
+          {pinned.length > 0 && (
+            <RowGroup title="Pinned" testID="pinned">
+              {pinned.map(row)}
+            </RowGroup>
+          )}
+          {shownCats.map((c) => {
+            const list = tools.filter((x) => x.category === c);
+            if (!list.length) return null;
+            return (
+              <RowGroup
+                key={c}
+                title={c}
+                right={<TextButton label="New tool" accessibilityLabel={`Add to ${c}`} onPress={() => setAdding(c)} />}
                 testID={`category-${c}`}
               >
-                <View>
-                  {list.map(card)}
-                  {!list.length && <Empty text="Nothing here yet." />}
+                {list.map(row)}
+              </RowGroup>
+            );
+          })}
+          {unsorted.length > 0 && (
+            <RowGroup title="To sort" right={<Count n={unsorted.length} />} testID="to-sort">
+              {unsorted.map((x) => (
+                <View key={x.id} style={styles.sort}>
+                  {row(x)}
+                  <View style={styles.wrap}>
+                    {TOOL_CATEGORIES.map((c) => (
+                      <Chip key={c} label={c} accessibilityLabel={c} selected={false} onPress={() => set(x, 'category', c)} />
+                    ))}
+                  </View>
                 </View>
-              </Card>
-            </Span>
-          );
-        })}
-        {!tools.length && (
-          <Span s={12}>
-            <Card title="Tools">
-              <Empty
-                text={all.length ? 'No tool matches.' : 'No tools yet.'}
-                action={all.length ? undefined : { label: 'Add a tool', onPress: () => setAdding('') }}
-              />
-            </Card>
-          </Span>
-        )}
-      </CardGrid>
-      {adding !== null && (
-        <NewSheet
-          title={adding ? `New tool in ${adding}` : 'New tool'}
-          fields={[
-            { key: 'name', label: 'Name', required: true },
-            { key: 'url', label: 'Web address', placeholder: 'https://…' },
-            { key: 'what', label: 'What it’s for' },
-            ...(adding ? [] : [{ key: 'category', label: 'Category', options: TOOL_CATEGORIES.map((c) => ({ value: c, label: c })) }]),
-          ]}
-          onCreate={(v) => void create(v)}
-          onClose={() => setAdding(null)}
-        />
-      )}
-    </Hub>
+              ))}
+            </RowGroup>
+          )}
+          {!tools.length && <Empty text="No tool matches." />}
+        </>
+      }
+      overview={
+        <>
+          {sites.length > 0 && (
+            <RowGroup title="Open a web page" testID="sites">
+              {sites.map((x) => (
+                <GodRow
+                  key={x.id}
+                  title={x.name}
+                  line={x.host}
+                  right={<TextButton label="Open ↗" accessibilityLabel={`Open ${x.name}`} onPress={() => void Linking.openURL(x.url!)} />}
+                />
+              ))}
+            </RowGroup>
+          )}
+          {commands.length > 0 && (
+            <RowGroup title="Copy a command" testID="commands">
+              {commands.map((x) => (
+                <GodRow
+                  key={x.id}
+                  title={x.name}
+                  line={x.command}
+                  right={
+                    <TextButton
+                      label={copied === x.id ? 'Copied' : 'Copy'}
+                      accessibilityLabel={`Copy ${x.command}`}
+                      onPress={() => copy(x)}
+                    />
+                  }
+                />
+              ))}
+            </RowGroup>
+          )}
+        </>
+      }
+      sheet={
+        adding !== null && (
+          <NewSheet
+            title={adding ? `New tool in ${adding}` : 'New tool'}
+            fields={[
+              { key: 'name', label: 'Name', required: true },
+              { key: 'url', label: 'Web address', placeholder: 'https://…' },
+              { key: 'what', label: 'What it’s for' },
+              ...(adding ? [] : [{ key: 'category', label: 'Category', options: TOOL_CATEGORIES.map((c) => ({ value: c, label: c })) }]),
+            ]}
+            onCreate={(v) => void create(v)}
+            onClose={() => setAdding(null)}
+          />
+        )
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  tool: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', borderTopWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   badge: { width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-  command: {
-    fontFamily: 'monospace',
-    fontSize: 12,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    marginTop: 4,
-    alignSelf: 'flex-start',
-    overflow: 'hidden',
-  },
-  actions: { alignItems: 'flex-end', gap: 6 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingLeft: 42, paddingBottom: 6 },
+  badgeText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  sort: { gap: 6, paddingBottom: 8 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
 });

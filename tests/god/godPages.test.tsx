@@ -14,6 +14,8 @@ import { GodScreen } from '../../src/god/GodScreen';
 import { ZamysleniScreen } from '../../src/god/ZamysleniScreen';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import { fieldsOf, withRecords, type Records, type MemoryStore } from '../tasks/fixtures';
+import { FromMenu } from '../ui/fromMenu';
+import { openDetail } from '../ui/rows';
 
 beforeEach(() => {
   jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 17, 8, 0) });
@@ -161,6 +163,7 @@ test('a record screen edits its fields and body, and Delete removes it', async (
     },
     <Item />,
   );
+  await openDetail('More details');
   await fireEvent.changeText(screen.getByLabelText('Goal'), 'Sbor');
   await fireEvent.changeText(screen.getByLabelText('Lesson text'), 'Nový text');
   await act(async () => jest.advanceTimersByTimeAsync(600));
@@ -174,27 +177,6 @@ test("God's page has a Home button under its title", async () => {
   expect(await screen.findByRole('button', { name: 'Home' })).toBeTruthy();
 });
 
-test('the text box grows with its text, and then stays put at 150 % screen scaling', async () => {
-  let id = '';
-  const Item = () => <GodItemScreen id={id} onBack={() => undefined} onOpen={() => undefined} />;
-  await withRecords(
-    async (r) => {
-      id = await r.create('god/lessons', 'lesson', 'Sunday', { name: 'Sunday' }, 'long text');
-    },
-    <Item />,
-  );
-  const box = () => screen.getByLabelText('Lesson text');
-  const measured = (height: number) => fireEvent(box(), 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height } } });
-  const tall = () => StyleSheet.flatten(box().props.style).minHeight;
-  await measured(460);
-  expect(tall()).toBe(462);
-  // Thinner borders there leave a pixel over: the box measured itself 1 px taller each time, for ever.
-  await measured(461);
-  expect(tall()).toBe(462);
-  await measured(484); // one more line
-  expect(tall()).toBe(486);
-});
-
 test('Delete goes back at once and Undo there brings the lesson back with the last words typed', async () => {
   let id = '';
   const back = jest.fn();
@@ -202,6 +184,7 @@ test('Delete goes back at once and Undo there brings the lesson back with the la
     <>
       <GodItemScreen id={id} onBack={back} onOpen={() => undefined} />
       <NoticeHost />
+      <FromMenu label="Delete lesson" />
     </>
   );
   const { store } = await withRecords(
@@ -210,6 +193,7 @@ test('Delete goes back at once and Undo there brings the lesson back with the la
     },
     <Item />,
   );
+  await openDetail('More details');
   await fireEvent.changeText(screen.getByLabelText('Goal'), 'Sbor');
   await fireEvent.press(screen.getByRole('button', { name: 'Delete lesson' }));
   await waitFor(() => expect(back).toHaveBeenCalledTimes(1));

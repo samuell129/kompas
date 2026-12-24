@@ -10,6 +10,8 @@ import { GodItemScreen } from '../../src/god/GodItemScreen';
 import { WorshipScreen } from '../../src/god/WorshipScreen';
 import '../../src/god/worshipParts';
 import { fieldsOf, withRecords, type Records } from '../tasks/fixtures';
+import { linesOf, openDetail } from '../ui/rows';
+import { FromMenu } from '../ui/fromMenu';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 17, 8, 0) }));
 afterEach(() => jest.useRealTimers());
@@ -38,34 +40,21 @@ async function seed(r: Records) {
 test('Worship lists songs with their keys, favourites first, and setlists with the next one marked', async () => {
   await withRecords(seed, <WorshipScreen onOpen={() => undefined} />);
   expect(screen.getByText('3 songs, 2 setlists')).toBeTruthy();
-  const songs = screen.getByTestId('songs');
-  expect(
-    within(songs)
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Bůh je láska', 'Jsi můj pastýř', 'Pán je můj štít']);
-  expect(within(songs).getByText('no key')).toBeTruthy();
-  expect(within(screen.getByTestId('setlists')).getByText('next')).toBeTruthy();
+  expect(linesOf('songs')).toEqual(['Bůh je láska, favourite, key G', 'Jsi můj pastýř, key D', 'Pán je můj štít, no key']);
+  expect(linesOf('next-setlist')).toEqual(['Sobota 20. 12., 20 Dec, 1 song']);
+  expect(linesOf('setlists')).toEqual(['Sobota 13. 12., 13 Dec, 0 songs']);
 });
 
 test('song search ignores accents; Favourites and Without key filter', async () => {
   await withRecords(seed, <WorshipScreen onOpen={() => undefined} />);
   await fireEvent.changeText(screen.getByLabelText('Search songs'), 'stit');
-  expect(within(screen.getByTestId('songs')).getAllByRole('link')).toHaveLength(1);
+  expect(linesOf('songs')).toHaveLength(1);
   await fireEvent.changeText(screen.getByLabelText('Search songs'), '');
   await fireEvent.press(screen.getByRole('button', { name: 'Favourites' }));
-  expect(
-    within(screen.getByTestId('songs'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Bůh je láska']);
+  expect(linesOf('songs')).toEqual(['Bůh je láska, favourite, key G']);
   await fireEvent.press(screen.getByRole('button', { name: 'Favourites' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Without key' }));
-  expect(
-    within(screen.getByTestId('songs'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Pán je můj štít']);
+  expect(linesOf('songs')).toEqual(['Pán je můj štít, no key']);
 });
 
 test('New song asks for a title and opens it', async () => {
@@ -117,18 +106,33 @@ test('New song and New setlist sit side by side, both blue (owner, 20 Dec)', asy
   expect(row.getByRole('button', { name: 'New setlist' })).toBeTruthy();
 });
 
-test('a song keeps its details compact: the fields share four rows, Favourite sits by the title (owner, 22 Dec)', async () => {
-  const Item = () => <GodItemScreen id={ids.buh} onBack={() => undefined} onOpen={() => undefined} />;
+test('a song shows what is filled in; the rest waits under one line, and Favourite is in the menu', async () => {
+  const Item = () => (
+    <>
+      <GodItemScreen id={ids.buh} onBack={() => undefined} onOpen={() => undefined} />
+      <FromMenu label="Favourite" />
+    </>
+  );
   const { store } = await withRecords(seed, <Item />);
-  const row = (n: number) => within(screen.getByTestId(`fields-row-${n}`));
-  expect(within(screen.getByTestId('name-row')).getByRole('button', { name: 'Favourite' })).toBeTruthy();
-  for (const l of ['Author', 'Style']) expect(row(0).getByLabelText(l)).toBeTruthy();
-  for (const l of ['Key', 'Tempo', 'Time signature', 'cs', 'slow']) expect(row(1).getByLabelText(l)).toBeTruthy();
-  for (const l of ['Order', 'Verse', 'Themes', 'Use']) expect(row(2).getByLabelText(l)).toBeTruthy();
-  for (const l of ['YouTube link', 'PDF link', 'PPTX link']) expect(row(3).getByLabelText(l)).toBeTruthy();
+  expect(screen.getByText('★, Key G')).toBeTruthy();
+  expect(linesOf('details').slice(0, 3)).toEqual(expect.arrayContaining(['Key: G', 'Order: V1, REF, V2, REF']));
+  expect(screen.queryByLabelText('Author')).toBeNull();
+  await openDetail('More details');
+  for (const l of ['Author', 'Style', 'Tempo', 'Time signature', 'Verse', 'Themes', 'Use', 'YouTube link', 'PDF link', 'PPTX link'])
+    expect(screen.getByLabelText(l)).toBeTruthy();
   // Shown in English, saved as before.
-  await fireEvent.press(row(1).getByRole('button', { name: 'fast' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'fast' }));
   expect((await fieldsOf(store, ids.buh)).pace).toBe('rychlá');
+  await fireEvent.press(screen.getByRole('button', { name: 'Favourite' }));
+  expect((await fieldsOf(store, ids.buh)).favourite).toBeUndefined();
+});
+
+test('a song is read with its chords; its text is changed after Edit', async () => {
+  const Item = () => <GodItemScreen id={ids.buh} onBack={() => undefined} onOpen={() => undefined} />;
+  await withRecords(seed, <Item />);
+  expect(screen.queryByLabelText('Lyrics and chords')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByLabelText('Lyrics and chords').props.value).toContain('[G]Bůh je [D]láska');
 });
 
 test('a key typed just before a song is moved stays with its song', async () => {

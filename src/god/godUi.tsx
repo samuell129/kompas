@@ -13,7 +13,9 @@ import { Button, Chip, TextField } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import type { GodFolder } from './godModel';
-import { shrink } from '../ui/press';
+import { rowPress, shrink } from '../ui/press';
+import { Chevron } from '../ui/Rows';
+import { useWindowSize } from '../ui/useWindowSize';
 import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
 import { useReturnFocus } from '../ui/useReturnFocus';
@@ -29,6 +31,7 @@ export function useGodList<T>(folder: GodFolder, to: (e: IndexEntry) => T): T[] 
   return useMemo(() => entries.map(to), [entries, to]);
 }
 
+/** A line that opens something, with a part of its own at either end. Lines of a list stand in <Lines>. */
 export function GodRow({
   title,
   line,
@@ -46,25 +49,28 @@ export function GodRow({
 }) {
   const t = useTheme();
   return (
-    <View style={[styles.row, { borderTopColor: t.line, gap: t.space.sm }]}>
+    <View style={styles.row}>
       {left}
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={label ?? title}
         onPress={onPress}
         disabled={!onPress}
-        style={({ pressed }) => [{ flex: 1, minWidth: 0, paddingVertical: 8 }, shrink(pressed)]}
+        style={({ pressed }) => [styles.rowPress, rowPress(pressed)]}
       >
-        <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>
-          {title}
-        </Text>
-        {!!line && (
-          <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-            {line}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text numberOfLines={2} style={[styles.rowTitle, { color: t.ink }]}>
+            {title}
           </Text>
-        )}
+          {!!line && (
+            <Text numberOfLines={2} style={[styles.rowLine, { color: t.mute }]}>
+              {line}
+            </Text>
+          )}
+        </View>
       </Pressable>
       {right}
+      {onPress && <Chevron />}
     </View>
   );
 }
@@ -121,51 +127,48 @@ export function SectionPicture({ picture, size = 56 }: { picture: string; size?:
 
 export type SectionTile = { label: string; picture: string; sub: string; href: string };
 
-/** God's section tiles (also Health & Fitness's, owner 20 Dec): the picture left, the name and a line beside it. */
+/** God's four sections: on the PC in one row, the picture left of the name; on the phone cards, two in a row. */
 export function SectionTiles({ tiles, onOpen }: { tiles: SectionTile[]; onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const phone = useWindowSize().width < 600;
   return (
-    <View style={[tileStyles.tiles, { gap: t.space.sm }]}>
-      {tiles.map((x) => (
-        <Pressable
-          key={x.label}
-          accessibilityRole="button"
-          accessibilityLabel={x.label}
-          accessibilityHint={x.sub}
-          onPress={() => onOpen(x.href as Href)}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
-            tileStyles.tile,
-            { backgroundColor: hovered ? t.line : t.glass2, borderColor: t.edge, borderRadius: 14 },
-            shrink(pressed),
-          ]}
-        >
-          <SectionPicture picture={x.picture} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={[t.type.body, { color: t.ink, fontWeight: '700' }]}>
-              {x.label}
-            </Text>
-            <Text numberOfLines={2} style={[t.type.small, { color: t.mute }]}>
-              {x.sub}
-            </Text>
+    <View style={[tileStyles.tiles, phone && { gap: t.space.sm }]}>
+      {tiles.map((x) => {
+        const inner = (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={x.label}
+            accessibilityHint={x.sub}
+            onPress={() => onOpen(x.href as Href)}
+            style={({ pressed }) => [phone ? tileStyles.over : tileStyles.beside, shrink(pressed)]}
+          >
+            <SectionPicture picture={x.picture} />
+            <View style={phone ? undefined : { flex: 1, minWidth: 0 }}>
+              <Text style={[styles.rowTitle, { color: t.ink, fontWeight: '600' }]}>{x.label}</Text>
+              <Text style={[styles.rowLine, { color: t.mute }]}>{x.sub}</Text>
+            </View>
+          </Pressable>
+        );
+        return phone ? (
+          <GlassCard key={x.label} style={tileStyles.card}>
+            {inner}
+          </GlassCard>
+        ) : (
+          <View key={x.label} style={tileStyles.quarter}>
+            {inner}
           </View>
-        </Pressable>
-      ))}
+        );
+      })}
     </View>
   );
 }
 
 const tileStyles = StyleSheet.create({
   tiles: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: {
-    flexGrow: 1,
-    flexShrink: 1, // narrower than its basis with large text
-    flexBasis: 220,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
+  card: { flexGrow: 1, flexShrink: 1, flexBasis: '40%', padding: 0 },
+  over: { flexGrow: 1, padding: 14, gap: 10 },
+  quarter: { flexGrow: 1, flexShrink: 1, flexBasis: 200 },
+  beside: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, paddingRight: 12 },
 });
 
 /** A small kind or key label. */
@@ -273,7 +276,10 @@ export function NewSheet({
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, minHeight: 48 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  rowPress: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  rowTitle: { fontSize: 16, lineHeight: 21 },
+  rowLine: { fontSize: 14, lineHeight: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: {
     maxWidth: '50%', // a long one leaves room for the title beside it

@@ -1,7 +1,5 @@
-// Money's cards: their names and the order Rearrange saves. On a wide screen all of them
-// have the same size (owner, 22 Dec).
+// Money's lines: their names and the order Rearrange saves.
 import { readCardLayout, type CardLayout } from '../ui/cardLayout';
-import { SIDEBAR_MIN_WIDTH, THREE_COLUMNS } from '../ui/GlassTabBar';
 
 export const MONEY_CARD_NAMES = {
   wealth: 'Total wealth',
@@ -9,7 +7,7 @@ export const MONEY_CARD_NAMES = {
   cashflow: 'Cashflow',
   stocks: 'Stocks',
   crypto: 'Crypto',
-  children: 'Children’s savings',
+  children: 'Children',
   budget: 'Budget',
   spending: 'Spending',
   planned: 'Planned expenses',
@@ -24,5 +22,7 @@ const ALL = Object.keys(MONEY_CARD_NAMES) as MoneyCardId[];
 export const DEFAULT_MONEY_LAYOUT: MoneyLayout = { order: ALL, hidden: [] };
 export const readMoneyLayout = (v: unknown): MoneyLayout => readCardLayout(ALL, v);
 
-/** Tiles in a row for a window this wide: three as on Home, then two, one on the phone. */
-export const moneyColumns = (windowWidth: number): number => (windowWidth >= THREE_COLUMNS ? 3 : windowWidth >= SIDEBAR_MIN_WIDTH ? 2 : 1);
+/** The lines under the total wealth, and the month's; "wealth" and "spending" have no line of their own any more. */
+export const WEALTH_LINES = ['accounts', 'stocks', 'crypto', 'children'] as const;
+export const MONTH_LINES = ['cashflow', 'budget', 'planned', 'transactions', 'notes'] as const;
+export type MoneyLine = (typeof WEALTH_LINES)[number] | (typeof MONTH_LINES)[number];

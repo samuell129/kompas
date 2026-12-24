@@ -5,6 +5,7 @@ import { BooksScreen } from '../../src/collections/BooksScreen';
 import { FoodScreen } from '../../src/collections/FoodScreen';
 import { ItemScreen } from '../../src/collections/ItemScreen';
 import { fieldsOf, withRecords, type Records } from '../tasks/fixtures';
+import { linesOf, openDetail } from '../ui/rows';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 17, 8, 0) }));
 afterEach(() => jest.useRealTimers());
@@ -34,12 +35,14 @@ async function seedBooks(r: Records) {
   ids.sap = await r.create('books', 'book', 'Sapiens', { name: 'Sapiens', author: 'Harari', status: 'chci číst' });
 }
 
-test('Books shows the count line, reading now with its days, this year’s numbers and the want-to-read covers', async () => {
+test('Books shows the count line, reading now with its days, this year’s numbers and what to read next', async () => {
   await withRecords(seedBooks, <BooksScreen onOpen={() => undefined} />);
-  expect(screen.getByText('1 reading, 1 read in 2026, 1 on the list')).toBeTruthy();
-  expect(within(screen.getByTestId('reading-now')).getByText('Started 2 Dec, 15 days')).toBeTruthy();
+  expect(screen.getByText('1 read in 2026, 4,0 stars on average')).toBeTruthy();
+  expect(linesOf('reading-now')).toEqual(['Atomové návyky, James Clear, started 2 Dec, 15 days']);
   expect(screen.getByLabelText('4,0 average rating')).toBeTruthy();
-  expect(within(screen.getByTestId('want-to-read')).getByRole('link', { name: 'Sapiens' })).toBeTruthy();
+  expect(linesOf('want-to-read')).toEqual(['Sapiens, Harari']);
+  expect(linesOf('finished')).toEqual(['Esencialismus, 5 stars']);
+  expect(linesOf('read-before')).toEqual(['Malý princ, 3 stars']);
   expect(screen.getByText('„Padáte na úroveň svých systémů.“')).toBeTruthy();
 });
 
@@ -54,16 +57,16 @@ test('To put into practice lists open items from every book and ticks them in th
   ]);
 });
 
-test('All books filters by status; New book makes a reading book with its chapters and opens it', async () => {
+test('The books are filtered by status and found by author; New book makes a reading book with its chapters and opens it', async () => {
   const opened: Href[] = [];
   const { store } = await withRecords(seedBooks, <BooksScreen onOpen={(h) => opened.push(h)} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Read' }));
-  const all = screen.getByTestId('all-books');
-  expect(
-    within(all)
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Esencialismus', 'Malý princ']);
+  expect([...linesOf('finished'), ...linesOf('read-before')]).toEqual(['Esencialismus, 5 stars', 'Malý princ, 3 stars']);
+  expect(screen.queryByTestId('reading-now')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+  await fireEvent.changeText(screen.getByLabelText('Search books'), 'hárari');
+  expect(linesOf('want-to-read')).toEqual(['Sapiens, Harari']);
+  expect(screen.queryByTestId('finished')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'New book' }));
   await fireEvent.changeText(screen.getByLabelText('Title'), 'Hluboká práce');
   await fireEvent.changeText(screen.getByLabelText('Chapters'), '3');
@@ -79,10 +82,12 @@ test('All books filters by status; New book makes a reading book with its chapte
 test('a book page: choosing Read fills Finished and counts the days; stars and chapters save', async () => {
   const Item = () => <ItemScreen id={ids.atomic} onBack={() => undefined} />;
   const { store } = await withRecords(seedBooks, <Item />);
-  expect(screen.getByText('Reading for 15 days')).toBeTruthy();
+  expect(screen.getByText('James Clear, reading for 15 days')).toBeTruthy();
+  await openDetail('Status');
   await fireEvent.press(screen.getByRole('radio', { name: 'Read' }));
   expect(await fieldsOf(store, ids.atomic)).toMatchObject({ status: 'přečteno', finished: '2026-12-17' });
-  expect(await screen.findByText('Read in 15 days')).toBeTruthy();
+  expect(await screen.findByText('James Clear, read in 15 days')).toBeTruthy();
+  await openDetail('Rating');
   await fireEvent.press(screen.getByRole('radio', { name: '4 stars' }));
   expect((await fieldsOf(store, ids.atomic)).rating).toBe(4);
   await fireEvent.press(screen.getByRole('button', { name: 'Add chapter' }));
@@ -115,22 +120,14 @@ async function seedFood(r: Records) {
 
 test('Food shows counts, category chips in order, recipe cards, Ready in 30 minutes and difficulty', async () => {
   await withRecords(seedFood, <FoodScreen onOpen={() => undefined} />);
-  expect(screen.getByText('3 recipes, 1 tip, 2 ready in 30 minutes')).toBeTruthy();
+  expect(screen.getByText('3 recipes, 2 ready in 30 minutes')).toBeTruthy();
   const chips = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
   expect(chips.slice(chips.indexOf('All'), chips.indexOf('All') + 5)).toEqual(['All', 'Breakfast', 'Lunch', 'Traditional', 'Kristina']);
-  expect(within(screen.getByTestId('recipes')).getByText('25 min, Easy, 4 servings')).toBeTruthy();
-  expect(
-    within(screen.getByTestId('quick'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Salát', 'Lívance']);
+  expect(linesOf('recipes')).toContain('Lívance, 25 min, easy, breakfast');
+  expect(linesOf('quick')).toEqual(['Salát, 15 min', 'Lívance, 25 min']);
   expect(screen.getByLabelText('Hard 1')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Traditional' }));
-  expect(
-    within(screen.getByTestId('recipes'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Svíčková']);
+  expect(linesOf('recipes')).toEqual(['Svíčková, 3 h, hard, traditional']);
 });
 
 test('a recipe without a photo has a quiet cover, one with a photo shows it', async () => {
@@ -142,8 +139,8 @@ test('a recipe without a photo has a quiet cover, one with a photo shows it', as
     <FoodScreen onOpen={() => undefined} />,
   );
   const cards = within(screen.getByTestId('recipes'));
-  expect(within(cards.getByRole('link', { name: 'Toast' })).getByTestId('no-photo')).toBeTruthy();
-  expect(within(cards.getByRole('link', { name: 'Soup' })).queryByTestId('no-photo')).toBeNull();
+  expect(within(cards.getByRole('button', { name: 'Toast' })).getByTestId('no-photo')).toBeTruthy();
+  expect(within(cards.getByRole('button', { name: 'Soup' })).queryByTestId('no-photo')).toBeNull();
 });
 
 test('New recipe with categories, and New tip with its text', async () => {
@@ -164,51 +161,62 @@ test('New recipe with categories, and New tip with its text', async () => {
 test('a recipe page: difficulty, categories, steps numbered for you, Open for the original', async () => {
   const Item = () => <ItemScreen id={ids.liv} onBack={() => undefined} />;
   const { store } = await withRecords(seedFood, <Item />);
-  expect(screen.getByText('Recipe, 25 min')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('radio', { name: 'Střední' }));
+  expect(screen.getByText('25 min, 4 servings, easy, breakfast')).toBeTruthy();
+  // Nothing to cook from yet: it opens for writing.
+  await openDetail('Difficulty');
+  await fireEvent.press(screen.getByRole('radio', { name: 'Medium' }));
   expect((await fieldsOf(store, ids.liv)).difficulty).toBe('Střední');
+  await openDetail('Categories');
   await fireEvent.press(screen.getByRole('button', { name: 'dessert' }));
   expect((await fieldsOf(store, ids.liv)).categories).toEqual(['breakfast', 'dessert']);
   await fireEvent.changeText(screen.getByLabelText('Steps'), '1. Rozmíchej\nPeč');
+  await openDetail('More details');
   await fireEvent.changeText(screen.getByLabelText('Original recipe'), 'https://recepty.cz/livance');
   await act(async () => jest.advanceTimersByTimeAsync(600));
   expect(await fieldsOf(store, ids.liv)).toMatchObject({ steps: ['Rozmíchej', 'Peč'], link: 'https://recepty.cz/livance' });
   expect(screen.getByRole('button', { name: 'Open ↗' })).toBeTruthy();
 });
 
-test("Books' page menu: Show picks which books All books lists, and New book… opens the new-book sheet", async () => {
-  const { PageMenu } = require('../../src/ui/PageMenu');
+test('a recipe with something in it opens for reading, with its steps numbered; Edit changes it', async () => {
+  let id = '';
+  const Item = () => <ItemScreen id={id} onBack={() => undefined} />;
   await withRecords(
-    seedBooks,
-    <>
-      <BooksScreen onOpen={() => undefined} />
-      <PageMenu />
-    </>,
+    async (r) => {
+      id = await r.create('food/recipes', 'recipe', 'Soup', { name: 'Soup', ingredients: ['1 onion'], steps: ['Chop', 'Boil'] });
+    },
+    <Item />,
   );
-  await fireEvent.press(screen.getByLabelText('Page options'));
-  expect(screen.getAllByText('Books').length).toBeGreaterThan(1); // the page's name, and the menu's group for it
-  await fireEvent.press(screen.getByRole('menuitem', { name: 'Show' }));
-  await fireEvent.press(screen.getByRole('menuitem', { name: 'Want to read' }));
-  expect(
-    within(screen.getByTestId('all-books'))
-      .getAllByRole('link')
-      .map((x) => x.props.accessibilityLabel),
-  ).toEqual(['Sapiens']);
-  await fireEvent.press(screen.getByLabelText('Page options'));
-  await fireEvent.press(screen.getByRole('menuitem', { name: 'New book…' }));
-  expect(screen.getByTestId('new-sheet')).toBeTruthy();
+  expect(screen.getByText('1 onion')).toBeTruthy();
+  expect(screen.getByText('2')).toBeTruthy();
+  expect(screen.queryByLabelText('Steps')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByLabelText('Steps').props.value).toBe('1. Chop\n2. Boil');
+  await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+  expect(screen.queryByLabelText('Steps')).toBeNull();
 });
 
-test('an empty Food page offers Add a recipe and Add a tip in its cards', async () => {
+test('a recipe whose difficulty was typed in English shows it in its line too', async () => {
+  let id = '';
+  const Item = () => <ItemScreen id={id} onBack={() => undefined} />;
+  await withRecords(
+    async (r) => {
+      id = await r.create('food/recipes', 'recipe', 'Soup', { name: 'Soup', difficulty: 'hard' });
+    },
+    <Item />,
+  );
+  expect(screen.getByRole('button', { name: 'Difficulty: Hard' })).toBeTruthy();
+});
+
+test('an empty Food page says what it is for and offers the first recipe', async () => {
   await withRecords(async () => undefined, <FoodScreen onOpen={() => undefined} />);
-  expect(screen.getByRole('button', { name: 'Add a recipe' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Add a tip' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Add a recipe' }));
+  expect(screen.getByTestId('new-sheet')).toBeTruthy();
 });
 
 test('Books with no books shows no counts, only how to begin', async () => {
   await withRecords(async () => undefined, <BooksScreen onOpen={() => undefined} />);
   expect(screen.queryByText('read this year')).toBeNull();
-  expect(screen.getByText('Counts show here once you add a book.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add a book' })).toBeTruthy();
 });
 
 test('recipe categories are yours: add one, remove one; New recipe and the recipe page offer the new list', async () => {

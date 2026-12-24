@@ -5,7 +5,10 @@ import { reflectionLine } from './reflectionLine';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
-import { Pressable } from '../ui/Pressable';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { useSplit } from '../ui/Sheet';
+import { WeekDots } from '../ui/WeekDots';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { eventDays } from '../calendar/event';
@@ -24,10 +27,9 @@ import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
 import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
+import { Columns } from '../ui/Columns';
 import { GlassCard } from '../ui/glass';
 import { useNow } from '../ui/useNow';
-import { tapSlop } from '../ui/tapSlop';
 import { useTheme } from '../ui/useTheme';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import {
@@ -46,11 +48,9 @@ import {
   toStudy,
   toVerse,
 } from './godModel';
-import { Empty, GodRow, itemHref, SectionTiles, useGodList } from './godUi';
+import { itemHref, SectionTiles, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
 import { saveOrTell } from '../ui/notice';
-import { shrink } from '../ui/press';
-import { underWhite } from '../ui/readable';
 import { homeLink } from '../ui/PageHeader';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -63,6 +63,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const wide = useSplit();
   const today = dayKey(useNow(60_000));
   const studies = useGodList(GOD_FOLDERS.studies, toStudy);
   const verses = useGodList(GOD_FOLDERS.verses, toVerse);
@@ -85,7 +86,7 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       label: 'Bible verses',
       picture: 'BIBLE VERSES.webp',
       href: '/bible',
-      sub: `${plural(studies.length, 'study passage')}, ${verses.length} saved`,
+      sub: studies.length ? `${plural(studies.length, 'study passage')}, ${verses.length} saved` : `${verses.length || 'None'} saved`,
     },
     {
       label: 'Reflections',
@@ -103,9 +104,23 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
       label: 'Church',
       picture: 'SBOR.webp',
       href: '/sbor',
-      sub: nextLesson ? `Kids’ class ${shortDate(nextLesson.date)}` : plural(lessons.length, 'lesson'),
+      sub: nextLesson ? `Kids’ class ${shortDate(nextLesson.date)}` : lessons.length ? plural(lessons.length, 'lesson') : 'No lessons yet',
     },
   ];
+
+  const keep = (
+    <RowGroup title="Keep going" foldKey="god.keep" testID="keep-going">
+      {unread.slice(0, 3).map((r) => (
+        <NavRow key={r.id} title={r.name} sub="Reflection, not read yet" onPress={() => onOpen(itemHref(r.id))} />
+      ))}
+      {churchTasks.slice(0, 3).map((x) => (
+        <NavRow key={x.id} title={x.title} sub="Church, task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
+      ))}
+      {!unread.length && !churchTasks.length && <Quiet text="All read and nothing open in Church." />}
+    </RowGroup>
+  );
+  const coming = <ComingUp events={church} today={today} note={note} onOpen={onOpen} />;
+  const line = <View style={[styles.line, { backgroundColor: t.line }]} />;
 
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
@@ -114,46 +129,39 @@ export function GodScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         title="God"
         sub={longDay(today)}
         action={{
-          label: 'Open Bible ↗',
+          label: 'Open Bible',
           onPress: () => void Linking.openURL('https://www.bible.com/'),
           phone: { in: 'top', icon: ['menu_book', 'book'] },
         }}
         links={[homeLink(() => onOpen('/' as Href))]}
       />
-      <CardGrid>
-        <Span s={8}>
-          <VerseCard today={today} />
-        </Span>
-        <Span s={4}>
-          <ReadingCard today={today} />
-        </Span>
-        <Span s={12}>
-          <GlassCard style={{ padding: t.space.md }}>
-            <SectionTiles tiles={tiles} onOpen={onOpen} />
-          </GlassCard>
-        </Span>
-        <Span s={6}>
-          <ComingUp events={church} today={today} note={note} onOpen={onOpen} />
-        </Span>
-        <Span s={6}>
-          <Card title="Keep going" foldKey="god.keep" style={{ flex: 1 }}>
-            <View testID="keep-going">
-              {unread.slice(0, 3).map((r) => (
-                <GodRow key={r.id} title={r.name} line="Reflection, not read yet" onPress={() => onOpen(itemHref(r.id))} />
-              ))}
-              {churchTasks.slice(0, 3).map((x) => (
-                <GodRow key={x.id} title={x.title} line="Church, task" onPress={() => onOpen(`/task/${x.id}` as Href)} />
-              ))}
-              {!unread.length && !churchTasks.length && <Empty text="All read and nothing open in Church." />}
-            </View>
-          </Card>
-        </Span>
-      </CardGrid>
+      <Verse today={today} />
+      {wide && line}
+      <SectionTiles tiles={tiles} onOpen={onOpen} />
+      {wide && line}
+      {wide ? (
+        <Columns sizes={[1, 1, 1]}>
+          <Reading today={today} wide />
+          {keep}
+          {coming}
+        </Columns>
+      ) : (
+        <>
+          <Reading today={today} />
+          {keep}
+          {coming}
+        </>
+      )}
     </PageScroll>
   );
 }
 
-function VerseCard({ today }: { today: string }) {
+const Quiet = ({ text }: { text: string }) => {
+  const t = useTheme();
+  return <Text style={[styles.quiet, { color: t.mute }]}>{text}</Text>;
+};
+
+function Verse({ today }: { today: string }) {
   const t = useTheme();
   const records = useRecords();
   useVerseOfTheDay(today, true);
@@ -166,33 +174,33 @@ function VerseCard({ today }: { today: string }) {
     setSaved(true);
   };
   return (
-    <Card title="Verse of the day" style={{ flex: 1 }}>
+    <GlassCard style={styles.verse}>
+      <Text accessibilityRole="header" aria-level={2} style={[styles.small, { color: t.mute }]}>
+        Verse of the day
+      </Text>
       {text ? (
-        <View style={{ gap: t.space.sm }}>
-          <Text style={[t.type.body, styles.quote, { color: t.ink }]}>{text}</Text>
+        <>
+          <Text style={[styles.words, { color: t.ink }]}>{text}</Text>
           <View style={styles.inline}>
-            {!!ref && <Text style={[t.type.small, { color: t.mute, fontWeight: '600' }]}>{ref}</Text>}
+            {!!ref && <Text style={[styles.small, { color: t.mute }]}>{ref}</Text>}
             {saved ? (
-              <Text style={[t.type.small, { color: t.mute }]}>Saved to Bible verses</Text>
+              <Text style={[styles.small, { color: t.mute }]}>Saved to Bible verses</Text>
             ) : (
-              <Pressable accessibilityRole="button" accessibilityLabel="Save to Bible verses" onPress={() => void save()} hitSlop={8}>
-                <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>Save to Bible verses</Text>
-              </Pressable>
+              <TextButton label="Save to Bible verses" onPress={() => void save()} />
             )}
           </View>
-        </View>
+        </>
       ) : (
-        <Empty text="No verse yet today." />
+        <Quiet text="No verse yet today." />
       )}
-    </Card>
+    </GlassCard>
   );
 }
 
-function ReadingCard({ today }: { today: string }) {
+function Reading({ today, wide }: { today: string; wide?: boolean }) {
   const t = useTheme();
   const days = useDays();
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
-  const color = useSharedSettings().habits.find((h) => h.id === BIBLE_HABIT)?.color ?? t.fill;
   const { days: week, streak } = bibleWeek(byKey, today);
   const tick = (key: string, done: boolean) =>
     void saveOrTell(
@@ -200,31 +208,20 @@ function ReadingCard({ today }: { today: string }) {
       () => days.update(key, (f) => withField(f, habitKey(BIBLE_HABIT), done ? undefined : true)),
       { key: `day:${key}` },
     );
+  const row = `${plural(streak, 'day', 'days')} in a row`;
   return (
-    <Card title="Bible reading" style={{ flex: 1 }}>
-      <Text style={[t.type.section, { color: t.ink }]}>{plural(streak, 'day', 'days')} in a row</Text>
-      <View style={[styles.week, { marginTop: t.space.sm }]}>
-        {week.map((d, i) => (
-          <Pressable
-            key={d.key}
-            accessibilityRole="checkbox"
-            accessibilityLabel={`Read the Bible on ${longDay(d.key)}`}
-            accessibilityState={{ checked: d.done, disabled: d.key > today }}
-            disabled={d.key > today}
-            hitSlop={tapSlop(34)}
-            onPress={() => tick(d.key, d.done)}
-            style={({ pressed }) => [
-              styles.dayPill,
-              { backgroundColor: d.done ? underWhite(color) : t.glass2, borderColor: d.key === today ? color : t.edge },
-              d.key > today && { opacity: 0.45 },
-              shrink(pressed),
-            ]}
-          >
-            <Text style={[t.type.small, { color: d.done ? t.onFill : t.mute, fontWeight: '600' }]}>{WEEKDAYS[i]}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <Text style={[t.type.small, { color: t.mute, marginTop: t.space.sm }]}>{"Tap a day when you've read"}</Text>
+    <Card
+      title="Bible reading"
+      right={wide ? undefined : <Text style={[styles.small, { color: t.onWall2 }]}>{row}</Text>}
+      bodyStyle={styles.reading}
+    >
+      {wide && <Text style={[styles.small, { color: t.mute }]}>{`${row}. Tap a day when you've read.`}</Text>}
+      <WeekDots
+        days={week.map((d, i) => ({ key: d.key, short: WEEKDAYS[i], label: `Read the Bible on ${longDay(d.key)}`, done: d.done }))}
+        today={today}
+        color={t.fill}
+        onToggle={(d) => tick(d.key, d.done)}
+      />
     </Card>
   );
 }
@@ -243,32 +240,33 @@ function ComingUp({
   const t = useTheme();
   const settings = useSharedSettings();
   return (
-    <Card title="Coming up" foldKey="god.events" style={{ flex: 1 }}>
-      <View style={{ gap: 6 }}>
-        {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
-        {!note && !events.length && <Empty text="No church events in the next 30 days." />}
-        {events.slice(0, MAX_EVENTS).map((e) => {
-          const d = eventDays(e).find((x) => x >= today) ?? today;
-          return (
-            <EventRow
-              key={`${e.calendarId}/${e.id}`}
-              e={e}
-              d={d}
-              color={calendarAreaColor(areaOfCalendar(settings, e.calendarId)) ?? e.color ?? t.fill}
-              day={d === today ? 'today' : shortDate(d)}
-              onOpen={onOpen}
-            />
-          );
-        })}
-      </View>
-    </Card>
+    <RowGroup title="Coming up" foldKey="god.events">
+      {note && <Quiet text={note} />}
+      {!note && !events.length && <Quiet text="No church events in the next 30 days." />}
+      {events.slice(0, MAX_EVENTS).map((e) => {
+        const d = eventDays(e).find((x) => x >= today) ?? today;
+        return (
+          <EventRow
+            key={`${e.calendarId}/${e.id}`}
+            e={e}
+            d={d}
+            color={calendarAreaColor(areaOfCalendar(settings, e.calendarId)) ?? e.color ?? t.fill}
+            day={d === today ? 'today' : shortDate(d)}
+            onOpen={onOpen}
+          />
+        );
+      })}
+    </RowGroup>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  quote: { fontSize: 18, lineHeight: 27, fontStyle: 'italic' },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-  week: { flexDirection: 'row', gap: 4 },
-  dayPill: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  verse: { gap: 8 },
+  words: { fontSize: 20, lineHeight: 28, fontWeight: '600', maxWidth: 860 },
+  small: { fontSize: 14, lineHeight: 20 },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+  reading: { gap: 6 },
+  quiet: { fontSize: 16, lineHeight: 22, paddingVertical: 10 },
+  line: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
 });

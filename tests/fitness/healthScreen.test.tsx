@@ -54,9 +54,11 @@ async function open(events = EVENTS, onOpen: (href: Href) => void = () => undefi
   );
 }
 
-test('the subtitle counts this month and the streak from the day files', async () => {
+test('the subtitle counts the week’s workouts from the day files; the card has the month and the streak', async () => {
   await open();
-  expect(await screen.findByText('4 workouts this month, 3-day streak')).toBeTruthy();
+  expect(await screen.findByText(/workouts? this week/)).toBeTruthy();
+  expect(screen.getByLabelText('this month: 4')).toBeTruthy();
+  expect(screen.getByLabelText('day streak: 3')).toBeTruthy();
 });
 
 test("tapping today's ring ticks the Work out habit on that day", async () => {
@@ -118,13 +120,11 @@ test('Sleep and Steps with no entries show no "–" tiles, only the Today field 
   expect(screen.getByLabelText('Sleep today')).toBeTruthy();
 });
 
-test("the Sections card uses God's section tiles: the picture left, the name and count beside it (owner, 20 Dec)", async () => {
+test('the sections are lines with their count, and open', async () => {
   const opened: Href[] = [];
   await open(EVENTS, (h) => opened.push(h));
-  const icons = screen.getAllByTestId('god-section-icon');
-  expect(icons.length).toBeGreaterThanOrEqual(4);
-  expect(StyleSheet.flatten(icons[0].props.style)).toMatchObject({ width: 56, height: 56 });
-  await fireEvent.press(screen.getByRole('button', { name: 'Fitness' }));
+  expect(screen.getByRole('button', { name: 'Supplements, Empty' })).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Fitness, Empty' }));
   expect(opened).toEqual(['/section/fitness']);
 });
 

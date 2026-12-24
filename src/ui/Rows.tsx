@@ -137,9 +137,11 @@ export function RowGroup({
   children: ReactNode;
   testID?: string;
 }) {
+  // On the sheet its title stands level with that of a card beside it.
+  const sheet = useContext(OnSheetContext);
   if (title)
     return (
-      <Card title={title} right={right} foldKey={foldKey} testID={testID} bodyStyle={ROWS_PAD}>
+      <Card title={title} right={right} foldKey={foldKey} testID={testID} bodyStyle={sheet ? undefined : ROWS_PAD}>
         <Lines>{children}</Lines>
       </Card>
     );

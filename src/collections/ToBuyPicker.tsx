@@ -1,6 +1,6 @@
 // "Add to To buy" under a recipe's ingredients (stage 13): untick what is at home, and the rest goes to the
 // To buy list on Tasks. What waits on the list already starts unticked.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useIndex } from '../data/useIndex';
 import { useNotesStore } from '../notes/NotesContext';
@@ -11,16 +11,17 @@ import { TickCircle } from '../ui/HabitRows';
 import { offerUndo } from '../ui/notice';
 import { Pressable } from '../ui/Pressable';
 import { rowPress } from '../ui/press';
+import { SectionTitle, TextButton } from '../ui/SectionTitle';
 import { useTheme } from '../ui/useTheme';
 
-export function ToBuyPicker({ lines }: { lines: string[] }) {
+/** The ingredients under their title; "+ To buy" puts the choice in their place. */
+export function ToBuyPicker({ title, lines, children }: { title: string; lines: string[]; children: ReactNode }) {
   const t = useTheme();
   const store = useNotesStore();
   const list = useIndex((ix) => ix.byPath(listPath('to-buy'))?.fields);
   const [open, setOpen] = useState(false);
   const [turned, setTurned] = useState<string[]>([]); // the rows pressed: the other way round than they started
   const items = toBuyFrom(lines, list ?? {});
-  if (!items.length) return null;
   const isOn = (i: (typeof items)[number]) => i.listed === turned.includes(i.text);
   const chosen = items.filter(isOn).map((i) => i.text);
   const close = () => {
@@ -45,12 +46,17 @@ export function ToBuyPicker({ lines }: { lines: string[] }) {
 
   if (!open)
     return (
-      <View style={styles.buttons}>
-        <Button label="Add to To buy" variant="secondary" onPress={() => setOpen(true)} />
+      <View style={styles.all}>
+        <SectionTitle
+          title={title}
+          right={items.length > 0 && <TextButton label="+ To buy" accessibilityLabel="Add to To buy" onPress={() => setOpen(true)} />}
+        />
+        {children}
       </View>
     );
   return (
-    <View style={{ gap: 6 }}>
+    <View style={styles.all}>
+      <SectionTitle title={title} />
       <Text style={[t.type.small, { color: t.mute }]}>Untick what you have at home.</Text>
       <View>
         {items.map((i) => (
@@ -77,6 +83,7 @@ export function ToBuyPicker({ lines }: { lines: string[] }) {
 }
 
 const styles = StyleSheet.create({
+  all: { gap: 6 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40, paddingVertical: 6 },
 });

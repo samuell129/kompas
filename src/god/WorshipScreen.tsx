@@ -1,25 +1,35 @@
-// Worship (spec 8.14, owner's draft stage6-worship-sbor.png): songs (search ignoring accents,
-// favourites, "without key") and setlists, the next one marked. New song and New setlist.
+// Worship (spec 8.14; Apple redesign, 24 Dec 2026): the next setlist, the songs with their keys (search ignoring
+// accents, favourites, "without key") and the other setlists; on a wide PC window the open one beside them.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AreaHeader } from '../areas/hubTiles';
+import { StyleSheet, Text, View } from 'react-native';
 import { dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
-import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
-import { Chip, TextField } from '../ui/controls';
+import { Chip } from '../ui/controls';
+import { EmptyDetail } from '../ui/EmptyDetail';
+import { ListPage } from '../ui/ListPage';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { useFind } from '../ui/useFind';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
-import { PAGE_MAX } from '@/src/ui/pageWidth';
-import { GOD_FOLDERS, nextDated, shortDate, songMatches, toSetlist, toSong } from './godModel';
-import { Count, Empty, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
-import { PageScroll } from '../ui/PageScroll';
+import { GodItemScreen, PACES } from './GodItemScreen';
+import { GOD_FOLDERS, nextDated, shortDate, songMatches, toSetlist, toSong, type Setlist, type Song } from './godModel';
+import { Count, Empty, itemHref, NewSheet, useGodList } from './godUi';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const PAGE = 40;
 
-export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
+export function WorshipScreen({
+  onOpen,
+  open,
+  onClose,
+}: {
+  onOpen: (href: Href) => void;
+  /** The song or setlist beside the list, on a wide PC window. */
+  open?: string;
+  onClose?: () => void;
+}) {
   const t = useTheme();
   const today = dayKey(useNow(60_000));
   const records = useRecords();
@@ -40,6 +50,20 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     ...setlists.filter((s) => !s.date || s.date < today).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')),
   ];
 
+  const chip = (label: string, on: boolean, flip: () => void) => (
+    <Chip label={label} accessibilityLabel={label} selected={on} onPress={flip} />
+  );
+  const find = useFind({
+    search: { label: 'Search songs', placeholder: 'Search songs, authors, themes…', value: query, onChange: setQuery },
+    filters: (
+      <>
+        {chip('Favourites', favOnly, () => setFavOnly((x) => !x))}
+        {chip('Without key', noKey, () => setNoKey((x) => !x))}
+      </>
+    ),
+    chosen: [favOnly && 'fav', noKey && 'key'].filter(Boolean).join(' '),
+  });
+
   const create = async (v: Record<string, string>) => {
     const kind = adding;
     setAdding(null);
@@ -50,104 +74,117 @@ export function WorshipScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     onOpen(itemHref(id));
   };
 
-  return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <AreaHeader
-        picture="WORSHIP.webp"
-        title="Worship"
-        sub={`${plural(songs.length, 'song')}, ${plural(setlists.length, 'setlist')}`}
-        action={{
-          label: 'New song',
-          onPress: () => setAdding('song'),
-          phone: { in: 'new', name: 'Song', icon: ['music_note', 'music.note'] },
-        }}
-        action2={{
-          label: 'New setlist',
-          onPress: () => setAdding('setlist'),
-          phone: { in: 'new', name: 'Setlist', icon: ['queue_music', 'music.note.list'] },
-        }}
+  const songRow = (s: Song) => {
+    const tempo = s.tempo ? `${s.tempo} bpm` : PACES.find((p) => p.value === s.pace)?.label;
+    return (
+      <NavRow
+        key={s.id}
+        id={s.id}
+        title={s.name}
+        sub={tempo && tempo[0].toUpperCase() + tempo.slice(1)}
+        label={[s.name, s.favourite && 'favourite', s.key ? `key ${s.key}` : 'no key', tempo].filter(Boolean).join(', ')}
+        value={
+          <View style={styles.end}>
+            {s.favourite && <Text style={[styles.star, { color: t.rating }]}>★</Text>}
+            <Text style={[styles.key, { color: s.key ? t.link : t.mute }, !s.key && styles.noKey]}>{s.key || 'no key'}</Text>
+          </View>
+        }
+        onPress={() => onOpen(itemHref(s.id))}
       />
-      <View style={[styles.tools, { gap: t.space.sm }]}>
-        <TextField
-          accessibilityLabel="Search songs"
-          placeholder="Search songs, authors, themes…"
-          value={query}
-          onChangeText={setQuery}
-          containerStyle={{ flex: 1, minWidth: 220 }}
-        />
-        <Chip label="★ Favourites" accessibilityLabel="Favourites" selected={favOnly} onPress={() => setFavOnly((x) => !x)} />
-        <Chip label="Without key" accessibilityLabel="Without key" selected={noKey} onPress={() => setNoKey((x) => !x)} />
-      </View>
-      <CardGrid>
-        <Span s={7}>
-          <Card title="Songs" right={<Count n={shown.length} />} style={{ flex: 1 }}>
-            <View testID="songs">
-              {(all ? shown : shown.slice(0, PAGE)).map((s) => (
-                <GodRow
-                  key={s.id}
-                  title={s.name}
-                  line={[s.order || 'no order yet', s.lang, s.pace].filter(Boolean).join(', ')}
-                  left={<Text style={{ color: s.favourite ? '#ffb400' : t.line, fontSize: 16 }}>★</Text>}
-                  right={s.key ? <Tag text={s.key} color={t.link} /> : <Tag text="no key" color="#b4630d" bg="rgba(180,99,13,0.14)" />}
-                  onPress={() => onOpen(itemHref(s.id))}
-                />
-              ))}
-            </View>
-            {!all && shown.length > PAGE && (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Show all ${shown.length} songs`} onPress={() => setAll(true)}>
-                <Text style={[t.type.small, { color: t.link, fontWeight: '600', marginTop: 6 }]}>{`${shown.length - PAGE} more`}</Text>
-              </Pressable>
-            )}
-            {!shown.length && <Empty text={songs.length ? 'No song matches.' : 'No songs yet. The first one you add shows up here.'} />}
-          </Card>
-        </Span>
-        <Span s={5}>
-          <Card title="Setlists" right={<Count n={setlists.length} />} style={{ flex: 1 }}>
-            <View testID="setlists">
-              {ordered.map((s) => (
-                <View key={s.id} style={s === next ? { backgroundColor: t.glass2, borderRadius: 10, paddingHorizontal: 8 } : undefined}>
-                  <GodRow
-                    title={s.name}
-                    line={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(', ')}
-                    right={
-                      <Tag
-                        text={s === next ? 'next' : shortDate(s.date) || 'no date'}
-                        color={s === next ? t.link : undefined}
-                        bg={s === next ? t.solidCard : undefined}
-                      />
-                    }
-                    onPress={() => onOpen(itemHref(s.id))}
-                  />
-                </View>
-              ))}
-              {!setlists.length && <Empty text="No setlists yet. New setlist picks songs in order." />}
-            </View>
-          </Card>
-        </Span>
-      </CardGrid>
-      {adding && (
-        <NewSheet
-          title={adding === 'song' ? 'New song' : 'New setlist'}
-          fields={
-            adding === 'song'
-              ? [
-                  { key: 'name', label: 'Title', required: true },
-                  { key: 'author', label: 'Author' },
-                ]
-              : [
-                  { key: 'name', label: 'Name', placeholder: 'Saturday 27 Dec', required: true },
-                  { key: 'date', label: 'Date', placeholder: 'YYYY-MM-DD' },
-                ]
-          }
-          onCreate={(v) => void create(v)}
-          onClose={() => setAdding(null)}
-        />
+    );
+  };
+  const setRow = (s: Setlist) => (
+    <NavRow
+      key={s.id}
+      id={s.id}
+      title={s.name}
+      sub={[plural(s.songs.length, 'song'), s.place, s.band].filter(Boolean).join(', ')}
+      value={shortDate(s.date) || 'no date'}
+      onPress={() => onOpen(itemHref(s.id))}
+    />
+  );
+  const others = ordered.filter((s) => s !== next);
+  const list = (
+    <>
+      {find.bar}
+      {next && !query && (
+        <RowGroup title="Next setlist" testID="next-setlist">
+          {setRow(next)}
+        </RowGroup>
       )}
-    </PageScroll>
+      <RowGroup title="Songs" right={<Count n={shown.length} />} testID="songs">
+        {(all ? shown : shown.slice(0, PAGE)).map(songRow)}
+        {!all && shown.length > PAGE && (
+          <TextButton
+            label={`${shown.length - PAGE} more`}
+            accessibilityLabel={`Show all ${shown.length} songs`}
+            onPress={() => setAll(true)}
+          />
+        )}
+        {!shown.length && <Empty text={songs.length ? 'No song matches.' : 'No songs yet. The first one you add shows up here.'} />}
+      </RowGroup>
+      {(others.length > 0 || !setlists.length) && !query && (
+        <RowGroup title={next ? 'Other setlists' : 'Setlists'} right={<Count n={others.length} />} testID="setlists">
+          {others.map(setRow)}
+          {!setlists.length && <Empty text="No setlists yet. New setlist picks songs in order." />}
+        </RowGroup>
+      )}
+    </>
+  );
+
+  return (
+    <ListPage
+      home={false}
+      picture="WORSHIP.webp"
+      title="Worship"
+      sub={`${plural(songs.length, 'song')}, ${plural(setlists.length, 'setlist')}`}
+      action={{
+        label: 'New song',
+        onPress: () => setAdding('song'),
+        phone: { in: 'new', name: 'Song', icon: ['music_note', 'music.note'] },
+      }}
+      action2={{
+        label: 'New setlist',
+        onPress: () => setAdding('setlist'),
+        phone: { in: 'new', name: 'Setlist', icon: ['queue_music', 'music.note.list'] },
+      }}
+      links={find.links}
+      list={list}
+      open={open}
+      detail={
+        open ? (
+          <GodItemScreen key={open} id={open} onBack={() => onClose?.()} onOpen={onOpen} />
+        ) : (
+          <EmptyDetail text="Choose a song or a setlist from the list." />
+        )
+      }
+      sheet={
+        adding && (
+          <NewSheet
+            title={adding === 'song' ? 'New song' : 'New setlist'}
+            fields={
+              adding === 'song'
+                ? [
+                    { key: 'name', label: 'Title', required: true },
+                    { key: 'author', label: 'Author' },
+                  ]
+                : [
+                    { key: 'name', label: 'Name', placeholder: 'Saturday 27 Dec', required: true },
+                    { key: 'date', label: 'Date', placeholder: 'YYYY-MM-DD' },
+                  ]
+            }
+            onCreate={(v) => void create(v)}
+            onClose={() => setAdding(null)}
+          />
+        )
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
-  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  end: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  key: { fontSize: 16, fontWeight: '700' },
+  noKey: { fontSize: 14, fontWeight: '400' },
+  star: { fontSize: 14 },
 });

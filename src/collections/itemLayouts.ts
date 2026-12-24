@@ -1,5 +1,5 @@
-// What each collection's item page shows (inventory 1.4, 2.4, 3.4, 5.4, 6.3, 8): a head card (cover
-// left, controls right) and the sections below it. ItemScreen draws any of them.
+// What each collection's item page shows (inventory 1.4, 2.4, 3.4, 5.4, 6.3, 8): the cover beside the name, what is
+// known about it as lines, and the sections below. ItemScreen draws any of them.
 import type { RecordFields } from '../records/records';
 import {
   COLLECTION_FOLDERS,
@@ -10,14 +10,20 @@ import {
   bookState,
   capital,
   daysBetween,
+  difficultyOf,
   entKind,
   entState,
   entStatus,
+  genresOf,
   gpsOf,
   mapyCz,
   minutesOf,
   regionName,
+  shortDate,
   str,
+  strs,
+  timeText,
+  valueLabel,
   withBookState,
   withEntKind,
   type BookState,
@@ -28,17 +34,16 @@ import {
 type F = RecordFields;
 export type Option = { value: string; label: string };
 export type Control =
-  | { kind: 'segment'; label?: string; options: (f: F) => Option[]; value: (f: F) => string; pick: (f: F, v: string, today: string) => F }
+  | { kind: 'segment'; label: string; options: (f: F) => Option[]; value: (f: F) => string; pick: (f: F, v: string, today: string) => F }
   | {
       kind: 'chips';
       key: string;
-      label?: string;
+      label: string;
       /** A fixed list, or 'food' for the owner's recipe categories (settings). */
       options: readonly string[] | 'food';
       multi?: boolean;
-      keep?: boolean;
     }
-  | { kind: 'stars'; key: string }
+  | { kind: 'stars'; key: string; label: string }
   | {
       kind: 'field';
       key: string;
@@ -47,10 +52,8 @@ export type Control =
       show?: (f: F) => boolean;
       /** A button beside the field (Open ↗, Mapy.cz ↗) when the value allows one. */
       action?: (value: string) => { label: string; url: string } | undefined;
-      half?: boolean;
     }
-  | { kind: 'toggle'; key: string; label: string; on: string }
-  | { kind: 'note'; text: (f: F, today: string) => string };
+  | { kind: 'toggle'; key: string; label: string };
 export type Section =
   | {
       kind: 'lines';
@@ -67,8 +70,12 @@ export type Section =
   | { kind: 'chapters'; key: string };
 export interface Layout {
   what: string;
-  /** The small label above the page title ("Recipe, 25 min"). */
-  label: (f: F) => string;
+  /** The line under the name ("25 min, easy, breakfast"). */
+  facts: (f: F, today: string) => string;
+  /** Read first, changed after Edit (a recipe while cooking). */
+  read?: boolean;
+  /** A field that stands under the name as text. */
+  lead?: { key: string; label: string; placeholder: string };
   nameLabel: string;
   cover?: { ratio: number; sub: (f: F) => string | undefined };
   head: Control[];
@@ -76,17 +83,28 @@ export interface Layout {
 }
 
 const https = (v: string) => (/^https:\/\/\S+$/i.test(v.trim()) ? { label: 'Open ↗', url: v.trim() } : undefined);
-const opts = (xs: readonly string[]): Option[] => xs.map((x) => ({ value: x, label: x }));
+const joined = (parts: (string | undefined | false)[]) => parts.filter(Boolean).join(', ');
 const coverField: Control = { kind: 'field', key: 'cover', label: 'Cover', placeholder: 'https://… (a picture on the web)' };
 
 const book: Layout = {
   what: 'book',
-  label: () => 'Book',
+  facts: (f, today) => {
+    const s = str(f.started);
+    const e = str(f.finished);
+    const days =
+      s && e
+        ? `read in ${Math.max(1, daysBetween(s, e))} days`
+        : s && bookState(f) === 'reading'
+          ? `reading for ${Math.max(0, daysBetween(s, today))} days`
+          : '';
+    return joined([str(f.author), str(f.year), days]) || 'Book';
+  },
   nameLabel: 'Title',
   cover: { ratio: 2 / 3, sub: (f) => str(f.author) },
   head: [
     {
       kind: 'segment',
+      label: 'Status',
       options: () => [
         { value: 'want', label: 'Want to read' },
         { value: 'reading', label: 'Reading' },
@@ -95,21 +113,11 @@ const book: Layout = {
       value: (f) => bookState(f),
       pick: (f, v, today) => withBookState(f, v as BookState, today),
     },
-    { kind: 'stars', key: 'rating' },
-    { kind: 'field', key: 'author', label: 'Author', half: true },
-    { kind: 'field', key: 'year', label: 'Year', half: true },
-    { kind: 'field', key: 'started', label: 'Started', placeholder: 'YYYY-MM-DD', half: true },
-    { kind: 'field', key: 'finished', label: 'Finished', placeholder: 'YYYY-MM-DD', half: true },
-    {
-      kind: 'note',
-      text: (f, today) => {
-        const s = str(f.started);
-        const e = str(f.finished);
-        if (s && e) return `Read in ${Math.max(1, daysBetween(s, e))} days`;
-        if (s && bookState(f) === 'reading') return `Reading for ${Math.max(0, daysBetween(s, today))} days`;
-        return '';
-      },
-    },
+    { kind: 'stars', key: 'rating', label: 'Rating' },
+    { kind: 'field', key: 'author', label: 'Author' },
+    { kind: 'field', key: 'year', label: 'Year' },
+    { kind: 'field', key: 'started', label: 'Started', placeholder: 'YYYY-MM-DD' },
+    { kind: 'field', key: 'finished', label: 'Finished', placeholder: 'YYYY-MM-DD' },
     coverField,
   ],
   sections: [
@@ -123,19 +131,32 @@ const book: Layout = {
 
 const recipe: Layout = {
   what: 'recipe',
-  label: (f) => (minutesOf(f.time) ? `Recipe, ${minutesOf(f.time)} min` : 'Recipe'),
+  facts: (f) => {
+    const n = str(f.servings);
+    const hard = difficultyOf(f.difficulty);
+    return (
+      joined([
+        minutesOf(f.time) ? timeText(minutesOf(f.time)) : '',
+        n && `${n} ${n === '1' ? 'serving' : 'servings'}`,
+        hard && valueLabel(hard).toLowerCase(),
+        ...strs(f.categories),
+      ]) || 'Recipe'
+    );
+  },
+  read: true,
   nameLabel: 'Name',
   cover: { ratio: 4 / 3, sub: (f) => (minutesOf(f.time) ? `${minutesOf(f.time)} min` : undefined) },
   head: [
-    { kind: 'chips', key: 'categories', options: 'food', multi: true },
+    { kind: 'chips', key: 'categories', label: 'Categories', options: 'food', multi: true },
     {
       kind: 'segment',
-      options: () => opts(DIFFICULTIES),
-      value: (f) => str(f.difficulty) ?? '',
-      pick: (f, v) => ({ ...f, difficulty: f.difficulty === v ? undefined : v }),
+      label: 'Difficulty',
+      options: () => DIFFICULTIES.map((d) => ({ value: d, label: valueLabel(d) })),
+      value: (f) => difficultyOf(f.difficulty) ?? '',
+      pick: (f, v) => ({ ...f, difficulty: difficultyOf(f.difficulty) === v ? undefined : v }),
     },
-    { kind: 'field', key: 'time', label: 'Time', placeholder: 'e.g. 45 min', half: true },
-    { kind: 'field', key: 'servings', label: 'Servings', half: true },
+    { kind: 'field', key: 'time', label: 'Time', placeholder: 'e.g. 45 min' },
+    { kind: 'field', key: 'servings', label: 'Servings' },
     { kind: 'field', key: 'link', label: 'Original recipe', placeholder: 'https://…', action: https },
     { ...coverField, label: 'Photo' },
   ],
@@ -148,7 +169,7 @@ const recipe: Layout = {
 
 const tip: Layout = {
   what: 'tip',
-  label: () => 'Tip',
+  facts: () => 'Tip',
   nameLabel: 'Tip',
   head: [],
   sections: [{ kind: 'body', label: 'How it works', placeholder: () => 'How it works' }],
@@ -167,7 +188,7 @@ const entOptions = (kind: EntKind): Option[] =>
       ];
 const entertainment: Layout = {
   what: 'item',
-  label: (f) => (entKind(f) === 'album' && str(f.artist) ? `Album, ${str(f.artist)}` : ENT_LABEL[entKind(f)]),
+  facts: (f) => joined([ENT_LABEL[entKind(f)], str(f.artist), str(f.year), genresOf(f.genre).join(', ')]),
   nameLabel: 'Title',
   cover: { ratio: 2 / 3, sub: (f) => str(f.artist) ?? str(f.year) },
   head: [
@@ -185,10 +206,10 @@ const entertainment: Layout = {
       value: (f) => entState(f),
       pick: (f, v) => ({ ...f, status: entStatus(entKind(f), v as EntState) }),
     },
-    { kind: 'stars', key: 'rating' },
+    { kind: 'stars', key: 'rating', label: 'Rating' },
     { kind: 'field', key: 'artist', label: 'Artist', show: (f) => entKind(f) === 'album' },
-    { kind: 'field', key: 'year', label: 'Year', half: true },
-    { kind: 'field', key: 'genre', label: 'Genre', placeholder: 'drama, komedie…', half: true },
+    { kind: 'field', key: 'year', label: 'Year' },
+    { kind: 'field', key: 'genre', label: 'Genre', placeholder: 'drama, komedie…' },
     coverField,
   ],
   sections: [
@@ -199,13 +220,14 @@ const entertainment: Layout = {
 
 const place: Layout = {
   what: 'place',
-  label: (f) => (str(f.kind) ? `Place, ${str(f.kind)}` : 'Place'),
+  facts: (f) => joined([str(f.region) && regionName(String(f.region)), str(f.kind) && valueLabel(str(f.kind)!).toLowerCase()]) || 'Place',
   nameLabel: 'Place',
   cover: { ratio: 4 / 3, sub: (f) => (str(f.region) ? regionName(String(f.region)) : undefined) },
   head: [
-    { kind: 'chips', key: 'kind', options: PLACE_TYPES },
+    { kind: 'chips', key: 'kind', label: 'Type', options: PLACE_TYPES },
     {
       kind: 'segment',
+      label: 'Status',
       options: () => [
         { value: 'want', label: 'Want to go' },
         { value: 'visited', label: 'Visited' },
@@ -213,9 +235,9 @@ const place: Layout = {
       value: (f) => (f.visited ? 'visited' : 'want'),
       pick: (f, v, today) => ({ ...f, visited: v === 'visited' ? (str(f.visited) ?? today) : undefined }),
     },
-    { kind: 'stars', key: 'rating' },
-    { kind: 'field', key: 'region', label: 'Region', placeholder: 'ŠUMAVA', half: true },
-    { kind: 'field', key: 'visited', label: 'Visited on', placeholder: 'YYYY-MM-DD', half: true },
+    { kind: 'stars', key: 'rating', label: 'Rating' },
+    { kind: 'field', key: 'region', label: 'Region', placeholder: 'ŠUMAVA' },
+    { kind: 'field', key: 'visited', label: 'Visited on', placeholder: 'YYYY-MM-DD' },
     {
       kind: 'field',
       key: 'gps',
@@ -235,26 +257,25 @@ const place: Layout = {
 
 const tool: Layout = {
   what: 'tool',
-  label: (f) => (str(f.category) ? `Tool, ${str(f.category)}` : 'Tool'),
+  facts: (f) => str(f.category) ?? 'Tool',
+  lead: { key: 'what', label: 'What it’s for', placeholder: 'What it’s for' },
   nameLabel: 'Name',
   head: [
     { kind: 'chips', key: 'category', label: 'Category', options: TOOL_CATEGORIES },
-    { kind: 'field', key: 'what', label: 'What it’s for' },
     { kind: 'field', key: 'url', label: 'Web address', placeholder: 'https://…', action: https },
     { kind: 'field', key: 'command', label: 'Install or run command', placeholder: '/plugin install …' },
-    { kind: 'toggle', key: 'pinned', label: 'Pinned', on: '★ Pinned' },
+    { kind: 'toggle', key: 'pinned', label: 'Pinned' },
   ],
   sections: [{ kind: 'body', label: 'How I use it', placeholder: () => 'How you use it, tips' }],
 };
 
 const interesting: Layout = {
   what: 'note',
-  label: (f) => (str(f.group) ? `Interesting, ${capital(String(f.group))}` : 'Interesting'),
+  facts: (f) => joined([str(f.group) && capital(String(f.group)), shortDate(str(f.created))]) || 'Interesting',
   nameLabel: 'Title',
-  cover: { ratio: 4 / 3, sub: () => undefined },
   head: [
-    { kind: 'field', key: 'group', label: 'Group', placeholder: 'Science', half: true },
-    { kind: 'field', key: 'labels', label: 'Tags', placeholder: 'science, space', half: true },
+    { kind: 'field', key: 'group', label: 'Group', placeholder: 'Science' },
+    { kind: 'field', key: 'labels', label: 'Tags', placeholder: 'science, space' },
     { kind: 'field', key: 'link', label: 'Link', placeholder: 'https://…', action: https },
     coverField,
   ],
@@ -272,6 +293,9 @@ export const LAYOUTS: Record<string, Layout> = {
 };
 
 /** Where Back goes from an item when there is no history. */
+/** Entertainment's own lists, which its page opens beside itself like an item. */
+export const ENT_LISTS: readonly string[] = ['watch', 'listen', 'done', 'best'];
+
 export const HUB_OF: Record<string, string> = {
   [COLLECTION_FOLDERS.books]: '/books',
   [COLLECTION_FOLDERS.recipes]: '/food',

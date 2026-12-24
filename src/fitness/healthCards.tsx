@@ -1,6 +1,10 @@
 // The Health & Fitness hub's cards (spec 8.11): Workouts, Recent workouts, a metric card for Weight,
 // Sleep and Steps, Routines, the next 30 days of training events, and the notes Sections.
-import { SectionTiles } from '../god/godUi';
+import { GlassCard } from '../ui/glass';
+import { SECTION_HEADING } from '../ui/heading';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { WeekDots } from '../ui/WeekDots';
 import { HEALTH_SECTIONS } from './healthSections';
 import type { Href } from 'expo-router';
 import { areaOfCalendar, calendarAreaColor } from '../settings/sharedSettings';
@@ -8,7 +12,6 @@ import { useSharedSettings } from '../settings/useSharedSettings';
 import { EventRow, MAX_EVENTS } from '../areas/hubParts';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Pressable } from '../ui/Pressable';
 import { longDay } from '../calendar/DayPanel';
 import { eventDays, type CalEvent } from '../calendar/event';
 import { addDays, parseKey } from '../days/dates';
@@ -19,11 +22,8 @@ import { Card } from '../ui/Card';
 import { TextField } from '../ui/controls';
 import { useTheme } from '../ui/useTheme';
 import { WORKOUT_HABIT, type Metric } from './fitnessStats';
-import { routineDetails } from './RoutinesScreen';
-import type { Routine } from './routine';
 import { TrendLine } from './TrendLine';
 import { saveOrTell } from '../ui/notice';
-import { rowPress } from '../ui/press';
 
 const short = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const weekday2 = (d: string) => parseKey(d).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2);
@@ -43,13 +43,12 @@ export function WorkoutsCard({
 }) {
   const t = useTheme();
   const days = useDays();
-  const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   const toggle = (d: string) =>
     void saveOrTell('Workout not saved', () => days.update(d, (f) => withField(f, habitKey(WORKOUT_HABIT), !isDone(f, WORKOUT_HABIT))), {
       key: `day:${d}`,
     });
   return (
-    <Card title="Workouts" foldKey="health.workouts" style={{ flex: 1 }}>
+    <Card title="Workouts" foldKey="health.workouts">
       <View style={{ gap: t.space.md }}>
         <View style={[styles.wrap, { gap: t.space.sm }]}>
           <StatBox
@@ -61,71 +60,52 @@ export function WorkoutsCard({
           <StatBox value={String(stats.d30)} label="last 30 days" />
           <StatBox value={String(stats.streak)} label="day streak" />
         </View>
-        {goal > 0 && (
-          <View
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel="Weekly goal"
-            accessibilityValue={{ min: 0, max: goal, now: Math.min(stats.week, goal) }}
-            style={[styles.track, { backgroundColor: t.line }]}
-          >
-            <View style={[styles.fillBar, { backgroundColor: color, width: `${Math.min(100, (stats.week / goal) * 100)}%` }]} />
-          </View>
-        )}
-        <View style={[styles.row, { justifyContent: 'space-between' }]}>
-          {last7.map((d) => {
-            const done = isDone(byKey.get(d) ?? null, WORKOUT_HABIT);
-            return (
-              <Pressable
-                key={d}
-                testID={`workout-ring-${d}`}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: done }}
-                accessibilityLabel={`Work out on ${longDay(d)}`}
-                onPress={() => toggle(d)}
-                hitSlop={4}
-                style={{ alignItems: 'center', gap: 4, flex: 1, minWidth: 0, maxWidth: 48, paddingHorizontal: 1 }}
-              >
-                <Text style={[t.type.small, { color: d === today ? t.ink : t.mute, fontWeight: d === today ? '700' : '400' }]}>
-                  {weekday2(d)}
-                </Text>
-                <View style={[styles.ring, { borderColor: done ? color : t.line, backgroundColor: done ? color : 'transparent' }]}>
-                  {done && <Text style={styles.tick}>✓</Text>}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        <WeekDots
+          testID="workout-ring"
+          days={Array.from({ length: 7 }, (_, i) => addDays(today, i - 6)).map((d) => ({
+            key: d,
+            short: weekday2(d),
+            label: `Work out on ${longDay(d)}`,
+            done: isDone(byKey.get(d) ?? null, WORKOUT_HABIT),
+          }))}
+          today={today}
+          color={color}
+          onToggle={(d) => toggle(d.key)}
+        />
       </View>
     </Card>
   );
 }
 
-export function RecentWorkoutsCard({ rows }: { rows: { day: string; routine?: string; notes?: string }[] }) {
-  const t = useTheme();
+/** The last workouts, each opening its day, and the way to the routines. */
+export function RecentWorkoutsCard({
+  rows,
+  routines,
+  onOpen,
+}: {
+  rows: { day: string; routine?: string; notes?: string }[];
+  routines: number;
+  onOpen: (href: Href) => void;
+}) {
   return (
-    <Card title="Recent workouts" foldKey="health.recent" style={{ flex: 1 }}>
-      {rows.length === 0 ? (
-        <Text style={[t.type.body, { color: t.mute }]}>No workouts yet.</Text>
-      ) : (
-        rows.map((r) => (
-          <View key={r.day} style={[styles.line, { borderBottomColor: t.line, gap: t.space.md }]}>
-            <Text style={[t.type.small, styles.nums, { color: t.mute, width: 92 }]}>{short(r.day)}</Text>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
-                {r.routine ?? 'Workout'}
-              </Text>
-              {!!r.notes && (
-                <Text numberOfLines={1} style={[t.type.small, { color: t.mute }]}>
-                  {r.notes}
-                </Text>
-              )}
-            </View>
-          </View>
-        ))
-      )}
-    </Card>
+    <RowGroup title="Recent workouts" foldKey="health.recent">
+      {rows.length === 0 && <Quiet text="No workouts yet." />}
+      {rows.map((r) => (
+        <NavRow
+          key={r.day}
+          title={r.routine ?? 'Workout'}
+          sub={[longDay(r.day), r.notes].filter(Boolean).join(', ')}
+          onPress={() => onOpen(`/day/${r.day}` as Href)}
+        />
+      ))}
+      <NavRow title="Routines" value={routines ? String(routines) : 'None yet'} onPress={() => onOpen('/routines' as Href)} />
+    </RowGroup>
   );
+}
+
+function Quiet({ text }: { text: string }) {
+  const t = useTheme();
+  return <Text style={[styles.quiet, { color: t.mute }]}>{text}</Text>;
 }
 
 const METRICS: Record<Metric, { title: string; unit: string; digits: number }> = {
@@ -185,13 +165,20 @@ export function MetricCard({
   const hi = present.length ? Math.max(...present) : 0;
   const height = (v: number) => (hi === lo ? 60 : 20 + (80 * (v - lo)) / (hi - lo));
   const show = (v: number | null) => (v === null ? '–' : fmt(v, m.digits));
+  // Shown, not typed: thousands may stand apart.
+  const seenAs = (v: number | null) => show(v).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+  const unit = m.digits ? `\u00a0${m.unit}` : '';
   const change = summary.change;
   const dayOf = (i: number) => addDays(today, i - (summary.bars.length - 1));
+  const firstDay = parseKey(dayOf(0)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   const touched = picked >= 0 ? (summary.bars[picked] ?? null) : null; // null too when the day has just been cleared
   const latest = touched ?? summary.latest;
   const when = touched === null ? 'latest' : dayOf(picked) === today ? 'today' : short(dayOf(picked));
   return (
-    <Card title={m.title} foldKey={`health.${field}`} style={{ flex: 1 }}>
+    <GlassCard style={{ gap: t.space.sm }}>
+      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+        {m.title}
+      </Text>
       <View style={{ gap: t.space.md }}>
         {/* Phase 5: numbers only once there is something to count; no rows of "–". */}
         {summary.latest === null && (
@@ -199,10 +186,14 @@ export function MetricCard({
         )}
         {summary.latest !== null && (
           <View style={[styles.wrap, { gap: t.space.sm }]}>
-            <StatBox value={show(latest)} label={`${when}, ${m.unit}`} a11y={`${m.title}, ${when}: ${show(latest)} ${m.unit}`} />
-            <StatBox value={show(summary.avg7)} label="7-day average" a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`} />
+            <StatBox value={`${seenAs(latest)}${unit}`} label={when} a11y={`${m.title}, ${when}: ${show(latest)} ${m.unit}`} />
             <StatBox
-              value={change === null ? '–' : `${change > 0 ? '↑' : change < 0 ? '↓' : ''}${fmt(Math.abs(change), m.digits)}`}
+              value={seenAs(summary.avg7)}
+              label="7-day average"
+              a11y={`${m.title}, 7-day average: ${show(summary.avg7)} ${m.unit}`}
+            />
+            <StatBox
+              value={change === null ? '–' : `${change > 0 ? '+' : change < 0 ? '−' : ''}${seenAs(Math.abs(change))}`}
               label="from last week"
               a11y={`${m.title}, change from last week: ${change === null ? 'none' : `${change > 0 ? 'up' : change < 0 ? 'down' : ''} ${fmt(Math.abs(change), m.digits)}`}`}
             />
@@ -219,16 +210,22 @@ export function MetricCard({
             onPick={setPicked}
             valueText={`${when}: ${show(latest)} ${m.unit}`}
             show={show}
-            first={parseKey(dayOf(0)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+            first={firstDay}
           />
         )}
         {present.length > 0 && field === 'steps' && (
-          <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
-            {summary.bars.map((b, i) => (
-              <View key={i} style={styles.barSlot}>
-                {b !== null && <View style={[styles.bar, { height: `${height(b)}%`, backgroundColor: i === 13 ? t.fill : t.mute }]} />}
-              </View>
-            ))}
+          <View>
+            <View accessible accessibilityLabel={`${m.title}, last 14 days`} style={[styles.bars, { gap: 3 }]}>
+              {summary.bars.map((b, i) => (
+                <View key={i} style={styles.barSlot}>
+                  {b !== null && <View style={[styles.bar, { height: `${height(b)}%`, backgroundColor: i === 13 ? t.fill : t.mute }]} />}
+                </View>
+              ))}
+            </View>
+            <View style={styles.ends}>
+              <Text style={[styles.end, { color: t.mute }]}>{firstDay}</Text>
+              <Text style={[styles.end, { color: t.mute }]}>Today</Text>
+            </View>
           </View>
         )}
         <View style={[styles.row, { gap: t.space.sm }]}>
@@ -245,47 +242,7 @@ export function MetricCard({
           />
         </View>
       </View>
-    </Card>
-  );
-}
-
-export function RoutinesCard({
-  routines,
-  timesDone,
-  onOpen,
-}: {
-  routines: Routine[];
-  timesDone: (id: string) => number;
-  onOpen: (href: Href) => void;
-}) {
-  const t = useTheme();
-  return (
-    <Card title="Routines" foldKey="health.routines" style={{ flex: 1 }}>
-      {routines.length === 0 && <Text style={[t.type.body, { color: t.mute }]}>No routines yet.</Text>}
-      {routines.slice(0, 6).map((r) => {
-        const details = routineDetails(r);
-        return (
-          <Pressable
-            key={r.id}
-            accessibilityRole="link"
-            accessibilityLabel={`${r.name}${details ? `, ${details}` : ''}, done ${timesDone(r.id)} times`}
-            onPress={() => onOpen(`/routine/${r.id}` as Href)}
-            style={({ pressed }) => [styles.line, { borderBottomColor: t.line, gap: t.space.md }, rowPress(pressed)]}
-          >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={[t.type.body, { color: t.ink }]}>
-                {r.name}
-              </Text>
-              {!!details && <Text style={[t.type.small, { color: t.mute }]}>{details}</Text>}
-            </View>
-            <Text style={[t.type.small, styles.nums, { color: t.mute }]}>{`${timesDone(r.id)}× done`}</Text>
-          </Pressable>
-        );
-      })}
-      <Text accessibilityRole="link" onPress={() => onOpen('/routines' as Href)} style={[t.type.body, styles.more, { color: t.link }]}>
-        All routines
-      </Text>
-    </Card>
+    </GlassCard>
   );
 }
 
@@ -306,10 +263,10 @@ export function TrainingEventsCard({
   const n = rows.length;
   // The same look as Personal's Next 7 days (owner, 2026-12-16).
   return (
-    <Card
+    <RowGroup
       title="Next 30 days"
       foldKey="health.events"
-      style={{ flex: 1 }}
+      testID="health-events"
       right={
         n ? (
           <Text accessibilityLabel={`${n} training ${n === 1 ? 'event' : 'events'}`} style={[t.type.small, { color: t.onWall2 }]}>
@@ -318,30 +275,20 @@ export function TrainingEventsCard({
         ) : undefined
       }
     >
-      <View testID="health-events" style={{ gap: 6 }}>
-        {note && <Text style={[t.type.small, { color: t.mute }]}>{note}</Text>}
-        {!note && n === 0 && <Text style={[t.type.small, { color: t.mute }]}>No training in the calendar</Text>}
-        {rows.slice(0, MAX_EVENTS).map(({ e, d }) => (
-          <EventRow
-            key={`${e.calendarId}/${e.id}`}
-            e={e}
-            d={d}
-            color={calendarAreaColor(areaOfCalendar(settings, e.calendarId)) ?? e.color ?? t.fill}
-            day={d === today ? 'today' : short(d)}
-            onOpen={onOpen}
-          />
-        ))}
-        {n > MAX_EVENTS && (
-          <Text
-            accessibilityRole="link"
-            onPress={() => onOpen('/calendar' as Href)}
-            style={[t.type.body, { color: t.link, fontWeight: '600', marginTop: 4 }]}
-          >
-            {`+${n - MAX_EVENTS} more in the calendar`}
-          </Text>
-        )}
-      </View>
-    </Card>
+      {note && <Quiet text={note} />}
+      {!note && n === 0 && <Quiet text="No training in the calendar" />}
+      {rows.slice(0, MAX_EVENTS).map(({ e, d }) => (
+        <EventRow
+          key={`${e.calendarId}/${e.id}`}
+          e={e}
+          d={d}
+          color={calendarAreaColor(areaOfCalendar(settings, e.calendarId)) ?? e.color ?? t.fill}
+          day={d === today ? 'today' : short(d)}
+          onOpen={onOpen}
+        />
+      ))}
+      {n > MAX_EVENTS && <TextButton label={`+${n - MAX_EVENTS} more in the calendar`} onPress={() => onOpen('/calendar' as Href)} />}
+    </RowGroup>
   );
 }
 
@@ -349,29 +296,32 @@ export function TrainingEventsCard({
 export { HEALTH_SECTIONS } from './healthSections';
 
 export function SectionsCard({ counts, onOpen }: { counts: Record<string, number>; onOpen: (href: Href) => void }) {
-  // God's section tiles (owner, 20 Dec): the picture left, the name and its count beside it.
-  const tiles = HEALTH_SECTIONS.map((s) => {
-    const n = counts[s.id] ?? 0;
-    return { label: s.label, picture: s.picture, sub: `${n} ${n === 1 ? 'note' : 'notes'}`, href: `/section/${s.id}` };
-  });
   return (
-    <Card title="Sections" foldKey="health.sections">
-      <SectionTiles tiles={tiles} onOpen={onOpen} />
-    </Card>
+    <RowGroup title="Sections" foldKey="health.sections">
+      {HEALTH_SECTIONS.map((x) => {
+        const n = counts[x.id] ?? 0;
+        return (
+          <NavRow
+            key={x.id}
+            picture={x.picture}
+            title={x.label}
+            value={n ? `${n} ${n === 1 ? 'note' : 'notes'}` : 'Empty'}
+            onPress={() => onOpen(`/section/${x.id}` as Href)}
+          />
+        );
+      })}
+    </RowGroup>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  nums: { fontVariant: ['tabular-nums'] },
-  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  fillBar: { height: 6, borderRadius: 3 },
-  ring: { width: '100%', maxWidth: 32, aspectRatio: 1, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  tick: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
-  line: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderBottomWidth: StyleSheet.hairlineWidth },
-  more: { fontWeight: '600', marginTop: 8 },
-  bars: { flexDirection: 'row', alignItems: 'flex-end', height: 56 },
+  quiet: { fontSize: 16, lineHeight: 22, paddingVertical: 10 },
+  // As high as the line of Weight and Sleep beside it.
+  bars: { flexDirection: 'row', alignItems: 'flex-end', height: 112 },
+  ends: { flexDirection: 'row', justifyContent: 'space-between' },
+  end: { fontSize: 11, lineHeight: 16 },
   barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
   bar: { borderRadius: 2 },
 });

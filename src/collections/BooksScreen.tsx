@@ -1,17 +1,18 @@
-// Books (spec 8.17, inventory 5, owner's draft stage7-books-food-ent.png): reading now, this year's
-// numbers, want to read, the to-dos to put into practice from every book, recently finished, a quote,
-// and all books by status. New book makes empty chapters to fill in.
-import type { Href } from 'expo-router';
+// Books (spec 8.17; Apple redesign, 24 Dec 2026): reading now, want to read, finished this year and before, found by
+// search and status; beside them the open book, or the year in numbers, a quote and the steps to put into practice.
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { dayKey } from '../days/dates';
 import { useRecords } from '../records/useRecords';
 import { Card } from '../ui/Card';
-import { CardGrid, Span } from '../ui/CardGrid';
+import { ListPage } from '../ui/ListPage';
+import { NavRow, RowGroup } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
+import { useFind } from '../ui/useFind';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
-import { usePageActions } from '../ui/pageActions';
+import { fold } from '../notes/noteSearch';
 import { Count, Empty, FilterChips, GodRow, NewSheet } from '../god/godUi';
 import {
   COLLECTION_FOLDERS,
@@ -25,11 +26,10 @@ import {
   type BookState,
   practiceOf,
 } from './collectionsModel';
-import { Cover, CoverTiles, Hub, StatTiles, Stars, itemHref, newestFirst, useCollection } from './collectionsUi';
-import { Tick } from './ItemScreen';
+import { StatTiles, Thumb, itemHref, newestFirst, useCollection, type CollectionPageProps } from './collectionsUi';
+import { ItemScreen, Tick } from './ItemScreen';
 import { offerUndo, saveOrTell } from '../ui/notice';
 
-const STATE_WORD: Record<BookState, string> = { want: 'want to read', reading: 'reading', read: 'read' };
 const FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'reading', label: 'Reading' },
@@ -38,13 +38,14 @@ const FILTERS = [
 ] as const;
 type Filter = (typeof FILTERS)[number]['value'];
 
-export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
+export function BooksScreen({ onOpen, open: openId, onClose }: CollectionPageProps) {
   const t = useTheme();
   const today = dayKey(useNow(60_000));
   const year = today.slice(0, 4);
   const records = useRecords();
   const books = useCollection(COLLECTION_FOLDERS.books, toBook);
   const [filter, setFilter] = useState<Filter>('all');
+  const [query, setQuery] = useState('');
   const [quoteAt, setQuoteAt] = useState(0);
   const [adding, setAdding] = useState(false);
 
@@ -53,24 +54,10 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const read = books.filter((b) => b.state === 'read');
   const readThisYear = read.filter((b) => b.finished?.startsWith(year));
   const rated = read.filter((b) => b.rating > 0).map((b) => b.rating);
-  const finished = read.filter((b) => b.finished).sort((a, b) => (b.finished ?? '').localeCompare(a.finished ?? ''));
   const quotes = books.flatMap((b) => b.quotes.map((q) => ({ q, b })));
   const quote = quotes.length ? quotes[quoteAt % quotes.length] : undefined;
   const todos = books.flatMap((b) => b.practice.map((p, i) => ({ b, p, i }))).filter((x) => !x.p.done);
-  const shown = books.filter((b) => filter === 'all' || b.state === filter).sort(byName);
   const open = (b: Book) => onOpen(itemHref(b.id));
-
-  // The page menu (⋮, layout C): the same filter as All books, and New book.
-  usePageActions('Books', [
-    {
-      label: 'Show',
-      icon: ['filter_list', 'line.3.horizontal.decrease'],
-      options: FILTERS,
-      value: filter,
-      onChoose: (v) => setFilter(v as Filter),
-    },
-    { label: 'New book…', icon: ['add', 'plus'], onPress: () => setAdding(true) },
-  ]);
 
   const tick = (b: Book, i: number) => {
     const set = (done: boolean) =>
@@ -92,193 +79,143 @@ export function BooksScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     onOpen(itemHref(id));
   };
 
+  const row = (b: Book, extra?: string) => (
+    <NavRow
+      key={b.id}
+      id={b.id}
+      title={b.name}
+      sub={[b.author, extra].filter(Boolean).join(', ') || undefined}
+      left={<Thumb title={b.name} url={b.cover} tall />}
+      onPress={() => open(b)}
+    />
+  );
+  const stars = (b: Book) => (b.rating ? `${b.rating} ${b.rating === 1 ? 'star' : 'stars'}` : '');
+  const match = (b: Book) => !query.trim() || fold([b.name, b.author].filter(Boolean).join(' ')).includes(fold(query.trim()));
+  const hit = { reading: reading.filter(match), want: want.filter(match), read: read.filter(match).sort(byFinish) };
+  const inYear = hit.read.filter((b) => b.finished?.startsWith(year));
+  const before = hit.read.filter((b) => !b.finished?.startsWith(year));
+  const group = (state: BookState, title: string, list: Book[], line: (b: Book) => string, testID: string) =>
+    (filter === 'all' || filter === state) &&
+    list.length > 0 && (
+      <RowGroup title={title} right={<Count n={list.length} />} testID={testID}>
+        {list.map((b) => row(b, line(b)))}
+      </RowGroup>
+    );
+  const anyShown = (filter === 'all' ? [...hit.reading, ...hit.want, ...hit.read] : hit[filter]).length > 0;
+  const find = useFind({
+    search: { label: 'Search books', placeholder: 'Search titles and authors…', value: query, onChange: setQuery },
+    filters: <FilterChips inCard options={FILTERS} value={filter} onChange={setFilter} />,
+    chosen: filter === 'all' ? '' : filter,
+  });
+
   return (
-    <Hub
+    <ListPage
       picture="BOOKS.webp"
       title="Books"
-      sub={`${reading.length} reading, ${readThisYear.length} read in ${year}, ${want.length} on the list`}
+      sub={[`${readThisYear.length} read in ${year}`, rated.length ? `${average(rated)} stars on average` : ''].filter(Boolean).join(', ')}
       action={{ label: 'New book', onPress: () => setAdding(true), phone: { in: 'new', name: 'Book', icon: ['menu_book', 'book'] } }}
-    >
-      <CardGrid>
-        <Span s={8}>
-          <Card title="Reading now" right={<Count n={reading.length} />} style={{ flex: 1 }}>
-            <View testID="reading-now" style={{ gap: t.space.sm }}>
-              {reading.slice(0, 4).map((b) => (
-                <Pressable key={b.id} accessibilityRole="link" accessibilityLabel={b.name} onPress={() => open(b)} style={styles.reading}>
-                  <View style={{ width: 64 }}>
-                    <Cover title={b.name} url={b.cover} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[t.type.body, { color: t.ink, fontWeight: '600' }]}>{b.name}</Text>
-                    {!!(b.author || b.year) && (
-                      <Text style={[t.type.small, { color: t.mute }]}>{[b.author, b.year].filter(Boolean).join(', ')}</Text>
-                    )}
-                    {!!b.started && (
-                      <Text
-                        style={[t.type.small, { color: t.mute }]}
-                      >{`Started ${shortDate(b.started)}, ${Math.max(0, daysBetween(b.started, today))} days`}</Text>
-                    )}
-                  </View>
-                </Pressable>
-              ))}
-              {!reading.length && <Empty text="Nothing on the go. Set a book to Reading now and it shows up here." />}
-            </View>
-          </Card>
-        </Span>
-        <Span s={4}>
-          <Card title={`Books in ${year}`} style={{ flex: 1 }}>
-            {/* Phase 5: counts only once there is a book. */}
-            {books.length ? (
-              <StatTiles
-                stats={[
-                  { n: readThisYear.length, label: 'read this year' },
-                  { n: average(rated), label: 'average rating' },
-                  { n: reading.length, label: 'reading' },
-                  { n: want.length, label: 'want to read' },
-                ]}
-              />
-            ) : (
-              <Empty text="Counts show here once you add a book." />
-            )}
-          </Card>
-        </Span>
-        <Span s={8}>
-          <Card title="Want to read" right={<Count n={want.length} />} style={{ flex: 1 }}>
-            <View testID="want-to-read">
-              <CoverTiles
-                items={want.slice(0, 12).map((b) => ({ id: b.id, title: b.name, caption: b.author, url: b.cover }))}
-                onOpen={(id) => onOpen(itemHref(id))}
-              />
-              {!want.length && <Empty text="Books you mark Want to read collect here." />}
-            </View>
-          </Card>
-        </Span>
-        <Span s={4}>
-          <Card
-            title="To put into practice"
-            right={todos.length ? <Text style={[t.type.small, { color: t.onWall2 }]}>{`${todos.length} open`}</Text> : undefined}
-            style={{ flex: 1 }}
-          >
-            <View testID="practice">
-              {todos.slice(0, 8).map(({ b, p, i }) => (
-                <GodRow
-                  key={`${b.id}-${i}`}
-                  title={p.text}
-                  line={b.name}
-                  left={<Tick on={false} label={p.text} onPress={() => tick(b, i)} />}
-                  onPress={() => open(b)}
-                />
-              ))}
-              {!todos.length && <Empty text="Open to-dos under “To put into practice” in your books show up here." />}
-            </View>
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card title="Recently finished" right={<Count n={finished.length} />} style={{ flex: 1 }}>
-            {finished.slice(0, 6).map((b) => (
-              <GodRow
-                key={b.id}
-                title={b.name}
-                line={b.author}
-                right={
-                  <View style={styles.right}>
-                    <Stars value={b.rating} />
-                    <Text style={[t.type.small, { color: t.mute }]}>{shortDate(b.finished)}</Text>
-                  </View>
-                }
-                onPress={() => open(b)}
-              />
-            ))}
-            {!finished.length && <Empty text="Books you finish show up here." />}
-          </Card>
-        </Span>
-        <Span s={6}>
-          <Card
-            title="A quote from your books"
-            right={
-              quotes.length > 1 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Another quote"
-                  hitSlop={8}
-                  onPress={() => setQuoteAt((n) => n + 1)}
-                >
-                  <Text style={[t.type.small, { color: t.onWallLink, fontWeight: '600' }]}>Another</Text>
-                </Pressable>
-              ) : undefined
+      links={books.length ? find.links : undefined}
+      empty={
+        books.length
+          ? undefined
+          : {
+              text: 'Books you are reading, want to read or have read, with your notes and quotes.',
+              action: { label: 'Add a book', onPress: () => setAdding(true) },
             }
-            style={{ flex: 1 }}
-          >
-            {quote ? (
+      }
+      open={openId}
+      detail={openId ? <ItemScreen key={openId} id={openId} onBack={() => onClose?.()} /> : undefined}
+      list={
+        <>
+          {find.bar}
+          {group(
+            'reading',
+            'Reading now',
+            hit.reading,
+            (b) => (b.started ? `started ${shortDate(b.started)}, ${Math.max(0, daysBetween(b.started, today))} days` : ''),
+            'reading-now',
+          )}
+          {group('want', 'Want to read', hit.want, () => '', 'want-to-read')}
+          {group('read', `Finished in ${year}`, inYear, stars, 'finished')}
+          {group('read', 'Read before', before, stars, 'read-before')}
+          {!anyShown && <Empty text="No books here." />}
+        </>
+      }
+      overview={
+        <>
+          <Card title="In numbers">
+            <StatTiles
+              stats={[
+                { n: readThisYear.length, label: 'read this year' },
+                { n: average(rated), label: 'average rating' },
+                { n: reading.length, label: 'reading' },
+                { n: want.length, label: 'want to read' },
+              ]}
+            />
+          </Card>
+          {quote && (
+            <Card
+              title="A quote from your books"
+              right={
+                quotes.length > 1 && (
+                  <TextButton label="Another" accessibilityLabel="Another quote" onPress={() => setQuoteAt((n) => n + 1)} />
+                )
+              }
+            >
               <View style={{ gap: 8 }}>
-                <Text style={[t.type.body, styles.quote, { color: t.ink }]}>{`„${quote.q}“`}</Text>
-                <Pressable accessibilityRole="link" onPress={() => open(quote.b)}>
+                <Text style={[styles.quote, { color: t.ink }]}>{`„${quote.q}“`}</Text>
+                <Pressable accessibilityRole="link" hitSlop={8} onPress={() => open(quote.b)}>
                   <Text style={[t.type.small, { color: t.link, fontWeight: '600' }]}>
                     {[quote.b.name, quote.b.author].filter(Boolean).join(', ')}
                   </Text>
                 </Pressable>
               </View>
-            ) : (
-              <Empty text="Quotes you add to your books show up here." />
-            )}
-          </Card>
-        </Span>
-        <Span s={12}>
-          <Card title="All books" right={<Count n={shown.length} />}>
-            <FilterChips inCard options={FILTERS} value={filter} onChange={setFilter} />
-            <View testID="all-books">
-              {shown.map((b) => (
-                <GodRow
-                  key={b.id}
-                  title={b.name}
-                  line={[b.author, b.year].filter(Boolean).join(', ')}
-                  right={
-                    <View style={styles.right}>
-                      <Stars value={b.rating} />
-                      <Text style={[t.type.small, { color: t.mute }]}>{STATE_WORD[b.state]}</Text>
-                    </View>
-                  }
-                  onPress={() => open(b)}
-                />
-              ))}
-              {!shown.length && (
-                <Empty
-                  text={books.length ? 'No books here.' : 'No books yet.'}
-                  action={books.length ? undefined : { label: 'Add a book', onPress: () => setAdding(true) }}
-                />
-              )}
-            </View>
-          </Card>
-        </Span>
-      </CardGrid>
-      {adding && (
-        <NewSheet
-          title="New book"
-          fields={[
-            { key: 'name', label: 'Title', required: true },
-            { key: 'author', label: 'Author' },
-            { key: 'chapters', label: 'Chapters', placeholder: 'Leave empty to add them later' },
-            {
-              key: 'status',
-              label: 'Status',
-              initial: 'want',
-              options: [
-                { value: 'want', label: 'Want to read' },
-                { value: 'reading', label: 'Reading now' },
-                { value: 'read', label: 'Read' },
-              ],
-            },
-          ]}
-          onCreate={(v) => void create(v)}
-          onClose={() => setAdding(false)}
-        />
-      )}
-    </Hub>
+            </Card>
+          )}
+          <RowGroup title="To put into practice" right={<Count n={todos.length} />} testID="practice">
+            {todos.map(({ b, p, i }) => (
+              <GodRow
+                key={`${b.id}-${i}`}
+                title={p.text}
+                line={b.name}
+                left={<Tick on={false} label={p.text} onPress={() => tick(b, i)} />}
+                onPress={() => open(b)}
+              />
+            ))}
+            {!todos.length && <Empty text="Open steps under “To put into practice” in your books show up here." />}
+          </RowGroup>
+        </>
+      }
+      sheet={
+        adding && (
+          <NewSheet
+            title="New book"
+            fields={[
+              { key: 'name', label: 'Title', required: true },
+              { key: 'author', label: 'Author' },
+              { key: 'chapters', label: 'Chapters', placeholder: 'Leave empty to add them later' },
+              {
+                key: 'status',
+                label: 'Status',
+                initial: 'want',
+                options: [
+                  { value: 'want', label: 'Want to read' },
+                  { value: 'reading', label: 'Reading now' },
+                  { value: 'read', label: 'Read' },
+                ],
+              },
+            ]}
+            onCreate={(v) => void create(v)}
+            onClose={() => setAdding(false)}
+          />
+        )
+      }
+    />
   );
 }
 
+const byFinish = (a: Book, b: Book) => (b.finished ?? '').localeCompare(a.finished ?? '') || byName(a, b);
+
 const styles = StyleSheet.create({
-  reading: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  right: { alignItems: 'flex-end', gap: 2 },
-  quote: { fontStyle: 'italic', borderLeftWidth: 3, borderLeftColor: '#ff9500', paddingLeft: 10 },
+  quote: { fontSize: 16, lineHeight: 24, fontStyle: 'italic', borderLeftWidth: 3, borderLeftColor: '#ff9500', paddingLeft: 10 },
 });

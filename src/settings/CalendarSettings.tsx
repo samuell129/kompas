@@ -151,10 +151,6 @@ export function CalendarSettings() {
 
   return (
     <GlassCard style={styles.card}>
-      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-        Calendar
-      </Text>
-
       {!client && (
         <>
           <Text style={{ color: t.mute }}>The calendar helper is not set up yet.</Text>

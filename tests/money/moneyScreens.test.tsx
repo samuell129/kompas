@@ -78,7 +78,7 @@ test('an empty Money page says how to begin and shows no price notice', async ()
   expect(screen.queryByText(/Prices need the helper/)).toBeNull();
 });
 
-test('the Money page: left to spend after planned bills, wealth with prices, budget, spending, planned, newest payments', async () => {
+test('the Money page: left to spend after planned bills, wealth with prices, and a line for each page', async () => {
   const prices = jest.fn(async () => ({
     stocks: { 'CEZ.PR': { price: 1004, currency: 'CZK', priceKc: 1004, change: -0.8 } },
     crypto: {},
@@ -95,21 +95,40 @@ test('the Money page: left to spend after planned bills, wealth with prices, bud
   expect(screen.getByText('5 087 Kč left to spend in December after planned bills')).toBeTruthy();
   await act(async () => jest.advanceTimersByTimeAsync(10));
   expect(prices).toHaveBeenCalledWith(['AAPL', 'CEZ.PR'], []);
-  const wealth = screen.getByTestId('money-wealth');
+  const wealth = within(screen.getByTestId('money-wealth'));
   // ČEZ 120 × 1 004 + Apple at cost 86 600 + Adam 248 000
-  expect(within(wealth).getByText('455 080 Kč')).toBeTruthy();
-  expect(within(wealth).getByText('▲ 6 960 Kč, +6,1 % on investments')).toBeTruthy();
-  expect(within(wealth).getByText('prices 08:30')).toBeTruthy();
-  expect(within(screen.getByTestId('money-stocks')).getByText('120 × 1 004 Kč, −0,8 %')).toBeTruthy();
-  expect(within(screen.getByTestId('money-budget')).getByText('1,3k / 10k')).toBeTruthy();
-  expect(within(screen.getByTestId('money-children')).getByText('62 %, goal in about 9 years')).toBeTruthy();
-  expect(within(screen.getByTestId('money-planned')).getByText('Vánoční dárky')).toBeTruthy();
-  expect(within(screen.getByTestId('money-transactions')).getByText('+68 400,00 Kč')).toBeTruthy();
+  expect(wealth.getByText('455 080 Kč')).toBeTruthy();
+  expect(wealth.getByText('▲ 6 960 Kč, +6,1 % on investments')).toBeTruthy();
+  expect(wealth.getByText('prices 08:30')).toBeTruthy();
+  expect(wealth.getByRole('button', { name: 'Stocks, 207 080 Kč' })).toBeTruthy();
+  expect(wealth.getByRole('button', { name: 'Children, 248 000 Kč' })).toBeTruthy();
+  expect(wealth.getByRole('button', { name: 'Accounts, None yet' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Budget, 5 087 Kč left' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Planned expenses, 2 bills' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Transactions, 4 this month' })).toBeTruthy();
+});
+
+test('Cashflow: what is still to pay, the budget, where the money went and the newest payments lead to their pages', async () => {
+  const opened: string[] = [];
+  await withRecords(seed, <MoneyPageScreen page="cashflow" onOpen={(h) => opened.push(String(h))} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Planned bills in December, 3 000 Kč' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Left of the 10 200 Kč budget, 5 087 Kč' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'All 5' }));
+  expect(opened).toEqual(['/money-page/planned', '/money-page/budget', '/money-page/transactions']);
+  expect(screen.getByTestId('spending')).toBeTruthy();
+  expect(within(screen.getByTestId('latest')).getByText('+68 400,00 Kč')).toBeTruthy();
+});
+
+test('Rules are reached from Transactions', async () => {
+  const onOpen = jest.fn();
+  await withRecords(seed, <MoneyPageScreen page="transactions" onOpen={onOpen} beside />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Rules' }));
+  expect(onOpen).toHaveBeenCalledWith('/money-page/rules');
 });
 
 test('a payment’s category changes from its pill', async () => {
-  const { store } = await withRecords(seed, <MoneyScreen onOpen={() => undefined} />);
-  await fireEvent.press(within(screen.getByTestId('money-transactions')).getAllByRole('button', { name: 'Category Other' })[0]);
+  const { store } = await withRecords(seed, <MoneyPageScreen page="cashflow" onOpen={() => undefined} />);
+  await fireEvent.press(within(screen.getByTestId('latest')).getAllByRole('button', { name: 'Category Other' })[0]);
   await fireEvent.press(within(screen.getByTestId('category-picker')).getByRole('button', { name: 'Entertainment' }));
   const items = (await fieldsOf(store, ids.dec)).items as { id: string; category: string }[];
   expect(items.find((x) => x.id === 'd')?.category).toBe('Zábava');
@@ -219,21 +238,19 @@ test('an empty Money page shows no 0 Kč totals: wealth and cashflow say what to
   expect(screen.queryByLabelText('Cashflow period')).toBeNull();
 });
 
-test('Rearrange moves and hides the Money cards for both devices; Done ends it', async () => {
+test('Rearrange moves and hides Money’s lines for both devices; Done ends it', async () => {
   const { store } = await withRecords(seed, <MoneyScreen onOpen={() => undefined} />);
   const layout = async () => (await createSettingsService(store).get()).moneyLayout;
-  const shown = () => screen.getAllByTestId(/^money-(wealth|cashflow|crypto|notes)$/).map((x) => x.props.testID);
+  const shown = () => screen.getAllByTestId(/^money-(accounts|stocks|crypto|budget|notes)$/).map((x) => x.props.testID);
   expect(screen.queryByRole('button', { name: 'Hide Crypto' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Rearrange' }));
-  await fireEvent.press(screen.getByRole('button', { name: 'Move Cashflow earlier' }));
-  await waitFor(() => expect(screen.getAllByTestId(/^money-(accounts|cashflow)$/)[0].props.testID).toBe('money-cashflow'));
-  await fireEvent.press(screen.getByRole('button', { name: 'Move Cashflow earlier' }));
-  await waitFor(() => expect(shown()).toEqual(['money-cashflow', 'money-wealth', 'money-crypto', 'money-notes']));
+  // Accounts, (Cashflow, of the other group,) Stocks: one press goes past it.
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Stocks earlier' }));
+  await waitFor(() => expect(shown()).toEqual(['money-stocks', 'money-accounts', 'money-crypto', 'money-budget', 'money-notes']));
   await fireEvent.press(screen.getByRole('button', { name: 'Hide Crypto' }));
   expect(await screen.findByRole('button', { name: 'Show Crypto' })).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-  expect(shown()).toEqual(['money-cashflow', 'money-wealth', 'money-notes']);
+  expect(shown()).toEqual(['money-stocks', 'money-accounts', 'money-budget', 'money-notes']);
   expect(screen.queryByRole('button', { name: 'Show Crypto' })).toBeNull();
-  expect((await layout()).order.slice(0, 2)).toEqual(['cashflow', 'wealth']);
   expect((await layout()).hidden).toEqual(['crypto']);
 });

@@ -110,11 +110,10 @@ test('a study passage without a reference says what can be added', async () => {
   expect(screen.getByRole('button', { name: 'Delete study passage' })).toBeTruthy();
 });
 
-test('other kinds still open as a form, and their text box grows with the text', async () => {
-  await open('god/songs', 'song', {}, 'Lyrics');
-  const box = screen.getByLabelText('Lyrics and chords');
-  await fireEvent(box, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 900 } } });
-  expect(StyleSheet.flatten(screen.getByLabelText('Lyrics and chords').props.style).minHeight).toBeGreaterThanOrEqual(900);
+test('other kinds still open as a form, their text in a plain box', async () => {
+  await open('god/lessons', 'lesson', {}, 'Welcome');
+  expect(screen.getByLabelText('Lesson text').props.value).toBe('Welcome');
+  expect(screen.queryByTestId('rich-editor')).toBeNull();
 });
 
 test('a long title wraps instead of being cut, and Enter does not break it', async () => {

@@ -1,23 +1,26 @@
 // Parts shared by the collection pages (inventory 0): covers (a picture, or a gradient card with the
-// title), stars, cover tiles, number tiles, bars, the hub page frame and the list hook.
-import type { PageAction } from '../ui/PageHeader';
+// title), stars, cover tiles, small pictures of lines, number tiles, bars and the list hook.
 import { Image } from 'expo-image';
-import { router, type Href } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import type { Href } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { AreaHeader } from '../areas/hubTiles';
 import type { IndexEntry } from '../data/fileIndex';
 import { useRecordList } from '../records/useRecords';
+import { homePicture } from '../settings/sharedSettings';
 import { useTheme } from '../ui/useTheme';
-import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { gradientOf, type CollectionFolder } from './collectionsModel';
-import { PageScroll } from '../ui/PageScroll';
 import { shrink } from '../ui/press';
-import { homeLink } from '../ui/PageHeader';
 
 export const itemHref = (id: string): Href => `/item/${id}` as Href;
+
+/** A collection page's props: `open` is the item beside its list, on a wide PC window. */
+export interface CollectionPageProps {
+  onOpen: (href: Href) => void;
+  open?: string;
+  onClose?: () => void;
+}
 
 /** The live records of one collection folder, converted. */
 export function useCollection<T>(folder: CollectionFolder, to: (e: IndexEntry) => T): T[] {
@@ -184,40 +187,37 @@ export function Bars({ rows }: { rows: { label: string; n: number; color: string
   );
 }
 
-/** A collection page: header with picture, title, count line and buttons, then its cards. */
-export function Hub({
-  picture,
-  title,
-  sub,
-  action,
-  links,
-  children,
-}: {
-  picture: string;
-  title: string;
-  sub: string;
-  action?: PageAction;
-  links?: PageAction[];
-  children: ReactNode;
-}) {
+/** A small picture at the start of a line: the cover, or its colour; `icon` instead of a colour (recipes). */
+export function Thumb({ title, url, icon, tall }: { title: string; url?: string; icon?: string; tall?: boolean }) {
+  const t = useTheme();
+  const size = tall ? styles.tall : styles.square;
+  if (url) return <Image source={{ uri: url }} style={size} contentFit="cover" accessibilityLabel="" />;
+  if (icon)
+    return (
+      <View testID="no-photo" style={[size, styles.iconBox, { backgroundColor: t.glass2 }]}>
+        <Image source={homePicture(icon)} style={styles.icon} contentFit="cover" accessibilityLabel="" />
+      </View>
+    );
+  return <View style={[size, { backgroundColor: gradientOf(title)[0] }]} />;
+}
+
+/** The quiet place of a picture that is not there. */
+export function NoPhoto({ icon, height }: { icon: string; height: number }) {
   const t = useTheme();
   return (
-    <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
-      <AreaHeader
-        picture={picture}
-        title={title}
-        sub={sub}
-        action={action}
-        // Collections go Home, not back (owner, 20 Dec).
-        links={[homeLink(() => router.navigate('/')), ...(links ?? [])]}
-      />
-      {children}
-    </PageScroll>
+    <View testID="no-photo" style={[styles.noPhoto, { height, backgroundColor: t.glass2 }]}>
+      <Image source={homePicture(icon)} style={styles.bigIcon} contentFit="cover" accessibilityLabel="" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  square: { width: 40, height: 40, borderRadius: 8 },
+  tall: { width: 32, height: 46, borderRadius: 4 },
+  iconBox: { alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 24, height: 24, borderRadius: 4 },
+  noPhoto: { borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  bigIcon: { width: 64, height: 64, borderRadius: 16 },
   cover: { width: '100%', overflow: 'hidden', backgroundColor: '#8e8e93' },
   coverText: {
     position: 'absolute',

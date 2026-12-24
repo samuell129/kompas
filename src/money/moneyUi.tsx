@@ -21,12 +21,15 @@ export const RED = '#e5484d';
 export const moneyHref = (page?: MoneyPage): Href => (page ? `/money-page/${page}` : '/money') as Href;
 
 export const MONEY_PAGES = [
+  { value: 'cashflow', label: 'Cashflow' },
+  { value: 'accounts', label: 'Accounts' },
   { value: 'transactions', label: 'Transactions' },
   { value: 'budget', label: 'Budget' },
   { value: 'planned', label: 'Planned' },
   { value: 'stocks', label: 'Stocks' },
   { value: 'crypto', label: 'Crypto' },
   { value: 'children', label: 'Children' },
+  { value: 'notes', label: 'Notes' },
   { value: 'rules', label: 'Rules' },
 ] as const;
 export type MoneyPage = (typeof MONEY_PAGES)[number]['value'];

@@ -29,7 +29,7 @@ import { useSharedSettings } from '@/src/settings/useSharedSettings';
 import { useAppearance } from '@/src/ui/appearance';
 import { SECTION_HEADING } from '@/src/ui/heading';
 
-const MODE_TEXT = { auto: 'Auto appearance', light: 'Light', dark: 'Dark' } as const;
+const MODE_TEXT = { auto: 'Auto', light: 'Light', dark: 'Dark' } as const;
 const STATUS_COLOR: Record<string, string> = { ok: '#34C759', syncing: '#0A84FF', offline: '#FF9500', error: '#FF3B30' };
 const version = Constants.expoConfig?.version ?? '';
 
@@ -194,7 +194,7 @@ export default function SettingsScreen() {
       icon: 'general',
       color: '#8E8E93',
       sub: `${shared.name || 'No name'}, ${MODE_TEXT[appearance.mode]}`,
-      group: 'You',
+      group: true,
       render: () => (
         <>
           <NameCard />
@@ -210,7 +210,7 @@ export default function SettingsScreen() {
       icon: 'habits',
       color: '#248A3D',
       sub: `${shared.habits.filter((h) => !h.retired).length} active`,
-      group: 'Every day',
+      group: true,
       render: () => <HabitsEditor />,
     },
     {
@@ -250,8 +250,8 @@ export default function SettingsScreen() {
       label: 'Tags',
       icon: 'tags',
       color: '#636366',
-      sub: tagCount === 1 ? '1 tag on notes' : `${tagCount} tags on notes`,
-      group: 'Notes',
+      sub: tagCount === 1 ? '1 tag' : `${tagCount} tags`,
+      group: true,
       render: () => <TagsEditor />,
     },
     {
@@ -259,7 +259,7 @@ export default function SettingsScreen() {
       label: 'Templates',
       icon: 'templates',
       color: '#5856D6',
-      sub: templateCount === 1 ? '1 to start a note with' : `${templateCount} to start a note with`,
+      sub: templateCount === 1 ? '1 template' : `${templateCount} templates`,
       render: () => <TemplatesEditor />,
     },
     {
@@ -268,7 +268,7 @@ export default function SettingsScreen() {
       icon: 'calendar',
       color: '#FF3B30',
       sub: `${shownCalendars} ${shownCalendars === 1 ? 'calendar' : 'calendars'} shown`,
-      group: 'Connections',
+      group: true,
       render: () => <CalendarSettings />,
     },
     {
@@ -291,12 +291,9 @@ export default function SettingsScreen() {
             label: 'Keyboard shortcuts',
             icon: 'shortcuts' as const,
             color: '#5856D6',
-            group: 'Kompas',
+            group: true,
             render: () => (
               <GlassCard style={styles.card}>
-                <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-                  Keyboard shortcuts
-                </Text>
                 {SHORTCUT_LIST.map((s) => (
                   <View key={s.keys} style={styles.keyRow}>
                     <Text style={[styles.keys, { color: t.ink, borderColor: t.line }]}>{s.keys}</Text>
@@ -315,12 +312,9 @@ export default function SettingsScreen() {
       icon: 'about',
       color: '#636366',
       sub: `Kompas ${version}`,
-      group: Platform.OS === 'web' ? undefined : 'Kompas',
+      group: Platform.OS !== 'web',
       render: () => (
         <GlassCard style={styles.card}>
-          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-            About
-          </Text>
           <Text style={{ color: t.mute }}>{`Kompas ${version}`}</Text>
           <Text style={{ color: t.mute }}>Your notes live in your OneDrive, in Apps/Kompas.</Text>
         </GlassCard>
@@ -329,7 +323,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <TabScreen title="Settings" back>
+    <TabScreen title="Settings" header={null} back>
       {/* A new link opens its pane though the tab stayed mounted. */}
       <SettingsPanes key={pane} panes={panes} open={pane} />
     </TabScreen>

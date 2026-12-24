@@ -7,7 +7,9 @@ import { Modal } from '../ui/Modal';
 import { Pressable } from '../ui/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRecordList, useRecords } from '../records/useRecords';
-import { Button, TextField } from '../ui/controls';
+import { TextField } from '../ui/controls';
+import { Lines } from '../ui/Rows';
+import { TextButton } from '../ui/SectionTitle';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { EXTRAS, type ExtraProps } from './godExtras';
@@ -33,10 +35,17 @@ function Lyrics({ parts, chords, big }: { parts: LyricPart[]; chords: boolean; b
   const ink = big ? '#ffffff' : t.ink;
   const size = big ? 28 : 16;
   return (
-    <View style={{ gap: big ? 22 : 12 }}>
+    <View style={{ gap: big ? 22 : 18 }}>
       {parts.map((p, i) => (
         <View key={`${p.label}-${i}`} style={{ gap: 4 }}>
-          {!!p.label && <Text style={[styles.partLabel, { color: big ? t.stageLabel : t.mute, fontSize: big ? 14 : 12 }]}>{p.label}</Text>}
+          {!!p.label &&
+            (big ? (
+              <Text style={[styles.partLabel, { color: t.stageLabel }]}>{p.label}</Text>
+            ) : (
+              <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+                {partName(p.label)}
+              </Text>
+            ))}
           {p.lines.map((line, j) => (
             <View key={j} style={styles.line}>
               {segments(line).map((s, k) => (
@@ -94,23 +103,23 @@ function StageView({ name, info, parts, onClose }: { name: string; info: string;
   );
 }
 
-function SongExtra({ entry }: ExtraProps) {
-  const t = useTheme();
+const PARTS: Record<string, string> = { V: 'Verse', REF: 'Chorus', CH: 'Chorus', BR: 'Bridge', PRE: 'Pre-chorus' };
+/** "V1" reads "Verse 1", "REF" "Chorus"; a name of the owner's own stays. */
+export function partName(label: string): string {
+  const m = /^(V|REF|CH|BR|PRE)\s*(\d*)$/i.exec(label.trim());
+  return m ? [PARTS[m[1].toUpperCase()], m[2]].filter(Boolean).join(' ') : label;
+}
+
+/** The lyrics in the song's order, and over them the Stage view when it is open. */
+function SongExtra({ entry, stage }: ExtraProps) {
   const song = toSong(entry);
   const parts = songSequence(lyricParts(entry.body), song.order);
-  const [stage, setStage] = useState(false);
   const info = [song.key && `Key ${song.key}`, song.tempo && `♩ ${song.tempo}`, song.time].filter(Boolean).join(', ');
   return (
-    <GlassCard style={{ gap: t.space.md }}>
-      <View style={styles.head}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
-          Lyrics
-        </Text>
-        <Button label="Stage view" onPress={() => setStage(true)} disabled={!parts.length} />
-      </View>
-      {parts.length ? <Lyrics parts={parts} chords /> : <Empty text="No lyrics yet. Write them below, a part at a time." />}
-      {stage && <StageView name={song.name} info={info} parts={parts} onClose={() => setStage(false)} />}
-    </GlassCard>
+    <>
+      <GlassCard>{parts.length ? <Lyrics parts={parts} chords /> : <Empty text="No lyrics yet." />}</GlassCard>
+      {stage?.open && <StageView name={song.name} info={info} parts={parts} onClose={stage.onClose} />}
+    </>
   );
 }
 
@@ -176,7 +185,7 @@ function SetlistExtra({ entry, viewOnly }: ExtraProps) {
         <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink, flex: 1 }]}>
           Songs
         </Text>
-        {!viewOnly && <Button label="Add a song" variant="secondary" onPress={() => setPicking((p) => !p)} />}
+        {!viewOnly && <TextButton label="Add a song" onPress={() => setPicking((p) => !p)} />}
       </View>
       {list.map((s, i) => {
         const name = nameOf(s);
@@ -218,15 +227,17 @@ function SetlistExtra({ entry, viewOnly }: ExtraProps) {
       {picking && !viewOnly && (
         <View style={{ gap: t.space.sm, marginTop: t.space.sm }}>
           <TextField accessibilityLabel="Find a song" placeholder="Find a song…" value={query} onChangeText={setQuery} autoFocus />
-          {choices.slice(0, 30).map((s) => (
-            <GodRow
-              key={s.id}
-              title={s.name}
-              line={s.author}
-              right={<Small label={`Add ${s.name}`} text="+" onPress={() => add(s.id)} />}
-              onPress={() => add(s.id)}
-            />
-          ))}
+          <Lines>
+            {choices.slice(0, 30).map((s) => (
+              <GodRow
+                key={s.id}
+                title={s.name}
+                line={s.author}
+                right={<Small label={`Add ${s.name}`} text="+" onPress={() => add(s.id)} />}
+                onPress={() => add(s.id)}
+              />
+            ))}
+          </Lines>
           {!choices.length && <Empty text={songs.length ? 'No song matches.' : 'No songs yet: add them on the Worship page.'} />}
         </View>
       )}
@@ -261,7 +272,7 @@ EXTRAS[GOD_FOLDERS.setlists] = SetlistExtra;
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partLabel: { fontWeight: '700' },
+  partLabel: { fontSize: 14, fontWeight: '700' },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end' },
   chord: { fontWeight: '700' },
   stage: { flex: 1, backgroundColor: '#111111' },

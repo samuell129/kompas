@@ -50,7 +50,6 @@ export function HabitsEditor() {
 
   return (
     <EditorCard
-      title="Habits"
       hint="Open a habit to change its colour or how-label, or to retire it. Retired habits leave Today; their past ticks stay. A new habit counts from the day you add it."
       error={error}
     >

@@ -2,6 +2,7 @@
 // one form whose fields follow the type, counted in Total wealth, with the balance typed by hand.
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { accountLine, accountTotals, toBankAccounts, updatedAgo, type BankAccount } from '../../src/money/accounts';
+import { MoneyPageScreen } from '../../src/money/MoneyPageScreen';
 import { MoneyScreen } from '../../src/money/MoneyScreen';
 import { NoticeHost } from '../../src/ui/NoticeHost';
 import { dismissFailed } from '../../src/ui/notice';
@@ -79,8 +80,17 @@ const openForm = async () => {
   await screen.findByLabelText('Type Current');
 };
 
+const Accounts = () => <MoneyPageScreen page="accounts" onOpen={() => undefined} />;
+/** Money's own page over the page of the accounts, as they stand side by side on a wide PC. */
+const Both = () => (
+  <>
+    <MoneyScreen onOpen={() => undefined} />
+    <Accounts />
+  </>
+);
+
 test('Add account: the fields follow the type, what is typed stays, and wealth counts it', async () => {
-  const { store } = await withRecords(async () => undefined, <MoneyScreen onOpen={() => undefined} />);
+  const { store } = await withRecords(async () => undefined, <Both />);
   await openForm();
   expect(screen.queryByLabelText('Goal in Kč')).toBeNull();
   await type('Name', 'Rainy day');
@@ -92,10 +102,10 @@ test('Add account: the fields follow the type, what is typed stays, and wealth c
   await type('Goal in Kč', '300000');
   expect(screen.getByText('Goal in about 2 years.')).toBeTruthy();
   await press('Add');
-  const card = within(screen.getByTestId('money-accounts'));
+  const card = within(screen.getByTestId('accounts'));
   expect(await card.findByText('Rainy day')).toBeTruthy();
   expect(card.getByText('Savings, 60 % of the goal')).toBeTruthy();
-  expect(within(screen.getByTestId('money-wealth')).getAllByText(/^180\s000\sKč$/).length).toBe(2);
+  expect(screen.getByRole('button', { name: /^Accounts, 180\s000\sKč$/ })).toBeTruthy();
   expect(await list(store, 'accounts')).toEqual([
     {
       id: expect.any(String),
@@ -110,21 +120,21 @@ test('Add account: the fields follow the type, what is typed stays, and wealth c
   ]);
 });
 
-test('a loan is taken off the wealth, a child’s savings goes to the Children’s card', async () => {
-  const { store } = await withRecords(async () => undefined, <MoneyScreen onOpen={() => undefined} />);
+test('a loan is taken off the wealth, a child’s savings goes to Children', async () => {
+  const { store } = await withRecords(async () => undefined, <Both />);
   await openForm();
   await fireEvent.press(screen.getByLabelText('Type Loan'));
   await type('Name', 'Mortgage');
   await type('Still owed today in Kč', '1250000');
   await press('Add');
-  expect(await within(screen.getByTestId('money-accounts')).findByText('Mortgage')).toBeTruthy();
-  expect(within(screen.getByTestId('money-wealth')).getAllByText(/^−1\s250\s000\sKč$/).length).toBe(2);
+  expect(await within(screen.getByTestId('accounts')).findByText('Mortgage')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Loans, −1\s250\s000\sKč$/ })).toBeTruthy();
   await openForm();
   await fireEvent.press(screen.getByLabelText('Type Child’s savings'));
   await type('Child', 'Adam');
   await type('Balance today in Kč', '1000');
   await press('Add');
-  expect(await within(screen.getByTestId('money-children')).findByText('Adam')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /^Children, 1\s000\sKč$/ })).toBeTruthy();
   expect(await list(store, 'kids')).toEqual([expect.objectContaining({ child: 'Adam', balance: 1000 })]);
   expect(await list(store, 'accounts')).toHaveLength(1);
 });
@@ -151,7 +161,7 @@ async function seed(r: Records) {
 }
 
 test('tapping an account types a new balance; Change account edits or deletes it', async () => {
-  const { store } = await withRecords(seed, <MoneyScreen onOpen={() => undefined} />);
+  const { store } = await withRecords(seed, <Accounts />);
   await fireEvent.press(await screen.findByText('Wallet'));
   expect(screen.getByText(/^Was 0\sKč on 1 Dec\.$/)).toBeTruthy();
   await type('Balance today in Kč', '300');
@@ -177,7 +187,7 @@ test('a save that fails is told, and Try again writes it', async () => {
   const { store } = await withRecords(
     seed,
     <>
-      <MoneyScreen onOpen={() => undefined} />
+      <Accounts />
       <NoticeHost />
     </>,
   );
@@ -189,22 +199,4 @@ test('a save that fails is told, and Try again writes it', async () => {
   put.mockRestore();
   await press('Try again');
   await waitFor(async () => expect((await list(store, 'accounts'))[1]).toMatchObject({ balance: 300 }));
-});
-
-test('a long list of accounts shows five, so one card does not make every tile high', async () => {
-  await withRecords(
-    async (r) => {
-      await r.create('money', 'money', 'accounts', {
-        kind: 'accounts',
-        accounts: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: `${n}`, type: 'cash', name: `Box ${n}`, balance: n })),
-      });
-    },
-    <MoneyScreen onOpen={() => undefined} />,
-  );
-  expect(await screen.findByText('Box 5')).toBeTruthy();
-  expect(screen.queryByText('Box 6')).toBeNull();
-  await press('Show all 7');
-  expect(screen.getByText('Box 7')).toBeTruthy();
-  await press('Show fewer');
-  expect(screen.queryByText('Box 6')).toBeNull();
 });

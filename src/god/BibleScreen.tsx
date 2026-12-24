@@ -16,6 +16,7 @@ import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { BIBLE_HABIT, byDateDesc, firstLine, GOD_FOLDERS, shortDate, splitVerse, toStudy, toVerse } from './godModel';
 import { Count, Empty, FilterChips, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PageScroll } from '../ui/PageScroll';
+import { Lines } from '../ui/Rows';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const FILTERS = [
@@ -65,15 +66,17 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         {show('study') && (
           <Span s={12}>
             <Card title="Study passages" right={<Count n={studies.length} />}>
-              {studies.map((s) => (
-                <GodRow
-                  key={s.id}
-                  title={s.name}
-                  line={firstLine(s.body)}
-                  right={s.ref ? <Tag text={s.ref} color={t.link} /> : undefined}
-                  onPress={() => onOpen(itemHref(s.id))}
-                />
-              ))}
+              <Lines>
+                {studies.map((s) => (
+                  <GodRow
+                    key={s.id}
+                    title={s.name}
+                    line={firstLine(s.body)}
+                    right={s.ref ? <Tag text={s.ref} color={t.link} /> : undefined}
+                    onPress={() => onOpen(itemHref(s.id))}
+                  />
+                ))}
+              </Lines>
               {!studies.length && <Empty text="No study passages yet. The first one you add shows up here." />}
             </Card>
           </Span>
@@ -81,18 +84,20 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         {show('daily') && (
           <Span s={filter === 'all' ? 6 : 12}>
             <Card title="Daily verses" right={<Count n={daily.length} />} style={{ flex: 1 }}>
-              {daily.slice(0, filter === 'all' ? 8 : 60).map((d) => {
-                const v = splitVerse(d.verse);
-                return (
-                  <GodRow
-                    key={d.key}
-                    title={v.ref || v.text || 'Bible reading'}
-                    line={d.how ? `Read: ${d.how}` : v.text}
-                    right={<Tag text={d.key === today ? 'today' : shortDate(d.key)} />}
-                    onPress={() => onOpen(`/day/${d.key}` as Href)}
-                  />
-                );
-              })}
+              <Lines>
+                {daily.slice(0, filter === 'all' ? 8 : 60).map((d) => {
+                  const v = splitVerse(d.verse);
+                  return (
+                    <GodRow
+                      key={d.key}
+                      title={v.ref || v.text || 'Bible reading'}
+                      line={d.how ? `Read: ${d.how}` : v.text}
+                      right={<Tag text={d.key === today ? 'today' : shortDate(d.key)} />}
+                      onPress={() => onOpen(`/day/${d.key}` as Href)}
+                    />
+                  );
+                })}
+              </Lines>
               {!daily.length && <Empty text="Daily verses and what you read show up here." />}
             </Card>
           </Span>
@@ -100,15 +105,17 @@ export function BibleScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         {show('saved') && (
           <Span s={filter === 'all' ? 6 : 12}>
             <Card title="Saved verses" right={<Count n={saved.length} />} style={{ flex: 1 }}>
-              {saved.map((v) => (
-                <GodRow
-                  key={v.id}
-                  title={v.ref ?? v.name}
-                  line={v.theme}
-                  right={v.date ? <Tag text={shortDate(v.date)} /> : undefined}
-                  onPress={() => onOpen(itemHref(v.id))}
-                />
-              ))}
+              <Lines>
+                {saved.map((v) => (
+                  <GodRow
+                    key={v.id}
+                    title={v.ref ?? v.name}
+                    line={v.theme}
+                    right={v.date ? <Tag text={shortDate(v.date)} /> : undefined}
+                    onPress={() => onOpen(itemHref(v.id))}
+                  />
+                ))}
+              </Lines>
               {!saved.length && <Empty text="Verses you save from the God page show up here." />}
             </Card>
           </Span>

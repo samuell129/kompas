@@ -8,14 +8,14 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({ __esM
 const size = (width: number) => (useWindowDimensions as jest.Mock).mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
 
 const panes: Pane[] = [
-  { id: 'name', label: 'Your name', icon: 'general', color: '#8E8E93', sub: 'Sam', group: 'You', render: () => <Text>Name pane</Text> },
+  { id: 'name', label: 'Your name', icon: 'general', color: '#8E8E93', sub: 'Sam', group: true, render: () => <Text>Name pane</Text> },
   {
     id: 'habits',
     label: 'Habits',
     icon: 'habits',
     color: '#34C759',
     sub: '7 active',
-    group: 'Every day',
+    group: true,
     render: () => <Text>Habits pane</Text>,
   },
 ];
@@ -36,7 +36,7 @@ test('wide: the list beside the first pane; a row shows its pane and is remember
 test('phone: the grouped list first; a row opens its pane, "‹ All settings" goes back', async () => {
   size(375);
   await render(<SettingsPanes panes={panes} />);
-  expect(screen.getByText('Every day')).toBeTruthy();
+  expect(screen.getByText('7 active')).toBeTruthy(); // how it is set, at the end of the line
   expect(screen.queryByText('Habits pane')).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Habits, 7 active' }));
   expect(screen.getByText('Habits pane')).toBeTruthy();
@@ -52,10 +52,9 @@ test('phone opens on the list even when a pane was remembered', async () => {
   expect(screen.getByRole('button', { name: 'Habits, 7 active' })).toBeTruthy();
 });
 
-test('every category glyph draws, plain and selected', async () => {
+test('every category glyph draws', async () => {
   const names = ['general', 'habits', 'journal', 'vitamins', 'calendar', 'account', 'shortcuts', 'about'] as const;
   for (const name of names) {
     await render(<SettingsIcon name={name} color="#248A3D" />);
-    await render(<SettingsIcon name={name} color="#248A3D" selected />);
   }
 });

@@ -1,9 +1,8 @@
-// Health & Fitness (spec 8.11): the picture, title and line ("N workouts this month, N-day streak"),
-// then the cards in the hub layout: Workouts and Recent workouts, Weight, Sleep and Steps, Routines
-// and the next 30 days of training, and the notes Sections. On the phone every card is full width.
+// Health & Fitness (spec 8.11; Apple redesign, 24 Dec 2026): Weight, Sleep and Steps, then Workouts, Recent workouts, the
+// notes Sections and the next 30 days of training. Columns split by thin lines on a wide PC window, one under another elsewhere.
 import type { Href } from 'expo-router';
 import { useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { monthsCovering, useMonthEvents } from '../calendar/EventsProvider';
 import { statusNote } from '../calendar/CalendarScreen';
 import { addDays, dayKey } from '../days/dates';
@@ -13,13 +12,14 @@ import { parseNote } from '../model/note';
 import { useNotes } from '../notes/useNotes';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { useTasks } from '../tasks/TasksScreen';
-import { streakText, upcomingEvents } from '../areas/areaStats';
+import { upcomingEvents } from '../areas/areaStats';
 import { AreaHeader } from '../areas/hubTiles';
-import { CardGrid, Span } from '../ui/CardGrid';
+import { Columns } from '../ui/Columns';
+import { useSplit } from '../ui/Sheet';
 import { useNow } from '../ui/useNow';
 import { useTheme } from '../ui/useTheme';
-import { isTraining, metricSummary, recentWorkouts, routineUse, workoutStats, WORKOUT_HABIT } from './fitnessStats';
-import { MetricCard, RecentWorkoutsCard, RoutinesCard, SectionsCard, TrainingEventsCard, WorkoutsCard } from './healthCards';
+import { isTraining, metricSummary, recentWorkouts, workoutStats, WORKOUT_HABIT } from './fitnessStats';
+import { MetricCard, RecentWorkoutsCard, SectionsCard, TrainingEventsCard, WorkoutsCard } from './healthCards';
 import { useRoutines } from './RoutinesScreen';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '../ui/PageScroll';
@@ -40,6 +40,7 @@ export function sectionCounts(contents: string[]): Record<string, number> {
 
 export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
   const t = useTheme();
+  const wide = useSplit();
   const now = useNow(60_000);
   const today = dayKey(now);
   const byKey = daysByKey(useIndex((ix) => ix.inFolder('days')));
@@ -60,44 +61,53 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     return typeof v === 'number' ? v : null;
   };
 
+  const metrics = (['weight', 'sleep', 'steps'] as const).map((f) => (
+    <MetricCard key={f} field={f} summary={metricSummary(byKey, f, today)} todayValue={todayOf(f)} today={today} />
+  ));
+  const workouts = <WorkoutsCard stats={stats} goal={settings.workoutWeeklyGoal} byKey={byKey} today={today} color={color} />;
+  const recentCard = <RecentWorkoutsCard rows={recent} routines={routines.length} onOpen={onOpen} />;
+  const sections = <SectionsCard counts={counts} onOpen={onOpen} />;
+  const next = <TrainingEventsCard events={training} today={today} note={statusNote(status, loadedAt)} onOpen={onOpen} />;
+
   return (
     <PageScroll contentContainerStyle={[styles.content, { gap: t.space.md }]} keyboardShouldPersistTaps="handled">
       <AreaHeader
         picture="HEALTH AND FITNESS.webp"
         title="Health & Fitness"
-        sub={`${plural(stats.month, 'workout')} this month, ${streakText(stats.streak)}`}
+        sub={wide ? '' : `${plural(stats.week, 'workout')} this week`}
         action={{ label: 'Daily note', onPress: () => onOpen(`/day/${today}` as Href), phone: { in: 'top', icon: ['today', 'calendar'] } }}
         links={[
           homeLink(() => onOpen('/' as Href)),
           { label: 'Habits', onPress: () => onOpen('/habits' as Href), phone: { in: 'menu', icon: ['checklist', 'checklist'] } },
         ]}
       />
-      <CardGrid>
-        <Span s={6}>
-          <WorkoutsCard stats={stats} goal={settings.workoutWeeklyGoal} byKey={byKey} today={today} color={color} />
-        </Span>
-        <Span s={6}>
-          <RecentWorkoutsCard rows={recent} />
-        </Span>
-        {(['weight', 'sleep', 'steps'] as const).map((f) => (
-          <Span key={f} s={4}>
-            <MetricCard field={f} summary={metricSummary(byKey, f, today)} todayValue={todayOf(f)} today={today} />
-          </Span>
-        ))}
-        <Span s={6}>
-          <RoutinesCard routines={routines} timesDone={(id) => routineUse(tasks, id).timesDone} onOpen={onOpen} />
-        </Span>
-        <Span s={6}>
-          <TrainingEventsCard events={training} today={today} note={statusNote(status, loadedAt)} onOpen={onOpen} />
-        </Span>
-        <Span s={12}>
-          <SectionsCard counts={counts} onOpen={onOpen} />
-        </Span>
-      </CardGrid>
+      {wide ? (
+        <>
+          <Columns sizes={[1, 1, 1]}>{metrics}</Columns>
+          <View style={[styles.line, { backgroundColor: t.line }]} />
+          <Columns sizes={[1, 1, 1]}>
+            {workouts}
+            {recentCard}
+            <>
+              {sections}
+              {next}
+            </>
+          </Columns>
+        </>
+      ) : (
+        <>
+          {metrics}
+          {workouts}
+          {recentCard}
+          {sections}
+          {next}
+        </>
+      )}
     </PageScroll>
   );
 }
 
 const styles = StyleSheet.create({
   content: { padding: 16, paddingBottom: 120, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  line: { height: StyleSheet.hairlineWidth, marginVertical: 4 },
 });

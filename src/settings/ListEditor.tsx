@@ -105,14 +105,16 @@ export function move<T>(list: T[], i: number, by: number): T[] {
   return next;
 }
 
-export function EditorCard({ title, hint, error, children }: { title: string; hint?: string; error: string | null; children: ReactNode }) {
+export function EditorCard({ title, hint, error, children }: { title?: string; hint?: string; error: string | null; children: ReactNode }) {
   const t = useTheme();
   return (
     <GlassCard style={{ gap: 12 }}>
       <View style={{ gap: 2 }}>
-        <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-          {title}
-        </Text>
+        {title && (
+          <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+            {title}
+          </Text>
+        )}
         {hint ? <Text style={[t.type.small, { color: t.mute }]}>{hint}</Text> : null}
       </View>
       {children}
@@ -167,7 +169,7 @@ export function JournalQuestionsEditor() {
   const put = (fn: (now: Questions) => Questions) => save((s) => ({ journalQuestions: fn(s.journalQuestions) }));
   const add = (text: string) => put((now) => [...now, { id: newQuestionId(text, ids(now)), text }]);
   return (
-    <EditorCard title="Journal questions" hint="Answers stay with their question when you reword it." error={error}>
+    <EditorCard hint="Answers stay with their question when you reword it." error={error}>
       {list.map((q, i) => (
         <View key={q.id} style={styles.row}>
           <EditText
@@ -215,7 +217,7 @@ export function VitaminsEditor() {
     return other === undefined;
   };
   return (
-    <EditorCard title="Vitamins" hint="Ticks are kept by name: a renamed vitamin starts with empty days." error={clash ?? error}>
+    <EditorCard hint="Ticks are kept by name: a renamed vitamin starts with empty days." error={clash ?? error}>
       {list.map((v, i) => (
         <View key={`${v}-${i}`} style={styles.row}>
           <EditText

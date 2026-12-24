@@ -19,6 +19,7 @@ import { byDateDesc, GOD_FOLDERS, nextDated, planTotal, shortDate, toKdEvent, to
 import { Count, Empty, GodRow, itemHref, NewSheet, Tag, useGodList } from './godUi';
 import { PlanBar } from './sborParts';
 import { PageScroll } from '../ui/PageScroll';
+import { Lines } from '../ui/Rows';
 import { tickTask } from '../tasks/tickTask';
 import { saveOrTell } from '../ui/notice';
 import { SECTION_HEADING } from '../ui/heading';
@@ -118,25 +119,27 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         <Span s={4}>
           <Card title="Church tasks" right={<Count n={tasks.length} />} style={{ flex: 1 }}>
             <View testID="church-tasks">
-              {tasks.map((x) => (
-                <GodRow
-                  key={x.id}
-                  title={x.title}
-                  line={x.due ? `due ${shortDate(x.due)}` : undefined}
-                  left={
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityLabel={`Done: ${x.title}`}
-                      accessibilityState={{ checked: false }}
-                      onPress={() => tickTask(records, x, new Date())}
-                      hitSlop={8}
-                    >
-                      <CheckCircle color={t.mute} on={false} size={20} />
-                    </Pressable>
-                  }
-                  onPress={() => onOpen(`/task/${x.id}` as Href)}
-                />
-              ))}
+              <Lines>
+                {tasks.map((x) => (
+                  <GodRow
+                    key={x.id}
+                    title={x.title}
+                    line={x.due ? `due ${shortDate(x.due)}` : undefined}
+                    left={
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityLabel={`Done: ${x.title}`}
+                        accessibilityState={{ checked: false }}
+                        onPress={() => tickTask(records, x, new Date())}
+                        hitSlop={8}
+                      >
+                        <CheckCircle color={t.mute} on={false} size={20} />
+                      </Pressable>
+                    }
+                    onPress={() => onOpen(`/task/${x.id}` as Href)}
+                  />
+                ))}
+              </Lines>
               {!tasks.length && <Empty text="Nothing open." />}
             </View>
             <TextField
@@ -152,29 +155,33 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
         </Span>
         <Span s={6}>
           <Card title="Kids’ class lessons" right={<Count n={lessons.length} />} style={{ flex: 1 }}>
-            {lessons.map((l) => (
-              <GodRow
-                key={l.id}
-                title={l.name}
-                line={planTotal(l.plan) || l.goal}
-                right={l.date ? <Tag text={shortDate(l.date)} /> : undefined}
-                onPress={() => onOpen(itemHref(l.id))}
-              />
-            ))}
+            <Lines>
+              {lessons.map((l) => (
+                <GodRow
+                  key={l.id}
+                  title={l.name}
+                  line={planTotal(l.plan) || l.goal}
+                  right={l.date ? <Tag text={shortDate(l.date)} /> : undefined}
+                  onPress={() => onOpen(itemHref(l.id))}
+                />
+              ))}
+            </Lines>
             {!lessons.length && <Empty text="No lessons yet." />}
           </Card>
         </Span>
         <Span s={6}>
           <Card title="KD events" right={<Count n={kds.length} />} style={{ flex: 1 }}>
-            {kds.map((k) => (
-              <GodRow
-                key={k.id}
-                title={k.theme ? `${k.name}, ${k.theme}` : k.name}
-                line={[kdDays(k) ? plural(kdDays(k), 'day') : '', plural(k.teams.length, 'team')].filter(Boolean).join(', ')}
-                right={k.start ? <Tag text={shortDate(k.start)} /> : undefined}
-                onPress={() => onOpen(itemHref(k.id))}
-              />
-            ))}
+            <Lines>
+              {kds.map((k) => (
+                <GodRow
+                  key={k.id}
+                  title={k.theme ? `${k.name}, ${k.theme}` : k.name}
+                  line={[kdDays(k) ? plural(kdDays(k), 'day') : '', plural(k.teams.length, 'team')].filter(Boolean).join(', ')}
+                  right={k.start ? <Tag text={shortDate(k.start)} /> : undefined}
+                  onPress={() => onOpen(itemHref(k.id))}
+                />
+              ))}
+            </Lines>
             {!kds.length && <Empty text="No KD events yet." />}
           </Card>
         </Span>

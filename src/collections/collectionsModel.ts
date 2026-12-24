@@ -72,6 +72,10 @@ export function minutesOf(v: unknown): number {
   return Number.isFinite(n) ? Math.round(n) : 0;
 }
 
+/** 25 → "25 min", 180 → "3 h", 95 → "1 h 35 min". */
+export const timeText = (min: number) =>
+  min < 60 ? `${min} min` : [`${Math.floor(min / 60)} h`, min % 60 ? `${min % 60} min` : ''].filter(Boolean).join(' ');
+
 /** Inventory 0: "49.0281, 13.7766" or [lat, lon] → {lat, lon} when valid. */
 export function gpsOf(v: unknown): { lat: number; lon: number } | undefined {
   const parts = Array.isArray(v)

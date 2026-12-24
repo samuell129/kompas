@@ -12,7 +12,6 @@ import { GlassCard } from '../ui/glass';
 import { fieldSize } from '../ui/touch';
 import { useTheme } from '../ui/useTheme';
 import { saveOrTell } from '../ui/notice';
-import { SECTION_HEADING } from '../ui/heading';
 
 const notes = (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`;
 
@@ -42,9 +41,6 @@ export function TagsEditor() {
 
   return (
     <GlassCard style={styles.card}>
-      <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
-        Tags
-      </Text>
       <Text style={[t.type.small, { color: t.mute }]}>Tags on your notes. Renaming one to a tag you already use puts them together.</Text>
       {!tags.length && <Text style={{ color: t.mute }}>No tags yet. Add them under a note’s title with + Tag.</Text>}
       {tags.map(({ tag, n }) => (

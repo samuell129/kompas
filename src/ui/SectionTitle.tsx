@@ -47,7 +47,7 @@ export function SectionTitle({ title, note, right }: { title: string; note?: str
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, marginTop: 12 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32, marginTop: 8 },
   note: { fontSize: 14, flexShrink: 0 },
   right: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 4 },
   button: { minHeight: 32, justifyContent: 'center', paddingHorizontal: 4 },

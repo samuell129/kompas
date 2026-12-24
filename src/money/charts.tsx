@@ -11,11 +11,10 @@ import { easeTo } from '../ui/motion';
 import { rowPress } from '../ui/press';
 import { useTheme } from '../ui/useTheme';
 import { useWindowSize } from '../ui/useWindowSize';
-import { categoryLabel, colorOf, flowOf, kc, lastMonths, monthInitial, monthLabel, type Flow, type Tx } from './moneyModel';
+import { categoryLabel, colorOf, flowOf, kc, lastMonths, monthInitial, monthLabel, signedKc, type Flow, type Tx } from './moneyModel';
 import { Dot, GREEN, Kpi, LegendRow, RED } from './moneyUi';
 import { slicePath } from './slicePath';
 
-const signed = (n: number) => `${n > 0 ? '+' : ''}${kc(n)}`;
 const inWords = (when: string, f: Flow) => `${when}: income ${kc(f.income)}, expenses ${kc(f.expenses)}, saved ${kc(f.saved)}`;
 const useFlows = (txs: Tx[], month: string) => useMemo(() => lastMonths(month).map((m) => flowOf(m, txs)), [txs, month]);
 
@@ -63,7 +62,11 @@ function FlowBars({ flows, picked, onPick, rest }: { flows: Flow[]; picked: numb
             {/* On the side away from the month, so it hides none of its bars. */}
             <Text
               numberOfLines={1}
-              style={[styles.levelText, picked < flows.length / 2 ? { right: 0 } : { left: 0 }, { backgroundColor: t.ink, color: t.solidCard }]}
+              style={[
+                styles.levelText,
+                picked < flows.length / 2 ? { right: 0 } : { left: 0 },
+                { backgroundColor: t.ink, color: t.solidCard },
+              ]}
             >{`Expenses ${kc(f.expenses)}`}</Text>
           </View>
         )}
@@ -72,7 +75,11 @@ function FlowBars({ flows, picked, onPick, rest }: { flows: Flow[]; picked: numb
         {flows.map((x, i) => (
           <Text
             key={x.month}
-            style={[styles.initial, { color: i === picked ? t.ink : t.mute }, i === picked && { fontWeight: '700', backgroundColor: t.glass2 }]}
+            style={[
+              styles.initial,
+              { color: i === picked ? t.ink : t.mute },
+              i === picked && { fontWeight: '700', backgroundColor: t.glass2 },
+            ]}
           >
             {monthInitial(x.month)}
           </Text>
@@ -108,7 +115,7 @@ export function Cashflow({ txs, month }: { txs: Tx[]; month: string }) {
       <View style={styles.kpis}>
         <Kpi n={kc(flow.income)} label="Income" dot={GREEN} />
         <Kpi n={kc(flow.expenses)} label="Expenses" dot={RED} />
-        <Kpi n={signed(flow.saved)} label="Saved" color={flow.saved >= 0 ? t.gain : t.loss} />
+        <Kpi n={signedKc(flow.saved)} label="Saved" color={flow.saved >= 0 ? t.gain : t.loss} />
       </View>
       <FlowBars flows={flows} picked={picked} onPick={setPicked} rest={inWords(ownName, own)} />
     </>
@@ -198,7 +205,14 @@ export function SpendingRing({
       >
         <Svg width={SIZE} height={SIZE}>
           {slices.length === 1 ? (
-            <Circle cx={SIZE / 2} cy={SIZE / 2} r={(OUTER + INNER) / 2} fill="none" stroke={colorOf(slices[0].category)} strokeWidth={OUTER - INNER} />
+            <Circle
+              cx={SIZE / 2}
+              cy={SIZE / 2}
+              r={(OUTER + INNER) / 2}
+              fill="none"
+              stroke={colorOf(slices[0].category)}
+              strokeWidth={OUTER - INNER}
+            />
           ) : (
             slices.map((s) => (
               <Path
@@ -264,7 +278,16 @@ const styles = StyleSheet.create({
   bar: { flex: 1, maxWidth: 14, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   initial: { flex: 1, fontSize: 11, lineHeight: 20, textAlign: 'center', borderRadius: 6 },
   level: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 0, borderTopWidth: 1.5, borderStyle: 'dashed' },
-  levelText: { position: 'absolute', bottom: 4, fontSize: 12, lineHeight: 18, fontWeight: '700', paddingHorizontal: 6, borderRadius: 6, overflow: 'hidden' },
+  levelText: {
+    position: 'absolute',
+    bottom: 4,
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: '700',
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
   when: { fontWeight: '600', marginTop: 10, marginBottom: 6 },
   kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   beside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14 },
@@ -272,7 +295,16 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' },
   midSmall: { fontSize: 12, lineHeight: 16 },
   names: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
-  name: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', columnGap: 8, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  name: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    alignContent: 'center',
+    columnGap: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
   label: { flexGrow: 1, maxWidth: '85%' },
   end: { marginLeft: 'auto' },
 });

@@ -76,6 +76,8 @@ export const dateOf = (v: unknown): string => {
 // ------------------------------------------------------------------ amounts
 const fmt = (dec: number) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: dec, maximumFractionDigits: dec });
 /** 1284650 → "1 284 650 Kč"; negative with a real minus sign. */
+/** "+1 200 Kč": what was saved, with its sign. */
+export const signedKc = (n: number) => `${n > 0 ? '+' : ''}${kc(n)}`;
 export function kc(n: number, dec = 0): string {
   const s = fmt(dec).format(Math.abs(n)).replace(/ /g, ' ');
   return `${n < 0 ? '−' : ''}${s} Kč`;

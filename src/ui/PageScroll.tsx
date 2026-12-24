@@ -8,6 +8,7 @@ import { Platform, ScrollView, StyleSheet, Text, View, type ViewStyle } from 're
 import { usePane, useWindowSize } from './useWindowSize';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { OnSheetContext, useReducedMotion, useTheme } from './appearance';
+import { OnCard } from './glass';
 import { PAGE_MAX } from './pageWidth';
 import { Wallpaper } from './Wallpaper';
 import { PHONE_BAR_ROOM, usePhoneLift } from './phoneRoom';
@@ -31,6 +32,8 @@ interface Slot {
   attach: () => () => void;
   rename: (name: string) => void;
   move: (y: number) => void;
+  /** The page is white to its edges, so the bar is too. */
+  paint: (plain: boolean) => void;
 }
 const PageBarSlot = createContext<Slot | null>(null);
 
@@ -51,13 +54,26 @@ const atEdge = { paddingRight: MENU_GUTTER - SCROLL_BAR, scrollbarGutter: 'stabl
 /** The ScrollView of a whole page. `title`: the name of the thing shown, for a page without a PageHeader. */
 export function PageScroll({
   title,
+  plain,
   contentContainerStyle,
   onScroll,
   children,
   style,
   ...rest
-}: ComponentProps<typeof ScrollView> & { title?: string }) {
+}: ComponentProps<typeof ScrollView> & {
+  title?: string;
+  /** On the phone: one thing to read (a recipe, a song) on plain white, its cards without a box. */
+  plain?: boolean;
+}) {
+  const t = useTheme();
   const slot = useContext(PageBarSlot);
+  const white = !!plain && !!slot && !slot.wide;
+  const paint = slot?.paint;
+  useLayoutEffect(() => {
+    if (!white) return;
+    paint?.(true);
+    return () => paint?.(false);
+  }, [white, paint]);
   const lift = usePhoneLift();
   // The "+" above the bar: the page's last row scrolls clear of it too.
   const own = footPadding(StyleSheet.flatten(contentContainerStyle));
@@ -88,7 +104,7 @@ export function PageScroll({
     <ScrollView
       {...rest}
       // Tab and "find on page" stop below the bar, not behind it.
-      style={[style, { scrollPaddingTop: slot.inset } as object, slot.wide && atEdge]}
+      style={[style, { scrollPaddingTop: slot.inset } as object, slot.wide && atEdge, white && { backgroundColor: t.solidCard }]}
       contentContainerStyle={[
         contentContainerStyle,
         foot,
@@ -101,7 +117,13 @@ export function PageScroll({
       }}
     >
       {slot.lead}
-      {children}
+      {white ? (
+        <OnSheetContext.Provider value>
+          <OnCard>{children}</OnCard>
+        </OnSheetContext.Provider>
+      ) : (
+        children
+      )}
     </ScrollView>
   );
 }
@@ -118,6 +140,7 @@ export function usePageBar({ wide, pill, name, lead }: { wide: boolean; pill: Re
   const [own, setOwn] = useState('');
   const [under, setUnder] = useState(false);
   const [gone, setGone] = useState(false);
+  const [plain, paint] = useState(false);
   const attach = useCallback(() => {
     setAttached(true);
     return () => {
@@ -133,13 +156,18 @@ export function usePageBar({ wide, pill, name, lead }: { wide: boolean; pill: Re
   }, []);
   const rowTop = top + (wide ? 12 : 6);
   const inset = pill ? rowTop + ROW - 8 : top;
-  const slot = useMemo<Slot>(() => ({ inset, wide, lead: lead ?? null, attach, rename: setOwn, move }), [inset, wide, lead, attach, move]);
+  const slot = useMemo<Slot>(
+    () => ({ inset, wide, lead: lead ?? null, attach, rename: setOwn, move, paint }),
+    [inset, wide, lead, attach, move],
+  );
   return {
     attached,
     /** Where the back button's row starts. */
     rowTop,
     slot: Platform.OS === 'web' ? slot : null,
-    bar: attached ? <TopBar rowTop={rowTop} pill={pill} title={own.trim() || name} under={under} gone={gone} wide={wide} /> : null,
+    bar: attached ? (
+      <TopBar rowTop={rowTop} pill={pill} title={own.trim() || name} under={under} gone={gone} wide={wide} plain={plain} />
+    ) : null,
   };
 }
 
@@ -157,6 +185,7 @@ function TopBar({
   under,
   gone,
   wide,
+  plain,
 }: {
   rowTop: number;
   pill: ReactNode;
@@ -164,10 +193,11 @@ function TopBar({
   under: boolean;
   gone: boolean;
   wide: boolean;
+  plain: boolean;
 }) {
   const t = useTheme();
   const { height } = useWindowSize();
-  const onSheet = useContext(OnSheetContext);
+  const onSheet = useContext(OnSheetContext) || plain;
   const ease = { transitionProperty: 'opacity', transitionDuration: useReducedMotion() ? '0ms' : '200ms' } as object;
   const fade = [styles.fade, { height: rowTop + ROW + (t.solid ? 4 : FADE) }, !t.solid && masked, ease];
   return (

@@ -1,13 +1,15 @@
 // /food: Food (spec 8.17): recipes by category, ready in 30 minutes, tips, difficulty.
-import { Stack, useRouter, type Href } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FoodScreen } from '@/src/collections/FoodScreen';
+import { useBeside } from '@/src/ui/useBeside';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
 export default function Route() {
-  const router = useRouter();
+  const { open } = useLocalSearchParams<{ open?: string }>();
+  const { onOpen, onClose } = useBeside('/item/');
   const headerHeight = useHeaderHeight();
   const extra = useWebAppInsets();
   return (
@@ -17,7 +19,7 @@ export default function Route() {
     >
       {/* The page draws its own large title; the bar keeps only Back. */}
       <Stack.Screen options={{ title: 'Food', headerTitle: '' }} />
-      <FoodScreen onOpen={(href: Href) => router.push(href)} />
+      <FoodScreen open={open || undefined} onOpen={onOpen} onClose={onClose} />
     </SafeAreaView>
   );
 }

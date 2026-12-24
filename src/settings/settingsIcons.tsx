@@ -110,23 +110,13 @@ function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
   }
 }
 
-/** A category tile: the glyph in white on `color`, or in `color` on white when the row is selected. */
-export function SettingsIcon({
-  name,
-  color,
-  selected,
-  size = 30,
-}: {
-  name: SettingsGlyph;
-  color: string;
-  selected?: boolean;
-  size?: number;
-}) {
+/** A category tile: the glyph in white on `color`. */
+export function SettingsIcon({ name, color, size = 28 }: { name: SettingsGlyph; color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 30 30">
-      <Rect width={30} height={30} rx={8} fill={selected ? '#FFFFFF' : color} />
+      <Rect width={30} height={30} rx={8} fill={color} />
       <G transform="translate(4 4) scale(0.9167)">
-        <Glyph name={name} color={selected ? color : '#FFFFFF'} />
+        <Glyph name={name} color="#FFFFFF" />
       </G>
     </Svg>
   );

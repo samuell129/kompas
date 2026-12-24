@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import type { Href } from 'expo-router';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useWindowSize } from '../ui/useWindowSize';
+import { usePane, useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import type { IndexEntry } from '../data/fileIndex';
 import { dayKey } from '../days/dates';
@@ -37,6 +37,7 @@ export function GodTextPage({
 }) {
   const Extra = EXTRAS[entry.folder];
   const { height } = useWindowSize();
+  const pane = usePane();
   const t = useTheme();
   const { fields } = entry;
   const writer = useRecordWriter(String(fields.id));
@@ -190,7 +191,7 @@ export function GodTextPage({
   );
 
   return (
-    <View testID="note-page" style={styles.page}>
+    <View testID="note-page" style={[styles.page, !!pane && styles.pane]}>
       <NoteEditor localId={entry.localId} onDeleted={onBack} page={{ what: schema.what, head, tools, textSize: size }} />
     </View>
   );
@@ -198,6 +199,8 @@ export function GodTextPage({
 
 const styles = StyleSheet.create({
   page: { flex: 1, maxWidth: PAGE_MAX, width: '100%', alignSelf: 'center' },
+  // As a note beside its list (NotesPage).
+  pane: { paddingTop: 44, paddingHorizontal: 32, maxWidth: 'var(--kompas-column, 824px)' as never },
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   head: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
   title: { fontSize: 26, lineHeight: 34, fontWeight: '700', padding: 0, minHeight: 36, overflow: 'hidden' },
