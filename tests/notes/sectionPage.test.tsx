@@ -75,6 +75,26 @@ async function open(onOpen: (href: Href) => void = () => undefined) {
 
 const cardNames = () => screen.getAllByTestId('section-card').map((c) => within(c).getAllByRole('header')[0].props.children);
 
+// Owner, 24 Dec 2026: "move routines to fitness section".
+test('Fitness has the routines with their count, out of the way while searching; Health has none', async () => {
+  const opened: string[] = [];
+  await withRecords(
+    async (r) => {
+      await r.create('routines', 'routine', 'Legs', { name: 'Legs' });
+      await r.create('routines', 'routine', 'Back', { name: 'Back' });
+    },
+    <SectionPage section="fitness" onOpen={(h) => opened.push(String(h))} />,
+  );
+  await fireEvent.press(await screen.findByRole('button', { name: 'Routines, 2' }));
+  expect(opened).toEqual(['/routines']);
+  await fireEvent.changeText(screen.getByLabelText('Search all of Fitness'), 'squat');
+  expect(screen.queryByText('Routines')).toBeNull();
+  await screen.unmount();
+  await open();
+  await screen.findByText('Blood test Nov');
+  expect(screen.queryByText('Routines')).toBeNull();
+});
+
 test('the head names the section and counts its notes and sections', async () => {
   await open();
   expect(await screen.findByText('7 notes, 3 sections')).toBeTruthy();

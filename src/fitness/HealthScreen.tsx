@@ -65,7 +65,7 @@ export function HealthScreen({ onOpen }: { onOpen: (href: Href) => void }) {
     <MetricCard key={f} field={f} summary={metricSummary(byKey, f, today)} todayValue={todayOf(f)} today={today} />
   ));
   const workouts = <WorkoutsCard stats={stats} goal={settings.workoutWeeklyGoal} byKey={byKey} today={today} color={color} />;
-  const recentCard = <RecentWorkoutsCard rows={recent} routines={routines.length} onOpen={onOpen} />;
+  const recentCard = <RecentWorkoutsCard rows={recent} onOpen={onOpen} />;
   const sections = <SectionsCard counts={counts} onOpen={onOpen} />;
   const next = <TrainingEventsCard events={training} today={today} note={statusNote(status, loadedAt)} onOpen={onOpen} />;
 

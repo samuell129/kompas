@@ -10,6 +10,7 @@ import { Modal } from '../ui/Modal';
 import { useWindowSize } from '../ui/useWindowSize';
 import { Pressable } from '../ui/Pressable';
 import { healthSection } from '../fitness/healthSections';
+import { RoutinesRow } from '../fitness/RoutinesRow';
 import { parseNote } from '../model/note';
 import type { FileRecord } from '../model/types';
 import { useSharedSettings } from '../settings/useSharedSettings';
@@ -168,6 +169,8 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
           </>
         )}
       </View>
+
+      {section === 'fitness' && !searching && focus === null && <RoutinesRow onOpen={onOpen} />}
 
       {focus !== null && (
         <Pressable accessibilityRole="button" onPress={() => setFocus(null)} style={{ alignSelf: 'flex-start' }}>

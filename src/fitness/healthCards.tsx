@@ -77,14 +77,12 @@ export function WorkoutsCard({
   );
 }
 
-/** The last workouts, each opening its day, and the way to the routines. */
+/** The last workouts, each opening its day. */
 export function RecentWorkoutsCard({
   rows,
-  routines,
   onOpen,
 }: {
   rows: { day: string; routine?: string; notes?: string }[];
-  routines: number;
   onOpen: (href: Href) => void;
 }) {
   return (
@@ -98,7 +96,6 @@ export function RecentWorkoutsCard({
           onPress={() => onOpen(`/day/${r.day}` as Href)}
         />
       ))}
-      <NavRow title="Routines" value={routines ? String(routines) : 'None yet'} onPress={() => onOpen('/routines' as Href)} />
     </RowGroup>
   );
 }

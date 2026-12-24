@@ -120,6 +120,12 @@ test('Sleep and Steps with no entries show no "–" tiles, only the Today field 
   expect(screen.getByLabelText('Sleep today')).toBeTruthy();
 });
 
+test('the routines are in the Fitness section, not on this page', async () => {
+  await open();
+  await screen.findByText('Recent workouts');
+  expect(screen.queryByText('Routines')).toBeNull();
+});
+
 test('the sections are lines with their count, and open', async () => {
   const opened: Href[] = [];
   await open(EVENTS, (h) => opened.push(h));
