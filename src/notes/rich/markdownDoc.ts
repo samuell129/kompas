@@ -40,7 +40,9 @@ type MdIt = {
   parse: (src: string, env: object) => Token[];
   inline: { ruler: { before: (a: string, n: string, f: (s: InlineState, silent: boolean) => boolean) => void } };
   core: { ruler: { after: (a: string, n: string, f: (s: { tokens: Token[] }) => void) => void } };
-  linkify: { set: (o: object) => void };
+  linkify: { set: (o: object) => void; match: (text: string) => { index: number; lastIndex: number; url: string }[] | null };
+  normalizeLink: (url: string) => string;
+  validateLink: (url: string) => boolean;
 };
 
 const COLOR_TAGS = [
@@ -133,6 +135,15 @@ const listIsTight = (tokens: Token[], i: number) => {
 };
 
 const md = tokenizer();
+
+/** The bare web addresses in a text, by the rules the note is read with. */
+export function webAddressesIn(text: string): { from: number; to: number; href: string }[] {
+  if (!text.includes(':') && !text.includes('//')) return [];
+  return (md.linkify.match(text) ?? [])
+    .map((m) => ({ from: m.index, to: m.lastIndex, href: md.normalizeLink(m.url) }))
+    .filter((a) => md.validateLink(a.href));
+}
+
 const parser = new MarkdownParser(richSchema, md as never, {
   blockquote: { block: 'blockquote' },
   paragraph: { block: 'paragraph' },

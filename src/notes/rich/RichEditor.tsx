@@ -15,6 +15,7 @@ import type { BarState } from '../FormatBar';
 import type { FormatCmd } from '../FormatMenu';
 import type { LineStyle } from '../mdFormat';
 import { COLORS, type ColorName } from '../noteColors';
+import { bareLinks, relink } from './bareLinks';
 import { addWebLink, colorsOfRich, lineStyleOfRich, marksOfRich, runRich, webAddress } from './commands';
 import { parseMarkdown, serializeDoc, type ParsedNote } from './markdownDoc';
 import { richSchema as s } from './schema';
@@ -178,6 +179,7 @@ export default function RichEditor({ ref, ...props }: Props) {
         }),
         keymap(baseKeymap),
         history(),
+        bareLinks(),
         new Plugin({
           props: {
             // An empty note shows where to start.
@@ -295,6 +297,11 @@ export default function RichEditor({ ref, ...props }: Props) {
           live.current.onFocusChange?.(false);
           return false;
         },
+        // A word composed by the keyboard is done: an address in it can become a link (after the editor has read it).
+        compositionend() {
+          setTimeout(() => view.current && !view.current.composing && view.current.dispatch(relink(view.current.state)), 60);
+          return false;
+        },
         // Underline in the iPhone's own text menu: the editor's mark, so it is saved.
         beforeinput(vw, event) {
           if ((event as InputEvent).inputType !== 'formatUnderline') return false;
@@ -362,7 +369,10 @@ export default function RichEditor({ ref, ...props }: Props) {
   }, [hold]);
 
   return (
-    <div className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`} style={{ height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+    <div
+      className={`kr ${props.dark ? 'kr-dark' : 'kr-light'}`}
+      style={{ height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}
+    >
       <style>{css(props.palette, props.dark) + (props.textSize ? readingCss(props.textSize) : '')}</style>
       {askLink && (
         <div className="kr-ask">
