@@ -1,8 +1,8 @@
-// A pasted link in the Inbox (spec 8.6): the whole text is one http(s) URL.
+// A pasted link in the Inbox (spec 8.6): the whole text is one http(s) or www. address.
 
-/** The URL when the text (trimmed) is exactly one http:// or https:// link, else null. */
+/** The URL when the text (trimmed) is exactly one http://, https:// or www. address (https:// is added to www.), else null. */
 export function asLink(text: string): string | null {
-  const s = text.trim();
+  const s = text.trim().replace(/^www\.(?=[^\s.@]+\.\w)/i, 'https://$&');
   if (!/^https?:\/\/\S+$/i.test(s)) return null;
   try {
     return new URL(s).hostname ? s : null;

@@ -96,3 +96,25 @@ test('while the keyboard is still composing nothing changes; the link comes when
   n.apply(relink(n.state()));
   expect(n.links()).toEqual(['https://a.cz -> https://a.cz']);
 });
+
+test('an address that starts with www. is a link too, saved as it was typed (owner, 30 Dec)', () => {
+  const n = open('See\n');
+  n.cursor(n.at('See') + 3);
+  n.type(' www.recepty.cz/a_b*c?q=1, Www.b.cz. (www.c.co.uk) https://www.d.cz');
+  expect(n.links()).toEqual([
+    'www.recepty.cz/a_b*c?q=1 -> https://www.recepty.cz/a_b*c?q=1',
+    'Www.b.cz -> https://Www.b.cz',
+    'www.c.co.uk -> https://www.c.co.uk',
+    'https://www.d.cz -> https://www.d.cz',
+  ]);
+  expect(n.md()).toBe('See www.recepty.cz/a_b*c?q=1, Www.b.cz. (www.c.co.uk) https://www.d.cz\n');
+  expect(n.reopened()).toEqual(n.links());
+});
+
+test('www. alone, a file name and an address without www. stay plain text', () => {
+  const n = open('See\n');
+  n.cursor(n.at('See') + 3);
+  n.type(' www. www.a awww.b.cz notes.md recepty.cz me@www.cz me@www.a.cz');
+  expect(n.links()).toEqual([]);
+  expect(n.reopened()).toEqual([]);
+});

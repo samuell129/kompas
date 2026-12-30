@@ -40,7 +40,11 @@ type MdIt = {
   parse: (src: string, env: object) => Token[];
   inline: { ruler: { before: (a: string, n: string, f: (s: InlineState, silent: boolean) => boolean) => void } };
   core: { ruler: { after: (a: string, n: string, f: (s: { tokens: Token[] }) => void) => void } };
-  linkify: { set: (o: object) => void; match: (text: string) => { index: number; lastIndex: number; url: string }[] | null };
+  linkify: {
+    set: (o: object) => void;
+    add: (schema: string, rule: object) => void;
+    match: (text: string) => { index: number; lastIndex: number; url: string }[] | null;
+  };
   normalizeLink: (url: string) => string;
   validateLink: (url: string) => boolean;
 };
@@ -54,9 +58,19 @@ const COLOR_TAGS = [
 
 function tokenizer(): MdIt {
   // html: raw HTML blocks become html_block (kept raw); typographer off so quotes never change.
-  // linkify: a bare https:// address is a link you can tap (owner, 20 Dec); fuzzy names (example.com) stay text.
+  // linkify: a bare https:// address is a link you can tap (owner, 20 Dec); so is www.example.com (owner, 30 Dec);
+  // other names (example.com, notes.md) stay text.
   const md = MarkdownIt('default', { html: true, linkify: true, typographer: false });
   md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
+  md.linkify.add('www.', {
+    // The same rules as for https://www.…, and a dot must follow (www.a is no address; me@www.a.cz is an e-mail).
+    validate(text: string, pos: number, self: { testSchemaAt: (text: string, schema: string, pos: number) => number }) {
+      if (text[pos - 5] === '@' || !/^[^\s.@/]+\.[^\s.@/]/.test(text.slice(pos))) return 0;
+      const front = '//www.';
+      return Math.max(0, self.testSchemaAt(`https:${front}${text.slice(pos)}`, 'https:', 6) - front.length);
+    },
+    normalize: (m: { url: string }) => void (m.url = `https://${m.url}`),
+  });
   // ==highlight== (as Obsidian writes it)
   md.inline.ruler.before('emphasis', 'kmark_hl', (state, silent) => {
     const { pos, src } = state;
@@ -138,7 +152,7 @@ const md = tokenizer();
 
 /** The bare web addresses in a text, by the rules the note is read with. */
 export function webAddressesIn(text: string): { from: number; to: number; href: string }[] {
-  if (!text.includes(':') && !text.includes('//')) return [];
+  if (!/:|\/\/|www\./i.test(text)) return [];
   return (md.linkify.match(text) ?? [])
     .map((m) => ({ from: m.index, to: m.lastIndex, href: md.normalizeLink(m.url) }))
     .filter((a) => md.validateLink(a.href));

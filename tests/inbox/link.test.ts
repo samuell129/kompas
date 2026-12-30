@@ -4,6 +4,8 @@ test('asLink: "  https://a.cz/x " → "https://a.cz/x"; "see https://a.cz" → n
   expect(asLink('  https://a.cz/x ')).toBe('https://a.cz/x');
   expect(asLink('http://example.com')).toBe('http://example.com');
   expect(asLink('see https://a.cz')).toBeNull();
+  expect(asLink(' www.a.cz/x')).toBe('https://www.a.cz/x');
+  expect(asLink('www.a')).toBeNull();
   expect(asLink('https://a.cz two')).toBeNull();
   expect(asLink('ftp://a.cz')).toBeNull();
   expect(asLink('https://')).toBeNull();

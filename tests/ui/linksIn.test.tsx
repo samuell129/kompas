@@ -8,7 +8,12 @@ test('findLinks: full addresses only, without the full stop or bracket after the
     'https://recepty.cz/livance',
     'http://a.cz/x',
   ]);
-  expect(findLinks('example.com a notes.md')).toEqual([]);
+  expect(findLinks('example.com a notes.md www. www.a')).toEqual([]);
+  expect(findLinks('Viz www.recepty.cz/livance, Www.a.cz. a https://www.b.cz/x')).toEqual([
+    'https://www.recepty.cz/livance',
+    'https://Www.a.cz',
+    'https://www.b.cz/x',
+  ]);
 });
 
 test('LinksIn shows each address as a link that opens it', async () => {

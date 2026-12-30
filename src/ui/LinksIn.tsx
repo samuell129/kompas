@@ -5,10 +5,10 @@ import { Pressable } from './Pressable';
 import { useTheme } from './useTheme';
 import { shrink } from './press';
 
-/** The http(s) addresses in a text, in order, each once; a full stop, comma or bracket after one is not part of it. */
+/** The http(s) and www. addresses in a text, in order, each once (www. ones with https:// in front); a full stop, comma or bracket after one is not part of it. */
 export function findLinks(text: string): string[] {
-  const found = text.match(/https?:\/\/[^\s<>"'`]+/gi) ?? [];
-  return [...new Set(found.map((u) => u.replace(/[.,;:!?)\]}]+$/, '')))];
+  const found = text.match(/(?:https?:\/\/|\bwww\.(?=[^\s.@]+\.\w))[^\s<>"'`]+/gi) ?? [];
+  return [...new Set(found.map((u) => u.replace(/[.,;:!?)\]}]+$/, '').replace(/^www\./i, 'https://$&')))];
 }
 
 const shown = (url: string) => url.replace(/^https?:\/\//i, '').replace(/\/$/, '');
