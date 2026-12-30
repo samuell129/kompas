@@ -43,7 +43,7 @@ test('in a browser, or a PC app from before the bar, there is no strip', async (
 });
 
 // ---------- layout A's tools (owner's pick 17 Dec, docs/mockups/window-bar-tools.png) ----------
-import { syncLabel } from '../../src/ui/DesktopBar.web';
+import { syncLabel } from '../../src/sync/syncLabel';
 
 test('sync status in the bar: green when synced, red when it needs you, grey otherwise', () => {
   const base = { lastSync: null, message: null, conflicts: 0, syncNow: async () => undefined };

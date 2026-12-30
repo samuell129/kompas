@@ -12,8 +12,14 @@ import { useTheme } from '../ui/useTheme';
 import { changeList } from './changeList';
 import { LISTS, addItem, listItems, listPath, removeItem, tickItem, type ListId } from './lists';
 import type { RecordFields } from '../records/records';
+import { useStrike } from '../ui/motion';
 import { rowPress } from '../ui/press';
 import { usePaper } from '../ui/paper';
+
+/** A line's words; the line through them is drawn when it gets ticked. */
+function Struck({ done, children }: { done: boolean; children: string }) {
+  return <Text style={useStrike(done)}>{children}</Text>;
+}
 
 export function ListCard({ listId }: { listId: ListId }) {
   const t = useTheme();
@@ -59,7 +65,9 @@ export function ListCard({ listId }: { listId: ListId }) {
                 ]}
               >
                 <TickCircle color={t.fill} checked={i.done} size={22} />
-                <Text style={[t.type.body, { color: i.done ? t.mute : t.ink, flex: 1 }, i.done && styles.struck]}>{i.text}</Text>
+                <Text style={[t.type.body, { color: i.done ? t.mute : t.ink, flex: 1 }]}>
+                  <Struck done={i.done}>{i.text}</Struck>
+                </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -90,5 +98,4 @@ export function ListCard({ listId }: { listId: ListId }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 40, gap: 8 },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  struck: { textDecorationLine: 'line-through' },
 });

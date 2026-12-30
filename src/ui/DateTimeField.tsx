@@ -6,11 +6,11 @@ import { createElement, useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { isRealDate } from '../days/dates';
 import { TextField } from './controls';
+import { readTime } from './time';
+import { TimeField } from './TimeField';
 import { usePageHide } from './usePageHide';
 import { useTheme } from './useTheme';
 import { SymbolView } from 'expo-symbols';
-
-const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function split(value?: string): [string, string] {
   if (!value) return ['', ''];
@@ -81,7 +81,7 @@ export function DateTimeField({
 
   const commit = (d: string, tm: string) => {
     const dd = d.trim();
-    const tt = tm.trim();
+    const tt = readTime(tm);
     if (!dd) {
       // No date, nothing to save. Emptying the date of a saved value clears the value (its time goes
       // with it); a time typed without a date stays in its box and waits for one, saying so.
@@ -93,7 +93,7 @@ export function DateTimeField({
       return;
     }
     if (!isRealDate(dd)) return setError('Not a date');
-    if (tt && !TIME.test(tt)) return setError('Not a time');
+    if (tt === null) return setError('Not a time');
     setError(null);
     const next = tt ? `${dd} ${tt}` : dd;
     if (next !== value) onChange(next);
@@ -113,15 +113,9 @@ export function DateTimeField({
           onSubmitEditing={() => commit(date, time)}
           containerStyle={{ flex: 1 }}
         />
-        <TextField
-          accessibilityLabel={`${label} time`}
-          placeholder="HH:mm"
-          value={time}
-          onChangeText={setTime}
-          onBlur={() => commit(date, time)}
-          onSubmitEditing={() => commit(date, time)}
-          containerStyle={{ width: 90 }}
-        />
+        <View style={{ width: 90 }}>
+          <TimeField label={`${label} time`} value={time} onChange={setTime} onCommit={(tm) => commit(date, tm)} />
+        </View>
         {Platform.OS === 'web' && (
           // The invisible date input on top is the control; it can't show its own focus, so the circle does.
           <View style={[styles.cal, { borderColor: picking ? t.fill : t.line }, picking && { borderWidth: 2 }]}>

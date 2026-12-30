@@ -20,6 +20,8 @@ import { Dropdown } from '../ui/Dropdown';
 import { estimateMinutes, toRoutine, type Routine } from '../fitness/routine';
 import { planWorkout, workoutOn } from '../fitness/workoutTask';
 import { Button, TextField } from '../ui/controls';
+import { readTime } from '../ui/time';
+import { TimeField } from '../ui/TimeField';
 import { useNow } from '../ui/useNow';
 import { HabitRing } from '../ui/HabitRing';
 import { HABIT_CHECK, TickCircle } from '../ui/HabitRows';
@@ -401,15 +403,15 @@ function RoutinePicker({ dateKey, fields, writer }: DayProps) {
       {chosen ? (
         <View style={[styles.metric, { maxWidth: 110 }]}>
           <Label>Time</Label>
-          <TextField
-            accessibilityLabel="Workout time"
-            placeholder="HH:mm"
+          <TimeField
+            label="Workout time"
             value={time}
             onFocus={() => setTyping(planned)}
-            onChangeText={setTyping}
-            onBlur={() => {
+            onChange={setTyping}
+            onCommit={(text) => {
               setTyping(null);
-              if (time !== planned && (time === '' || /^\d{1,2}:\d{2}$/.test(time))) void plan(chosen, time);
+              const at = readTime(text);
+              if (at !== null && at !== planned) void plan(chosen, at);
             }}
           />
         </View>

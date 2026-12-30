@@ -18,16 +18,28 @@ export function NoticeHost() {
   const above = useAbovePill();
   const lift = usePhoneLift();
   const move = useRise();
-  const { failure, undo } = useNotices();
+  const { failure, undo, done } = useNotices();
   const pill = !!useFocus()?.state;
+  const foot = (pill ? above : TOAST_BOTTOM) + lift;
   return (
     <>
-      {failure && (
+      {done && (
+        // Over the ones that wait for a press.
         <View
-          testID="failed-toast"
-          pointerEvents="box-none"
-          style={[toastStyles.wrap, { bottom: (pill ? above : TOAST_BOTTOM) + ABOVE_UNDO + lift }]}
+          key={done.id}
+          testID="done-toast"
+          pointerEvents="none"
+          style={[toastStyles.wrap, { bottom: foot + (failure ? 2 * ABOVE_UNDO : undo ? ABOVE_UNDO : 0) }]}
         >
+          <View accessibilityRole="alert" style={[toastStyles.toast, width, move, { backgroundColor: t.toast }]}>
+            <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={1}>
+              {done.message}
+            </Text>
+          </View>
+        </View>
+      )}
+      {failure && (
+        <View testID="failed-toast" pointerEvents="box-none" style={[toastStyles.wrap, { bottom: foot + ABOVE_UNDO }]}>
           <View accessibilityRole="alert" style={[toastStyles.toast, width, move, { backgroundColor: t.toast }]}>
             <Text style={[toastStyles.text, { color: t.onToast }]} numberOfLines={2}>
               {failure.message}

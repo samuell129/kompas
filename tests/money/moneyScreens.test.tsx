@@ -245,7 +245,8 @@ test('Rearrange moves and hides Money’s lines for both devices; Done ends it',
   expect(screen.queryByRole('button', { name: 'Hide Crypto' })).toBeNull();
   await fireEvent.press(screen.getByRole('button', { name: 'Rearrange' }));
   // Accounts, (Cashflow, of the other group,) Stocks: one press goes past it.
-  await fireEvent.press(screen.getByRole('button', { name: 'Move Stocks earlier' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Stocks' }));
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Move up' }));
   await waitFor(() => expect(shown()).toEqual(['money-stocks', 'money-accounts', 'money-crypto', 'money-budget', 'money-notes']));
   await fireEvent.press(screen.getByRole('button', { name: 'Hide Crypto' }));
   expect(await screen.findByRole('button', { name: 'Show Crypto' })).toBeTruthy();

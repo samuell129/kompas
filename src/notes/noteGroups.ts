@@ -3,6 +3,7 @@
 // names its section in its `group` field. A note whose group is missing or unknown is "Not in a section".
 import { newUlid } from '../model/note';
 import type { SharedSettings } from '../settings/sharedSettings';
+import { moved } from '../ui/reorderMath';
 
 export interface NoteGroup {
   id: string;
@@ -28,13 +29,9 @@ export function renameGroup(all: NoteGroups, key: string, id: string, name: stri
 }
 
 /** Swaps the section with the one above (-1) or below (1); at an end nothing changes. */
-export function moveGroup(all: NoteGroups, key: string, id: string, by: -1 | 1): NoteGroups {
-  const list = [...(all[key] ?? [])];
-  const i = list.findIndex((g) => g.id === id);
-  const j = i + by;
-  if (i < 0 || j < 0 || j >= list.length) return all;
-  [list[i], list[j]] = [list[j], list[i]];
-  return { ...all, [key]: list };
+export function moveGroup(all: NoteGroups, key: string, id: string, by: number): NoteGroups {
+  const list = all[key] ?? [];
+  return { ...all, [key]: moved(list, list.findIndex((g) => g.id === id), by) };
 }
 
 export function deleteGroup(all: NoteGroups, key: string, id: string): NoteGroups {

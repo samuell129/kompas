@@ -1,89 +1,74 @@
 // A page's cards while they are being rearranged (Edit Home): each in a dashed frame
-// with Move earlier, Move later and Hide above it; a hidden one is a thin row with Show. Money's
+// with Hide and a handle (Reorder) above it; a hidden one is a thin row with Show. Money's
 // Rearrange has lines instead of cards.
 import type { ReactNode } from 'react';
-import { SymbolView } from 'expo-symbols';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from './Pressable';
-import { shrink } from './press';
+import { Grip, ReorderRow } from './Reorder';
 import { useTheme } from './useTheme';
-
-function Arrows({ name, vertical, onMove }: { name: string; vertical: boolean; onMove: (by: -1 | 1) => void }) {
-  const t = useTheme();
-  const icon = (ios: string, web: string, label: string, onPress: () => void) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      onPress={onPress}
-      style={({ pressed }) => [styles.icon, { backgroundColor: t.control, borderColor: t.edge }, shrink(pressed)]}
-    >
-      <SymbolView name={{ ios, android: web, web } as never} tintColor={t.link} size={16} />
-    </Pressable>
-  );
-  return (
-    <>
-      {icon(vertical ? 'arrow.up' : 'arrow.left', vertical ? 'arrow_upward' : 'arrow_back', `Move ${name} earlier`, () => onMove(-1))}
-      {icon(vertical ? 'arrow.down' : 'arrow.right', vertical ? 'arrow_downward' : 'arrow_forward', `Move ${name} later`, () => onMove(1))}
-    </>
-  );
-}
 
 /** One line of a list while it is being rearranged (Money). */
 export function EditRow({
+  id,
   name,
-  onMove,
+  first,
+  last,
   onHide,
   testID,
 }: {
+  id: string;
   name: string;
-  onMove: (by: -1 | 1) => void;
+  first: boolean;
+  last: boolean;
   onHide: () => void;
   testID?: string;
 }) {
   const t = useTheme();
   return (
-    <View testID={testID} style={styles.row}>
-      <Text numberOfLines={1} style={[styles.rowName, { color: t.ink }]}>
-        {name}
-      </Text>
-      <Arrows name={name} vertical onMove={onMove} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={8} onPress={onHide}>
-        <Text style={[styles.rowName, { color: t.link, fontWeight: '600' }]}>Hide</Text>
-      </Pressable>
-    </View>
+    <ReorderRow id={id} paper={t.solidCard}>
+      <View testID={testID} style={styles.row}>
+        <Text numberOfLines={1} style={[styles.rowName, { color: t.ink }]}>
+          {name}
+        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={8} onPress={onHide}>
+          <Text style={[styles.rowName, { color: t.link, fontWeight: '600' }]}>Hide</Text>
+        </Pressable>
+        <Grip id={id} name={name} first={first} last={last} />
+      </View>
+    </ReorderRow>
   );
 }
 
 export function EditFrame({
+  id,
   name,
-  fill,
-  vertical,
-  onMove,
+  first,
+  last,
   onHide,
   children,
 }: {
+  id: string;
   name: string;
-  fill?: boolean;
-  /** One column: earlier is up, later is down. */
-  vertical: boolean;
-  /** Left out when the card has nowhere to go: no arrows. */
-  onMove?: (by: -1 | 1) => void;
+  /** Both: the card stands alone and has nowhere to go, so it has no handle. */
+  first: boolean;
+  last: boolean;
   onHide: () => void;
   children: ReactNode;
 }) {
   const t = useTheme();
   return (
-    <View style={[styles.frame, { borderColor: t.fill, gap: t.space.sm }, fill && { flex: 1 }]}>
-      <View style={[styles.bar, { gap: t.space.sm }]}>
-        {onMove && <Arrows name={name} vertical={vertical} onMove={onMove} />}
-        <View style={{ flex: 1 }} />
-        <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={6} onPress={onHide}>
-          <Text style={[t.type.body, { color: t.onWallLink, fontWeight: '600' }]}>Hide</Text>
-        </Pressable>
+    <ReorderRow id={id} radius={26}>
+      <View style={[styles.frame, { borderColor: t.fill, gap: t.space.sm }]}>
+        <View style={[styles.bar, { gap: t.space.sm }]}>
+          <View style={{ flex: 1 }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Hide ${name}`} hitSlop={6} onPress={onHide}>
+            <Text style={[t.type.body, { color: t.onWallLink, fontWeight: '600' }]}>Hide</Text>
+          </Pressable>
+          {!(first && last) && <Grip id={id} name={name} first={first} last={last} />}
+        </View>
+        {children}
       </View>
-      {children}
-    </View>
+    </ReorderRow>
   );
 }
 
@@ -105,13 +90,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   rowName: { fontSize: 16, flexShrink: 1, marginRight: 'auto' },
   bar: { flexDirection: 'row', alignItems: 'center', minHeight: 34, paddingHorizontal: 6, paddingTop: 2 },
-  icon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   hidden: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
 });

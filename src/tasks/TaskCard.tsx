@@ -5,7 +5,6 @@ import { HighSign } from './HighSign';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { useFocus } from '../focus/FocusProvider';
-import { useRecords } from '../records/useRecords';
 import { AREAS, calendarAreaColor } from '../settings/sharedSettings';
 import { withAlpha } from '../ui/controls';
 import { TaskTick } from '../ui/FilterChip';
@@ -14,7 +13,8 @@ import { OverdueIcon } from './taskIcons';
 import { whenLabel } from './TaskRow';
 import { isOverdue, repeatText, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
-import { tickTask } from './tickTask';
+import { useTick } from './useTick';
+import { useStrike } from '../ui/motion';
 import { shrink } from '../ui/press';
 import { useSelected } from '../ui/selected';
 import { readable } from '../ui/readable';
@@ -71,15 +71,13 @@ export function TaskCard({
   onControlPressIn?: () => void;
 }) {
   const t = useTheme();
-  const records = useRecords();
   const focus = useFocus();
-  const done = task.status === 'done';
+  const { done, toggle } = useTick(task, now);
+  const strike = useStrike(done);
   const overdue = !done && isOverdue(task, now);
   const ticked = task.checklist.filter((c) => c.done).length;
   const when = task.due ?? task.planned;
   const area = AREAS.find((a) => a.id === task.area);
-
-  const toggle = () => tickTask(records, task, now);
 
   return (
     <View style={{ gap: 8 }}>
@@ -105,9 +103,9 @@ export function TaskCard({
         onPress={() => onOpen(task.id)}
         style={({ pressed }) => [{ minHeight: 24, justifyContent: 'center' }, shrink(pressed)]}
       >
-        <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }, done && styles.struck]}>
+        <Text numberOfLines={3} style={[styles.title, { color: done ? t.mute : t.ink }]}>
           <HighSign task={task} />
-          {task.title}
+          <Text style={strike}>{task.title}</Text>
         </Text>
       </Pressable>
       <View style={styles.bottom}>
@@ -218,9 +216,9 @@ export function TaskListRow({
   noLine?: boolean;
 }) {
   const t = useTheme();
-  const records = useRecords();
   const focus = useFocus();
-  const done = task.status === 'done';
+  const { done, toggle } = useTick(task, now);
+  const strike = useStrike(done);
   const overdue = !done && isOverdue(task, now);
   const ticked = task.checklist.filter((c) => c.done).length;
   const when = task.due ?? task.planned;
@@ -230,8 +228,6 @@ export function TaskListRow({
   const selected = useSelected(task.id);
   // One quiet line under the title; the focus timer starts from the open task.
   const slim = !wide && !side;
-
-  const toggle = () => tickTask(records, task, now);
 
   const project = <View style={wide ? styles.colProject : undefined}>{projectName ? <ProjectPill text={projectName} /> : null}</View>;
   const pillItems = [
@@ -317,9 +313,9 @@ export function TaskListRow({
           shrink(pressed),
         ]}
       >
-        <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }, done && styles.struck]}>
+        <Text numberOfLines={wide ? 1 : 2} style={[{ color: done ? t.mute : t.ink, fontSize: 15 }]}>
           <HighSign task={task} />
-          {task.title}
+          <Text style={strike}>{task.title}</Text>
         </Text>
         {wide && <Repeats task={task} />}
         {!wide && (projectName || (when && !side) || task.repeat || status || task.priority === 'low' || task.checklist.length > 0) ? (

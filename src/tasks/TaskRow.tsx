@@ -7,13 +7,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
 import { dayKey, parseKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
-import { useRecords } from '../records/useRecords';
 import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
 import { dateOf, isOverdue, repeatText, timeOf, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
-import { tickTask } from './tickTask';
+import { useTick } from './useTick';
+import { useStrike } from '../ui/motion';
 import { shrink } from '../ui/press';
 
 /** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
@@ -68,13 +68,11 @@ export function TaskRow({
   extra?: ReactNode;
 }) {
   const t = useTheme();
-  const records = useRecords();
   const focus = useFocus();
-  const done = task.status === 'done';
+  const { done, toggle } = useTick(task, now);
+  const strike = useStrike(done);
   const overdue = isOverdue(task, now);
   const ticked = task.checklist.filter((c) => c.done).length;
-
-  const toggle = () => tickTask(records, task, now);
 
   const bits: { text: string; color?: string }[] = [];
   if (projectName) bits.push({ text: projectName });
@@ -107,9 +105,9 @@ export function TaskRow({
         ]}
       >
         <View style={styles.titleLine}>
-          <Text numberOfLines={2} style={[t.type.body, { color: done ? t.mute : t.ink, flexShrink: 1 }, done && styles.struck]}>
+          <Text numberOfLines={2} style={[t.type.body, { color: done ? t.mute : t.ink, flexShrink: 1 }]}>
             <HighSign task={task} />
-            {task.title}
+            <Text style={strike}>{task.title}</Text>
           </Text>
         </View>
         {bits.length > 0 && (
@@ -150,5 +148,4 @@ const styles = StyleSheet.create({
   main: { flex: 1, gap: 2 },
   titleLine: { flexDirection: 'row', gap: 4 },
   bits: { flexDirection: 'row' },
-  struck: { textDecorationLine: 'line-through' },
 });

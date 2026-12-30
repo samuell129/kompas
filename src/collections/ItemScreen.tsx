@@ -1,7 +1,6 @@
 // One collection item (a book, recipe, tip, film/series/album, place, tool or Interesting note; Apple redesign, 24 Dec 2026):
 // the cover beside the name, what is known about it as lines, then the sections its layout lists. A recipe is read first and
 // changed after Edit. Choices save at once; typed text saves after a short pause and when the page closes.
-import * as Clipboard from 'expo-clipboard';
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +13,7 @@ import { useRecordById, useRecords } from '../records/useRecords';
 import { useRecordWriter } from '../records/useRecordWriter';
 import { removeWithUndo } from '../records/removeWithUndo';
 import { Button, Chip, Segmented, TextField } from '../ui/controls';
+import { CopyButton } from '../ui/CopyButton';
 import { DetailRows, type Detail } from '../ui/DetailRows';
 import { PlainArea } from '../ui/PlainArea';
 import { Lines, ROWS_PAD } from '../ui/Rows';
@@ -219,7 +219,7 @@ function ItemForm({ entry, layout, onBack }: { entry: IndexEntry; layout: Layout
       {ways.map((w) => (
         <Button key={w.label} label={w.label} variant="secondary" onPress={() => void Linking.openURL(w.url)} />
       ))}
-      {!!command && <Button label="Copy the command" variant="secondary" onPress={() => void Clipboard.setStringAsync(command)} />}
+      {!!command && <CopyButton label="Copy the command" text={command} />}
     </View>
   );
 

@@ -27,7 +27,12 @@ const LONG = 'Zavolat panu Novákovi kvůli přestavbě kuchyně a objednat nov�
 const UNBREAKABLE = 'jan.novak.velmi.dlouha.adresa.bez.mezer@nejakafirma-s-dlouhym-nazvem.example.cz';
 
 /** The nearest Text that holds the string, and its line limit. */
-const lineLimit = (text: string) => screen.getByText(text).props.numberOfLines as number | undefined;
+const lineLimit = (text: string): number | undefined => {
+  // The words of a task are a Text of their own (the line through them) inside the row's.
+  for (let el: ReturnType<typeof screen.getByText> | null = screen.getByText(text); el; el = el.parent)
+    if (el.props.numberOfLines) return el.props.numberOfLines as number;
+  return undefined;
+};
 
 describe('Tasks', () => {
   test('a long, an unbreakable, a one-letter and an empty task name all show; long ones stop at two lines', async () => {

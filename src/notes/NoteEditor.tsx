@@ -7,6 +7,7 @@ import { Pressable } from '../ui/Pressable';
 import { router, Stack, useFocusEffect, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { NO_OUTLINE, Segmented } from '../ui/controls';
+import { copyAndTell } from '../ui/CopyButton';
 import { extractTitle, parseNote } from '../model/note';
 import { OnCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
@@ -432,7 +433,7 @@ function Editor({
     {
       label: 'Copy path',
       icon: ['content_copy', 'doc.on.doc'],
-      onPress: () => void Clipboard.setStringAsync(fullPath(record.path)).catch(() => undefined),
+      onPress: () => void copyAndTell(fullPath(record.path), 'Path copied'),
     },
     {
       label: 'Open in file explorer',

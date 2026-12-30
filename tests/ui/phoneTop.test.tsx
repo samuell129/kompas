@@ -2,6 +2,7 @@
 // one row; the round "+" by the bar makes the page's own things; rare actions are under a round menu button.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { CalendarScreen } from '../../src/calendar/CalendarScreen';
 import { FoodScreen } from '../../src/collections/FoodScreen';
 import { TasksScreen } from '../../src/tasks/TasksScreen';
@@ -75,6 +76,16 @@ test('rare actions are under the round menu button, which closes on a choice', a
   expect(screen.queryByRole('menuitem', { name: 'Random recipe' })).toBeNull();
   await press('Daily note');
   expect(onDaily).toHaveBeenCalledTimes(1);
+});
+
+test('a menu that hangs from the buttons by the back button lies over the title, so its items can be tapped', async () => {
+  // The title is see-through: raised as high as the menu, it took every tap on it.
+  const slot = { pill: true } as never;
+  await withRecords(async () => undefined, <PhoneTopSlot.Provider value={slot}>{header}</PhoneTopSlot.Provider>);
+  await press('More for Food');
+  const level = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style).zIndex;
+  expect(level('phone-top')).toBe(60);
+  expect(level('phone-title')).toBeUndefined();
 });
 
 test('a page can take a general one away: a locked private folder offers no note', async () => {

@@ -29,6 +29,7 @@ import { useMoney } from './useMoney';
 import { pricesAge } from './usePrices';
 import { useWealth, type Wealth } from './useWealth';
 import { usePaper } from '../ui/paper';
+import { ReorderGroup } from '../ui/Reorder';
 
 const COLORS = { accounts: '#0A84FF', stocks: '#5E5CE6', crypto: '#FF9F0A', children: '#30D158' };
 
@@ -76,14 +77,16 @@ export function MoneyScreen({ onOpen, page }: { onOpen: (href: Href) => void; pa
   };
   const lines = (group: readonly MoneyLine[]) =>
     moneyLayout.order.filter((id): id is MoneyLine => (group as readonly string[]).includes(id) && !moneyLayout.hidden.includes(id));
-  const rows = (group: readonly MoneyLine[], ids = lines(group)) =>
-    ids.map((id) =>
+  const lineRows = (group: readonly MoneyLine[], ids: MoneyLine[]) =>
+    ids.map((id, i) =>
       editing ? (
         <EditRow
           key={id}
+          id={id}
+          first={i === 0}
+          last={i === ids.length - 1}
           name={MONEY_CARD_NAMES[id]}
           testID={`money-${id}`}
-          onMove={(by) => change((l) => moveCard(l, id, by, (other) => !(group as readonly string[]).includes(other)))}
           onHide={() => change((l) => toggleHidden(l, id))}
         />
       ) : (
@@ -99,6 +102,13 @@ export function MoneyScreen({ onOpen, page }: { onOpen: (href: Href) => void; pa
         />
       ),
     );
+  const rows = (group: readonly MoneyLine[], ids = lines(group)) => (
+    <ReorderGroup
+      onMove={(id, by) => change((l) => moveCard(l, id as MoneyLine, by, (other) => !(group as readonly string[]).includes(other)))}
+    >
+      {lineRows(group, ids)}
+    </ReorderGroup>
+  );
   const hidden = moneyLayout.hidden.filter((id): id is MoneyLine => ([...WEALTH_LINES, ...MONTH_LINES] as string[]).includes(id));
   // Where the month's page does not stand beside this one, its chart is here instead of its line.
   const chart = !split && !editing && lines(MONTH_LINES).includes('cashflow');

@@ -130,7 +130,7 @@ export function SborScreen({ onOpen }: { onOpen: (href: Href) => void }) {
                         accessibilityRole="checkbox"
                         accessibilityLabel={`Done: ${x.title}`}
                         accessibilityState={{ checked: false }}
-                        onPress={() => tickTask(records, x, new Date())}
+                        onPress={() => void tickTask(records, x, new Date())}
                         hitSlop={8}
                       >
                         <CheckCircle color={t.mute} on={false} size={20} />

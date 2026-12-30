@@ -90,7 +90,8 @@ test('Settings: a press opens the template to edit', async () => {
 
 test('Settings: moving one changes the order', async () => {
   const { templates } = await openSettings();
-  await fireEvent.press(screen.getByRole('button', { name: 'Move Trip up' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Trip' }));
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Move up' }));
   await waitFor(async () =>
     expect((await templates()).map((x) => x.path.slice(10, -3))).toEqual(['meeting', 'trip', 'bible-study', 'book-notes']),
   );

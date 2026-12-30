@@ -24,6 +24,7 @@ import { EditFrame, HiddenCard } from '@/src/ui/EditFrame';
 import { useNewTask } from '@/src/tasks/NewTask';
 import { PAGE_MAX } from '@/src/ui/pageWidth';
 import { PageScroll } from '@/src/ui/PageScroll';
+import { ReorderGroup } from '@/src/ui/Reorder';
 
 /** From this window width; below it the lines and the calendar would be too narrow side by side. */
 const TWO_COLUMNS = 1060;
@@ -63,7 +64,7 @@ export default function HomeScreen() {
         return <CollectionsShelf wide={columns === 2} onOpen={open} />;
     }
   };
-  const card = (id: HomeCardId) => {
+  const card = (id: HomeCardId, first = true, last = true) => {
     if (homeLayout.hidden.includes(id))
       return <HiddenCard key={id} name={HOME_CARD_NAMES[id]} onShow={() => change((l) => toggleHidden(l, id))} />;
     const body =
@@ -74,23 +75,25 @@ export default function HomeScreen() {
       );
     if (!editing) return <View key={id}>{body}</View>;
     return (
-      <EditFrame
-        key={id}
-        name={HOME_CARD_NAMES[id]}
-        vertical
-        // On two columns the calendar and the collections stand alone.
-        onMove={
-          columns === 2 && !sameSide(id, id)
-            ? undefined
-            : (by) => change((l) => moveCard(l, id, by, (other) => columns === 2 && !sameSide(id, other)))
-        }
-        onHide={() => change((l) => toggleHidden(l, id))}
-      >
+      <EditFrame key={id} id={id} name={HOME_CARD_NAMES[id]} first={first} last={last} onHide={() => change((l) => toggleHidden(l, id))}>
         {body}
       </EditFrame>
     );
   };
   const { sides, foot } = homeColumns(homeLayout, { columns, editing });
+  // One column of cards; on two columns the calendar and the collections stand alone.
+  const cards = (ids: HomeCardId[]) => {
+    const shown = ids.filter((id) => !homeLayout.hidden.includes(id));
+    return (
+      <ReorderGroup
+        onMove={(id, by) =>
+          change((l) => moveCard(l, id as HomeCardId, by, (other) => columns === 2 && !sameSide(id as HomeCardId, other)))
+        }
+      >
+        {ids.map((id) => card(id, id === shown[0], id === shown[shown.length - 1]))}
+      </ReorderGroup>
+    );
+  };
 
   return (
     <TabScreen
@@ -101,14 +104,14 @@ export default function HomeScreen() {
       <PageScroll contentContainerStyle={[styles.content, gap]} keyboardShouldPersistTaps="handled">
         <SignedOutCard onSignIn={() => open('/settings' as Href)} />
         {sides.length < 2 ? (
-          sides[0]?.map(card)
+          sides[0] && cards(sides[0])
         ) : (
           <View style={[styles.columns, { gap: 24 }]}>
-            <View style={[styles.left, gap]}>{sides[0].map(card)}</View>
-            <View style={[styles.right, gap]}>{sides[1].map(card)}</View>
+            <View style={[styles.left, gap]}>{cards(sides[0])}</View>
+            <View style={[styles.right, gap]}>{cards(sides[1])}</View>
           </View>
         )}
-        {foot.map(card)}
+        {cards(foot)}
       </PageScroll>
     </TabScreen>
   );

@@ -1,7 +1,6 @@
 // Settings → Calendar (spec 6 and 8.0): whether the helper is connected, which Google calendars show
 // and their area, and the calendar new events go to. The choices are shared settings (both devices).
 // Below them, iCal calendars added by their address (spec 2026-12-10), read only.
-import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { useCalendarList, useEventsActions, useIcalStatus, useMonthEvents } from '../calendar/EventsProvider';
@@ -9,6 +8,7 @@ import { HelperError } from '../calendar/helperClient';
 import { icalName } from '../calendar/ical';
 import { useSettings } from '../notes/NotesContext';
 import { Button, Chip, TextField } from '../ui/controls';
+import { CopyButton } from '../ui/CopyButton';
 import { PeopleSection } from './PeopleSection';
 import { confirmAction } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
@@ -193,12 +193,7 @@ export function CalendarSettings() {
               <Text selectable style={{ color: t.ink, flexShrink: 1 }}>
                 {driveId}
               </Text>
-              <Button
-                label="Copy"
-                accessibilityLabel="Copy Kompas id"
-                variant="secondary"
-                onPress={() => void Clipboard.setStringAsync(driveId)}
-              />
+              <CopyButton label="Copy" accessibilityLabel="Copy Kompas id" text={driveId} />
             </View>
           )}
           {driveError && <Text style={{ color: t.danger }}>{driveError}</Text>}

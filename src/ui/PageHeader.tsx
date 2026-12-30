@@ -203,7 +203,8 @@ export function PageHeader({
       <View testID="phone-top" style={[{ gap: t.space.sm }, menuOpen && { zIndex: 60 }]}>
         {slot.pill && buttons ? <View style={styles.byPill}>{buttons}</View> : null}
         {!slot.pill && over && buttons ? <View style={styles.over}>{buttons}</View> : null}
-        <View style={[styles.top, { gap: t.space.md }, menuOpen && { zIndex: 60 }]}>
+        {/* Raised only with the buttons in it: see-through, it would lie over a menu that hangs from above. */}
+        <View testID="phone-title" style={[styles.top, { gap: t.space.md }, menuOpen && !slot.pill && !over && { zIndex: 60 }]}>
           <View style={[styles.title, { gap: t.space.md }]}>{words}</View>
           {!slot.pill && !over && buttons}
         </View>

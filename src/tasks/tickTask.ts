@@ -37,8 +37,8 @@ export function setStatus(
   );
 }
 
-export const tickTask = (records: RecordService, task: Pick<Task, 'id' | 'title' | 'status'>, now: Date): void =>
-  void setStatus(records, task, task.status === 'done' ? 'open' : 'done', now, { undo: true });
+export const tickTask = (records: RecordService, task: Pick<Task, 'id' | 'title' | 'status'>, now: Date): Promise<boolean> =>
+  setStatus(records, task, task.status === 'done' ? 'open' : 'done', now, { undo: true });
 
 /** "Only this one" of a repeating task: it goes to its next date, and Undo gives it back as it was. */
 export const skipOnce = (records: RecordService, id: string, fields: RecordFields, now: Date): Promise<boolean> =>

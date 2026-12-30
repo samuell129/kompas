@@ -6,6 +6,7 @@ import { dayKey, isRealDate } from '../days/dates';
 import { ICAL_PREFIX } from '../settings/sharedSettings';
 import { useSharedSettings } from '../settings/useSharedSettings';
 import { Button, Chip, TextField } from '../ui/controls';
+import { TimeField } from '../ui/TimeField';
 import { confirmDelete } from '../ui/confirm';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
@@ -230,13 +231,19 @@ export function EventScreen({ calendarId, id, date, onDone }: { calendarId?: str
         <View style={styles.row}>
           <View style={{ flex: 1 }}>{field('Starts date', draft.startDate, 'startDate', { placeholder: 'YYYY-MM-DD' })}</View>
           {!draft.allDay && (
-            <View style={{ width: 90 }}>{field('Starts time', draft.startTime, 'startTime', { placeholder: 'HH:mm' })}</View>
+            <View style={{ width: 90 }}>
+              <TimeField label="Starts time" value={draft.startTime} editable={editable} onChange={(startTime) => set({ startTime })} />
+            </View>
           )}
         </View>
         <Text style={[t.type.small, { color: t.mute }]}>Ends</Text>
         <View style={styles.row}>
           <View style={{ flex: 1 }}>{field('Ends date', draft.endDate, 'endDate', { placeholder: 'YYYY-MM-DD' })}</View>
-          {!draft.allDay && <View style={{ width: 90 }}>{field('Ends time', draft.endTime, 'endTime', { placeholder: 'HH:mm' })}</View>}
+          {!draft.allDay && (
+            <View style={{ width: 90 }}>
+              <TimeField label="Ends time" value={draft.endTime} editable={editable} onChange={(endTime) => set({ endTime })} />
+            </View>
+          )}
         </View>
         {calendars.length > 0 && !fromIcal && (
           <>

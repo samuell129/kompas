@@ -38,6 +38,26 @@ describe('sync scheduler', () => {
     s.stop();
   });
 
+  it('says it is saving only when something here waits to be sent', async () => {
+    const seen: boolean[] = [];
+    const slow = async () => {
+      await flush();
+      seen.push(useSyncStatus.getState().saving);
+      return OK;
+    };
+    const { store, s } = setup(slow);
+    s.start();
+    await flush();
+    await flush();
+    await store.put(rec('a'));
+    s.request();
+    await flush();
+    await flush();
+    expect(seen).toEqual([false, true]);
+    expect(useSyncStatus.getState().saving).toBe(false);
+    s.stop();
+  });
+
   it('store change triggers one sync after 3s (debounced)', async () => {
     const { store, run, s } = setup();
     s.start();

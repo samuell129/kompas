@@ -7,6 +7,7 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { dayKey, greeting, isoWeek } from '../days/dates';
+import { SyncIcon } from './SyncIcon';
 import { useTheme } from '../ui/appearance';
 import { Button } from '../ui/controls';
 import { usePageActions } from '../ui/pageActions';
@@ -69,6 +70,7 @@ export function HomeHeader({
                 </>
               ) : (
                 <>
+                  <SyncIcon onOpen={go('/settings?pane=account')} />
                   <View>
                     <RoundButton label={inboxCount ? `Inbox, ${inboxCount}` : 'Inbox'} icon={['inbox', 'tray']} onPress={go('/inbox')} />
                     {inboxCount > 0 && (

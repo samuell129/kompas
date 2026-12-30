@@ -11,13 +11,15 @@ export interface SyncStatusState {
   status: SyncResult['status'] | 'syncing' | 'idle';
   lastSync: string | null;
   conflicts: number;
+  /** The running sync has a change of this device to send. */
+  saving: boolean;
   /** Detail of the last result (e.g. the wrong-account message); null when none. */
   message: string | null;
   syncNow(): Promise<void>;
 }
 
 // Tiny zustand-style store (no dependency): hook + getState/setState/subscribe.
-let state: SyncStatusState = { status: 'idle', lastSync: null, conflicts: 0, message: null, syncNow: async () => undefined };
+let state: SyncStatusState = { status: 'idle', lastSync: null, conflicts: 0, saving: false, message: null, syncNow: async () => undefined };
 const listeners = new Set<() => void>();
 const subscribe = (l: () => void) => {
   listeners.add(l);
@@ -86,14 +88,21 @@ export function createSyncScheduler(deps: {
       do {
         pending = false;
         setState({ status: 'syncing' });
+        let over = false;
+        hasLocalWork(deps.store).then(
+          (work) => work && !over && setState({ saving: true }),
+          () => undefined,
+        );
         let res: SyncResult;
         try {
           res = await deps.sync();
         } catch (e) {
           res = { status: 'error', conflicts: 0, message: e instanceof Error ? e.message : String(e) };
         }
+        over = true;
         setState({
           status: res.status,
+          saving: false,
           message: res.message ?? null,
           ...(res.status === 'ok' ? { lastSync: new Date().toISOString() } : {}),
         });

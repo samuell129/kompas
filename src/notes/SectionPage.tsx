@@ -4,7 +4,7 @@
 // up, Move down, Delete) change the list in the synced settings; deleting keeps the notes.
 import { PageHeader } from '../ui/PageHeader';
 import type { Href } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { useWindowSize } from '../ui/useWindowSize';
@@ -33,6 +33,8 @@ import { useGrowIn } from '../ui/motion';
 import { SECTION_HEADING } from '../ui/heading';
 import { useReturnFocus } from '../ui/useReturnFocus';
 import { usePhoneTop } from '../ui/phoneTop';
+import { OnSheetContext } from '../ui/appearance';
+import { Grip, ReorderGroup, ReorderRow } from '../ui/Reorder';
 
 const COLLECTION = 'health';
 const SHOWN = 3;
@@ -181,27 +183,31 @@ export function SectionPage({ section, onOpen }: { section: string; onOpen: (hre
       {searching && matches === 0 ? (
         <Text style={[t.type.body, { color: t.onWall2 }]}>{`No notes in ${label} match.`}</Text>
       ) : (
-        <CardGrid>
-          {cards.map((c) => (
-            <Span key={c.id || 'unsorted'} s={c.id === UNSORTED || focus !== null ? 12 : 6}>
-              <GroupCard
-                name={c.name}
-                rows={byGroup.get(c.id) ?? []}
-                limit={searching || focus !== null ? Infinity : SHOWN}
-                query={query}
-                own={c.id !== UNSORTED && !searching}
-                first={c.first}
-                last={c.last}
-                onOpenNote={(id) => onOpen(`/note/${id}` as Href)}
-                onMore={() => setFocus(c.id)}
-                onAdd={() => newNote(c.id)}
-                onRename={(name) => save((g) => renameGroup(g, key, c.id, name))}
-                onMove={(by) => save((g) => moveGroup(g, key, c.id, by))}
-                onDelete={() => remove(c.id, c.name)}
-              />
-            </Span>
-          ))}
-        </CardGrid>
+        <ReorderGroup onMove={(id, by) => void save((g) => moveGroup(g, key, id, by))}>
+          <CardGrid>
+            {cards.map((c) => (
+              <Span key={c.id || 'unsorted'} s={c.id === UNSORTED || focus !== null ? 12 : 6}>
+                <GroupCard
+                  id={c.id}
+                  grip={c.id !== UNSORTED && !searching && focus === null && groups.length > 1}
+                  name={c.name}
+                  rows={byGroup.get(c.id) ?? []}
+                  limit={searching || focus !== null ? Infinity : SHOWN}
+                  query={query}
+                  own={c.id !== UNSORTED && !searching}
+                  first={c.first}
+                  last={c.last}
+                  onOpenNote={(id) => onOpen(`/note/${id}` as Href)}
+                  onMore={() => setFocus(c.id)}
+                  onAdd={() => newNote(c.id)}
+                  onRename={(name) => save((g) => renameGroup(g, key, c.id, name))}
+                  onMove={(by) => save((g) => moveGroup(g, key, c.id, by))}
+                  onDelete={() => remove(c.id, c.name)}
+                />
+              </Span>
+            ))}
+          </CardGrid>
+        </ReorderGroup>
       )}
       {!searching && groups.length === 0 && mine.length === 0 && (
         <Text style={[t.type.body, { color: t.onWall2 }]}>No notes yet. Add a section, then + to write in it.</Text>
@@ -228,6 +234,9 @@ function byGroupAll(notes: FileRecord[], id: string): FileRecord[] {
 }
 
 function GroupCard(props: {
+  id: string;
+  /** It can be put elsewhere: there is another one, and all of them show. */
+  grip: boolean;
   name: string;
   rows: Row[];
   limit: number;
@@ -243,6 +252,7 @@ function GroupCard(props: {
   onDelete: () => void;
 }) {
   const t = useTheme();
+  const onSheet = useContext(OnSheetContext);
   const { name, rows, limit, query, own } = props;
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -269,7 +279,7 @@ function GroupCard(props: {
     </Pressable>
   );
 
-  return (
+  const card = (
     <GlassCard style={{ gap: 2, flex: 1 }} testID="section-card">
       <View style={[styles.row, { gap: 8, marginBottom: 4 }]}>
         {renaming !== null ? (
@@ -312,6 +322,7 @@ function GroupCard(props: {
             >
               <Text style={{ color: t.mute, fontSize: 18, lineHeight: 22 }}>⋯</Text>
             </PressScale>
+            {props.grip && <Grip id={props.id} name={name} first={props.first} last={props.last} onTap={() => setMenu(!menu)} />}
           </>
         )}
       </View>
@@ -368,6 +379,14 @@ function GroupCard(props: {
         </Pressable>
       )}
     </GlassCard>
+  );
+  return props.grip ? (
+    // On the PC's sheet it has no box of its own: lifted, it needs paper around its text.
+    <ReorderRow id={props.id} paper={onSheet ? t.solidCard : undefined} radius={onSheet ? 14 : 22} style={{ flex: 1 }}>
+      {card}
+    </ReorderRow>
+  ) : (
+    card
   );
 }
 

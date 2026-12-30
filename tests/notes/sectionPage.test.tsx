@@ -232,3 +232,18 @@ test('#tag in the search picks notes by tag (owner, 17 Dec: tags on notes)', asy
   expect(await screen.findByText('1 note matches')).toBeTruthy();
   expect(screen.getByText('Blood test May')).toBeTruthy();
 });
+
+test('each section has a handle, whose tap opens the same menu as its dots; none while searching or alone', async () => {
+  await open();
+  await screen.findByText('Blood test Nov');
+  expect(screen.getAllByRole('button', { name: /^Move / }).map((x) => x.props.accessibilityLabel)).toEqual([
+    'Move Blood tests',
+    'Move Teeth',
+    'Move Eyes',
+  ]);
+  await fireEvent.press(screen.getByRole('button', { name: 'Move Teeth' }));
+  await fireEvent.press(screen.getByRole('menuitem', { name: 'Move up' }));
+  await waitFor(() => expect(cardNames().slice(0, 2)).toEqual(['Teeth', 'Blood tests']));
+  await fireEvent.changeText(screen.getByLabelText('Search all of Health'), 'vitamin');
+  expect(screen.queryByRole('button', { name: /^Move / })).toBeNull();
+});

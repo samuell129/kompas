@@ -138,14 +138,13 @@ describe('home', () => {
     return readSettings(r ? splitFrontmatter(r.content)!.fields : null).homeLayout;
   };
 
-  test('Edit Home gives each card Move earlier, Move later and Hide; Done ends it', async () => {
+  test('Edit Home gives each card a handle and Hide; Done ends it', async () => {
     await setup();
     expect(screen.queryByRole('button', { name: 'Hide Calendar' })).toBeNull();
     await more('Edit Home');
     for (const name of ['Calendar', 'Ongoing', 'Areas', 'Collections']) {
       expect(screen.getByRole('button', { name: `Hide ${name}` })).toBeTruthy();
-      expect(screen.getByRole('button', { name: `Move ${name} earlier` })).toBeTruthy();
-      expect(screen.getByRole('button', { name: `Move ${name} later` })).toBeTruthy();
+      expect(screen.getByRole('button', { name: `Move ${name}` })).toBeTruthy();
     }
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('button', { name: 'Hide Calendar' })).toBeNull();
@@ -154,7 +153,8 @@ describe('home', () => {
   test('moving a card saves the order for both devices', async () => {
     const { store } = await setup();
     await more('Edit Home');
-    await fireEvent.press(screen.getByRole('button', { name: 'Move Areas earlier' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Move Areas' }));
+    await fireEvent.press(screen.getByRole('menuitem', { name: 'Move up' }));
     await waitFor(async () => expect((await savedLayout(store)).order.slice(0, 2)).toEqual(['areas', 'ongoing']));
   });
 

@@ -2,9 +2,9 @@
 // comes and goes softly, and none of the movement when the system asks for less motion.
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { rowPress, shrink } from '../../src/ui/press';
-import { usePop } from '../../src/ui/motion';
+import { usePop, useStrike } from '../../src/ui/motion';
 import { TickCircle } from '../../src/ui/HabitRows';
 import { UndoToast } from '../../src/ui/UndoToast';
 
@@ -86,4 +86,23 @@ test('the Undo message moves in, fades before it goes, and still ends on time wi
   await act(async () => void jest.advanceTimersByTime(100));
   expect(done).toHaveBeenCalledTimes(1);
   jest.useRealTimers();
+});
+
+test('a line is drawn through what gets ticked; one that was done already just has it, and so does less motion', async () => {
+  const Line = ({ done }: { done: boolean }) => <Text style={useStrike(done)}>Buy oak</Text>;
+  const el = (h: HTMLElement) => css(h.firstElementChild);
+  const old = await show(<Line done />);
+  expect(el(old.host).textDecorationLine || el(old.host).textDecoration).toMatch(/line-through/);
+  expect(el(old.host).animationName || 'none').toBe('none');
+  const a = await show(<Line done={false} />);
+  expect(el(a.host).textDecorationLine || el(a.host).textDecoration || 'none').not.toMatch(/line-through/);
+  await a.again(<Line done />);
+  expect(el(a.host).animationName).toMatch(/^r-/);
+  await a.again(<Line done={false} />);
+  expect(el(a.host).animationName || 'none').toBe('none');
+  system(true);
+  const b = await show(<Line done={false} />);
+  await b.again(<Line done />);
+  expect(el(b.host).animationName || 'none').toBe('none');
+  expect(el(b.host).textDecorationLine || el(b.host).textDecoration).toMatch(/line-through/);
 });

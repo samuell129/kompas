@@ -11,6 +11,10 @@ import type { FileViewerProps } from './FileViewer';
 import { hasRemoteImages, mailDocument, readMail, type Mail } from './mail';
 import { extOf, textView, typeLabel, viewKind } from './viewKind';
 import { readWorkbook, type Sheet } from './xlsx';
+import { PictureFilm } from './PictureFilm';
+import { TOUCH } from '../ui/touch';
+import { useCloseOnLeave } from '../ui/useCloseOnLeave';
+import { useRealWindowSize } from '../ui/useWindowSize';
 
 export type { FileViewerProps };
 
@@ -131,6 +135,13 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     };
   }, [client, file, kind, ios]);
 
+  // On the phone, or for fingers, pictures are swiped; with a mouse a click still shows one in full size.
+  const phone = useRealWindowSize().width < 600;
+  const swiped = kind === 'image' && (loaded.state === 'url' || loaded.state === 'loading') && (phone || TOUCH);
+  const [menu, setMenu] = useState(false);
+  const menuBox = useRef<HTMLDivElement>(null);
+  useCloseOnLeave(menu, menuBox, () => setMenu(false));
+
   const download = async () => {
     if (!file) return;
     try {
@@ -146,18 +157,55 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
     soft: t.dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
   };
   const btn: CSSProperties = {
-    minWidth: 40,
-    height: 40,
+    minWidth: phone ? 44 : 40,
+    height: phone ? 44 : 40,
     padding: '0 12px',
-    borderRadius: 20,
+    borderRadius: 22,
     border: `1px solid ${t.line}`,
     background: c.soft,
     color: t.ink,
     font: '600 14px -apple-system, "Segoe UI", sans-serif',
     cursor: 'pointer',
   };
+  const menuStyle: CSSProperties = {
+    position: 'absolute',
+    top: 50,
+    right: 0,
+    zIndex: 5,
+    width: 200,
+    padding: 4,
+    borderRadius: 16,
+    border: `1px solid ${t.line}`,
+    background: t.menu,
+    boxShadow: '0 6px 24px rgba(0,0,0,0.25)',
+  };
+  const menuItem = (text: string, run: () => void, color: string = t.ink) => (
+    <button
+      role="menuitem"
+      onClick={() => {
+        setMenu(false);
+        run();
+      }}
+      style={{
+        ...btn,
+        display: 'block',
+        width: '100%',
+        height: 46,
+        border: 'none',
+        borderRadius: 12,
+        background: 'none',
+        textAlign: 'left',
+        color,
+        font: '16px -apple-system, "Segoe UI", sans-serif',
+      }}
+    >
+      {text}
+    </button>
+  );
   const primary: CSSProperties = { ...btn, background: t.fill, color: '#fff', border: 'none' };
-  const meta = [sizeLabel(file.size), file.added, files.length > 1 ? `${index + 1} of ${files.length}` : ''].filter(Boolean).join(', ');
+  const meta = [sizeLabel(file.size), phone && !swiped ? '' : file.added, files.length > 1 ? `${index + 1} of ${files.length}` : '']
+    .filter(Boolean)
+    .join(', ');
 
   const card = (line: string, children: ReactNode) => (
     <div style={{ margin: 'auto', textAlign: 'center', padding: 24, maxWidth: 420, display: 'grid', gap: 10, justifyItems: 'center' }}>
@@ -225,6 +273,8 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
         </div>
       </>,
     );
+  else if (swiped)
+    body = <PictureFilm files={files} index={index} url={loaded.state === 'url' ? loaded.url : null} client={client} onIndex={onIndex} />;
   else if (loaded.state === 'url' && kind === 'image')
     body = (
       <div
@@ -417,7 +467,7 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
             </b>
             <small style={{ color: t.mute }}>{meta}</small>
           </div>
-          {files.length > 1 && (
+          {files.length > 1 && !(phone && swiped) && (
             <>
               <button style={btn} aria-label="Previous file" onClick={() => step(-1)}>
                 ‹
@@ -427,15 +477,34 @@ export function FileViewer({ files, index, client, onIndex, onClose, onRemove, o
               </button>
             </>
           )}
-          <button style={btn} onClick={() => void download()}>
-            Download
-          </button>
-          <button style={btn} onClick={() => onOneDrive(file)}>
-            OneDrive
-          </button>
-          <button style={{ ...btn, color: t.danger }} aria-label="Remove file" title="Remove file" onClick={() => onRemove(file)}>
-            Remove
-          </button>
+          {phone ? (
+            <div ref={menuBox} style={{ position: 'relative' }}>
+              <button style={btn} aria-label="More for this file" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu(!menu)}>
+                •••
+              </button>
+              {menu && (
+                <div role="menu" style={menuStyle}>
+                  {files.length > 1 && menuItem('Next file', () => step(1))}
+                  {files.length > 1 && menuItem('Previous file', () => step(-1))}
+                  {menuItem('Download', () => void download())}
+                  {menuItem('Open in OneDrive', () => onOneDrive(file))}
+                  {menuItem('Remove', () => onRemove(file), t.danger)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <button style={btn} onClick={() => void download()}>
+                Download
+              </button>
+              <button style={btn} onClick={() => onOneDrive(file)}>
+                OneDrive
+              </button>
+              <button style={{ ...btn, color: t.danger }} aria-label="Remove file" title="Remove file" onClick={() => onRemove(file)}>
+                Remove
+              </button>
+            </>
+          )}
         </header>
         <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>{body}</div>
       </div>

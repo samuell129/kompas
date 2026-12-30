@@ -16,13 +16,18 @@ export function readCardLayout<Id extends string>(all: readonly Id[], v: unknown
   return { order, hidden: known(raw.hidden) };
 }
 
-/** The card swapped with its nearest shown neighbour (by -1: earlier, 1: later), passing over hidden
- *  cards (and those `beside` says are in another column) so every press moves it on screen; the same layout
- *  when there is none. */
-export function moveCard<Id extends string>(layout: CardLayout<Id>, id: Id, by: -1 | 1, beside: (other: Id) => boolean = () => false): CardLayout<Id> {
+/** The card moved past `by` shown neighbours (-1: one earlier, 2: two later), passing over hidden
+ *  cards (and those `beside` says are in another column) so every step moves it on screen; it stops at the
+ *  first or last. */
+export function moveCard<Id extends string>(layout: CardLayout<Id>, id: Id, by: number, beside: (other: Id) => boolean = () => false): CardLayout<Id> {
+  if (Math.abs(by) > 1) {
+    let out = layout;
+    for (let n = Math.abs(by); n > 0; n--) out = moveCard(out, id, Math.sign(by), beside);
+    return out;
+  }
   const i = layout.order.indexOf(id);
   let j = i + by;
-  while (j >= 0 && j < layout.order.length && (layout.hidden.includes(layout.order[j]) || beside(layout.order[j]))) j += by;
+  while (by && j >= 0 && j < layout.order.length && (layout.hidden.includes(layout.order[j]) || beside(layout.order[j]))) j += by;
   if (i < 0 || j < 0 || j >= layout.order.length) return layout;
   const order = [...layout.order];
   [order[i], order[j]] = [order[j], order[i]];

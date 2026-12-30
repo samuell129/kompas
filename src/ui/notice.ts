@@ -22,14 +22,17 @@ export interface UndoNotice {
 
 const failed = new Map<string, Failed>();
 let undoNotice: UndoNotice | null = null;
+let doneNotice: { id: number; message: string } | null = null;
 let ids = 0;
 
 export interface Notices {
   failure: { message: string; canRetry: boolean } | null;
   undo: UndoNotice | null;
+  /** It worked, nothing to press: gone by itself. */
+  done: { id: number; message: string } | null;
 }
 
-let current: Notices = { failure: null, undo: null };
+let current: Notices = { failure: null, undo: null, done: null };
 const listeners = new Set<() => void>();
 
 function tell() {
@@ -39,6 +42,7 @@ function tell() {
       ? { message: all.length === 1 ? all[0].message : `${all.length} changes not saved`, canRetry: all.some((x) => x.jobs.length > 0) }
       : null,
     undo: undoNotice,
+    done: doneNotice,
   };
   [...listeners].forEach((l) => l());
 }
@@ -139,6 +143,18 @@ export function dismissFailed() {
 export function offerUndo(message: string, undo: () => void, ms = 5000) {
   undoNotice = { id: ++ids, message, undo, ms };
   tell();
+}
+
+/** Says that something worked ("Path copied"), for `ms`; an Undo that waits stays. */
+export function tellDone(message: string, ms = 2000) {
+  const id = ++ids;
+  doneNotice = { id, message };
+  tell();
+  setTimeout(() => {
+    if (doneNotice?.id !== id) return;
+    doneNotice = null;
+    tell();
+  }, ms);
 }
 
 /** Takes the Undo away (`id`: only if it is still that one). */

@@ -187,6 +187,13 @@ Plain CSS, no animation library (`motion.ts`, `press.ts`). With Reduce motion on
   36 % of the row or on a flick. A repeating task asks first. Only a finger, not on the board, not within 24 px of the
   left edge (the iPhone's own back swipe). A swipe is always a shortcut for something that also has a button.
 
+- **Drag to rearrange** (`Reorder.tsx`): Money's lines, Home's cards, note sections and templates have a handle (=). It
+  drags; a tap on it offers Move up and Move down, and the arrow keys move the line too. New lists use it, not ↑ ↓.
+- **A finished task** (`useTick`, `useStrike`): a line is drawn through its name in 260 ms, then the task leaves its list.
+- **Copied** (`CopyButton`, `tellDone`): a copy button says "Copied" for 2 s; a copy from a menu says it at the bottom.
+- **Sync on the phone** (`SyncIcon`): in Home's pill only while something is saved or wrong. The check every minute is silent.
+- **Lists over the page** (`useOverPage`): a list beside a field or a handle is drawn over the page, so no card cuts it.
+
 ## Narrow windows and the keyboard
 
 - 150 % text on a 390 px phone is a window of 260 px: every page must fit there. Rows wrap or shrink; nothing may stand
