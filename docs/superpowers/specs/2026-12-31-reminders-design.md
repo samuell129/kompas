@@ -29,7 +29,7 @@ Owner's pick, 31 Dec 2026: "Build as recommended" (drafts in `docs/mockups/remin
 
 1. Turn on, and a test message. (live 31 Dec 2026, the message reached the iPhone)
 2. The Remind line, the list sent after each sync, the strip on the task after a tap, the morning message. (live 31 Dec 2026)
-3. The PC app reminds by itself while it is open; it has no push service. Needs a new installer.
+3. The PC app (1.3.0) reminds by itself while it runs; it has no push service. `usePcReminders.ts` gives it the list after each change, also offline, and `desktop/ringer.js` keeps the clock. After sleep a task rings up to an hour late, the morning message up to 12 hours. (built)
 4. Only if wanted: calendar events.
 
 **Limits**

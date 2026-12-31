@@ -11,6 +11,7 @@ import { FieldRow } from '../ui/FieldRow';
 import { GlassCard } from '../ui/glass';
 import { useTheme } from '../ui/useTheme';
 import { DATED, ownTime, remindDate, remindLabel, remindRule, stamp, TIMED } from './plan';
+import { usePcRemindersOn } from './pcReminders';
 import { useNotSet } from './useNotSet';
 
 type Change = (fn: (f: RecordFields) => RecordFields) => void;
@@ -18,6 +19,7 @@ type Change = (fn: (f: RecordFields) => RecordFields) => void;
 export function RemindRow({ task, now, onChange }: { task: Task; now: Date; onChange: Change }) {
   const t = useTheme();
   const { reminders, reminderDevices } = useSharedSettings();
+  const pcOn = usePcRemindersOn();
   const late = useNotSet(task.id);
   const [picking, setPicking] = useState(false);
   const date = remindDate(task);
@@ -26,7 +28,7 @@ export function RemindRow({ task, now, onChange }: { task: Task; now: Date; onCh
   const own = picking || set;
   const rule = own ? 'own' : remindRule(task, reminders);
   const put = (remind: string, remindAt?: string) => onChange((f) => ({ ...f, remind, remindAt }));
-  if (!reminderDevices.length)
+  if (!reminderDevices.length && !pcOn)
     return (
       <FieldRow label="Remind" value="Off">
         <Text style={[t.type.small, { color: t.mute }]}>Reminders are not turned on yet. Turn them on in Settings, Reminders.</Text>

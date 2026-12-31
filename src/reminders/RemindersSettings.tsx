@@ -14,6 +14,8 @@ import { TimeField } from '../ui/TimeField';
 import { useTheme } from '../ui/useTheme';
 import { deviceState, keepDevice, sendTest, turnOff, turnOn, type DeviceState } from './device';
 import { BEFORE, readReminders, type ReminderSettings } from './settings';
+import { pcBridge, pcList } from './pcReminders';
+import { TEST } from './testMessage';
 import { useNotSet } from './useNotSet';
 
 /** The helper sends ten seconds after the tap. */
@@ -25,8 +27,8 @@ const WHY: Partial<Record<DeviceState, { title: string; text: string }>> = {
     text: 'The iPhone allows reminders only there. In Safari, tap Share, then Add to Home Screen, and turn them on in that Kompas.',
   },
   'pc-app': {
-    title: 'Not in the PC app yet',
-    text: 'Reminders come to your iPhone and to Kompas in a web browser. What you choose below counts for them.',
+    title: 'This PC app is too old',
+    text: 'Reminders on this PC need Kompas for the PC 1.3.0. Install the new version, then turn them on here.',
   },
   unsupported: { title: 'Not possible here', text: 'This browser cannot show messages from Kompas.' },
 };
@@ -75,13 +77,18 @@ export function RemindersSettings() {
     keepDevice(reminderDevices, (change) => settings.update((s) => ({ reminderDevices: change(s.reminderDevices) })));
   const on = () =>
     run(async () => {
-      if (!client) throw new HelperError('not-set-up');
       const now = await turnOn(client);
       setState(now);
       await listDevice();
     });
+  const pc = pcBridge();
   const test = () =>
     run(async () => {
+      if (pc) {
+        pc.test(pcList([{ ...TEST, at: Date.now() }])[0]);
+        setNote({ text: 'Sent. If nothing came, look in Windows Settings, System, Notifications, at Kompas and Do not disturb.' });
+        return;
+      }
       if (!client) throw new HelperError('not-set-up');
       const before = await sendTest(client);
       setNote({ text: 'It comes in about 10 seconds. Lock the screen now to see it as a real reminder would come.' });
@@ -116,12 +123,16 @@ export function RemindersSettings() {
       )}
       {state === 'off' && (
         <Text style={{ color: t.mute }}>
-          Kompas can send messages to this device, also when it is closed. You will be asked to allow it.
+          {pc
+            ? 'Windows shows your reminders while Kompas is running, also when it is minimized. When Kompas is closed, none come.'
+            : 'Kompas can send messages to this device, also when it is closed. You will be asked to allow it.'}
         </Text>
       )}
       {state === 'on' && (
         <Text style={{ color: t.mute }}>
-          Reminders are set while Kompas is open and online. A change you make offline counts only once this device is online again.
+          {pc
+            ? 'They come while Kompas is running, also when it is minimized or offline. When Kompas is closed, none come.'
+            : 'Reminders are set while Kompas is open and online. A change you make offline counts only once this device is online again.'}
         </Text>
       )}
       {note && (

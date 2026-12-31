@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TaskScreen } from '../../src/tasks/TaskScreen';
 import { addTask, fieldsOf, withRecords } from '../tasks/fixtures';
 import { createSettingsService } from '../../src/settings/sharedSettings';
+import * as pc from '../../src/reminders/pcReminders';
 import type { RecordFields } from '../../src/records/records';
 
 beforeEach(() => jest.useFakeTimers({ advanceTimers: true, now: new Date(2026, 11, 8, 14, 2) }));
@@ -91,4 +92,13 @@ test('with reminders on nowhere the line does not promise one', async () => {
   await press('Remind: Off');
   expect(screen.getByText(/Turn them on in Settings, Reminders/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: '1 hour before' })).toBeNull();
+});
+
+test('with reminders on only in this PC app the choices are there', async () => {
+  Object.assign(globalThis.window, { kompasDesktop: { auth: {}, reminders: {} } });
+  pc.setPcReminders(true);
+  await open({ planned: '2026-12-09 10:00' }, undefined, []);
+  await press('Remind: At the time');
+  expect(screen.getByRole('button', { name: '1 hour before' })).toBeTruthy();
+  delete (globalThis.window as { kompasDesktop?: unknown }).kompasDesktop;
 });

@@ -1,10 +1,11 @@
 // Kompas for the PC: a window onto the live web app (so every web deploy reaches it, with no new
 // install), plus its own Microsoft sign-in that lasts months (auth.js). The sign-in is kept on disk,
 // encrypted for this Windows user (safeStorage). Set KOMPAS_URL to try a local dev server instead.
-const { app, BrowserWindow, ipcMain, safeStorage, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, safeStorage, session, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { createAuth } = require('./auth');
+const { createRinger, readReminder } = require('./ringer');
 const { createRules } = require('./rules');
 
 const START_URL = process.env.KOMPAS_URL || 'https://samuell129.github.io/kompas/';
@@ -62,6 +63,37 @@ ipcMain.on('kompas:titlebar', (e, symbolColor) => {
   w.setTitleBarOverlay({ color: '#00000000', symbolColor, height: 32 });
 });
 
+// ----- reminders: Kompas gives the list, the app rings while it runs, also minimized -----
+const shown = new Set(); // kept, or a click on one could be lost
+function ring(r) {
+  const n = new Notification({ title: r.title, body: r.body, icon: path.join(__dirname, 'build', 'icon.png') });
+  shown.add(n);
+  n.on('click', () => {
+    shown.delete(n);
+    openPage(r.path);
+  });
+  n.on('failed', (_e, error) => console.error('Reminder not shown:', error));
+  n.show();
+}
+const ringer = createRinger({ ring });
+const fromKompas = (e) => isKompas(e.senderFrame?.url ?? '');
+ipcMain.on('kompas:reminders', (e, list) => {
+  if (fromKompas(e)) ringer.set(list);
+});
+ipcMain.on('kompas:reminder-test', (e, one) => {
+  const r = fromKompas(e) && readReminder(one);
+  if (r) ring(r);
+});
+
+/** Shows a page in the main window. An open Kompas goes there by itself; loading it again could lose what is being written. */
+function openPage(page) {
+  if (!win || win.isDestroyed()) return openWindow(new URL(page.slice(1), START_URL).href);
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  if (isKompas(win.webContents.getURL())) win.webContents.send('kompas:open', page);
+  else void win.loadURL(new URL(page.slice(1), START_URL).href);
+}
+
 const stateFile = () => path.join(app.getPath('userData'), 'window.json');
 function readState() {
   try {
@@ -99,7 +131,7 @@ function setPermissions() {
 }
 
 let win = null;
-function openWindow() {
+function openWindow(url = START_URL) {
   const state = readState();
   win = new BrowserWindow({
     x: state.x,
@@ -131,20 +163,23 @@ function openWindow() {
     if (isMain && code !== -3 && isKompas(url)) void win.loadFile(path.join(__dirname, 'offline.html'), { query: { url: START_URL } });
   });
 
-  void win.loadURL(START_URL);
+  void win.loadURL(url);
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    if (!win) return;
+    if (!win || win.isDestroyed()) return openWindow();
     if (win.isMinimized()) win.restore();
     win.focus();
   });
   app.whenReady().then(() => {
+    // Windows shows notifications only for an app it can name: the installer gives its shortcut this same id.
+    app.setAppUserModelId(app.isPackaged ? 'io.github.samuell129.kompas' : process.execPath);
     setPermissions();
     openWindow();
+    setInterval(ringer.tick, 5000);
   });
   app.on('window-all-closed', () => app.quit());
 }

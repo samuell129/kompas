@@ -6,6 +6,15 @@ import { Auth, Unauthorized } from './types';
 
 export type BridgeResult<T> = { ok: true; value: T } | { ok: false; kind: 'unauthorized' | 'offline' | 'error'; message: string };
 
+/** `path`: the page of Kompas a click opens. */
+export interface PcReminder {
+  at: number;
+  title: string;
+  body: string;
+  path: string;
+  tag: string;
+}
+
 export interface DesktopBridge {
   auth: {
     isSignedIn(): Promise<BridgeResult<boolean>>;
@@ -16,6 +25,12 @@ export interface DesktopBridge {
   };
   /** The window, in PC apps from 17 Dec 2026 on: colours Windows' minimize, maximize and close buttons. */
   window?: { setTitleBar(symbolColor: string): void };
+  /** Windows notifications, in PC apps from 1.3.0 on. `set` takes the whole list; `test` shows one now. */
+  reminders?: {
+    set(list: PcReminder[]): void;
+    test(one: PcReminder): void;
+    onOpen(cb: (path: string) => void): () => void;
+  };
   /** The device code to show while signing in. Returns a function that stops listening. */
   onDeviceCode(cb: (userCode: string, verificationUri: string) => void): () => void;
 }

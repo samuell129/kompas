@@ -22,6 +22,7 @@ import { SessionProvider } from '@/src/fitness/SessionProvider';
 import { SessionPill } from '@/src/fitness/SessionPill';
 import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
+import { usePcReminders } from '@/src/reminders/usePcReminders';
 import { useReminderKeeper } from '@/src/reminders/useReminderKeeper';
 import { useOpenFromReminder } from '@/src/reminders/useOpenFromReminder';
 import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
@@ -105,6 +106,7 @@ function GlobalShortcuts() {
   useGlobalShortcuts();
   useOpenFromReminder();
   useReminderKeeper();
+  usePcReminders();
   return null;
 }
 

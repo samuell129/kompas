@@ -15,6 +15,15 @@ contextBridge.exposeInMainWorld('kompasDesktop', {
   window: {
     setTitleBar: (symbolColor) => ipcRenderer.send('kompas:titlebar', String(symbolColor)),
   },
+  reminders: {
+    set: (list) => ipcRenderer.send('kompas:reminders', list),
+    test: (one) => ipcRenderer.send('kompas:reminder-test', one),
+    onOpen: (cb) => {
+      const listener = (_e, path) => cb(path);
+      ipcRenderer.on('kompas:open', listener);
+      return () => ipcRenderer.removeListener('kompas:open', listener);
+    },
+  },
   onDeviceCode: (cb) => {
     const listener = (_e, code, uri) => cb(code, uri);
     ipcRenderer.on('kompas:code', listener);

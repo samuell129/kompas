@@ -9,6 +9,9 @@ Every web deploy reaches the PC app on its next start: there is nothing to reins
 (Electron) is the exception: it doesn't update itself. About once a month run
 `npm install electron@latest`, raise `version` in `package.json`, run `npm run dist` and install the result.
 
+Reminders: Kompas gives the app its list and the app shows Windows notifications while it runs (`ringer.js`), also
+minimized. Nothing comes while the app is closed. Turned on in Settings → Reminders, on each PC.
+
 - `npm install` once, in this folder.
 - `npm start`: run it.
 - `npm run dev`: run it against the local dev server (`npx expo start --web --port 8081`).

@@ -3,6 +3,7 @@ import { HelperError } from '../../src/calendar/helperClient';
 import { RemindersSettings } from '../../src/reminders/RemindersSettings';
 import { createSettingsService } from '../../src/settings/sharedSettings';
 import { withRecords } from '../tasks/fixtures';
+import * as pc from '../../src/reminders/pcReminders';
 import * as device from '../../src/reminders/device';
 
 jest.mock('../../src/reminders/device');
@@ -22,6 +23,7 @@ const press = async (name: string) => {
 };
 beforeEach(() => {
   jest.useFakeTimers();
+  jest.restoreAllMocks();
   jest.clearAllMocks();
 });
 afterEach(() => jest.useRealTimers());
@@ -116,4 +118,17 @@ test('what reminds is saved for every device', async () => {
 test('with no device there is nothing to choose yet', async () => {
   await open('off');
   expect(screen.queryByLabelText('Today’s tasks')).toBeNull();
+});
+
+test('the PC app: rings while it runs, and its test needs no helper', async () => {
+  const bridge = { set: jest.fn(), test: jest.fn(), onOpen: jest.fn() };
+  jest.spyOn(pc, 'pcBridge').mockReturnValue(bridge);
+  await open('off');
+  expect(screen.getByText(/while Kompas is running/)).toBeTruthy();
+  d.turnOn.mockResolvedValue('on');
+  await press('Turn on');
+  await press('Send a test');
+  expect(bridge.test).toHaveBeenCalledWith(expect.objectContaining({ title: 'Kompas can remind you', path: '/settings?pane=reminders' }));
+  expect(d.sendTest).not.toHaveBeenCalled();
+  expect(screen.getByText(/Windows Settings/)).toBeTruthy();
 });

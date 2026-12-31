@@ -1,11 +1,12 @@
 // Reminders on this device: whether the browser may show messages, and its push subscription. Web only; the message
 // itself is locked here (webPush.ts), so the helper never sees its text.
-import type { HelperClient } from '../calendar/helperClient';
-import { WEB_REDIRECT } from '../config';
+import { HelperError, type HelperClient } from '../calendar/helperClient';
 import { newUlid } from '../model/note';
 import { deviceStorage } from '../ui/deviceStorage';
+import { TEST } from './testMessage';
 import type { ReminderDevice } from './devices';
 import { pushMessage } from './keeper';
+import { pcBridge, pcRemindersOn, setPcReminders } from './pcReminders';
 import { encryptPush, fromB64u, toB64u, type PushKeys } from './webPush';
 
 export type DeviceState =
@@ -13,7 +14,7 @@ export type DeviceState =
   | 'off'
   | 'blocked'
   | 'home-screen' // Safari on the iPhone: messages only from the Home Screen app
-  | 'pc-app' // Electron has no push service
+  | 'pc-app' // a PC app older than 1.3.0
   | 'unsupported';
 
 type Helper = Pick<HelperClient, 'reminders' | 'testReminder'>;
@@ -23,7 +24,7 @@ const subscription = async () => (await (await registration())?.pushManager.getS
 
 export async function deviceState(): Promise<DeviceState> {
   if (typeof window === 'undefined') return 'unsupported';
-  if ('kompasDesktop' in window) return 'pc-app';
+  if ('kompasDesktop' in window) return !pcBridge() ? 'pc-app' : pcRemindersOn() ? 'on' : 'off';
   const nav = navigator as Navigator & { standalone?: boolean };
   if (/iPhone|iPod/.test(nav.userAgent) && !nav.standalone) return 'home-screen';
   if (!('Notification' in window) || !('PushManager' in window) || !('serviceWorker' in nav)) return 'unsupported';
@@ -32,7 +33,12 @@ export async function deviceState(): Promise<DeviceState> {
 }
 
 /** Call it straight from a tap: iOS lets a page ask only then, so the question comes before anything else. */
-export async function turnOn(helper: Helper): Promise<DeviceState> {
+export async function turnOn(helper: Helper | null): Promise<DeviceState> {
+  if (pcBridge()) {
+    setPcReminders(true);
+    return 'on';
+  }
+  if (!helper) throw new HelperError('not-set-up');
   if ((await Notification.requestPermission()) !== 'granted') return deviceState();
   const { key } = await helper.reminders();
   const { pushManager } = await navigator.serviceWorker.ready;
@@ -45,6 +51,10 @@ export async function turnOn(helper: Helper): Promise<DeviceState> {
 }
 
 export async function turnOff(): Promise<DeviceState> {
+  if (pcBridge()) {
+    setPcReminders(false);
+    return 'off';
+  }
   await (await subscription())?.unsubscribe();
   return deviceState();
 }
@@ -54,12 +64,7 @@ export async function sendTest(helper: Helper): Promise<number | null> {
   const sub = await subscription();
   if (!sub) throw new Error('Reminders are off on this device');
   const before = (await helper.reminders()).last?.at ?? null;
-  const message = pushMessage({
-    title: 'Kompas can remind you',
-    body: 'This is the test you asked for.',
-    url: `${WEB_REDIRECT}settings?pane=reminders`,
-    tag: 'test',
-  });
+  const message = pushMessage(TEST);
   await helper.testReminder(sub.endpoint, await encryptPush(message, sub.toJSON().keys as unknown as PushKeys));
   return before;
 }
