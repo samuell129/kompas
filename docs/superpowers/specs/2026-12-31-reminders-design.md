@@ -28,7 +28,7 @@ Owner's pick, 31 Dec 2026: "Build as recommended" (drafts in `docs/mockups/remin
 **Steps**
 
 1. Turn on, and a test message. (live 31 Dec 2026, the message reached the iPhone)
-2. The Remind line, the list sent after each sync, the strip on the task after a tap, the morning message. (built)
+2. The Remind line, the list sent after each sync, the strip on the task after a tap, the morning message. (live 31 Dec 2026)
 3. The PC app reminds by itself while it is open; it has no push service. Needs a new installer.
 4. Only if wanted: calendar events.
 
