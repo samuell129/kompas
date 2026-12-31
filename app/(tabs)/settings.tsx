@@ -1,4 +1,5 @@
 import { CalendarSettings } from '@/src/settings/CalendarSettings';
+import { RemindersSettings } from '@/src/reminders/RemindersSettings';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
@@ -271,6 +272,18 @@ export default function SettingsScreen() {
       group: true,
       render: () => <CalendarSettings />,
     },
+    ...(Platform.OS === 'web'
+      ? [
+          {
+            id: 'reminders',
+            label: 'Reminders',
+            icon: 'reminders' as const,
+            color: '#AF52DE',
+            sub: 'On each device',
+            render: () => <RemindersSettings />,
+          },
+        ]
+      : []),
     {
       id: 'account',
       label: 'Account & sync',

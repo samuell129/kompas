@@ -13,4 +13,6 @@ module.exports = {
   skipWaiting: true,
   // Its map would publish the folder names of the PC that built it.
   sourcemap: false,
+  // Reminders: shows the messages sent to this device.
+  importScripts: ['/kompas/push-sw.js'],
 };

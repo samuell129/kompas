@@ -13,4 +13,6 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   KOMPAS?: Kv;
   TOKEN_KEY?: string;
+  /** One object per person (reminders.ts). */
+  REMINDERS?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } };
 }

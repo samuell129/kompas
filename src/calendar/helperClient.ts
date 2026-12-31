@@ -60,6 +60,10 @@ export interface HelperClient {
   ical(url: string): Promise<string>;
   /** Today's prices in Kč: Yahoo symbols and CoinGecko ids (Money, Stage 8). */
   prices(stocks: string[], crypto: string[]): Promise<HelperPrices>;
+  /** The key a device subscribes to reminders with, and how the last message sent went (the push service's answer). */
+  reminders(): Promise<{ key: string; last: { at: number; status: number } | null; waiting: number }>;
+  /** Sends one locked message (reminders/webPush.ts) to a device's push address in ten seconds. */
+  testReminder(to: string, body: string): Promise<void>;
 }
 
 export interface HelperQuote {
@@ -170,6 +174,8 @@ export function createHelperClient(
     removeMember: async (driveId) => {
       await request(`/members/${enc(driveId)}`, 'DELETE');
     },
+    reminders: () => request('/reminders'),
+    testReminder: (to, body) => request('/reminders/test', 'POST', { to, body }),
     ical: (url) => request<string>('/ical', 'POST', { url }, true),
   };
 }

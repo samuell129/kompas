@@ -11,6 +11,7 @@ export type SettingsGlyph =
   | 'fitness'
   | 'bible'
   | 'calendar'
+  | 'reminders'
   | 'account'
   | 'shortcuts'
   | 'about'
@@ -76,6 +77,8 @@ function Glyph({ name, color }: { name: SettingsGlyph; color: string }) {
           <Circle cx={12} cy={15} r={1.6} fill={color} />
         </>
       );
+    case 'reminders':
+      return <Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" {...line} />;
     case 'account':
       return (
         <>

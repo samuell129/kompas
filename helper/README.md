@@ -10,6 +10,9 @@ Deploy from this folder (the owner, signed in with `npx wrangler@4 login`):
 A KV namespace bound as `KOMPAS` holds each person's encrypted Google approval (create it with
 `npx wrangler@4 kv namespace create KOMPAS` and paste the id into `wrangler.toml`).
 
+Reminders use a Durable Object class (`Reminders`, in `wrangler.toml`), one object per person. `wrangler deploy` creates it;
+there is nothing to set up. It keeps the times and messages Kompas has already locked, and its own signing key.
+
 Secrets (each set with `npx wrangler@4 secret put <NAME>`, typed by the owner, never committed):
 
 - `TOKEN_KEY`: base64 of 32 random bytes; encrypts the stored approvals. Changing it disconnects everyone.

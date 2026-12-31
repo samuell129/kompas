@@ -22,6 +22,7 @@ import { SessionProvider } from '@/src/fitness/SessionProvider';
 import { SessionPill } from '@/src/fitness/SessionPill';
 import { EventsProvider } from '@/src/calendar/EventsProvider';
 import { FocusPill } from '@/src/focus/FocusPill';
+import { useOpenFromReminder } from '@/src/reminders/useOpenFromReminder';
 import { useGlobalShortcuts } from '@/src/ui/useGlobalShortcuts';
 import { ShortcutsSheet } from '@/src/ui/ShortcutsSheet';
 import { SearchSheet } from '@/src/search/SearchSheet';
@@ -101,6 +102,7 @@ function RootLayoutNav() {
 
 function GlobalShortcuts() {
   useGlobalShortcuts();
+  useOpenFromReminder();
   return null;
 }
 

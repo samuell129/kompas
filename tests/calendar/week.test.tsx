@@ -58,6 +58,8 @@ const client = (): HelperClient =>
     removeMember: jest.fn(),
     ical: jest.fn(),
     prices: jest.fn(),
+    reminders: jest.fn(),
+    testReminder: jest.fn(),
   }) as HelperClient;
 
 const nav = { onOpenTask: jest.fn(), onOpenEvent: jest.fn(), onNewEvent: jest.fn() };

@@ -9,3 +9,12 @@ compatibility_date = "2026-12-01"
 [[kv_namespaces]]
 binding = "KOMPAS"
 id = "c92855b848d2484aa8dd25da09509c12"
+
+# Reminders: one small object per person that wakes at the next reminder (free plan, SQLite storage).
+[[durable_objects.bindings]]
+name = "REMINDERS"
+class_name = "Reminders"
+
+[exports.Reminders]
+type = "durable-object"
+storage = "sqlite"

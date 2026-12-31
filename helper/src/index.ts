@@ -9,10 +9,12 @@ import { createMembersRoute } from './membersRoute';
 import { createMemberCheck } from './members';
 import { icalRoute } from './ical';
 import { pricesRoute } from './prices';
+import { remindersRoute } from './reminders';
 import { verseRoute } from './verse';
 
 export type { Env } from './env';
 export { ALLOWED_ORIGINS, json } from './http';
+export { Reminders } from './reminders';
 
 /** A route answers its request, or null when the path is not its own. */
 export type Route = (ctx: Ctx, env: Env) => Promise<Response | null>;
@@ -78,6 +80,6 @@ export function createHandler(deps: { fetch?: typeof fetch; now?: () => number; 
 }
 
 const handle = createHandler({
-  routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute(), verseRoute, icalRoute, pricesRoute],
+  routes: [createConnectRoute(), createMembersRoute(), createGoogleRoute(), verseRoute, icalRoute, pricesRoute, remindersRoute],
 });
 export default { fetch: (req: Request, env: Env) => handle(req, env) };
