@@ -17,12 +17,20 @@ Owner's pick, 31 Dec 2026: "Build as recommended" (drafts in `docs/mockups/remin
 - The key pair that signs is made in that object the first time; there is no secret to set.
 - Kompas sends the whole list each time (`PUT /reminders`), at most 300, so nothing old stays behind.
 
+**What rings**
+
+- `src/reminders/plan.ts` works it out from the tasks: `remind` and `remindAt` on a task, and `reminders` in the shared settings. With a planned time and a deadline time, the planned one counts.
+- A task with only a day is counted in the morning message, set for the next 14 mornings. It can also ring at 8:00 on the day, at 18:00 the day before, or at 8:00 a week before.
+- A time picked for a task, or a reminder put off, belongs to that date: a new date, or the next one of a repeating task, forgets it.
+- Each device adds itself to `reminderDevices` in the shared settings. After every sync `keeper.ts` makes the whole list anew and sends it when it changed, and once an hour.
+- A tap opens the task with `?reminder=HH:mm`, which shows Done, In 1 hour and Tomorrow.
+
 **Steps**
 
-1. Turn on, and a test message. (built)
-2. The real iPhone test: the message arrives with Kompas closed.
-3. The Remind line, the list sent after each change, the strip on the task after a tap, the morning message.
-4. The PC app reminds by itself while it is open; it has no push service. Needs a new installer.
+1. Turn on, and a test message. (live 31 Dec 2026, the message reached the iPhone)
+2. The Remind line, the list sent after each sync, the strip on the task after a tap, the morning message. (built)
+3. The PC app reminds by itself while it is open; it has no push service. Needs a new installer.
+4. Only if wanted: calendar events.
 
 **Limits**
 

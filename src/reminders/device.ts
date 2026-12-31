@@ -2,6 +2,10 @@
 // itself is locked here (webPush.ts), so the helper never sees its text.
 import type { HelperClient } from '../calendar/helperClient';
 import { WEB_REDIRECT } from '../config';
+import { newUlid } from '../model/note';
+import { deviceStorage } from '../ui/deviceStorage';
+import type { ReminderDevice } from './devices';
+import { pushMessage } from './keeper';
 import { encryptPush, fromB64u, toB64u, type PushKeys } from './webPush';
 
 export type DeviceState =
@@ -50,15 +54,39 @@ export async function sendTest(helper: Helper): Promise<number | null> {
   const sub = await subscription();
   if (!sub) throw new Error('Reminders are off on this device');
   const before = (await helper.reminders()).last?.at ?? null;
-  const message = {
-    web_push: 8030, // Declarative Web Push: iOS can show it even without the service worker
-    notification: {
-      title: 'Kompas can remind you',
-      body: 'This is the test you asked for.',
-      navigate: `${WEB_REDIRECT}settings?pane=reminders`,
-      tag: 'test',
-    },
-  };
-  await helper.testReminder(sub.endpoint, await encryptPush(JSON.stringify(message), sub.toJSON().keys as unknown as PushKeys));
+  const message = pushMessage({
+    title: 'Kompas can remind you',
+    body: 'This is the test you asked for.',
+    url: `${WEB_REDIRECT}settings?pane=reminders`,
+    tag: 'test',
+  });
+  await helper.testReminder(sub.endpoint, await encryptPush(message, sub.toJSON().keys as unknown as PushKeys));
   return before;
+}
+
+const ID = 'reminders.device';
+/** Devices that take reminders: an app removed and added again leaves its old address behind, so the oldest goes. */
+const MOST = 5;
+
+/** Puts this device into the shared list, or takes it out, as it is now. Gives the list to go by. */
+export async function keepDevice(
+  list: ReminderDevice[],
+  save: (change: (now: ReminderDevice[]) => ReminderDevice[]) => Promise<void>,
+): Promise<ReminderDevice[]> {
+  const sub = (await deviceState()) === 'on' ? await subscription() : null;
+  const id = deviceStorage.get(ID);
+  const saved = list.find((d) => d.id === id);
+  if (!sub) {
+    if (!saved) return list;
+    const without = (l: ReminderDevice[]) => l.filter((d) => d.id !== id);
+    await save(without);
+    return without(list);
+  }
+  const { p256dh, auth } = sub.toJSON().keys as unknown as PushKeys;
+  if (saved && saved.to === sub.endpoint && saved.p256dh === p256dh && saved.auth === auth) return list;
+  const mine: ReminderDevice = { id: id ?? newUlid(), to: sub.endpoint, p256dh, auth };
+  deviceStorage.set(ID, mine.id);
+  const withMine = (l: ReminderDevice[]) => [...l.filter((d) => d.id !== mine.id && d.to !== mine.to), mine].slice(-MOST);
+  await save(withMine);
+  return withMine(list);
 }

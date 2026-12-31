@@ -8,12 +8,13 @@
 //   dependsOn (list of task ids), checklist: one field per item, check-<ulid>: text and checked-<ulid>: true
 //     (like the To buy list, so two devices ticking or adding items merge instead of conflicting)
 //   repeat, repeatFrom, repeatOf: a repeating task (repeating.ts)
+//   remind, remindAt: its reminder (reminders/plan.ts)
 //   focusMinutes, focusLast ("YYYY-MM-DD"), source (URL, when made from the Inbox)
 // The description is the file's body. Empty values are not written.
 // Derived, never stored: overdue, blocked, the board column, the list group.
 import type { IndexEntry } from '../data/fileIndex';
 import { CHECK_KEYS, keyedItems, type ListItem } from './lists';
-import { addDays, dayKey, weekDays } from '../days/dates';
+import { addDays, dayKey, parseKey, weekDays } from '../days/dates';
 import { parseRepeat, repeatLabel } from '../days/repeat';
 import type { RecordFields } from '../records/records';
 
@@ -52,6 +53,9 @@ export interface Task {
   /** The rule it repeats by, when it can be read, and "done" when the next one counts from the day it was done. */
   repeat?: string;
   repeatFrom?: string;
+  /** Its reminder (reminders/plan.ts). */
+  remind?: string;
+  remindAt?: string;
   body: string;
   path: string;
 }
@@ -103,6 +107,8 @@ export function toTask(e: IndexEntry): Task {
     setsLog: Array.isArray(f.setsLog) ? f.setsLog.map(String) : [],
     repeat: parseRepeat(f.repeat) ? str(f.repeat) : undefined,
     repeatFrom: str(f.repeatFrom),
+    remind: str(f.remind),
+    remindAt: str(f.remindAt),
     body: e.body,
     path: e.path,
   };
@@ -114,6 +120,27 @@ export const dateOf = (when: string): string => when.slice(0, 10);
 export const timeOf = (when: string): string | null => (/ \d{2}:\d{2}$/.test(when) ? when.slice(-5) : null);
 
 const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+/** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
+export function whenLabel(when: string, now: Date): string {
+  const day = dateOf(when);
+  const today = dayKey(now);
+  const diff = Math.round((parseKey(day).getTime() - parseKey(today).getTime()) / 86_400_000);
+  const name =
+    diff === 0
+      ? 'Today'
+      : diff === 1
+        ? 'Tomorrow'
+        : diff === -1
+          ? 'Yesterday'
+          : parseKey(day).toLocaleDateString('en-GB', {
+              day: 'numeric',
+              month: 'short',
+              ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
+            });
+  const time = timeOf(when);
+  return time ? `${name} ${time}` : name;
+}
 
 /** Not done, and due before today, or due today at a time that has passed. */
 export function isOverdue(t: Task, now: Date): boolean {

@@ -4,6 +4,7 @@
 //   repeatOf: the id of the done task a copy was made from
 import { afterDate, parseRepeat } from '../days/repeat';
 import { addDays, parseKey } from '../days/dates';
+import { withoutOwn } from '../reminders/own';
 import type { RecordFields } from '../records/records';
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -38,6 +39,7 @@ const isOwn = (k: string) => OWN.has(k) || k.startsWith('checked-') || k.startsW
 export function moved(f: RecordFields, date: string): RecordFields {
   const due = text(f.due);
   const planned = text(f.planned);
+  f = withoutOwn(f); // the reminder's rule goes along, a time of its own does not
   if (!due) return { ...f, planned: undefined, [planned ? 'planned' : 'due']: date + planned.slice(10) };
   const next: RecordFields = { ...f, due: date + due.slice(10) };
   if (planned) {

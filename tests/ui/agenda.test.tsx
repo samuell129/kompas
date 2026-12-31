@@ -45,6 +45,7 @@ const client = (): HelperClient =>
     prices: jest.fn(),
     reminders: jest.fn(),
     testReminder: jest.fn(),
+    setReminders: jest.fn(),
   }) as HelperClient;
 const ICS = [
   'BEGIN:VCALENDAR',

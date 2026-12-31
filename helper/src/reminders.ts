@@ -90,7 +90,9 @@ export class Reminders {
     if (req.method === 'PUT' && !test && Array.isArray(list) && list.length <= MAX_ITEMS) {
       const good = list.filter((i): i is Wanted => readable(i) && Number.isFinite((i as Partial<Wanted>).at));
       if (good.length === list.length) {
-        await this.save([...(await this.items()).filter((i) => i.test), ...good.map(stored)]);
+        // One that is due this moment, or is being tried again, still goes out.
+        const kept = (await this.items()).filter((i) => i.test || i.tries > 0 || i.at <= this.now());
+        await this.save([...kept, ...good.map(stored)]);
         return new Response(null, { status: 204 });
       }
     }

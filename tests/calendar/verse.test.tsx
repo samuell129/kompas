@@ -29,6 +29,7 @@ function fakeClient(verse: HelperClient['verse'] = jest.fn(async () => VERSE)): 
     prices: jest.fn(),
     reminders: jest.fn(),
     testReminder: jest.fn(),
+    setReminders: jest.fn(),
   } as HelperClient;
 }
 

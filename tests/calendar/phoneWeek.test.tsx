@@ -70,6 +70,7 @@ const client = (): HelperClient =>
     prices: jest.fn(),
     reminders: jest.fn(),
     testReminder: jest.fn(),
+    setReminders: jest.fn(),
   }) as HelperClient;
 
 async function openPhoneWeek() {

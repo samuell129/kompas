@@ -1,14 +1,20 @@
-// Settings → Reminders (owner's pick 31 Dec 2026, docs/mockups/reminders): turned on once on each device. The first
-// step: messages reach the device. Reminders of tasks and the morning message come on top of it.
+// Settings → Reminders (owner's pick 31 Dec 2026, docs/mockups/reminders): turned on once on each device; what reminds
+// is the same on all of them.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { useEventsActions } from '../calendar/EventsProvider';
 import { HelperError } from '../calendar/helperClient';
-import { Button } from '../ui/controls';
+import { useSettings } from '../notes/NotesContext';
+import { useSharedSettings } from '../settings/useSharedSettings';
+import { Button, Chip } from '../ui/controls';
 import { GlassCard } from '../ui/glass';
 import { SECTION_HEADING } from '../ui/heading';
+import { saveOrTell } from '../ui/notice';
+import { TimeField } from '../ui/TimeField';
 import { useTheme } from '../ui/useTheme';
-import { deviceState, sendTest, turnOff, turnOn, type DeviceState } from './device';
+import { deviceState, keepDevice, sendTest, turnOff, turnOn, type DeviceState } from './device';
+import { BEFORE, readReminders, type ReminderSettings } from './settings';
+import { useNotSet } from './useNotSet';
 
 /** The helper sends ten seconds after the tap. */
 const RESULT_AFTER = 14_000;
@@ -20,7 +26,7 @@ const WHY: Partial<Record<DeviceState, { title: string; text: string }>> = {
   },
   'pc-app': {
     title: 'Not in the PC app yet',
-    text: 'For now, reminders come to your iPhone and to Kompas in a web browser.',
+    text: 'Reminders come to your iPhone and to Kompas in a web browser. What you choose below counts for them.',
   },
   unsupported: { title: 'Not possible here', text: 'This browser cannot show messages from Kompas.' },
 };
@@ -37,6 +43,9 @@ function explain(e: unknown): string {
 export function RemindersSettings() {
   const t = useTheme();
   const { client } = useEventsActions();
+  const settings = useSettings();
+  const { reminderDevices } = useSharedSettings();
+  const notSet = useNotSet();
   const [state, setState] = useState<DeviceState | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -62,10 +71,14 @@ export function RemindersSettings() {
       setBusy(false);
     }
   };
+  const listDevice = () =>
+    keepDevice(reminderDevices, (change) => settings.update((s) => ({ reminderDevices: change(s.reminderDevices) })));
   const on = () =>
     run(async () => {
       if (!client) throw new HelperError('not-set-up');
-      setState(await turnOn(client));
+      const now = await turnOn(client);
+      setState(now);
+      await listDevice();
     });
   const test = () =>
     run(async () => {
@@ -86,7 +99,7 @@ export function RemindersSettings() {
 
   const why = state && WHY[state];
   const title = why?.title ?? (state === 'blocked' ? 'Blocked on this device' : 'Reminders on this device');
-  return (
+  const card = (
     <GlassCard style={styles.card}>
       <View style={styles.head}>
         <Text {...SECTION_HEADING} style={[t.type.section, styles.title, { color: state === 'blocked' ? t.danger : t.ink }]}>
@@ -107,7 +120,9 @@ export function RemindersSettings() {
         </Text>
       )}
       {state === 'on' && (
-        <Text style={{ color: t.mute }}>For now you can only send yourself a test. Reminders of your tasks come in the next version.</Text>
+        <Text style={{ color: t.mute }}>
+          Reminders are set while Kompas is open and online. A change you make offline counts only once this device is online again.
+        </Text>
       )}
       {note && (
         <Text accessibilityLiveRegion="polite" style={{ color: note.bad ? t.danger : t.ink }}>
@@ -119,10 +134,91 @@ export function RemindersSettings() {
       {state === 'on' && (
         <>
           <Button label="Send a test" onPress={test} disabled={busy} />
-          <Button label="Turn off" variant="secondary" onPress={() => run(async () => setState(await turnOff()))} disabled={busy} />
+          <Button
+            label="Turn off"
+            variant="secondary"
+            onPress={() =>
+              run(async () => {
+                setState(await turnOff());
+                await listDevice();
+              })
+            }
+            disabled={busy}
+          />
         </>
       )}
     </GlassCard>
+  );
+  return (
+    <>
+      {card}
+      {notSet > 0 && (
+        <GlassCard style={styles.card}>
+          <Text style={[t.type.body, { color: t.ink }]}>
+            {`${notSet} ${notSet === 1 ? 'reminder is' : 'reminders are'} not set yet. This device is offline; they will be set when it is online again.`}
+          </Text>
+        </GlassCard>
+      )}
+      {(state === 'on' || reminderDevices.length > 0) && <WhatReminds />}
+    </>
+  );
+}
+
+function WhatReminds() {
+  const t = useTheme();
+  const settings = useSettings();
+  const { reminders } = useSharedSettings();
+  const [time, setTime] = useState<string | null>(null); // what is being typed
+  const save = (patch: Partial<ReminderSettings>) =>
+    void saveOrTell('Reminders not saved', () => settings.update((s) => ({ reminders: { ...s.reminders, ...patch } })));
+  const heading = (text: string) => (
+    <Text {...SECTION_HEADING} style={[t.type.section, { color: t.ink }]}>
+      {text}
+    </Text>
+  );
+  return (
+    <>
+      <GlassCard style={styles.card}>
+        {heading('Tasks')}
+        <View style={styles.row}>
+          <Text style={[t.type.body, styles.title, { color: t.ink }]}>Tasks with a time</Text>
+          <Switch accessibilityLabel="Tasks with a time" value={reminders.tasks} onValueChange={(tasks) => save({ tasks })} />
+        </View>
+        {reminders.tasks && (
+          <View style={styles.chips}>
+            {BEFORE.map((b) => (
+              <Chip key={b.value} label={b.label} selected={reminders.before === b.value} onPress={() => save({ before: b.value })} />
+            ))}
+          </View>
+        )}
+        <Text style={[t.type.small, { color: t.mute }]}>Each task can have its own choice, on its Remind line.</Text>
+      </GlassCard>
+      <GlassCard style={styles.card}>
+        {heading('Every morning')}
+        <View style={styles.row}>
+          <Text style={[t.type.body, styles.title, { color: t.ink }]}>Today’s tasks</Text>
+          <Switch accessibilityLabel="Today’s tasks" value={reminders.morning} onValueChange={(morning) => save({ morning })} />
+        </View>
+        {reminders.morning && (
+          <View style={styles.row}>
+            <Text style={[t.type.body, styles.title, { color: t.ink }]}>At</Text>
+            <View style={styles.time}>
+              <TimeField
+                label="Morning message time"
+                value={time ?? reminders.at}
+                onChange={setTime}
+                onCommit={(v) => {
+                  setTime(null); // a time that is no time goes back to the saved one
+                  const at = readReminders({ at: v }).at;
+                  if (at === v && v !== reminders.at) save({ at });
+                }}
+              />
+            </View>
+          </View>
+        )}
+        <Text style={[t.type.small, { color: t.mute }]}>One message with the day’s tasks. On a day without any, none comes.</Text>
+      </GlassCard>
+    </>
   );
 }
 
@@ -131,4 +227,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   title: { flex: 1 },
   on: { fontSize: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  time: { width: 100 },
 });

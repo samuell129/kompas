@@ -47,15 +47,13 @@ export const skipOnce = (records: RecordService, id: string, fields: RecordField
     async () => {
       const next = await records.skipTask(id, dayKey(now));
       if (!next) return;
-      const back = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(checked-|status$|due$|planned$|event)/.test(k)));
+      const back = Object.fromEntries(Object.entries(fields).filter(([k]) => /^(checked-|status$|due$|planned$|remind|event)/.test(k)));
       offerUndo(
         `Left out. Next one: ${nextLabel(next, now)}`,
         () =>
-          void saveOrTell(
-            'Task not moved',
-            () => records.update(id, (f) => ({ ...f, due: undefined, planned: undefined, ...back })),
-            { key: id },
-          ),
+          void saveOrTell('Task not moved', () => records.update(id, (f) => ({ ...f, due: undefined, planned: undefined, ...back })), {
+            key: id,
+          }),
       );
     },
     { key: id },

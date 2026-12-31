@@ -1,4 +1,5 @@
-import { deviceState, sendTest, turnOff, turnOn } from '../../src/reminders/device';
+import { deviceState, keepDevice, sendTest, turnOff, turnOn } from '../../src/reminders/device';
+import { deviceStorage } from '../../src/ui/deviceStorage';
 import { fromB64u, toB64u } from '../../src/reminders/webPush';
 
 // jsdom has none of these.
@@ -107,4 +108,28 @@ test('turning off ends the subscription', async () => {
   const b = browser({ permission: 'granted', key: KEY });
   expect(await turnOff()).toBe('off');
   expect(b.sub()).toBeNull();
+});
+
+test('a device that is on is in the shared list once, and leaves it when turned off', async () => {
+  localStorage.clear();
+  let saved: { id: string; to: string; p256dh: string; auth: string }[] = [];
+  const save = jest.fn(async (change: (l: typeof saved) => typeof saved) => void (saved = change(saved)));
+  const other = { id: 'other', to: 'https://web.push.apple.com/other', p256dh: 'p', auth: 'a' };
+  saved = [other];
+  browser();
+  expect(await keepDevice(saved, save)).toEqual([other]);
+  expect(save).not.toHaveBeenCalled();
+  browser({ permission: 'granted', key: KEY });
+  const list = await keepDevice(saved, save);
+  expect(list).toHaveLength(2);
+  expect(list[1]).toMatchObject({ to: 'https://web.push.apple.com/BP4z', p256dh: UA });
+  expect(await keepDevice(saved, save)).toEqual(saved);
+  expect(save).toHaveBeenCalledTimes(1);
+  // This browser forgot its id: its old line goes, no second one stays.
+  localStorage.clear();
+  deviceStorage.set('reminders.device', null);
+  expect(await keepDevice(saved, save)).toHaveLength(2);
+  await turnOff();
+  expect(await keepDevice(saved, save)).toEqual([other]);
+  expect(saved).toEqual([other]);
 });

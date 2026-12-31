@@ -1,6 +1,6 @@
 // One property of a thing as a line: its name, its value, and the way to change it under it after a tap
 // (Apple redesign, 24 Dec 2026). FieldGroup is the card such lines share.
-import { Children, useState, type ReactNode } from 'react';
+import { Children, isValidElement, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useTheme } from './appearance';
@@ -71,7 +71,8 @@ export function FieldGroup({ children, testID }: { children: ReactNode; testID?:
   return (
     <GlassCard style={PAD} testID={testID}>
       {rows.map((row, i) => (
-        <View key={i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }}>
+        // Its own key, not its place: a line that appears above an open one must not close it.
+        <View key={isValidElement(row) ? row.key : i} style={i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.line }}>
           {row}
         </View>
       ))}

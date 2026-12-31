@@ -38,6 +38,8 @@ import { whenLabel } from './TaskRow';
 import { followDate, RepeatField } from './RepeatField';
 import { nextLabel, setStatus, skipOnce } from './tickTask';
 import { nextDate } from './repeating';
+import { withoutOwn } from '../reminders/own';
+import { ReminderStrip, RemindRow } from '../reminders/RemindField';
 import { FilesSection } from '../files/FilesSection';
 import { forgetFiles } from '../files/owedFolders';
 import { useNotesStore } from '../notes/NotesContext';
@@ -106,15 +108,25 @@ export function Section({
   );
 }
 
-export function TaskScreen({ id, ...nav }: { id: string } & Nav) {
+/** `reminder`: the time (HH:mm) of the reminder this task was opened from. */
+export function TaskScreen({ id, reminder, ...nav }: { id: string; reminder?: string } & Nav) {
   const entry = useRecordById(id);
   if (!entry || entry.folder !== 'tasks') {
     return <MissingRecord what="task" onBack={nav.onBack} />;
   }
-  return <TaskForm key={id} task={toTask(entry)} fields={entry.fields} {...nav} />;
+  const from = reminder && /^\d{2}:\d{2}$/.test(reminder) ? reminder : undefined;
+  return <TaskForm key={id} task={toTask(entry)} fields={entry.fields} from={from} {...nav} />;
 }
 
-function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent }: { task: Task; fields: RecordFields } & Nav) {
+function TaskForm({
+  task,
+  fields,
+  from,
+  onBack,
+  onOpenTask,
+  onOpenRecord,
+  onOpenEvent,
+}: { task: Task; fields: RecordFields; from?: string } & Nav) {
   const t = useTheme();
   const now = useNow(60_000);
   const today = dayKey(now);
@@ -159,7 +171,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
   /** A changed date takes along a weekly or monthly rule that was made from it. */
   const changeDates = (dates: { planned?: string; due?: string }) => {
     const after = 'due' in dates ? (dates.due ?? task.planned) : (task.due ?? dates.planned);
-    void writer.change((f) => ({ ...f, ...dates, repeat: task.repeat ? followDate(task.repeat, date, after) : f.repeat }));
+    void writer.change((f) => ({ ...withoutOwn(f), ...dates, repeat: task.repeat ? followDate(task.repeat, date, after) : f.repeat }));
   };
   const skip = async () => {
     setAsking(false);
@@ -253,6 +265,9 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
             <TextButton label="Focus 25 min" accessibilityLabel={`Focus on ${task.title}`} onPress={startFocus} />
           </View>
         ) : null}
+        {from && !done && (
+          <ReminderStrip key={from} from={from} now={now} onDone={() => changeStatus('done')} onChange={(fn) => void writer.change(fn)} />
+        )}
         <View style={[styles.titleRow, { gap: 8 }, !!pane && styles.hang]}>
           <Pressable
             accessibilityRole="checkbox"
@@ -345,6 +360,7 @@ function TaskForm({ task, fields, onBack, onOpenTask, onOpenRecord, onOpenEvent 
           <FieldRow label="Deadline" value={shownDate(task.due)} warn={isOverdue(task, now)}>
             <DateTimeField label="Due" value={task.due} onChange={(v) => changeDates({ due: v })} />
           </FieldRow>
+          {!done && date && <RemindRow task={task} now={now} onChange={(fn) => void writer.change(fn)} />}
           {!done && (
             <FieldRow label="Repeats" value={repeatText(task) ?? 'Never'}>
               <RepeatField

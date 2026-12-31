@@ -62,6 +62,8 @@ export interface HelperClient {
   prices(stocks: string[], crypto: string[]): Promise<HelperPrices>;
   /** The key a device subscribes to reminders with, and how the last message sent went (the push service's answer). */
   reminders(): Promise<{ key: string; last: { at: number; status: number } | null; waiting: number }>;
+  /** The whole list of what to send and when; it takes the place of the one before. */
+  setReminders(items: { at: number; to: string; body: string }[]): Promise<void>;
   /** Sends one locked message (reminders/webPush.ts) to a device's push address in ten seconds. */
   testReminder(to: string, body: string): Promise<void>;
 }
@@ -175,6 +177,7 @@ export function createHelperClient(
       await request(`/members/${enc(driveId)}`, 'DELETE');
     },
     reminders: () => request('/reminders'),
+    setReminders: (items) => request('/reminders', 'PUT', { items }),
     testReminder: (to, body) => request('/reminders/test', 'POST', { to, body }),
     ical: (url) => request<string>('/ical', 'POST', { url }, true),
   };

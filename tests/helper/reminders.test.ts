@@ -55,6 +55,7 @@ function setup(status: number | (() => number) = 201) {
     data,
     objects,
     now: () => now,
+    pass: (ms: number) => void (now += ms),
     alarm: () => alarm,
     /** Cloudflare calls alarm() when its time comes. */
     ring: async () => {
@@ -118,6 +119,17 @@ test('a new list takes the place of the old one; an empty list clears the alarm'
   expect(s.alarm()).toBe(s.now() + 9000);
   await s.call('/reminders', 'PUT', { items: [] });
   expect(s.alarm()).toBeNull();
+});
+
+test('a reminder already due is not lost when a new list comes at that very moment', async () => {
+  const s = setup();
+  const at = s.now() + 1000;
+  await s.call('/reminders', 'PUT', { items: [item(at)] });
+  s.pass(1000);
+  await s.call('/reminders', 'PUT', { items: [item(at + 60_000)] });
+  await s.ring();
+  expect(s.sent).toHaveLength(1);
+  expect(s.alarm()).toBe(at + 60_000);
 });
 
 test('the test message comes in ten seconds, a new list leaves it be, and its result can be read', async () => {

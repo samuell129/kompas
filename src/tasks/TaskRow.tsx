@@ -5,37 +5,17 @@ import type { ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 import { Pressable } from '../ui/Pressable';
-import { dayKey, parseKey } from '../days/dates';
 import { useFocus } from '../focus/FocusProvider';
 import { AREAS, homePicture } from '../settings/sharedSettings';
 import { TickCircle } from '../ui/HabitRows';
 import { useTheme } from '../ui/useTheme';
-import { dateOf, isOverdue, repeatText, timeOf, type Task } from './task';
+import { isOverdue, repeatText, whenLabel, type Task } from './task';
 import { SymbolView } from 'expo-symbols';
 import { useTick } from './useTick';
 import { useStrike } from '../ui/motion';
 import { shrink } from '../ui/press';
 
-/** "Today", "Tomorrow", "Yesterday" or "12 Dec", with the time when there is one. */
-export function whenLabel(when: string, now: Date): string {
-  const day = dateOf(when);
-  const today = dayKey(now);
-  const diff = Math.round((parseKey(day).getTime() - parseKey(today).getTime()) / 86_400_000);
-  const name =
-    diff === 0
-      ? 'Today'
-      : diff === 1
-        ? 'Tomorrow'
-        : diff === -1
-          ? 'Yesterday'
-          : parseKey(day).toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-              ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}),
-            });
-  const time = timeOf(when);
-  return time ? `${name} ${time}` : name;
-}
+export { whenLabel };
 
 export function AreaPicture({ area, size = 18 }: { area?: string; size?: number }) {
   const a = AREAS.find((x) => x.id === area);

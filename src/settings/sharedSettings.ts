@@ -5,6 +5,8 @@
 import type { NoteGroups } from '../notes/noteGroups';
 import { DEFAULT_MONEY_LAYOUT, readMoneyLayout, type MoneyLayout } from '../money/moneyLayout';
 import { DEFAULT_HOME_LAYOUT, readHomeLayout, type HomeLayout } from '../home/homeLayout';
+import { DEFAULT_REMINDERS, readReminders, type ReminderSettings } from '../reminders/settings';
+import { readDevices, type ReminderDevice } from '../reminders/devices';
 import type { Store } from '../store/types';
 import { parseNote } from '../model/note';
 import { findByPath, updateFixedFile } from '../model/fixedFile';
@@ -79,6 +81,8 @@ export interface SharedSettings {
   vaultOther: VaultHeader[]; // passwords set on another device before the two synced (model/keepVaults.ts)
   templatesOwn: boolean; // the note templates are the owner's files now, not the starters (notes/templates.ts)
   foodCategories: string[]; // recipe categories, the owner's to add and remove (20 Dec)
+  reminders: ReminderSettings; // what reminds (31 Dec)
+  reminderDevices: ReminderDevice[]; // where to: each device adds itself
 }
 
 export const SETTINGS_PATH = '.kompas/settings.md';
@@ -170,6 +174,8 @@ export const DEFAULT_SETTINGS: SharedSettings = {
   vault: null,
   vaultOther: [],
   templatesOwn: false,
+  reminders: DEFAULT_REMINDERS,
+  reminderDevices: [],
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -210,6 +216,8 @@ export function readSettings(fields: Record<string, unknown> | null): SharedSett
     vaultOther: (Array.isArray(f.vaultOther) ? f.vaultOther : []).flatMap((v) => readVaultHeader(v) ?? []),
     templatesOwn: f.templatesOwn === true,
     foodCategories: list(f.foodCategories, isStr, d.foodCategories),
+    reminders: readReminders(f.reminders),
+    reminderDevices: readDevices(f.reminderDevices),
   };
 }
 

@@ -7,7 +7,7 @@ import { TaskPage } from '@/src/tasks/TasksPage';
 import { useWebAppInsets } from '@/src/ui/webAppInsets';
 
 export default function TaskRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, reminder } = useLocalSearchParams<{ id: string; reminder?: string }>();
   const headerHeight = useHeaderHeight();
   const extra = useWebAppInsets();
   return (
@@ -16,7 +16,7 @@ export default function TaskRoute() {
       style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? headerHeight : 0, paddingBottom: extra.bottom }}
     >
       <Stack.Screen options={{ title: 'Task' }} />
-      <TaskPage id={String(id ?? '')} />
+      <TaskPage id={String(id ?? '')} reminder={reminder} />
     </SafeAreaView>
   );
 }

@@ -1,6 +1,8 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { HelperError } from '../../src/calendar/helperClient';
 import { RemindersSettings } from '../../src/reminders/RemindersSettings';
+import { createSettingsService } from '../../src/settings/sharedSettings';
+import { withRecords } from '../tasks/fixtures';
 import * as device from '../../src/reminders/device';
 
 jest.mock('../../src/reminders/device');
@@ -10,8 +12,9 @@ const d = device as jest.Mocked<typeof device>;
 
 async function open(state: device.DeviceState) {
   d.deviceState.mockResolvedValue(state);
-  await render(<RemindersSettings />);
+  const out = await withRecords(async () => undefined, <RemindersSettings />);
   await act(async () => undefined);
+  return createSettingsService(out.store);
 }
 const press = async (name: string) => {
   await fireEvent.press(screen.getByRole('button', { name }));
@@ -89,4 +92,28 @@ test('turn off', async () => {
   d.turnOff.mockResolvedValue('off');
   await press('Turn off');
   expect(screen.getByRole('button', { name: 'Turn on' })).toBeTruthy();
+});
+
+test('what reminds is saved for every device', async () => {
+  const saved = await open('on');
+  await fireEvent(screen.getByLabelText('Today’s tasks'), 'valueChange', false);
+  await press('1 hour before');
+  expect((await saved.get()).reminders).toMatchObject({ tasks: true, before: '1h', morning: false });
+  await fireEvent(screen.getByLabelText('Today’s tasks'), 'valueChange', true);
+  await act(async () => undefined);
+  const time = () => screen.getByLabelText('Morning message time');
+  await fireEvent.changeText(time(), '6:15');
+  await fireEvent(time(), 'blur');
+  await act(async () => undefined);
+  expect((await saved.get()).reminders.at).toBe('06:15');
+  await fireEvent.changeText(time(), 'soon');
+  await fireEvent(time(), 'blur');
+  await act(async () => undefined);
+  expect((await saved.get()).reminders.at).toBe('06:15');
+  expect(time().props.value).toBe('06:15');
+});
+
+test('with no device there is nothing to choose yet', async () => {
+  await open('off');
+  expect(screen.queryByLabelText('Today’s tasks')).toBeNull();
 });
